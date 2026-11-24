@@ -10,8 +10,9 @@ subsections.
 \label{sec:attacks:setup}
 
 \paragraph{The toolkit attacks.} Each runs secml-malware's genetic algorithm at the budget of the GAMMA
-paper~\cite{demetrio2021functionality}: a population of 10 over 51 iterations, with 75 benign donor files. The five
-byte-level attacks were built for models that read the raw bytes, and against our detectors they rarely evade
+paper~\cite{demetrio2021functionality}: a population of 10 over 51 iterations, with 75 benign donor files. Five of
+them, padding, DOS extension, content shift, format exploit, and header fields, were built for models that read the
+raw bytes, and against our detectors they rarely evade
 (\Cref{tab:ember:per-attack}). Against secml-malware's pretrained MalConv~\cite{raff2018malware}, the model they were
 built for, the same code and budget evade between 5 and 16 of 20 malware files, so neither the code nor the budget is
 why they rarely evade ours. The released GAMMA attacks write their sections and imports through the LIEF library~\cite{lief}, which
