@@ -28,6 +28,14 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
   5.4 keeps only the escapes. (h) Appendix D need not mirror §4 where it does not fit. (i) What §5 uses Proposition 1
   for: deferred. **Review order:** (1) 4.2 + 5.1 *Attacks* + Table 2; (2) 4.3, 4.4, 5.1 *Files* and *Checking*, 5.4
   *Where the guarantee holds*, Appendix D; (3) §5 lead + 5.4; (4) 5.2, then 5.3, with Appendix E.
+  **Step 1 done** (dc60562, then the 5.1 commit): 4.2 rebuilt (the attacker in a clause tied to §3; twelve published
+  operations plus two that factor an existing edit, header growth and the entry write; nesting tied to the signature
+  and the readout rule, "directions can only widen"; packing excluded for a framework reason); Table 2 grouped by threat
+  model with *Proposed by* (Anderson et al. Black Hat 2017, `anderson2017evading`, new in `main.bib`; Demetrio et al.
+  2019, 2021; header fields cited to Demetrio et al. 2021, since Anderson et al.'s list lacks it); 4.1's overlay rule
+  justified by the loader; 5.1 *Attacks* in three paragraphs (shared rules, toolkit, adaptive and MAB-Malware). The
+  user wants to **reassess the experimental methodology** at some point (open). **Next: review step 2**
+  (`docs/resume-prompt-writing.md`).
 
 - **Session 112 (experiments, tigris head node; in parallel with the writing session 112):** the A100 trial read
   (22176526): ERDALT fits (22.8 GB of 40), but ~15 min per epoch (2.6x a GH200; hypothesis 1.5-2x failed), ~17.2 h per
