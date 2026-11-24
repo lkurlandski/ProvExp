@@ -83,10 +83,10 @@ only if it is at most 4~MB and still a working file: pefile and LIEF~\cite{lief}
 section, library, or imported function of the original missing. We
 run three kinds of attack, all of them with benign training files as the source of added content, so that no test file
 is in the attacker's hands. The first are the eight attacks of the secml-malware
-library~\cite{demetrio2021adversarial}, which we call the \emph{toolkit} attacks (\Cref{tab:instances:catalogue} lists
-the operations each uses): the published attacks a practitioner can run off the shelf, and the ones Gimenez et
-al.~\cite{gimenez2025certifiably} learn their defense from. They are black-box: each applies one kind of edit and tunes
-it with a genetic algorithm that sees only the detector's score, with the budget of the GAMMA
+library~\cite{demetrio2021adversarial}, which we call the \emph{toolkit} attacks: the published attacks a practitioner can run off the shelf, and the ones Gimenez et
+al.~\cite{gimenez2025certifiably} learn their defense from. Padding appends bytes, GAMMA sections and GAMMA imports add sections and imports, DOS
+extension, content shift, GAMMA shift, and format exploit insert gaps, and header fields overwrites loader-ignored
+header fields. They are black-box: each applies one kind of edit and tunes it with a genetic algorithm that sees only the detector's score, with the budget of the GAMMA
 paper~\cite{demetrio2021functionality}, about 500 queries per file and 75 benign donor files. Five of them, the
 byte-level attacks (DOS extension, content shift, padding, format exploit, header fields), were built for byte-level
 models such as MalConv~\cite{raff2018malware} and barely move a detector on EMBER's features. A detector these attacks fail
@@ -95,7 +95,8 @@ adaptive attack, in the spirit of Tramèr et al.~\cite{tramer2020adaptive}. It r
 combines any operations of the full threat model (\Cref{tab:instances:catalogue}) unless stated otherwise, extracts the
 features of each candidate it writes, and tries up to 5,000 candidates per file (Appendix~\ref{sec:attacks}). Last, we
 run MAB-Malware~\cite{song2022mab}, the published attack that evades a detector on EMBER~2024's features most
-often~\cite{zainab2026breaking}, and the only one we know of that renames sections. It is black-box as well: a
+often~\cite{zainab2026breaking}. Its actions append bytes, add sections, fill section slack, rename sections, which no
+toolkit attack does, remove the debug and certificate entries, and zero the checksum. It is black-box as well: a
 multi-armed bandit learns, across the files it attacks, which of its actions and which benign content lead to evasion,
 applies up to 60 actions to each file, and then strips an evasive file down to the actions it needs. We run the
 authors' code without its code-randomization action, which needs a disassembler and lies outside our threat model
@@ -329,7 +330,7 @@ an edit of the full threat model can lower. To a defender who has only the outpu
 features no edit can lower; the table marks them, before any attack runs, as features an edit may lower. For 20 of them,
 our own edits of \Cref{sec:eval:setup} show that an edit does lower them, among them the buckets of the entry section's
 name, which a rename changes. MAB-Malware renames sections, but none of
-the toolkit attacks does (\Cref{tab:instances:catalogue}).
+the toolkit attacks does.
 % a_varied/coverage/report.json: train_population all 928/1,070 (toolkit-operation features 913/980, warnings 13/88);
 % witnessed_not_lowered_by_toolkit: 17 toolkit-operation features + 3 warnings = 20 (entry-section-name buckets,
 % a few header fields). Scale-up: 6-results/coverage.py.
