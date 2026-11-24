@@ -11,7 +11,23 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
 `docs/archive/status-log-2026-11-15-to-16-s66-76.md`, sessions 77-94 in
 `docs/archive/status-log-2026-11-16-to-19-s77-94.md`).
 
-## Current state (2026-11-24, through session 112)
+## Current state (2026-11-24, through session 113)
+
+- **Session 113 (writing): manuscript organization agreed with the user** (content map; `docs/paper-mock.md`,
+  *Content map*). (a) §3 owns the attacker's knowledge and the number of edits (the table never depends on the
+  detector); 5.1 owns the budgets of the attacks run; 4.2 answers only which edits and why. (b) The 4 MB sentence
+  leaves 4.2; 5.1 already states it twice (files held in full; outputs of at most 4 MB). (c) Table 2 becomes 4.2's
+  alone: rows grouped by threat model, columns *Operation* and *Published in*, citing **the first work that proposed
+  each operation** (user); the *Changes* column goes (Appendix D's side-effect table already splits declared from
+  item-table operations); how our GAMMA runs grow the headers stays in E.1. (d) The entry write is explained once, in
+  4.2; 4.1 justifies the overlay rule by the loader (the lead's definition), not by the entry write; 4.3, 4.4, 5.3 and
+  5.4's escapes keep one clause each; 5.4's *The price* and *The entry write's share* merge ("half", not "most");
+  "signature" alone means the framework's, code signing is "Authenticode signature" then "certificate". Few
+  forward/backward references (user). (e) *Shifts* stays; its experiments later. (f) §4 describes, 5.1 reports every
+  check (closure's 56,902 moves there); the user stays open to the alternative. (g) §4.4 owns the population shares;
+  5.4 keeps only the escapes. (h) Appendix D need not mirror §4 where it does not fit. (i) What §5 uses Proposition 1
+  for: deferred. **Review order:** (1) 4.2 + 5.1 *Attacks* + Table 2; (2) 4.3, 4.4, 5.1 *Files* and *Checking*, 5.4
+  *Where the guarantee holds*, Appendix D; (3) §5 lead + 5.4; (4) 5.2, then 5.3, with Appendix E.
 
 - **Session 112 (experiments, tigris head node; in parallel with the writing session 112):** the A100 trial read
   (22176526): ERDALT fits (22.8 GB of 40), but ~15 min per epoch (2.6x a GH200; hypothesis 1.5-2x failed), ~17.2 h per
