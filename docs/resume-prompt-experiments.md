@@ -1,12 +1,10 @@
-# Resume: after the maintenance, see ERDALT and the attacks through on tigris, then read the new round with the user
+# Resume: check the resubmitted adaptive shards and `6-results`, clean up, then read the new round with the user
 
-Written at the end of session 112 (experiments track, 2026-11-24, tigris head node; a writing session also numbered
-112 ran in parallel). Self-contained: only `CLAUDE.md` (loaded automatically) needs reading first. **The next session
-starts after the clusters' maintenance** (the user, 2026-11-24: both clusters were cycling down for maintenance). Work
-on tigris only: the two-cluster race was dropped (user, session 112). Background, when needed:
-`docs/scaleup-protocol.md` (items (1)-(23)), `docs/experiments-to-reconsider.md` (the register of aspects we may
-change), `SETUP.md`, `pipeline/4-detectors/learned/run.sh`. Other tracks: `docs/resume-prompt-writing.md`,
-`docs/resume-prompt-theory.md`, `docs/resume-prompt.md`.
+Written at the end of session 113 (experiments track, 2026-11-27, tigris head node, with an interactive job on
+gh-b-001). Self-contained: only `CLAUDE.md` (loaded automatically) needs reading first. Work on tigris only (the
+two-cluster race was dropped, session 112). Background, when needed: `docs/scaleup-protocol.md` (items (1)-(23)),
+`docs/experiments-to-reconsider.md` (the register of aspects we may change), `SETUP.md`, `pipeline/submit.sh`. Other
+tracks: `docs/resume-prompt-writing.md`, `docs/resume-prompt-theory.md`, `docs/resume-prompt.md`.
 
 ## 1. The project in brief
 
@@ -24,100 +22,87 @@ Operations (`src/provexp/featuresets/ember2024/directions.py`, `OPS`), fourteen:
 output counts only if pefile and LIEF both read it, neither lost a section (by virtual address), DLL or imported
 function the original had, and it is at most 4,000,000 bytes.
 
-## 2. Where things stood (end of session 112, 13:30, before the maintenance)
+## 2. Where things stood (end of session 113, 2026-11-27)
 
-**The full rerun** (submitted 2026-11-23, `logs/submit-20261123-141442.txt`): everything up to ERDALT finished cleanly
-(session 110). Left, all on tigris, chained by ordinary SLURM dependencies (no holds):
-- **ERDALT, nine models**, one per array task, each on one GH200 (2 cores, 128 GB, 9 h limit; ~10 min loading and
-  ~5.1-5.7 min per epoch, 68 epochs, ~6.5 h):
-  - 1260392_0 trains `erdalt` (started 10:22 on gh-a-043; epoch 26 at 12:57; expected done ~17:00).
-  - 1264791_1 trains `erdalt-loo-gamma_sections` (started 10:40 on gh-a-112; epoch 25 at 12:57; ~17:00).
-  - 1264791_[2-8] (the other seven folds, task i trains the i-th model of `erdalt`, then the folds in the order of
-    `ATTACKS` in `learned/run.sh`) were pending on priority, with no start estimate. SLURM split them into separate
-    records (job ids 1264917-1264922 and 1264791 itself for _8) when their `Requeue` was set to 0 (below); they are
-    still tasks of array 1264791.
-- **toolkit (1260395, 29 tasks), adaptive (1260396, 81 tasks), MAB `zainab` (1260397)**: `Dependency=afterok:
-  1260392_0:1264791` (all nine ERDALT tasks must succeed). Submitted with `--kill-on-invalid-dep=yes`: if an ERDALT
-  task fails, they are cancelled.
-- **`6-results` (1260399)**: `afterok` on the three.
+The full rerun (submitted 2026-11-23, `logs/submit-20261123-141442.txt`) is done except for two jobs:
 
-**The ERDALT claims (a trap to know about).** All nine tasks were submitted with `CLAIMS=artifacts/scaleup/4-detectors/
-erdalt-claims` (session 111's race). A task trains its model only if it creates `<claims>/<model>` (atomic `mkdir`);
-if the directory exists, it *skips the model and exits 0*. Session 112 moved the old claims directory (with the
-release and cancel lists, now unused) to `artifacts/scaleup/diag/s112/erdalt-claims-s111`, so the two running tasks
-hold no claim, and a pending task creates a fresh claim when it starts. Hence:
-- the two running tasks (1260392_0, 1264791_1) keep `Requeue=1`: if the maintenance killed and requeued them, they
-  start their model again from scratch (no claim to block them);
-- the seven pending tasks have `Requeue=0` (set in session 112): if one is killed after it started, it ends FAILED or
-  NODE_FAIL instead of being requeued into a skip, and the three attack jobs (then `6-results`) are cancelled.
-**Before resubmitting any ERDALT model, remove its claim** (`rm -r artifacts/scaleup/4-detectors/erdalt-claims/
-<model>`), or the new task skips it.
+- **Done and kept:** everything up to ERDALT (session 110); **all nine ERDALT models** (1260392_0 `erdalt`,
+  1264791_[1-8] the folds; all on GH200s, 5.4-6.2 h each, MaxRSS ~96 GB; the maintenance killed nothing, no restarts;
+  every `vl_predictions.parquet` present); **the toolkit** (1260395, 29 tasks); **MAB `zainab`** (1260397); **the
+  adaptive search's 61 other tasks** (1260396_[20-80]: the three escapes and the expert set).
+- **Toolkit task 20** (`loo/erdalt-gamma_sections`) ended OUT_OF_MEMORY (75.5 GB of 72 GB) *after* writing its results:
+  476 of 477 runs, one `LostTask: given up by the watchdog` (the killed worker). Kept (well under the failure
+  threshold); the header is now 96 GB (e4f4e4f). Across the toolkit, 129 of 127,184 runs carry an error (secml shape
+  mismatches, `randint(1, -1)`, `NoneType ... optional_header`, 20 "gamma_api: no room for the import section, although
+  the start file was checked"): list them when the round is read; the last one contradicts the room check and is worth
+  a look.
+- **The bug, fixed (d6f5d28):** adaptive shards 0-19 (`escape none`, the only ones that attack ERDALT) failed in under
+  a minute: with `--score real` the search scores the sums layout (3,655 columns), and `padded_booster` loaded ERDALT
+  (2,568 thrember columns) without the layout's names. `padded_booster(mdir, dim, feature_names)` now selects ERDALT's
+  columns by name and raises at load when they are missing; `Engine.feature_names` / `RealEngine.feature_names` give
+  the scored layout's names (main process, workers, `trial_audit.py`). Test in `tests/test_erdalt.py`; smoke-tested on
+  the scale-up inputs (`artifacts/scaleup/diag/s113/smoke_adaptive.sh`: 3 files, erdalt and unconstrained, ran end to
+  end).
+- **Resubmitted by the user (2026-11-27):** **1306671_[0-19]** (adaptive shards 0-19; finished shards are skipped by
+  their `adaptive.json`) and **1306672** (`6-results`, `afterok:1306671`, `--kill-on-invalid-dep=yes`: cancelled if a
+  shard fails). At the scale-up a plain-search shard took up to ~75 min.
+- `6-results` 1260399 was cancelled by the failed dependencies (not a problem: 1306672 replaces it).
 
-**sporc**: nothing of ours runs there. The race's sporc array (22176620) was cancelled before it started. The A100
-trial (22176526) measured ERDALT on an A100 40 GB: 22.8 GB of GPU memory, ~96 GB RSS, ~12 min loading, ~15 min per
-epoch (2.6x a GH200), ~17.2 h per model; recorded in `pipeline/systems/sporc.sh` (request 23 h there). The H100 is
-~1.6x an A100 on fp32 matmul.
-
-**One environment per architecture** (session 111): `env-aarch64/`, `env-x86_64/` (built by
-`pipeline/setup/build_env.sh`), `env/` a dispatcher (`pipeline/setup/make_dispatcher.sh`). Kept for a rollback:
-`env-aarch64-old/` (the former `env/`) and an interim fallback in `pipeline/common.sh` (the branch taken when `env/` is
-not the dispatcher and its Python cannot run). The ERDALT jobs are the first real jobs through the dispatcher on tigris.
+The ERDALT claims directory `artifacts/scaleup/4-detectors/erdalt-claims/` still holds the seven folds' claims; it only
+matters if ERDALT is ever resubmitted with `CLAIMS` set (then remove a model's claim first, or its task skips it).
+`pipeline/submit.sh` submits ERDALT without claims.
 
 ## 3. What the next session does (stop and report at each step)
 
-**Step 1. Check once** (do not watch the queue): `squeue -M tigris -u $USER -r`; `sacct -M tigris -u $USER -S
-2026-11-24 -X --format=JobID%16,JobName%20,State,Elapsed,Timelimit,AllocCPUS,TotalCPU,ReqMem,MaxRSS,NodeList,Restarts`
-(MaxRSS and TotalCPU are on the `.batch` steps: drop `-X` for them); `ls artifacts/scaleup/4-detectors/erdalt-claims/`
-and `cat` the `owner` files; for each of the nine models, whether `artifacts/scaleup/4-detectors/<model>/
-vl_predictions.parquet` exists; the tail of `artifacts/scaleup/4-detectors/logs/train-<model>.log` for any model still
-training; the job logs `logs/learned-erdalt_<array>_<task>.out`. Report plainly which models are done, where each is
-training, and whether the maintenance killed, requeued (`Restarts`) or failed anything.
+**Step 1. Check once** (do not watch the queue): `squeue -M tigris -u $USER -r`; `sacct -M tigris -j
+1306671,1306672 --format=JobID%16,JobName%20,State,Elapsed,Timelimit,AllocCPUS,TotalCPU,ReqMem,MaxRSS,NodeList`; every
+`artifacts/scaleup/5-attacks/adaptive/none/shard-<k>/adaptive.json` for k = 0-19; the tails of
+`artifacts/scaleup/5-attacks/adaptive/logs/adaptive-none-<k>.log` for a failed shard; the `6-results` job log. Report
+plainly. A failed shard: read its log, fix the cause at its source, tell the user, and resubmit that shard (`sbatch -M
+tigris --array=<k> pipeline/5-attacks/adaptive/run.sh`) and `6-results` after it (`sbatch -M tigris
+--kill-on-invalid-dep=yes --dependency=afterok:<id> pipeline/6-results/run.sh`).
 
-**Step 2. Repair what the maintenance broke, if anything** (tell the user before any `scancel` or resubmission):
-- A model that is missing although its task ended COMPLETED: the task skipped it on a claim (look for "claimed by ...;
-  skipping." in its job log). The attacks may then have started or be about to start without it: tell the user at once.
-- A FAILED, NODE_FAIL or TIMEOUT ERDALT task: read its logs, fix any real cause at its source, remove its claim, and
-  resubmit that one model with the array's command (`pipeline/submit.sh`, the `L1=` line: `sbatch --export=ALL,
-  PART=erdalt --array=<i> --constraint=gh --gpus-per-node=1 --output=./logs/%x_%A_%a.out --cpus-per-task=2 --mem=128G
-  --time=0-09:00:00 --job-name=learned-erdalt pipeline/4-detectors/learned/run.sh`, without `CLAIMS`). If the attack
-  jobs were cancelled by `--kill-on-invalid-dep`, resubmit 5-attacks toolkit, adaptive, MAB `zainab` and `6-results`
-  with the commands in `pipeline/submit.sh` (those lines; the earlier stages are done), depending `afterok` on the
-  surviving and resubmitted ERDALT jobs. Do not resubmit what finished.
-- Jobs that were simply pending through the maintenance need nothing.
+**Step 2. Clean up** (ask before deleting; proposed to the user in session 113, not yet approved):
+- The environment switch: real jobs ran cleanly through the dispatcher on tigris (ERDALT, toolkit, MAB), so `rm -rf
+  env-aarch64-old` and remove the interim fallback in `pipeline/common.sh` (keep the `ENV_DIR` knob: `source
+  "${ENV_DIR:-env}/bin/activate"`). Edit `common.sh` only when no job is pending or running (jobs source it from disk
+  when they start); ruff, strict mypy on `src tests pipeline`; commit.
+- Disposable: `artifacts/scaleup/diag/s111/` (race smoke tests, the A100 trial), `diag/s112/erdalt-claims-s111`,
+  `diag/s113/` (this session's checks and smoke test).
+- Right-size from sacct (CLAUDE.md, the resources rule; memory `right-size-while-fresh`): ERDALT's header (2 cores,
+  128 GB, 9 h) against MaxRSS ~96 GB and 5.4-6.2 h (proposed ~112 GB, 7.5 h; `pipeline/submit.sh` L1= line and
+  `learned/run.sh`); the adaptive shards 0-19 and `6-results` once they finish; MAB `zainab` (1260397: 3 h 19 min).
 
-**Step 3. Clean up the environment switch** once real jobs have run cleanly through the dispatcher on tigris (ERDALT,
-then a toolkit or adaptive task): `rm -rf env-aarch64-old`; remove the interim fallback in `pipeline/common.sh` (keep
-the `ENV_DIR` knob: `source "${ENV_DIR:-env}/bin/activate"`); ruff, strict mypy on `src tests pipeline`; commit. Also
-move `artifacts/scaleup/diag/s111/` (race smoke tests, the A100 trial) and `diag/s112/erdalt-claims-s111` out of the
-way or delete them (ask). Right-size from sacct the steps that finished (CLAUDE.md, the resources rule; memory
-`right-size-while-fresh`): the ERDALT header (2 cores, 128 GB, 9 h) against the nine tasks' MaxRSS and elapsed time.
-
-**Step 4. When `6-results` is done, read the new round with the user** (as planned in session 105), result by result,
+**Step 3. When `6-results` is done, read the new round with the user** (as planned in session 105), result by result,
 plainly: the detection table, each attack's still-detected share per detector
 (`artifacts/scaleup/6-results/tables/still_detected.csv`), the toolkit per attack and per escape, the leave-one-out
 folds, the adaptive search (how often `hgr` was used: `header_growth`), MAB's three settings, the validity rejections
-by cause (list the "pefile only" ones: extractor quirks to weigh with the user), the bytes added (median; the 4 MB
-rule; register entry 1.6: would the over-size outputs have evaded?), coverage and ERDALT's hole (and the GPU each model
-trained on: all GH200s on tigris; the node from sacct; the paper's appendix states it). Hypothesis: the guaranteed
-detectors 0 in their population; gamma_api still the strongest toolkit attack but weaker than under LIEF and not
-applicable to ~114 test malware; gamma_sections not applicable to ~25% of the test malware and weaker than at the old
-budget (the material: 0.7% against 1.5%); the byte-level attacks unchanged. Right-size each newly finished step from
-sacct. Then, with the user's approval: PV's sample-size experiment (protocol item (17)); the numbers into the
-manuscript (writing track).
+by cause (list the "pefile only" ones: extractor quirks to weigh with the user), the toolkit's per-run errors (above),
+the bytes added (median; the 4 MB rule; register entry 1.6: would the over-size outputs have evaded?), coverage and
+ERDALT's hole (and the GPU each model trained on: all GH200s on tigris; the node from sacct; the paper's appendix
+states it). Hypothesis: the guaranteed detectors 0 in their population; gamma_api still the strongest toolkit attack
+but weaker than under LIEF and not applicable to ~114 test malware; gamma_sections not applicable to ~25% of the test
+malware and weaker than at the old budget (the material: 0.7% against 1.5%); the byte-level attacks unchanged. Then,
+with the user's approval: PV's sample-size experiment (protocol item (17)); the numbers into the manuscript (writing
+track).
 
 ## 4. Rules that apply (from the user; also in CLAUDE.md and the memory)
 
-- On a head node: light work only; tests, builds and diagnostics through `sbatch`. Diagnostic Python in a file under
-  `artifacts/scaleup/diag/` (the next session's: `diag/s113/`), never from stdin; worker pools under
-  `if __name__ == "__main__":`; diagnostics need `FILE_STORE=artifacts/scaleup/2-features/files/files.sqlite` and
-  `PYTHONHASHSEED=0`. Read files by name from the file store, never from the SimpleDB. Jobs longer than ~10 minutes go
-  through `sbatch` after asking. Kill by PID, never `pkill -f`. Never edit a run script while `bash` runs it (a
-  `sbatch` job runs SLURM's copy, but it sources `pipeline/common.sh` from disk: edits there reach every pending job).
+- On a head node: light work only; tests, builds and diagnostics through `sbatch` (`-A admalware -p tigris
+  --constraint=gg`; the cluster has no default partition), or, when the user has an interactive job, inside it with
+  `srun -M tigris --jobid=<id> --overlap -n1 -c<cores> bash -c "cd $PWD && ..."` (session 113: easier, no queue).
+  Diagnostic Python in a file under `artifacts/scaleup/diag/` (the next session's: `diag/s114/`), never from stdin;
+  worker pools under `if __name__ == "__main__":`; diagnostics need `FILE_STORE=artifacts/scaleup/2-features/files/
+  files.sqlite` and `PYTHONHASHSEED=0`. Read files by name from the file store, never from the SimpleDB. Jobs longer
+  than ~10 minutes go through `sbatch` after asking. Kill by PID, never `pkill -f`. Never edit a run script while
+  `bash` runs it (a `sbatch` job runs SLURM's copy, but it sources `pipeline/common.sh` from disk).
 - `sbatch --test-only` start estimates are unreliable; use `squeue --start` of a submitted job and `sprio`.
-- Do not watch the queue: check once, report, hand back. Tell the user before every `scancel` of a real job.
+- Do not watch the queue: check once, report, hand back. Tell the user before every `scancel` or resubmission.
 - Never submit production work to sporc's `debug` partition (user). For now, no two-cluster work (user, session 112).
 - A plan (and the user's approval) before an experiment; a hypothesis before running; report failed checks as such;
-  fix failures at their source. The user decides protocol questions; Claude recommends, plainly.
+  fix failures at their source; smoke-test a fix on the real inputs before resubmitting (session 113's first fix
+  passed the unit test and still failed in the worker processes). The user decides protocol questions; Claude
+  recommends, plainly.
 - The user wants meaning, not raw numbers: say whether a result supports the research direction and what it changes.
 - Methodology changes go on the next-round list (`docs/scaleup-protocol.md`, end) and the register
   (`docs/experiments-to-reconsider.md`), not into a rerun of their own.
@@ -131,9 +116,8 @@ manuscript (writing track).
 - The register `docs/experiments-to-reconsider.md` holds every methodology candidate (GAMMA's applicability, dropping
   the ineffective toolkit attacks, the adaptive search without cloning, MAB against the official model, the
   hand-table and shifts detectors, the validity and loader questions, seeds, PV's sample size, ...).
-- `learned/run.sh`'s race knobs (`ORDER`, `CLAIMS`, `ERDALT_SCRIPT`) stay; `pipeline/submit.sh` submits ERDALT on
-  tigris without them. If claims are ever used again, `claim()` should let a requeued task re-take its own claim (same
-  array job and task id) instead of skipping its model.
+- `learned/run.sh`'s race knobs (`ORDER`, `CLAIMS`, `ERDALT_SCRIPT`) stay; if claims are ever used again, `claim()`
+  should let a requeued task re-take its own claim (same array job and task id) instead of skipping its model.
 - `scaleup_tables.py`'s not-applicable rows join a job's `room_check.parquet` names with every defense row of the
   attack, although a defense attacks only the files it detects; check this when `6-results` is read (register 4.3).
 - The 2-minute audits (population, item-checks, deviations) report MaxRSS equal to their 200 GB request; most likely
@@ -147,7 +131,8 @@ manuscript (writing track).
   scripts, `expert_adaptive.py`. Steps that still read the SimpleDB by name: `1-audit/deviations`,
   `population_clauses.py`, `escape_audit.py`, `trial_table.py`. `coverage.py` accepts an unused `--db`.
   `third_party/README.md` lacks 50f3e97's patches. `adaptive.add_section`/`add_imports` (LIEF writers) look unused.
-- Disposable: `artifacts/scaleup/diag/s111/` (race smoke tests, the A100 trial), `diag/s112/erdalt-claims-s111`;
-  `diag/s105/smoke/`, `diag/s105/malconv-weights/` (keep while the MalConv control may be cited), and the older ones
-  listed in `docs/archive/resume-prompt-experiments-2026-11-23-s104.md`.
+- The smoke test printed pefile warnings "parse_debug_directory failed (AttributeError: 'NoneType' object has no
+  attribute 'ExDllCharacteristics')"; probably known, check whether the extractor's handling is intended.
+- Disposable, older: `diag/s105/smoke/`, `diag/s105/malconv-weights/` (keep while the MalConv control may be cited),
+  and those listed in `docs/archive/resume-prompt-experiments-2026-11-23-s104.md`.
 - Session 110's commits 557f0b5 and 022dceb say "session 106" in their messages; the experiments session was 110.

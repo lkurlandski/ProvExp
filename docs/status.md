@@ -11,8 +11,18 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
 `docs/archive/status-log-2026-11-15-to-16-s66-76.md`, sessions 77-94 in
 `docs/archive/status-log-2026-11-16-to-19-s77-94.md`).
 
-## Current state (2026-11-24, through session 112)
+## Current state (2026-11-27, through session 113)
 
+- **Session 113 (experiments, tigris head node and an interactive job on gh-b-001):** after the maintenance, all nine
+  ERDALT models finished (GH200s, 5.4-6.2 h, ~96 GB; no kills or restarts), and the toolkit, MAB `zainab` and 61 of 81
+  adaptive tasks ran. Adaptive shards 0-19 (`escape none`, the ones that attack ERDALT) failed at once: with `--score
+  real` ERDALT got the sums layout's 3,655 columns without their names. Fixed at the source (d6f5d28: `padded_booster`
+  selects ERDALT's columns by name; `Engine.feature_names`), unit-tested and smoke-tested on the scale-up inputs (the
+  first fix missed the worker processes; the smoke test caught it). Toolkit task 20 ended OUT_OF_MEMORY after writing
+  its results (476 of 477 runs; kept); header 96 GB (e4f4e4f). `6-results` 1260399 was cancelled by the failures. The
+  user resubmitted adaptive shards 0-19 (1306671) and `6-results` (1306672, after them). Proposed, not yet approved:
+  the environment cleanup, deleting `diag/s111-s113`, ERDALT's header to ~112 GB and 7.5 h. Next:
+  `docs/resume-prompt-experiments.md`.
 - **Session 112 (experiments, tigris head node; in parallel with the writing session 112):** the A100 trial read
   (22176526): ERDALT fits (22.8 GB of 40), but ~15 min per epoch (2.6x a GH200; hypothesis 1.5-2x failed), ~17.2 h per
   model; recorded in `pipeline/systems/sporc.sh` (request 23 h there). Both clusters are going down for maintenance
