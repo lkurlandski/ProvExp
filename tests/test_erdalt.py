@@ -214,6 +214,26 @@ class TestDetector:
         with pytest.raises(ValueError):
             det.predict(np.zeros((1, 4)))
 
+    def test_padded_booster_selects_columns_on_a_wider_layout(self, tmp_path: Path) -> None:
+        """The adaptive search scores the sums layout (thrember features first, then the sums); ERDALT must select its
+        own columns there, for `predict` and for `sensitivity` (the scale-up's adaptive shards 0-19, session 113)."""
+        from provexp.attacks.adaptive import padded_booster
+
+        names = ["a", "b", "c"]
+        model = _model(3, 2)
+        project_monotone(model)
+        model.eval()
+        save_erdalt(model, tmp_path, names, {"hidden": 16})
+        wide_names = names + ["s1", "s2"]
+        rng = np.random.default_rng(0)
+        own = rng.normal(size=(4, 3)).astype(np.float32)
+        wide = np.hstack([own, rng.normal(size=(4, 2)).astype(np.float32)])
+        det = padded_booster(tmp_path, 5, wide_names)
+        np.testing.assert_allclose(det.predict(wide), det.predict(own), rtol=1e-6)
+        assert det.sensitivity(wide).shape == (3,)
+        with pytest.raises(ValueError):
+            padded_booster(tmp_path, 5)
+
     def test_missing_feature_is_an_error(self, tmp_path: Path) -> None:
         save_erdalt(_model(2, 0), tmp_path, ["a", "b"], {"hidden": 16})
         with pytest.raises(ValueError):

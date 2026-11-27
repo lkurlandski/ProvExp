@@ -414,6 +414,11 @@ class Engine:
         """The length of `score`'s vectors."""
         return int(self.ext.dim)
 
+    @property
+    def feature_names(self) -> list[str]:
+        """The names of `score`'s columns."""
+        return list(self.ext.feature_names)
+
     def score(self, z: bytes) -> np.ndarray:
         """The feature vector of a written file, by extraction."""
         return np.asarray(self.ext.feature_vector(z))  # type: ignore[no-untyped-call]
@@ -469,6 +474,11 @@ class RealEngine(Engine):
     def dim(self) -> int:
         """The length of `score`'s vectors (the defenses' store)."""
         return int(self.vector.dim)
+
+    @property
+    def feature_names(self) -> list[str]:
+        """The names of `score`'s columns (the defenses' store)."""
+        return list(self.vector.feature_names)
 
     def score(self, z: bytes) -> np.ndarray:
         """The defenses' feature vector of `z`, by extraction."""
@@ -1062,7 +1072,7 @@ def _attack_file(task: tuple[str, str, float, list[tuple[int, int]], str, bytes,
     defense, mdir, tau, targets, name, data, p_orig, in_pop, start_in_pop = task
     cfg, engine = _W["config"], _W["engine"]
     if mdir not in _W["boosters"]:
-        _W["boosters"][mdir] = padded_booster(Path(mdir), engine.dim)
+        _W["boosters"][mdir] = padded_booster(Path(mdir), engine.dim, engine.feature_names)
     booster = _W["boosters"][mdir]
 
     def make_menu(rng: np.random.Generator) -> list[Candidate]:
@@ -1121,15 +1131,23 @@ class _Padded(lightgbm.Booster):
         return super().predict(np.hstack([x, np.zeros((x.shape[0], self.pad))]), *args, **kwargs)
 
 
-def padded_booster(mdir: Path, dim: int) -> Any:
+def padded_booster(mdir: Path, dim: int, feature_names: Optional[Sequence[str]] = None) -> Any:
     """Load a defense; a model on more than the `dim` thrember features must have every extra column neutralized.
 
     `train_classic.py --neutralize` sets those columns to zero in every split, so padding the engine's vectors with
     zeros reproduces exactly what the model saw (e.g. the `seed-0-s10-*` models on the sums store, whose 1,087 sums
     columns are neutralized), and the search can score them.
+
+    An ERDALT model takes the thrember features only (train_erdalt.py drops the rest); on a wider layout (`--score
+    real`, the sums extractor's 3,655 columns) it selects its columns by name, so `feature_names` (the layout of the
+    vectors it will score) is required whenever `dim` differs from the model's width.
     """
     if is_erdalt(mdir):
-        return ERDALTDetector(mdir)  # its own layout is the thrember features (train_erdalt.py drops the rest)
+        detector = ERDALTDetector(mdir, feature_names)
+        if detector.num_feature() != dim:
+            raise ValueError(f"{mdir.as_posix()}: the ERDALT model takes {len(detector.feature_names)} features, the "
+                             f"vectors have {dim}; pass the vectors' feature_names to select its columns.")
+        return detector
     booster = lightgbm.Booster(model_file=str(mdir / "model.txt"))
     n = booster.num_feature()
     if n == dim:

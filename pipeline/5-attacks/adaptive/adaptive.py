@@ -248,7 +248,7 @@ def main() -> None:
               "protocol": args.protocol, "donors": args.donors}
     tasks: list[tuple[str, str, float, list[tuple[int, int]], str, bytes, float, bool, bool]] = []
     for d, mdir in defenses.items():
-        booster = padded_booster(mdir, vector.dim)
+        booster = padded_booster(mdir, vector.dim, vector.feature_names)
         tau = model_threshold(mdir, args.fpr, PROTOCOLS[args.protocol])
         Xp = np.stack([v_start for _, _, _, _, v_start, _, _ in attacks]) if isinstance(booster, ERDALTDetector) else None
         targets = [(b, sign) for b in target_buckets(booster, extractor.feature_names, args.target_buckets, Xp)
