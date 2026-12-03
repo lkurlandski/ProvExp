@@ -36,11 +36,12 @@ same steps in the same order from one thread and score each file when it is hand
 that this produces the same actions, outputs and bandit state as the original hand-over. One run attacks all the
 malware a detector detects, so the bandit learns from one detector at a time. Zainab et al.~\cite{zainab2026breaking}
 report that MAB-Malware evades their EMBER~2024 detector on 83\% of the malware, at a 0.1\% false-positive rate. Their
-detector and malware differ from ours, so the two rates describe different setups: at our 1\% rate, it evades the
-unconstrained detector of \Cref{tab:eval:detectors} on 10 of the 47 malware it detects, and the same detector trained
-on the full training set on none of 49.
-% Old round's values (5%/512 KB cap); the new round (4 MB rule, session 105) replaces them, and adds MAB-Malware at
-% Zainab et al.'s setting (0.1% FPR, no byte limit) against the unconstrained detector (item (8)).
+detector and malware differ from ours. At our 1\% rate, MAB-Malware evades the unconstrained detector of
+\Cref{tab:eval:detectors} on 151 of the 953 malware it detects; at their 0.1\% rate and without a limit on the bytes
+added, it evades the same detector on 455 of the 867 it detects there. The threshold makes the difference: lifting
+the byte limit at our rate adds one evasion.
+% SCALE-UP (session 114): 5-attacks/mab-malware/table.json (unconstrained 151/953; uncapped 152) and zainab/table.json
+% (455/867 at 0.1% FPR, no byte limit).
 % Zainab et al., Table I (MAB-Malware on EMBER-24, 83.40%) and Table IX (EMBER-24 at 0.1% FPR); no byte limit stated.
 % scripts/mab_attack.py (MABChannel, run_sync); tests/test_mab_attack.py; third_party/mab_malware (upstream 91a518a).
 
@@ -58,28 +59,29 @@ on the full training set on none of 49.
       & MAB- \\
     & & & sections & imports & shift & shift & ext. & fields & exploit & & Malware \\
     \midrule
-    Unconstrained        & 47 & 1 & 6 & 24 & 7 & 0 & 0 & 9 & 0 & 47 & 10 \\
+    Unconstrained        & 953 & 1 & 4 & 523 & 31 & 3 & 0 & 37 & 0 & 932 & 151 \\
     \midrule
     \multicolumn{12}{@{}l}{\emph{Read by hand}} \\
-    Expert set (additions) & 8  & 0 & 0 & 0  & 0 & 0 & 0 & 0 & 0 & 2  & 4 \\
+    Expert set (additions) & 161 & --- & --- & --- & --- & --- & --- & --- & --- & 14 & 137 \\
     \midrule
     \multicolumn{12}{@{}l}{\emph{Learned from observed edits}} \\
-    PV                   & 9  & 0 & 0 & 0  & 0 & 0 & 0 & 0 & 0 & 4  & 7 \\
-    ERDALT               & 29 & 0 & 0 & 24 & 0 & 0 & 0 & 0 & 0 & 22 & 6 \\
-    Adversarial training & 50 & 0 & 1 & 10 & 4 & 2 & 0 & 2 & 0 & 23 & 4 \\
-    Iterated adv.\ training & \synthetic{50} & \synthetic{0} & \synthetic{1} & \synthetic{5} & \synthetic{2}
-      & \synthetic{1} & \synthetic{0} & \synthetic{1} & \synthetic{0} & \synthetic{48} & \synthetic{4} \\
-    Trial                & 44 & \synthetic{0} & \synthetic{0} & \synthetic{0} & \synthetic{0} & \synthetic{0}
-      & \synthetic{0} & \synthetic{0} & \synthetic{0} & 26 & 17 \\
+    PV                   & 426 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 368 & 194 \\
+    ERDALT               & 598 & 0 & 1 & 0 & 0 & 0 & 0 & 2 & 0 & 592 & 426 \\
+    Adversarial training & 955 & 1 & 0 & 1 & 5 & 3 & 0 & 0 & 0 & 943 & 155 \\
+    Iterated adv.\ training & 957 & 2 & 0 & 0 & 1 & 4 & 0 & 0 & 0 & 930 & 194 \\
+    Trial                & 876 & 0 & 0 & 191 & 13 & 0 & 0 & 0 & 0 & 725 & 276 \\
     \midrule
     \multicolumn{12}{@{}l}{\emph{Derived from the extractor}} \\
-    Monotone, features   & 39 & \synthetic{0} & \synthetic{0} & \synthetic{0}  & \synthetic{0} & \synthetic{0} & \synthetic{0} & \synthetic{0} & \synthetic{0} & 0  & \synthetic{0} \\
-    Monotone, sums       & 40 & \synthetic{0} & \synthetic{0} & \synthetic{0}  & \synthetic{0} & \synthetic{0} & \synthetic{0} & \synthetic{0} & \synthetic{0} & 0  & \synthetic{0} \\
-    Monotone, sums (additions) & 43 & 0 & 0 & 0  & 0 & 0 & 0 & 12 & 0 & --- & 1 \\
+    Monotone, features   & 803 & 0 & 0 & 0 & 1 & 0 & 0 & 0 & 0 & 0 & 0 \\
+    Monotone, sums       & 817 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+    Monotone, sums (additions) & 917 & 0 & 0 & 0 & 0 & 0 & 1 & 131 & 1 & 901 & 6 \\
     \bottomrule
   \end{tabular*}
 \end{table*}
-% Session 108: regrouped as the comparison table (tab:eval:detectors); unconstrained is s10-ref (run 143 adaptive with
+% SCALE-UP (session 114): 6-results/tables/still_detected.csv (escape none, 1% FPR, column "evaded"); expert set: no
+% toolkit run at the scale-up (---), adaptive is expert_adaptive.py (rename and DOS stub only). The GAMMA columns count
+% over the files each attack applies to (not-applicable files leave the denominator).
+% Pilot: Session 108: regrouped as the comparison table (tab:eval:detectors); unconstrained is s10-ref (run 143 adaptive with
 % the entry write; toolkit a1/toolkit-v2; MAB run 139). PV, ERDALT, adversarial training: a_varied/toolkit-*/table.json,
 % a_varied/adaptive-*-best, run 139. Expert set: a1/expert/toolkit, run 120, run 139. Iterated: SYNTHETIC (no pilot run;
 % predicted near adversarial training's toolkit cells, the adaptive attack through `ent`). Trial: run 144 (beam at
@@ -99,7 +101,7 @@ it by more than $10^{-6}$, which only guards against rounding; the lowered featu
 \paragraph{ERDALT.} We follow Gimenez et al.'s released code with one change: the output layer's weights are kept
 nonnegative, like those of the layers below it, so that the network is monotone as their Proposition~3 requires; the
 released code leaves the output layer unconstrained. Their code sizes several settings to their data, 24,000 training
-files and 1,033 adversarial feature changes, against our 1.76 million and \synthetic{about 80,000}. We rescale each so
+files and 1,033 adversarial feature changes, against our 1.76 million and 73,502. We rescale each so
 that it has the same effect: the penalty on the layer is weighted by 1,033 over the number of changes a model sees,
 so that it weighs as much per step as in their training; the schedule covers their number of training steps, 68 of our
 epochs, with the learning rate's patience shortened in proportion; the features are scaled by their quantiles; and
@@ -108,7 +110,7 @@ their selection criterion, fewer than 5 violated entries over all changes, becom
 violations.
 % docs/erdalt-diagnosis-plan.md (sessions 82-100); src/provexp/models/erdalt.py (project_monotone); docs/upstream-
 % issues.md, item 8. Session 100: validation AUC 0.978, test 0.981, 35,594 violations against 381 (their literal w2:
-% 769 violations at 0.914), kept as is (user). SYNTHETIC: the material's count (78,715 vectors in the old round).
+% 769 violations at 0.914), kept as is (user). The material's count: 73,502 valid outputs (session 114).
 
 \paragraph{Adversarial training.} The adversarially trained detector is the unconstrained detector retrained with the
 outputs of the toolkit attacks added to its malware. Iterated adversarial training starts from it. Each round runs
@@ -139,18 +141,19 @@ as in \Cref{sec:eval:setup}.
     Held-out attack & \multicolumn{2}{c}{PV} & \multicolumn{2}{c}{ERDALT} \\
     & detected & evaded & detected & evaded \\
     \midrule
-    GAMMA sections & 19 & 0 & 27 & 1 \\
-    GAMMA imports & 9 & 0 & 29 & 25 \\
-    GAMMA shift & 9 & 0 & 30 & 0 \\
-    content shift & 9 & 0 & 30 & 1 \\
-    DOS extension & 9 & 0 & 28 & 0 \\
-    header fields & 9 & 0 & 29 & 2 \\
-    padding & 9 & 0 & 28 & 1 \\
-    format exploit & 8 & 0 & 29 & 0 \\
+    GAMMA sections & 387 & 5 & 476 & 67 \\
+    GAMMA imports & 388 & 0 & 542 & 526 \\
+    GAMMA shift & 420 & 0 & 601 & 61 \\
+    content shift & 426 & 0 & 676 & 1 \\
+    DOS extension & 417 & 0 & 600 & 12 \\
+    header fields & 440 & 0 & 586 & 585 \\
+    padding & 426 & 0 & 669 & 133 \\
+    format exploit & 421 & 0 & 595 & 0 \\
     \bottomrule
   \end{tabular}
 \end{table}
-% Run 135: artifacts/experiments/a_loo_varied/{pv,erdalt}/<attack>/table.json. Attack names as in Table 2.
+% SCALE-UP (session 114): 6-results/tables/still_detected.csv, each fold against its held-out attack (escape none, 1%
+% FPR; detected over the files the attack applies to). Pilot: run 135. Attack names as in Table 2.
 
 \subsection{What Robustness Costs}
 \label{sec:attacks:cost}
@@ -159,33 +162,34 @@ as in \Cref{sec:eval:setup}.
 threat model in turn, the numbers \Cref{sec:eval:detectors} draws on.
 
 \begin{table}[t]
-  \caption{The monotone detector on the sums, measured on the threat model without the entry write, with one operation
-  at a time left out of it. TPR at each false-positive rate.}
+  \caption{The monotone detector on the sums for the full threat model, and with one operation at a time left out of
+  it. TPR at each false-positive rate.}
   \label{tab:ember:price}
   \small
   \begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}rr@{}}
     \toprule
     Detector & 1\% & 0.1\% \\
     \midrule
-    Unconstrained & 93.5 & 84.4 \\
-    Two-sided features dropped, no constraints & 93.3 & 79.2 \\
-    Threat model without the entry write & 89.6 & 74.7 \\
+    Unconstrained & 97.4 & 91.5 \\
+    Two-sided features dropped, no constraints & 96.2 & 88.0 \\
+    Full threat model & 88.6 & 70.6 \\
     \midrule
     \multicolumn{3}{@{}l}{\emph{Leaving out}} \\
-    add imports & 91.7 & 78.8 \\
-    the three header overwrites & 91.0 & 79.2 \\
-    \quad overwrite header fields & 90.8 & 77.0 \\
-    \quad overwrite the checksum & 90.3 & 76.1 \\
-    \quad overwrite the DOS header and stub & 89.4 & 75.7 \\
-    remove the debug entry & 90.0 & 75.2 \\
-    remove the certificate entry & 90.0 & 75.0 \\
-    rename a section & 89.7 & 76.0 \\
-    gap before the PE header & 89.6 & 77.1 \\
-    append bytes at the end & 89.3 & 71.7 \\
+    the three header overwrites & 92.6 & 79.6 \\
+    add imports & 92.4 & 79.9 \\
+    the entry write & 92.0 & 79.9 \\
+    \quad overwrite the checksum & 91.3 & 76.5 \\
+    \quad overwrite header fields & 90.1 & 73.4 \\
+    \quad overwrite the DOS header and stub & 88.7 & 70.8 \\
+    gap before the PE header & 88.8 & 72.4 \\
+    rename a section & 88.8 & 69.2 \\
+    fill section slack & 88.7 & 70.8 \\
     \bottomrule
   \end{tabular*}
 \end{table}
-% MEASURED (2026-11-04): run/126_price_list.sh, artifacts/experiments/a_price_list/table.json (before the entry write;
+% SCALE-UP (session 114): 4-detectors/price-list/table.json, on the full threat model (entry write included); the
+% three header overwrites = dos, hdr, chk (price_list.py OVERWRITES). Not trained: app, sec, shf, hgr, rdb, rsg.
+% Pilot: MEASURED (2026-11-04): run/126_price_list.sh, artifacts/experiments/a_price_list/table.json (before the entry write;
 % ext = gap before the PE header). Not measured: add a section, gap before the first section, grow the headers,
 % section slack (the price list's operations then). PROTOCOL: the scale-up's 4-detectors/price-list re-runs it on the
 % widened table, every operation, including the entry write; this table becomes the full threat model's.
