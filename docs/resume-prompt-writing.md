@@ -1,7 +1,7 @@
-# Resume prompt (writing track): manuscript organization and the review plan
+# Resume prompt (writing track): review step 2, what is proven, what is checked, where it holds
 
-Written 2026-11-24 (end of session 112; replaces session 111's prompt, archived as
-`docs/archive/resume-prompt-writing-2026-11-24-s111.md`). Self-contained: read `CLAUDE.md` (loaded automatically) and
+Written 2026-11-24 (end of session 113; replaces session 112's prompt, archived as
+`docs/archive/resume-prompt-writing-2026-11-24-s112.md`). Self-contained: read `CLAUDE.md` (loaded automatically) and
 this prompt. Run on Opus. Use no subagents unless the user asks.
 
 ## 1. The project in brief
@@ -11,117 +11,125 @@ classifiers use: they find the pieces of the input (items), add up what each con
 feature by a formula over a few totals (readouts). From the instrumented extractor the paper computes what an
 attacker's edits do to the features: exactly for one edit (Proposition 1), as sound directions for a whole threat
 model (Theorem 1, the *derived table*: for each feature, whether edits can raise it, lower it, both, or neither), and
-from those, monotone detectors no edit in the threat model can evade (Corollary 1). PE malware with EMBER 2024 is the
-instance. The paper is `manuscript/*.tex` (ACM CCS format; `make` and `make check` in `manuscript/`). Every number is a
-pilot value until the scale-up's rerun (on tigris) is read in the experiments track
+from those, monotone detectors no edit in the threat model can evade (Corollary 1, stated in §5's lead). PE malware
+with EMBER 2024 is the instance. The paper is `manuscript/*.tex` (ACM CCS format; `make` and `make check` in
+`manuscript/`). Every number is a pilot value until the scale-up's rerun (on tigris) is read in the experiments track
 (`docs/resume-prompt-experiments.md`). Blue `\synthetic{}` values are predictions.
 
-The compiled outline (from `main.aux`; words by `texcount`, 2026-11-24): 1 Introduction (empty); 2 Background and
-Motivation (960); 3 Measuring Edits Across Feature Mappings (3,076: 3.1 Sum-then-Readout Extractors, 3.2 Edits and
-Their Side Effects, 3.3 Sound Directions); 4 Instantiating the Framework (1,714: 4.1 Extractor, 4.2 Threat Model, 4.3
-Signature, 4.4 Population); 5 Evaluation (4,406: 5.1 Setup, 5.2 What Hand Analysis Misses, 5.3 What Observed Edits
-Miss, 5.4 What Robustness Costs); 6 Related Work (1,268); 7 Discussion (empty). Appendices: A Symbol Table, B Types,
-Monoids, and Folds, C Proofs for the Framework (C.1-C.3), D The EMBER Instance (D.1 Extractor, D.2 Signature, D.3
-Population; no Threat Model part), E Attacks and Defenses (E.1 Setup, E.2 What Observed Edits Miss, E.3 What Robustness
-Costs), F Ethics, G Open Science (empty). Table 2 is the threat model's operations (the old prompt called it Table 3;
-the PDF is the authority).
+Compiled outline (`main.aux`; words by `texcount`, 2026-11-24): 1 Introduction (empty); 2 Background and Motivation;
+3 Measuring Edits Across Feature Mappings (3.1 Sum-then-Readout Extractors, 3.2 Edits and Their Side Effects, 3.3
+Sound Directions); 4 Instantiating the Framework (1,830: 4.1 Extractor, 4.2 Threat Model, 4.3 Signature, 4.4
+Population); 5 Evaluation (4,666: 5.1 Setup, 5.2 What Hand Analysis Misses, 5.3 What Observed Edits Miss, 5.4 What
+Robustness Costs); 6 Related Work; 7 Discussion (empty). Appendices: A Symbol Table, B Types, Monoids, and Folds, C
+Proofs, D The EMBER Instance (D.1 Extractor, D.2 Signature, D.3 Population), E Attacks and Defenses (E.1 Setup, E.2 What
+Observed Edits Miss, E.3 What Robustness Costs), F Ethics, G Open Science. Table 2 is the threat model's operations;
+check numbers in `main.aux` before naming any.
 
-## 2. Why this session: the read of §4.2 stalled on roles, not prose
+## 2. What session 113 decided: the content map (agreed with the user)
 
-Session 112 began the user's read of §4.2 *Threat Model* and rewrote it four times. Each draft fixed one complaint and
-exposed another (a literature survey instead of our threat model; "What the fuck kind of organization is this?" for
-twelve edits listed, then a total of fourteen, then the last two; colons as a silver bullet; a "weirdly distant and
-passive tone"; "extremely scattered, jumping from idea to idea without much regard for communicating a higher
-purpose"; paragraphs on prior work reading like "an unhinged rant"). The fourth draft (commit d004f35, now in the
-manuscript) is accepted as an improvement: its first paragraph ties the threat model to §3's guarantees ("the threat
-model decides what they are worth"), which the user called the main failure of the earlier drafts. A humanistic review
-of it then flagged the missing attacker budget, the 4 MB sentence out of place, and more; the user saw the cause:
-**"we cannot decide what its role is in the broader scope of the paper. For example, do details like the attacker's
-budget belong here or in section 5?"**
+Recorded in `docs/status.md` (session 113) and in `docs/paper-mock.md` (*Content map*, above its §4 part).
 
-Claude's answer, which the user did not yet accept or reject (decide it in this session's plan):
-- The attacker's knowledge and the number of edits are properties of the *framework*, not choices of §4.2: §3 defines
-  a threat model as a set of edits whose finite sequences the attacker applies, and the derived table depends only on
-  the extractor and the threat model, never on the detector. §4.2 recalls them in a clause at most.
-- The budgets of the attacks actually run (queries, donors, access) belong to §5.1.
-- The 4 MB limit is a condition on where the guarantee holds, so §4.4 *Population* (or §5.1), not §4.2.
-- §4.2's role: supply the one input the framework leaves open, the set of edits: which edits and why that set (the
-  edits published attacks use), what we add and why an attacker could already do it (header growth; the entry write,
-  with the copied-signature evidence), why three nested threat models (the guarantee's price grows with the threat
-  model; §5 builds detectors for more than one), then the boundary (packing, code-level transformations).
+- **(a) The attacker.** §3 owns what the attacker knows and the number of edits (the derived table never depends on
+  the detector); 5.1 owns the budgets of the attacks run; 4.2 answers only which edits and why.
+- **(b) 4 MB.** Out of 4.2; 5.1 states it twice (files held in full; outputs of at most 4 MB, "the size of the files
+  we use").
+- **(c) Table 2** is 4.2's alone: rows grouped by threat model, one column *Proposed by*, citing the first work that
+  proposed each operation (user). The old *Changes* column is gone (Appendix D's side-effect table already splits the
+  declared operations from those read from item tables).
+- **(d) The entry write** is explained once, in 4.2. Elsewhere one clause each for that place's need: 4.3 (it always
+  writes where the parser looks), 4.4 (its targets are exempt from completeness), 5.3 (the held-out operation of
+  iterated adversarial training), 5.4's escapes (it keeps a file in the population). **5.4's *The price* and *The
+  entry write's share* merge into one paragraph**: the cost, half of it the entry write (3.9 of 7.8 points; nearly all
+  the certificate entry; "half", not today's "most"), and why (certificates are strong benign evidence a monotone
+  detector cannot let lower the score), without re-arguing the attack; the 21-of-47 evidence stays. Terms: "signature"
+  alone means the framework's Δ; code signing is "Authenticode signature" at first mention, "certificate" after. The
+  user: "Try not to overwhelm the reader with too many forward/backward references."
+- **(e) *Shifts* stays**, though §5 does not use it yet; its experiments come later.
+- **(f) §4 describes, 5.1 reports.** §4.3 and §4.4 say what rests on a check and why, and point to 5.1; 5.1's
+  *Checking the computation* reports every check, closure included (the 56,902 edits move there from §4.4, next to the
+  73,063 of the same runs: different scopes, twelve operations before the entry write against fourteen; align at the
+  scale-up). Descriptive counts that characterize the instance (2,480 of 2,568 features, the population shares) stay in
+  §4. The user is "still open-minded to the alternative" (checks in §4).
+- **(g) Population shares** are owned by §4.4, given once, benign and malware separately, on the evaluation set; 5.4's
+  *Where the guarantee holds* keeps only the escape experiment and refers back. "Complete" (§4.4) and "held in full"
+  (5.1) stay distinct terms.
+- **(h)** Appendix D need not mirror §4 where it does not fit (no Threat Model part).
+- **(i)** What §5 uses Proposition 1 for (the adaptive attack now scores by extraction; §2's last sentence promises an
+  attack use): deferred by the user.
+- **The user wants to reassess the experimental methodology at some point**; until then, improve the text in its
+  current form.
 
-Open review findings on the current §4.2 draft (session 112), still valid under any role: the entry write is defined
-"instead of only removing it" although the prose no longer says any operation removes entries; its sentence carries
-mechanism, consequence, the extractor's flaw, and evidence at once; header growth is in *shifts* although *additions*
-adds sections, unexplained; the Incer et al. apposition attaches to the wrong noun; the price of nesting has no number
-(§5.4: the entry write is 3.9 of the 7.8 points); why packing is excluded is left implicit; signature drift
-(Authenticode signature, code signature, and §4.3's framework *signature*; "certificate entry" against Table 2's
-"certificate table entry"); "leave the program's instructions unchanged" is loose (insertions move instructions);
-"derive a table for each" though §5 never uses *shifts*.
+**Review order:** (1) done; (2) **next**: §4.3, §4.4, 5.1's *Files and detectors* and *Checking the computation*,
+5.4's *Where the guarantee holds*, with Appendix D; (3) §5's lead with 5.4 (the merge of (d)); (4) 5.2, then 5.3, with
+Appendix E.
 
-## 3. This session: task planning and manuscript organization (first order of business)
+## 3. Step 1, done in session 113
 
-The user's words: "First order of business needs to be a mixture of task planning and manuscript organization: what
-parts of the research should be contained where (re-examine our current structure) and what parts of the manuscript
-should I review first? When we identify a pair of subsections whose roles are particularly delicate, e.g., subsection
-4.2 and some other subsection from section 5, we should address them both at once, to make sure that the distribution
-of content is proper."
+Commits dc60562 and the 5.1 commit after it. 4.2 now: the threat model decides what §3's guarantees are worth; the
+attacker may know everything (the table depends only on the extractor and the edits), limited to sequences of the
+operations with any content; fourteen operations, twelve published, two that factor an existing edit (header growth,
+the room for a new section's entry in the section table; the entry write, which with appending lets malware carry a
+benign program's Authenticode signature; "numerous anti-virus products", Kim et al.); three nested threat models tied
+to the framework (a larger signature holds every item change of a smaller one, so directions only widen; the price via
+Corollary 1); the edge: no operation rewrites code, packing excluded because no item survives it. Table 2 cites
+`anderson2017evading` (Black Hat 2017, new in `main.bib`; checked: its action list matches their 2018 paper) for eight
+operations, Demetrio et al. 2019 (DOS header), 2021 (both gaps, header fields: Anderson et al.'s list lacks header
+fields although Demetrio et al. credit them; flagged to the user, `%` comment in `_e_instances.tex`). 4.1's overlay
+rule is justified by the loader, not the entry write. 5.1 *Attacks* is three paragraphs: the shared rules (counted
+only after writing and extracting, with why; validity; evaded by any attack; added content from the training split),
+the toolkit (one library, one method; what each does; their edits written with our own code because GAMMA's LIEF
+rebuild changes more than the edit), then the adaptive attack and MAB-Malware ("no toolkit attack renames sections").
+MAB-Malware runs the authors' code and writes its own files.
 
-Do, in this order:
-1. **Read the body** (`_c_background.tex` to `_g_related_work.tex`, the rendered PDF) and the appendices D and E
-   enough to know what each subsection holds now. Read `docs/paper-mock.md` for what each section is supposed to do.
-2. **Write the content map**: for each section and subsection, its role in one or two plain sentences (the question it
-   answers for the reader) and the research content it owns. List every piece of content that sits in more than one
-   place, in the wrong place, or nowhere. Candidates already seen (check, do not assume):
-   - §3 (threat model defined; knowledge and sequences of edits) and §4.2 (the PE threat model) and §5.1 (the attacks
-     run, their budgets, the toolkit attacks named in Table 2's last column).
-   - §4.2 (the nested threat models, the entry write) and §5.4 (the price of robustness per operation; the entry write's
-     share).
-   - §4.3's last sentence and 5.1's *Checking the computation* (the sample-read sentence, false at scale; `% OPEN`).
-   - §4.4 (population: "complete", closure checked on 56,902 edits, shares of test files) and 5.1 (the evaluation set,
-     files "held in full", the 4 MB scope) and 5.4 (*Where the guarantee holds*, "24 of the 28 malware").
-   - The body against its appendix mirror (D has no Threat Model part; memory `appendix-mirrors-body`).
-3. **Decide, don't ask lists** (memory `decide-early-design-questions`): for each problem, weigh the options and
-   propose where the content goes, with the reason. Ask only about claims, compute, and reversals of the user's earlier
-   decisions.
-4. **Propose the review order**: pairs (or small groups) of subsections whose roles are delicate are reviewed together,
-   so content is distributed once. A likely first pair: §4.2 with §5.1. Order the rest by how much later text depends
-   on them.
-5. Present the map, the decisions, and the review order to the user plainly (memory `explain-plainly`), and wait for
-   their verdict before editing the manuscript. Record what is agreed in `docs/status.md` and, if it changes the paper's
-   plan, in `docs/paper-mock.md`.
+## 4. This session: step 2
 
-Then, as the user directs, review the first pair: settle the roles, then the prose. Write each subsection from its role
-outward: what it must communicate, the information that serves that, the order; tie it to the framework where the
-framework is what gives it meaning; say what *we* do, not what prior work did (cite prior work where it supports a
-clause, never as a survey); active voice, "we" and the attacker as subjects. Show the plan before the prose when a
-subsection is being rebuilt.
+Show the plan (role of each subsection, what moves where) before prose; apply each change, show exact old/new text,
+wait for the verdict. Known work, from the decisions above (check, do not assume):
 
-## 4. Lessons of sessions 111-112 (how the user reacts)
+- **4.3 Signature.** "where the extractor looks for the signature" means code signing: say "certificate". Its last
+  paragraph ("proven; what they rest on is checked") states what rests on a check and why, and points to 5.1 for the
+  results. The sample-file assumption ("Theorem 1 holds as long as no file of the population lets an overwrite reach a
+  kind of item ... that no file of the sample does") stays as the assumption.
+- **4.4 Population.** "the debug data and the signature" → certificate. The closure result moves to 5.1 (keep the
+  statement that closure is checked rather than proven, and why: Lemma 3 covers only populations bounded by
+  features). The shares become the evaluation set's, benign and malware separately (`% MEASURED` comments there; the
+  scale-up recounts on the widened population, `1-audit/population`).
+- **5.1 *Files and detectors*** keeps "held in full" (truncation of our dataset copy); **5.1 *Checking the
+  computation*** gains closure. Its sentence that the 100- and 2,000-file tables are identical is false at scale
+  (`% OPEN`: the 20,000-training-file table adds 98 directions); rewrite to the held-out check with the user once the
+  files behind the new moves are known, or mark it.
+- **5.4 *Where the guarantee holds*** drops the shares (refers to §4.4) and keeps the escapes; "24 of the 28 malware"
+  against Table 4's 39 and 40 detected is `% OPEN` (recount at the scale-up).
+- **Appendix D** alongside: D.2's side-effect table is the check's detail; keep it with the 5.1 pointer.
 
-- Apply each comment proportionally (memory `feedback-proportionally`): change only what a comment fits, judge each
-  instance, keep standard PE names (section table, data directory, debug directory entry, certificate table entry).
-  The user wants varied rhetoric and sentence structure, not the absence of a device; a good colon stays.
-- A structural complaint needs a structural answer: shuffling paragraphs is not enough, and listing every fact of a
-  table in prose reads like a list. Find the subsection's higher purpose first.
-- Do not change one section on the strength of another's stale content; the introduction, §2's closing sentence, and
-  the discussion wait for the end-to-end pass.
-- Prose fixes: diagnosis first, exact old/new text, `make`, `make check`, read the rendered PDF, commit per subsection.
+## 5. How the user reacts (sessions 111-113)
 
-## 5. Open items carried over (raise when the work touches them)
+- Find a subsection's role first; a structural complaint needs a structural answer. Write from the role outward, tie
+  it to the framework where the framework gives it meaning ("a little more explanation about how these things connect
+  to parts of the framework"), say what *we* do.
+- Proportional fixes; varied sentence structure, a good colon stays, but not as a silver bullet ("Rewrite this more
+  smoothly (don't use the colon)"). Plain words over odd phrasing ("keeps the program running" was "weird").
+- Don't oversell or undersell: no "the first of them", no self-deprecating framing of our choices ("does not make it
+  sound like our attack selection criteria are very good"); no obvious statements ("the table cites the relevant
+  work"); numbers only where they matter ("numerous" over "34").
+- Explain an unclear rule in its own sentence with its reason; never leave a rationale the reader cannot decode ("so
+  that no test file is in the attacker's hands").
+- Few cross-references. Standard PE names stay (section table, data directory, debug directory entry, certificate
+  table entry).
+- Diagnosis first, exact old/new text, `make`, `make check`, read the rendered PDF, commit per subsection.
 
-- §5: "24 of the 28 malware" (5.4) against Table 4's 39 and 40 detected (`% OPEN`); the hand-table detector not in the
-  scale-up (5.2, `% SCALE-UP GAP`; the user decides); the *shifts* threat model used nowhere in §5 (deferred until a
-  *shifts* detector exists); the sample-read sentences (5.1, §4.3) false at scale; blue predictions; mixed pilot models
-  in Table 4 (10% subsample against full training set); "the entry write's share" not strictly additive (`% NOTE`);
-  terms: §4.4's "complete" against 5.1's "held in full", and "signature" (framework) against code signing.
+## 6. Open items carried over (raise when the work touches them)
+
+- §5: blue predictions; mixed pilot models in Table 4 (10% subsample against full training set); the hand-table
+  detector not in the scale-up (5.2, `% SCALE-UP GAP`; the user decides); "the entry write's share" not strictly
+  additive (`% NOTE`); the methodology reassessment (user, later).
 - Not applied, do not re-propose unless the user raises them: session 109's two ⚑ cuts.
 - The rebuttal's number-free fixes R4, R5, R15, R21 (`docs/reviews/2026-11-12-body/rebuttal/triage.md`); Tsingenopoulos
   et al. (`papers/tsingenopoulos2024train.pdf`), the closest work, an experimental comparison is the user's call;
   Giri et al.'s author names in `main.bib`; `PLAN.md`'s "Lemma 1 (*Closure*)" lines are history.
-- Not in this round: abstract, introduction, discussion, ethics, open science.
+- Not in this round: abstract, introduction, discussion, ethics, open science; §2's closing sentence (with (i)).
 
-## 6. At the end
+## 7. At the end
 
 After editing: `make` and `make check` in `manuscript/`; `texcount -1` per changed file; check that every table appears
 (`pdftotext main.pdf - | grep -o "^Table [0-9]*"`). Add a session entry to `docs/status.md` (top of *Current state*),

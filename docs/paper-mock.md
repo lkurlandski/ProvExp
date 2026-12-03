@@ -49,6 +49,15 @@ knowledge comes from trial, from an analyst's reading of the extractor, or from 
 | 7 Discussion | what does not fit (global analyses, learned features), cost of instrumenting (no effort claims), other domains; limitation: code-level transformations are outside the threat models (decision 9) | 500 |
 | Appendix | symbols, types, proofs; the EMBER details §4 points to; other domains, one section each, if added | — |
 
+## Content map (session 113, 2026-11-24; supersedes the placements below where they differ)
+
+Agreed with the user; details in `docs/status.md`, session 113. Rule: §4 describes the instance (including the counts
+that characterize it: features modeled, population shares); 5.1 reports every measurement and check (side effects,
+directions, sample files, closure). §3 owns the attacker's knowledge and the number of edits; 4.2 owns which edits and
+why (Table 2: operations grouped by threat model, each with the first work that proposed it); 5.1 owns the attacks run
+and their budgets, and the 4 MB rules. The entry write is explained once, in 4.2. 4.4 owns the population shares; 5.4
+keeps the escapes. Appendix D need not mirror §4.
+
 ## §4 Instantiating the Framework (about 1,000 words; restructured with the user 2026-11-09, session 27)
 
 The body keeps what a reviewer judges (how strictly EMBER fits the class, the threat model against the literature,

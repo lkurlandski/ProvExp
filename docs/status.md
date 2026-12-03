@@ -13,6 +13,30 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
 
 ## Current state (2026-11-27, through session 113)
 
+- **Session 113 (writing): manuscript organization agreed with the user** (content map; `docs/paper-mock.md`,
+  *Content map*). (a) §3 owns the attacker's knowledge and the number of edits (the table never depends on the
+  detector); 5.1 owns the budgets of the attacks run; 4.2 answers only which edits and why. (b) The 4 MB sentence
+  leaves 4.2; 5.1 already states it twice (files held in full; outputs of at most 4 MB). (c) Table 2 becomes 4.2's
+  alone: rows grouped by threat model, columns *Operation* and *Published in*, citing **the first work that proposed
+  each operation** (user); the *Changes* column goes (Appendix D's side-effect table already splits declared from
+  item-table operations); how our GAMMA runs grow the headers stays in E.1. (d) The entry write is explained once, in
+  4.2; 4.1 justifies the overlay rule by the loader (the lead's definition), not by the entry write; 4.3, 4.4, 5.3 and
+  5.4's escapes keep one clause each; 5.4's *The price* and *The entry write's share* merge ("half", not "most");
+  "signature" alone means the framework's, code signing is "Authenticode signature" then "certificate". Few
+  forward/backward references (user). (e) *Shifts* stays; its experiments later. (f) §4 describes, 5.1 reports every
+  check (closure's 56,902 moves there); the user stays open to the alternative. (g) §4.4 owns the population shares;
+  5.4 keeps only the escapes. (h) Appendix D need not mirror §4 where it does not fit. (i) What §5 uses Proposition 1
+  for: deferred. **Review order:** (1) 4.2 + 5.1 *Attacks* + Table 2; (2) 4.3, 4.4, 5.1 *Files* and *Checking*, 5.4
+  *Where the guarantee holds*, Appendix D; (3) §5 lead + 5.4; (4) 5.2, then 5.3, with Appendix E.
+  **Step 1 done** (dc60562, then the 5.1 commit): 4.2 rebuilt (the attacker in a clause tied to §3; twelve published
+  operations plus two that factor an existing edit, header growth and the entry write; nesting tied to the signature
+  and the readout rule, "directions can only widen"; packing excluded for a framework reason); Table 2 grouped by threat
+  model with *Proposed by* (Anderson et al. Black Hat 2017, `anderson2017evading`, new in `main.bib`; Demetrio et al.
+  2019, 2021; header fields cited to Demetrio et al. 2021, since Anderson et al.'s list lacks it); 4.1's overlay rule
+  justified by the loader; 5.1 *Attacks* in three paragraphs (shared rules, toolkit, adaptive and MAB-Malware). The
+  user wants to **reassess the experimental methodology** at some point (open). **Next: review step 2**
+  (`docs/resume-prompt-writing.md`).
+
 - **Session 113 (experiments, tigris head node and an interactive job on gh-b-001):** after the maintenance, all nine
   ERDALT models finished (GH200s, 5.4-6.2 h, ~96 GB; no kills or restarts), and the toolkit, MAB `zainab` and 61 of 81
   adaptive tasks ran. Adaptive shards 0-19 (`escape none`, the ones that attack ERDALT) failed at once: with `--score

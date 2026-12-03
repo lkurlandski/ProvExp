@@ -39,73 +39,83 @@ on the directions cannot use it either way. We drop the warnings. Earlier versio
 them~\cite{joyce2025ember}, and a detector trained without them loses no detection. Every other feature, 2,480 of the 2,568, has items, and the readouts of the recorded sums give
 each of them exactly as the extractor does. % run 126 (pilot)
 
-EMBER's extractor parses files with pefile~\cite{pefile}. We also change one of pefile's rules: it starts the overlay where the last section or other structure ends, and we start it
-where the last section ends, as LIEF~\cite{lief} does, so that the entry write of \Cref{sec:instances:catalogue},
-which sets a data directory entry the loader ignores, cannot move the overlay. Appendix~\ref{sec:ember} lists every change we make to EMBER, with its reason, and the items, readouts, and sums.
+EMBER's extractor parses files with pefile~\cite{pefile}. We also change one of pefile's rules. It starts the overlay where the last section or any other structure ends, so that
+a data directory entry the loader ignores can move it; we start it where the last section ends, as LIEF~\cite{lief}
+does, which keeps the overlay what the loader leaves unmapped. Appendix~\ref{sec:ember} lists every change we make to EMBER, with its reason, and the items, readouts, and sums.
 % R7, docs/evidence/r7-overlay-rule.md §5 (user, 2026-11-13): LIEF's rule installed in pefile by features.py (f0d2bb1).
 
 \subsection{Threat Model}
 \label{sec:instances:catalogue}
 
-
 The guarantees of \Cref{sec:framework} cover exactly the edits a threat model allows, so the threat model decides what
 they are worth. We want ours to contain what attackers actually do to PE malware to get it past a static detector.
 Such an attacker has to deliver a file that still runs, not merely a feature vector the detector gets wrong. We assume
-nothing about what they know; they may have the detector, its training data, and our derived table. We limit only how
-they may change the file.
+nothing about what they know: they may have the detector, its training data, and our derived table, which depends only
+on the extractor and the edits. We limit only how they may change the file, to any sequence of the operations below,
+with any content they choose.
 
 Our threat model consists of the fourteen operations in \Cref{tab:instances:catalogue}, each an edit to the file's
-structure that keeps the program running, with any content the attacker chooses. Twelve are the edits that published
-attacks on PE malware detectors make~\cite{demetrio2021adversarial,song2022mab}. We add two that follow from them.
-\emph{Header growth} makes room in the headers for the section header that adding a section needs. The \emph{entry
-write} sets the debug or certificate entry to any value instead of only removing it, which lets malware carry a code
-signature copied from a benign program; EMBER's extractor reads such a signature without checking it, and copies like
-these have led 34 anti-virus products to miss known malware~\cite{kim2017certified}. An edited file must stay within
-the scope of our study, files of at most 4~MB (\Cref{sec:eval:setup}).
+structure that preserves what the program does. Twelve come from published attacks on static PE detectors. We add
+two, each a step that one of these edits sometimes needs, which we make an operation of its own. \emph{Header growth}
+makes room in the headers for the entry that adding a section needs in the section table. The \emph{entry write} sets the debug
+or certificate entry to any value, where the published operations only remove it; together with appending, it lets
+malware carry the Authenticode signature of a benign program. EMBER's extractor reads such a signature without
+checking it, and copied signatures have led numerous anti-virus products to miss known
+malware~\cite{kim2017certified}.
 % The extractor's authenticode features (signify) count certificates and read signing times; nothing checks the hash.
+% First proposers (session 113): anderson2017evading's action list (Black Hat white paper; same list in their 2018
+% arXiv paper): add imports, rename, add section, append to section slack, break signature, debug info, break checksum,
+% append to the overlay. Header fields: not in Anderson et al.'s list although demetrio2021adversarial credits them;
+% Demetrio et al. 2021 define the manipulation (secml-malware's header fields attack). Partial DOS: demetrio2019explaining;
+% Extend and Shift: demetrio2021adversarial.
 
-How much of this threat model to defend against is the defender's choice, and it comes at a price: the more edits a
-threat model allows, the more features they move, and the more detection a detector that no edit can evade must give
-up. We therefore split the operations into three nested threat models and derive a table for each. Under
-\emph{additions}, the attacker only adds content, by appending bytes, adding a section, or adding imports, the setting
-of earlier monotone detectors~\cite{incer2018adversarially}. \emph{Shifts} also lets them insert gaps that move existing
-content, and the \emph{full} threat model lets them overwrite and remove as well. Because the threat models are nested,
-so are their tables, and \Cref{sec:eval:detectors} measures what each operation adds to the price.
+How much of this threat model to defend against is the defender's choice, and it comes at a price. A detector that no
+edit can evade (Corollary~\ref{cor:fw:robustness}) must drop the features its table lets move both ways and constrain
+the others, and the more edits a threat model allows, the more features its table lets move. We therefore split the operations into three nested threat models and derive a table for each. Under
+\emph{additions}, the attacker only adds content, by appending bytes, adding a section, or adding imports, as earlier
+monotone detectors assume~\cite{incer2018adversarially}. \emph{Shifts} also lets them insert gaps that move existing
+content, header growth among them, and the \emph{full} threat model lets them overwrite and remove as
+well. The signature of a larger threat model holds every item change of a smaller one's, so the direction of each sum,
+and by the readout rule that of each feature, can only widen: a feature that additions leave fixed may move under the
+full threat model, but never the reverse. \Cref{sec:eval:detectors} measures what each widening costs.
 
-All fourteen operations edit the file's structure and leave the program's instructions unchanged, which marks the edge of our threat model.
-Packing replaces the file with a different program that restores the original at run time~\cite{demetrio2021adversarial},
-so none of the original file's items survive it. Code-level transformations, which rewrite or move instructions while
-keeping their meaning~\cite{song2022mab,lucas2021malware,lucas2023adversarial,ling2024wolf}, need a disassembler and an
-analysis of the code, and we leave them to future work (\Cref{sec:discussion}).
+None of the fourteen operations rewrites the program's code, and this marks the edge of our threat model. Packing
+replaces the file with a different program that restores the original at run time~\cite{demetrio2021adversarial}. None
+of the original file's items survive it, so under a threat model with packing nearly every feature could move either
+way, and a detector built on the directions would have almost nothing left to trust. Code-level transformations, which
+rewrite or move instructions while keeping their meaning~\cite{song2022mab,lucas2021malware,lucas2023adversarial,ling2024wolf},
+need a disassembler and an analysis of the code, and we leave them to future work (\Cref{sec:discussion}).
 
 \begin{table}[t]
-  \caption{The operations of the threat model. Each threat model adds operations to the one above it; toolkit
-  attacks: \Cref{sec:eval:setup}. Changes: declared, the operation states its changes to the items; item tables, the
-  changes of an overwrite are collected from the item tables of a sample of files.}
+  \caption{The operations of the threat models, each threat model allowing those of the ones above it, with the work
+  that first proposed each operation.}
   \label{tab:instances:catalogue}
-  \footnotesize
-  \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}lllp{0.22\columnwidth}@{}}
+  \small
+  \begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}l@{}}
     \toprule
-    Operation & Changes & Model & Toolkit attacks \\
+    Operation & Proposed by \\
     \midrule
-    append bytes at the end & declared & additions & padding \\
-    add a section & declared & additions & GAMMA sections \\
-    add imports & declared & additions & GAMMA imports \\
-    insert a gap before the PE header & declared & shifts & \raggedright DOS extension, format exploit \tabularnewline
-    insert a gap before the first section & declared & shifts &
-      \raggedright content shift, GAMMA shift, format exploit \tabularnewline
-    grow the headers & declared & shifts & \raggedright GAMMA sections, GAMMA imports \tabularnewline
-    overwrite section slack & item tables & full & \\
-    overwrite the DOS header and stub & item tables & full & \\
-    overwrite loader-ignored header fields & item tables & full & header fields \\
-    overwrite the checksum & item tables & full & \\
-    rename a section & declared & full & \\
-    remove the debug directory entry & declared & full & \\
-    remove the certificate table entry & declared & full & \\
-    entry write: debug or certificate entry & item tables & full & \\
+    \multicolumn{2}{@{}l}{\emph{Additions}} \\
+    Append bytes at the end & \cite{anderson2017evading} \\
+    Add a section & \cite{anderson2017evading} \\
+    Add imports & \cite{anderson2017evading} \\
+    \midrule
+    \multicolumn{2}{@{}l}{\emph{Shifts}} \\
+    Insert a gap before the PE header & \cite{demetrio2021adversarial} \\
+    Insert a gap before the first section & \cite{demetrio2021adversarial} \\
+    Grow the headers & ours \\
+    \midrule
+    \multicolumn{2}{@{}l}{\emph{Full}} \\
+    Overwrite section slack & \cite{anderson2017evading} \\
+    Overwrite the DOS header and stub & \cite{demetrio2019explaining} \\
+    Overwrite loader-ignored header fields & \cite{demetrio2021adversarial} \\
+    Overwrite the checksum & \cite{anderson2017evading} \\
+    Rename a section & \cite{anderson2017evading} \\
+    Remove the debug directory entry & \cite{anderson2017evading} \\
+    Remove the certificate table entry & \cite{anderson2017evading} \\
+    Entry write: debug or certificate entry & ours \\
     \bottomrule
-  \end{tabular}
+  \end{tabular*}
 \end{table}
 
 \subsection{Signature}

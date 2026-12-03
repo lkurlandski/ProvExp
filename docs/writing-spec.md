@@ -11,6 +11,26 @@ The "implied" notes are earlier readings, not instructions; several of them were
 
 ## Reaction log
 
+- **2026-11-24, organization and review step 1: 4.2, Table 2, 5.1 *Attacks* (session 113).** On the content map:
+  agreed to most placements; Table 2: "The table is a mess. Think about the best course of action more deeply before
+  making a decision"; on the entry write spread over seven places: "This is clearly a mess"; "Try not to overwhelm the
+  reader with too many forward/backward references, if possible." Table 2: "Make sure that we cite the first work that
+  proposed the operation." On the rebuilt 4.2 ("Nice"): "'keeps the program running' is a weird choice of words."
+  "Let's not describe the Anderson paper as the 'first of them'." "Its obvious that the table cites the relevant
+  work." The two added operations are "really moreso necessary additional steps to facilitate an existing edit ...
+  We're really just factorizing a more complex edit as necessary. This should really only require one additional
+  sentence, I think. Don't go crazy with the explanation." "Just say 'have led numerous anti-virus...' instead of
+  '34'." "I think we need a little more explanation about how these things connect to parts of the framework. For
+  example, in paragraph three, a slight elaboration on how why the tables overlap." Then "Mostly happy. 'section
+  header'? Do you mean 'section table'?" On 5.1 *Attacks* (first revision): "The 'which we count only after...' rule is
+  a little unclear. I think we need a separate sentence explaining the rule more clearly along with why we need the
+  rule." "The second sentence is abrupt and unpleasent. Rewrite this more smoothly (don't use the colon)." "I have no
+  idea what you're talking about when you say 'so that no test file is in the attacker's hands'." On the toolkit: "They
+  are all from the same source and their simple. That's enough of a justification to group them together." "The second
+  paragraph does not make it sound like our attack selection criteria are very good. I think we can tone down some of
+  the language a bit." "The third paragraph seems okay." "I think we're going to want to reassess our experimental
+  methodology at some point, but in the mean time, just try to improve this section in its correct form." Final:
+  "Okay seems reasonable."
 - **2026-11-24, the user's read of 4.2 *Threat Model* (session 112).** On the original: "The first paragraph has
   several awkward language structures. The start of the very first sentence, for example, is very strangely written.
   The second sentence has the same weird colon pattern we discussed earlier. The third sentence's colon is fine,
