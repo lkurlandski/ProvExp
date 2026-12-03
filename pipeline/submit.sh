@@ -78,7 +78,7 @@ AT=$(submit 4-detectors/adversarial-training "$TR")
 # task, each a single process that needs one GPU and few cores.
 L0=$(submit 4-detectors/learned "$AT" --export=ALL,PART=gbdt)
 L1=$(submit 4-detectors/learned "$AT" --export=ALL,PART=erdalt --array=0-8 --constraint=gh --gpus-per-node=1 \
-  --output=./logs/%x_%A_%a.out --cpus-per-task=2 --mem=128G --time=0-09:00:00 --job-name=learned-erdalt)
+  --output=./logs/%x_%A_%a.out --cpus-per-task=2 --mem=112G --time=0-07:30:00 --job-name=learned-erdalt)
 L="$L0 $L1"
 IT=$(submit 4-detectors/iterated "$L0")  # reads only the GBDT part's outputs (adversarial-training, the material)
 PL=$(submit 4-detectors/price-list "$TR")
@@ -90,7 +90,7 @@ A=$(submit 5-attacks/adaptive "$DETS")
 # MAB-Malware: one single-threaded run per detector. Task 0 (`ours`, nine detectors) gets one core per run; tasks 1-2
 # (`expert`, `zainab`: one detector each, both trained by the first training job) keep the header's 2 cores and start
 # as soon as that job is done.
-M0=$(submit 5-attacks/mab-malware "$DETS" --array=0 --cpus-per-task=10 --mem=144G --time=1-00:00:00)
+M0=$(submit 5-attacks/mab-malware "$DETS" --array=0 --cpus-per-task=10 --mem=96G --time=0-06:00:00)
 M1=$(submit 5-attacks/mab-malware "$TR" --array=1-2 --job-name=mab-malware-single)
 M="$M0 $M1"
 

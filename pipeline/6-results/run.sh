@@ -6,9 +6,9 @@
 #SBATCH --output=./logs/%x_%j.out
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
-#SBATCH --cpus-per-task=16
-#SBATCH --time=0-08:00:00
-#SBATCH --mem=96G
+#SBATCH --cpus-per-task=4
+#SBATCH --time=0-01:00:00
+#SBATCH --mem=48G
 #
 # The scale-up's tables from the stored models and attack outputs (runs no attack). FOR ACADEMIC SECURITY RESEARCH
 # ONLY: reads outputs of attacks run against our own detectors.

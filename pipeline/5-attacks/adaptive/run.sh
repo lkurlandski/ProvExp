@@ -8,8 +8,8 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=16
-#SBATCH --time=04:00:00
-#SBATCH --mem=64G
+#SBATCH --time=03:00:00
+#SBATCH --mem=48G
 #
 # The adaptive attack: a beam search over the threat model's operations (M_full, `ent` included) against each detector,
 # every candidate scored by extracting it (5,000 candidates, checkpoints at 200, 1,000, 2,000; session 63), optionally
