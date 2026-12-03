@@ -163,7 +163,8 @@ threat model in turn, the numbers \Cref{sec:eval:detectors} draws on.
 
 \begin{table}[t]
   \caption{The monotone detector on the sums for the full threat model, and with one operation at a time left out of
-  it. TPR at each false-positive rate.}
+  it. TPR at each false-positive rate. Leaving out appending, adding a section, the gap before the first section, header
+  growth, or either removal changes no direction of the table, so those rows would equal the full threat model's.}
   \label{tab:ember:price}
   \small
   \begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}rr@{}}
@@ -188,7 +189,7 @@ threat model in turn, the numbers \Cref{sec:eval:detectors} draws on.
   \end{tabular*}
 \end{table}
 % SCALE-UP (session 114): 4-detectors/price-list/table.json, on the full threat model (entry write included); the
-% three header overwrites = dos, hdr, chk (price_list.py OVERWRITES). Not trained: app, sec, shf, hgr, rdb, rsg.
+% three header overwrites = dos, hdr, chk (price_list.py OVERWRITES). Not trained: app, sec, shf, hgr, rdb, rsg (each leaves the table unchanged; caption).
 % Pilot: MEASURED (2026-11-04): run/126_price_list.sh, artifacts/experiments/a_price_list/table.json (before the entry write;
 % ext = gap before the PE header). Not measured: add a section, gap before the first section, grow the headers,
 % section slack (the price list's operations then). PROTOCOL: the scale-up's 4-detectors/price-list re-runs it on the

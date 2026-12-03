@@ -152,14 +152,20 @@ apart from the debug data and the signature, which the entry write may point any
 and the section table ends within them (Appendix~\ref{sec:ember} states the clauses in full). On other files an edit
 can change items that no operation declares. Appending to an incomplete file, for instance, supplies content the
 parser looked for and did not find, instead of extending the overlay. Lemma~\ref{lem:fw:closure} proves closure only for populations bounded by features, and completeness and layout
-are properties of the parse, so closure is checked instead: none of the 56,902 edits of \Cref{sec:eval:setup} that were applied to
+are properties of the parse, so closure is checked instead: none of the 294,407 edits of \Cref{sec:eval:setup} that were applied to
 files in the population took a file out of it.
 
 Almost every file outside the population is incomplete, although our copy holds it in full: its headers locate sections or other structures that lie, at least in
-part, past its end. Of the test files we use (\Cref{sec:eval:setup}), 94\% are in the population, 5\% are incomplete,
-and 0.4\% are complete files with an unusual layout. A detector still scores every file, and
+part, past its end. Of the 2,000 files of the evaluation set (\Cref{sec:eval:setup}), 92\% are in the population, 7\% are
+incomplete, and 0.5\% are complete files with an unusual layout; among the benign files, 98.5\% are in the
+population. A detector still scores every file, and
 \Cref{sec:eval:detectors} measures how the detectors built from the directions fare on files outside.
-% PROTOCOL: the closure count (56,902) and the shares above are for the population before the entry write (run 117,
+% SCALE-UP (session 114): 1-audit/population/report.json, the evaluation set (1,000 malware, 1,000 benign, all at
+% most 4 MB): population 1,849 (benign 985, malware 864), incomplete 142 (benign 15, malware 127), unusual layout 9
+% (malware). Closure: 1-audit/catalogue/report.json, applied_on_passing 294,407, leaving_population 0 (all fourteen
+% operations, the widened population). The evaluation set is drawn by family and is half malware, so its shares
+% differ from the test split's (pilot, below: 94%, 5%, 0.4% of the test files at most 4 MB).
+% Pilot: PROTOCOL: the closure count (56,902) and the shares above are for the population before the entry write (run 117,
 % run 136). The widened population is closed on the pilot (run 142: 0 of 13,326 edits on population files leave it,
 % escaped copies included; pilot population 88 -> 89 of 100). The scale-up recounts both on the widened population.
 % MEASURED (session 46, 2026-11-12), on the 1,670 files of at most 4 MB among the 2,000 test files of run 117/118

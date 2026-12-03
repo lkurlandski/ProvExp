@@ -163,8 +163,8 @@ the realistic setting for such an analysis. Elsewhere the two tables agree, exce
 table, which the hand table leaves free and the derived one allows only to decrease.
 
 \begin{table}[t]
-  \caption{The eight errors of the hand-written table: the direction each allows and the derived one, and the files on
-  which a real edit moves the feature the excluded way.}
+  \caption{The eight errors of the hand-written table: the direction each allows and the derived one, and the files of
+  the 2,000 in the evaluation set on which a real edit moves the feature the excluded way.}
   \label{tab:eval:directions}
   \small
   \setlength{\tabcolsep}{4pt}
@@ -173,19 +173,24 @@ table, which the hand table leaves free and the derived one allows only to decre
     Feature & Operation & Hand & Derived & Files \\
     \midrule
     \multicolumn{5}{@{}l}{\emph{In the population}} \\
-    Overlay size     & Add a section        & fixed & down & 650/2,000 \\
-    Entry section    & Add a section        & fixed & both & 8/100 \\
-    Rich header      & Gap before PE header & fixed & both & 39/39 \\
-    Rich header      & Overwrite header     & fixed & both & 8/39 \\
+    Overlay size     & Add a section        & fixed & down & 710 \\
+    Entry section    & Add a section        & fixed & both & 174 \\
+    Rich header      & Gap before PE header & fixed & both & 727 \\
+    Rich header      & Overwrite header     & fixed & both & 126 \\
     \midrule
     \multicolumn{5}{@{}l}{\emph{Outside the population}} \\
     Overlay size     & Append               & up    & both & 4/100 \\
-    Certificates     & Append               & down  & both & 2/100 \\
-    Relocs., exports & Append               & fixed & both & 151, 37/2,000 \\
-    Section entropy  & Overwrite header     & fixed & both & 4/2,000 \\
+    Certificates     & Append               & down  & both & 62 \\
+    Relocs., exports & Append               & fixed & both & 63, 9 \\
+    Section entropy  & Overwrite header     & fixed & both & 5 \\
     \bottomrule
   \end{tabular*}
 \end{table}
+% SCALE-UP (session 114): 1-audit/hand-table/witness_counts.json (in + outside the population, of the 2,000 files):
+% overlay/sec 692+18, entry/sec 171+3, rich/ext 667+60, rich/hdr 109+17, certificates/app 0+62, relocations/app 0+63,
+% exports/app 0+9, section entropy/hdr 0+5. DECISION PENDING (session 114): overlay/app has no witness at scale (0 of
+% 4,092 appends lowered the overlay size, hand-table/overlay/report.json; the pilot's 4/100 predate LIEF's overlay
+% rule); its row still shows the pilot's count.
 % Table remade in session 43 (old version, with a witness sentence per row, in git history before this commit).
 % Witnesses: run 101 (scripts/a_structure_witness.py) and docs/evidence/item-layer-design.md (2026-10-27, 2026-10-29).
 % Rich header 39/39: all pilot files without one; 8/39: of those same files. Relocations and exports: one hand rule
@@ -376,12 +381,17 @@ attacker has used them.
 PV pays for the same gap a second time, in detection. It detects 59.8\% of the malware at a 1\% false-positive rate,
 against 87.1\% for the detector built from the derived table on the same features. A feature no attack moved may be
 one an attacker can lower or one no edit can change, and PV has to constrain both. The most important feature PV
-constrains needlessly records whether the file is a DLL: it carries 24\% of the unconstrained detector's split gain, no
+constrains needlessly records whether the file is a DLL: it carries 35\% of the unconstrained detector's split gain, no
 edit of the threat model changes it, and the derived table leaves it free where PV forces it to be monotone. Leaving
-the 455 features no attack moved unconstrained raises PV's detection to 50.9\%, but such a detector trusts every
-feature the attacks happened to leave alone, and so falls to any operation they lack.
-% SCALE-UP (session 114): PV 59.8, monotone-features 87.1. PILOT, not rerun: the DLL feature's 24% of the unconstrained
-% detector's gain and PV-free's 50.9% (455 features); to scale up (session 114's list).
+the 411 features no attack moved unconstrained raises PV's detection to 94.0\%, above the derived detectors, but such
+a detector trusts every feature the attacks happened to leave alone, the 164 features of PV's hole among them, and so
+falls to any operation they lack.
+% SCALE-UP (session 114): PV 59.8, monotone-features 87.1; header:characteristics_DLL 34.8% of the unconstrained
+% detector's gain (pilot 24%); pv-free (4-detectors/pv-free, trained in diag/s114/b: pv-sums.neutralize.txt with
+% pv-free.monotone.tsv, 1,529 - 1,118 = 411 features freed) TPR 94.0 / 84.4 at 1% / 0.1%, AUC .997 (pilot 50.9%).
+% OPEN (session 114, raised with the user): "and so falls to any operation they lack" is NOT measured at scale; the
+% adaptive search and MAB against pv-free (TAG=s114) replace it. None of MAB's 194 evasions of PV transfer to pv-free
+% (diag/s114/pvfree_transfer.py), which says nothing about an attack aimed at it.
 % The comparison was against 87.2% (the derived features detector before the entry write, -v2); session 108 aligns it
 % with the table's monotone features row (-loose, 83.4%). header:characteristics_DLL 24% of the unconstrained model's
 % gain; PV-free (run 134 step 2): 455 never moved left free, TPR 50.9%. Not Gimenez et al.'s rule.
@@ -443,17 +453,20 @@ imports added from benign training files. From the extracted features, a feature
 some edit raised and none lowered is constrained to be nondecreasing, and one that no edit moved is left free. This
 trial detector detects more than the derived one, 91.9\% of the malware at a 1\% false-positive rate against 87.1\%,
 and the features it leaves free are where it fails. The adaptive attack evades it
-on 725 of the 876 malware it detects, MAB-Malware on 276, and GAMMA imports on 191. At the pilot's scale, in every evasion the feature that carries the largest
-drop in its score is one that no tried edit moved. Most often it is the count of strings that look like web addresses:
-a copied signature contains them, and so does the benign content MAB-Malware appends, while trial's zeros, random
-bytes, and printable text never form one. The derived table drops these counts, because edits of the threat model can
+on 725 of the 876 malware it detects, MAB-Malware on 276, and GAMMA imports on 191. In each of MAB-Malware's 276
+evasions, the feature that carries the largest drop in the detector's score is one that no tried edit moved, and in 268
+it is a count of strings of a kind that benign content holds and trial's contents never form: web addresses in 177,
+script event handlers in 73, and the word password in 16. The benign content MAB-Malware appends raises them, and so
+does a copied signature, while trial's zeros, random bytes, and printable text never form one. The derived table drops these counts, because edits of the threat model can
 move them either way, without any edit having been seen to. Widening the trial with the toolkit attacks' outputs
 closes this hole, and the adaptive attack finds the next: on 13 of 20 malware, through import buckets that its donors'
 libraries hash into and that no trial donor touched. Trial answers for the edits and contents it tries; the derived
 table answers for the threat model.
 % SCALE-UP (session 114): TPR 91.9 (monotone-features 87.1); adaptive 725/876, MAB-Malware 276/876, toolkit 203/876
-% (gamma_api 191, gamma_shift 13). PILOT, not rerun: the largest-drop audit (trial_audit.py) and the trial-toolkit
-% variant (13/20); to scale up (session 114's list), then drop "At the pilot's scale".
+% (gamma_api 191, gamma_shift 13). MAB's audit at scale: diag/s114/trial-audit-mab.json (trial_audit.py --mab_rows,
+% session 114): leading feature free in trial's table in 276/276; strings:regex_https:// 177, regex_onlick 73,
+% regex_password 16 (all raised), parser warnings 6. PILOT, not rerun: the adaptive search's audit and the trial-toolkit
+% variant (13/20); scripted (6-results/trial-audit, the TAG=s114 arrays), replace when read.
 % R18 (docs/evidence/r18-trial-competitor.md, run 144; user, session 63: §5.3 gains it; the toolkit variant in a
 % sentence or two, pilot only). Trial table: 3-directions/trial (catalogue edits + trial_probe.py; imports from donor
 % set 0). Pilot: trial 44 detected, beam 26 evaded (2,000 candidates), MAB-Malware 17; every evasion uses `ent` (beam);
@@ -522,17 +535,21 @@ the threat model in turn (\Cref{tab:ember:price}). At 1\% false positives, a det
 features and constrains nothing else loses only 1.2 points. Leaving out import addition recovers 3.8 points: with it
 in the threat model, all 1,282 import hash buckets must be nondecreasing. Leaving out the entry write recovers 3.3,
 since the detector can then let a signature lower its score, and signatures are among the strongest benign evidence the
-features hold. Leaving out the checksum overwrite recovers 2.7 by freeing a single feature, the header's checksum,
+features hold; the debug entry, which the same write can point anywhere, accounts for only 0.5 of these points. Leaving
+out the checksum overwrite recovers 2.7 by freeing a single feature, the header's checksum,
 which the overwrite can move either way, and leaving out the header fields recovers 1.4. No other operation we left out
-moves detection by more than 0.2 points; rename makes the most features two-sided, 301, yet leaving it out recovers
-only 0.2. Reading the sums instead of the features recovers 1.5 points. At 0.1\% false positives the same operations
+moves detection by more than 0.2 points, and six more, among them adding a section and appending, change no direction
+of the table when left out, so they cost nothing; rename makes the most features two-sided, 301, yet leaving it
+out recovers only 0.2. Reading the sums instead of the features recovers 1.5 points. At 0.1\% false positives the same operations
 matter more: leaving out import addition or the entry write recovers 9.3 points each, and the checksum 5.9.
 % SCALE-UP (session 114): 4-detectors/price-list/table.json, measured on the full threat model (entry write included):
 % unconstrained 97.4/91.5; dropped only 96.2/88.0; M_full 88.6/70.6; no-imp 92.4/79.9; no-ent 92.0/79.9; no-chk 91.3/
 % 76.5; no-hdr 90.1/73.4; no-overwrites (dos, hdr, chk) 92.6/79.6; no-ext 88.8/72.4; no-ren 88.8/69.2; no-slk 88.7/70.8;
 % no-dos 88.7/70.8. variants.json: no-chk regains 1 feature (header:optional_header_CheckSum), no-ren 301, no-slk 256
-% (body histogram). Features detector 87.1. Not trained at scale: app, sec, shf, hgr, rdb, rsg left out, and the
-% debug/certificate split of the entry write's share (pilot: debug 0.6 of 3.9); to scale up (session 114's list).
+% (body histogram). Features detector 87.1. app, sec, shf, hgr, rdb, rsg left out: `derive` writes no variant because
+% the table is identical to M_full's, so their price is exactly 0 (session 114). The debug share: diag/s114/b
+% (free-debug, M_full with the two debug-entry features nondecreasing instead of dropped): 89.1/72.1 against
+% 88.6/70.6, so 0.5 of no-ent's 3.3 (pilot: debug 0.6 of 3.9).
 % Pilot paragraphs "The entry write's share" and "Where the rest lies" replaced (git history).
 
 \paragraph{The width of the threat model}
