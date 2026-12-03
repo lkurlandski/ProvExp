@@ -40,7 +40,9 @@ criterion for "ineffective". *Knock-on:* the learned defenses' training material
 adversarial training must be retrained. Related: these attacks stop early once their search stagnates, so the larger
 budget barely changes them (smoke: same run time); one sentence where the paper states the budget.
 
-**1.4 The adaptive search without signature cloning.** *Next round, optional.* 888 of its 932 evasions of the
+**1.4 The adaptive search without signature cloning.** *Decided, next round (user, session 114): run it, and argue
+the entry write's legitimacy in the paper meanwhile.* At scale nearly all evasions of the unconstrained detector use the
+entry write and 192 need nothing else. 888 of its 932 evasions of the
 unconstrained detector clone a signature (`ent`'s clone candidate). Expected (decisions.md, around line 208), but it
 makes the result look like one trick. A run without the clone candidate would show what the search achieves otherwise.
 
@@ -50,7 +52,8 @@ their malware (files all eight of their models detect, checked for executability
 randomization is not the cause. Running MAB-Malware against the official model on our test malware would separate the
 detector's effect from the malware's.
 
-**1.6 Outputs over 4 MB are discarded.** *Open, check when reading.* The rule "an output counts only if it is at most
+**1.6 Outputs over 4 MB are discarded.** *Answered (session 114): the over-size outputs would have evaded only 20
+times, never a guaranteed detector; the rule stays.* The rule "an output counts only if it is at most
 4,000,000 bytes" (protocol item (22)(b)) removed 2,001 of the material's 76,049 outputs, all from the three GAMMA
 attacks (7-8% of theirs). *Why look:* larger outputs carry more added content and may be the more evasive ones, so the
 rule could weaken GAMMA selectively. Worth a count of how many discarded outputs would have evaded before deciding
@@ -63,7 +66,9 @@ table with an in-place code-write operation, then retraining the detectors if th
 
 ## 2. The detectors
 
-**2.1 The hand-table detector at scale.** *Candidate (session 108, the user's call).* §5.2's *What the error costs*
+**2.1 The hand-table detector at scale.** *Done (session 114): `hand-overlay` trained and attacked (TAG=s114); the
+adaptive search lowers it on 56 of 816 and evades it on 3, each by one added section, all in the population (derived:
+0); §5.2 rewritten.* §5.2's *What the error costs*
 rests on the pilot only (10 of 29 lowered, none crossing). Either train and attack it at scale, or keep the pilot
 result with the user's approval (memory: every paper number gets a scale-up step).
 
@@ -119,7 +124,7 @@ appendix experiment explaining why PV works less well than prior work suggests: 
 lowers it, so the more training malware it sees, the fewer features it keeps (~1,450 kept at 100 files, 201 at
 10,000; Gimenez et al. built from ~1,033 vectors). Design: protocol item (17).
 
-**4.3 The not-applicable rows in the result tables.** *Open, check when reading.* `scaleup_tables.py` joins a job's
+**4.3 The not-applicable rows in the result tables.** *Closed (session 114): the counting is correct.* `scaleup_tables.py` joins a job's
 `room_check.parquet` names with every defense row of the attack, although a defense attacks only the files it detects;
 the not-applicable counts per detector may be overstated.
 
@@ -127,9 +132,37 @@ the not-applicable counts per detector may be overstated.
 nothing can be shown on EMBER for bounds on size; a curve over smaller budgets would be a new experiment
 (`docs/resume-prompt-theory.md`; `docs/evidence/theory-analysis.md`, parts G and H).
 
-**4.5 Checks from the theory follow-ups.** *Open (PLAN.md step 8 (c)).* `monotone_violations` called in
+**4.5 Checks from the theory follow-ups.** *First part done (session 114: `4-detectors/monotone-check`, 0 violating
+leaf pairs for every GBDT; §5.1 states it); the `reach.py` rule stays open.* `monotone_violations` called in
 `4-detectors/train`, so that §5.1's predicted sentence (proof note 5) is confirmed or reworded; optionally the tighter
 rule for a normalized bin in `reach.py` (the current one is sound but looser).
 
 **4.6 A second domain.** *The user's call, with this round's results in hand (PLAN.md step 6).* One instance is the
 largest open risk to the paper's claims of generality.
+
+## 5. Added in session 114
+
+**5.1 The adaptive search's soundness flag ignores the threat model.** *Next round.* It flagged additions-only, whose
+901 evasions all use overwrites outside M_add. Count a violation only for edits inside the detector's threat model.
+
+**5.2 gamma_api's "no room" failures.** *Next round.* 20 runs fail with "no room for the import section, although the
+start file was checked": the room computation disagrees with the check.
+
+**5.3 MAB-Malware's actions outside the threat model.** *Open, record only.* RD and RC zero data; SP writes up to the
+next section's start (past SizeOfRawData, or from offset 0 when it is 0). They lowered monotone-sums' score on 26
+population files, never across the threshold; no soundness bug. Possibly a per-action count in the results.
+
+**5.4 The price of the guarantee.** *Limitation now, work later (user, session 114).* 8.8 points at 1% FPR and 20.8 at
+0.1% (88.6 against 97.4; 70.6 against 91.5) is likely unacceptable in practice; the paper states it as a limitation.
+Where it lies: import addition 3.8, the entry write 3.3 (the debug entry 0.5 of it), the checksum 2.7. An ensemble of
+hardened and unhardened detectors is far later (user).
+
+**5.5 PV with the unmoved features left free.** *Measured (session 114).* `pv-free` detects 94.0%, above every derived
+detector, but the adaptive search evades it on 871 of 904; §5.3 says so.
+
+**5.6 Trial and the parser warnings.** *Open, the user's call.* The derived tables drop all 88 warning features (a
+monotone detector must drop features that are not sums; decision 8); trial drops the 11 its edits moved and leaves 77
+free. Faithful to trial's rule, but asymmetric; warnings lead 6 of MAB's 276 evasions of trial.
+
+**5.7 The ERDALT port appendix.** *To do (user, session 114).* An appendix demonstrating that our ERDALT port is
+accurate (their setup against ours, each rescaling, the checks).

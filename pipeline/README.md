@@ -40,7 +40,7 @@ The order (each step's inputs are the outputs above it):
 1. `2-features/featurize` (the stores, full splits), `2-features/files` (done: the lists), `2-features/file-store`
    (the attacked files' bytes in one SQLite file, `FILE_STORE`; required: the scale-up reads its files only from it);
 2. `3-directions/derived` (from the training list, checked against the evaluation set), `3-directions/gate`; `1-audit/*` (the catalogue check's edits feed the trial); `3-directions/trial`;
-3. `4-detectors/train` (Table 5, the expert set, trial);
+3. `4-detectors/train` (Table 5, the expert set, trial; on request `hand-overlay`, `pv-free`, `trial-toolkit`, session 114);
 4. `4-detectors/adversarial-training` (the material, array; `REPAIR=` mends finished shards from a list of lost tasks), then `4-detectors/learned` (PV, ERDALT, adversarial
    training, the leave-one-out folds; GPUs), then `4-detectors/iterated`; `4-detectors/monotone-check` any time after `train` and `learned` (not in `submit.sh`: `sbatch pipeline/4-detectors/monotone-check/run.sh`);
 5. `5-attacks/toolkit`, `5-attacks/adaptive` (arrays), `5-attacks/mab-malware`;
@@ -70,7 +70,8 @@ The order (each step's inputs are the outputs above it):
 | `5-attacks/toolkit` | `toolkit.py` (with `--escape`), `pv_attacks.py` (pilot only) | yes (array: detectors, escapes, folds, R19's donor control) | runs 81, 100, 123-124, 131, 133, 135 |
 | `5-attacks/adaptive` | `adaptive.py`, `expert_adaptive.py` | yes (array: escapes x shards, the expert set) | runs 127, 120, 143, 144 |
 | `5-attacks/mab-malware` | `mab.py` | yes (ours, the expert set, Zainab et al.'s setting) | runs 139, 144 |
-| `6-results` | `scaleup_tables.py`, `coverage.py`, `erdalt_hole.py` (`pv_hole.py` runs in `learned`; `toolkit_split.py`, `trial_audit.py` pilot only) | yes | runs 131-135, 144 |
+| `6-results` | `scaleup_tables.py`, `coverage.py`, `erdalt_hole.py` (`pv_hole.py` runs in `learned`; `toolkit_split.py` pilot only) | yes | runs 131-135, 144 |
+| `6-results/trial-audit` | `trial_audit.py --rows` (a sample of adaptive evasions searched again with saved rows) and `--mab_rows` (MAB's minimal files) | yes (session 114, job 1340983) | run 144 |
 
 ## Where each result of the paper comes from
 
@@ -87,7 +88,8 @@ are for tests and explorations only. Table numbers are the compiled PDF's (`manu
 | §5.2 | the expert set's directions and its adaptive cell | `3-directions/derived` (`expert_directions.py`), `5-attacks/adaptive` (`expert_adaptive.py`) |
 | §5.3, Table 4 (*Defenses learned from the outputs of the toolkit attacks*) | PV, ERDALT, adversarial training: detection and evasion by any attack | `4-detectors/adversarial-training`, `4-detectors/train`, `5-attacks/*`, `6-results` |
 | §5.3 | the lowerable features the toolkit's outputs lowered, by source; PV's hole | `6-results` (`coverage.py`, `pv_hole.py`) |
-| §5.3 (with the scale-up) | the trial detector: evasions, and the features carrying them | `3-directions/trial`, `4-detectors/train`, `5-attacks/*`, `6-results` (`trial_audit.py`) |
+| §5.3 (with the scale-up) | the trial detector and trial-toolkit: evasions, and the features carrying them; PV with unmoved features free (`pv-free`) | `3-directions/trial` (`TOOLKIT=1`), `4-detectors/train`, `5-attacks/*` (`TAG=s114`), `6-results`, `6-results/trial-audit` |
+| §5.2 *What the error costs* | the hand-table detector lowered and evaded | `4-detectors/train` (`hand-overlay`), `5-attacks/adaptive` (`TAG=s114`), `6-results` |
 | §5.4, Table 5 (*Detectors for the full threat model ... and for additions only*) | detection at 1% and 0.1% FPR; evasion by any attack; the price of soundness; where the guarantee holds | `4-detectors/train`, `5-attacks/*` (escapes included), `1-audit/population`, `6-results` |
 | Appendix D (deviations table, proposed in session 65) | our deviations from EMBER v3 and the parser heuristics left as they are, with the files each applies to | `1-audit/deviations`, `1-audit/population` |
 | Appendix D, Table 8 (*EMBER's features by the readout forms*) | the readout forms | none (the extractor's code) |

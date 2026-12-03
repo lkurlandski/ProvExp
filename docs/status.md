@@ -11,7 +11,25 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
 `docs/archive/status-log-2026-11-15-to-16-s66-76.md`, sessions 77-94 in
 `docs/archive/status-log-2026-11-16-to-19-s77-94.md`).
 
-## Current state (2026-11-27, through session 113)
+## Current state (2026-12-03, through session 114)
+
+- **Session 114 (experiments, tigris; interactive jobs 1340570, then 1340763 on gh-b-001): the round is read and in
+  the manuscript; the pilot-only results are scaled up.** Resubmitted shards 0-19 and `6-results` ran cleanly. Cleanup
+  done (the env fallback removed, `ENV_DIR` kept; old diag folders deleted; headers right-sized; 2628cb4). Read with the
+  user, red flags only (user): the guarantee holds (monotone-sums evaded on no file; monotone-features on one, outside
+  the population; the monotone check finds 0 violating leaf pairs; MAB's lowerings of monotone-sums come from its
+  actions outside the threat model, never across the threshold). Decisions (user): the entry write's legitimacy argued
+  in the paper and an adaptive run without `ent` next round; an appendix showing the ERDALT port is accurate (to do);
+  the price (8.8 / 20.8 points) written as a limitation, to be reduced later; the ensemble far later. Manuscript (not
+  compiled: no TeX on tigris): §4.4, §5.1-5.4, Table 3's counts, Table 4, Appendices D and E on the scale-up's numbers
+  (c9c581c, d59d00c, 86df5fa). Scaled up this session: the debug share of the entry write (0.5 of 3.3); the six
+  operations that change no direction (price 0); `pv-free` (94.0%, adaptive evades 871 of 904); the hand-table
+  detector `hand-overlay` (lowered on 56 of 816, evaded on 3 by one added section, all in the population; derived 0;
+  pilot 10/29 and none crossing); the trial audit (MAB 276/276 and adaptive 100/100 led by a free feature, mostly
+  web-address counts) and `trial-toolkit` (89.7%; MAB 1/846, adaptive 529/846 through library buckets). New code:
+  train targets `hand-overlay`, `pv-free`, `trial-toolkit`; `trial_table.py --toolkit_dir`; `6-results/trial-audit`
+  (`trial_audit.py --rows/--mab_rows`). Jobs 1340981-1340984 (TAG=s114), all completed. Next:
+  `docs/resume-prompt-experiments.md`.
 
 - **Session 113 (writing): manuscript organization agreed with the user** (content map; `docs/paper-mock.md`,
   *Content map*). (a) §3 owns the attacker's knowledge and the number of edits (the table never depends on the
@@ -360,12 +378,16 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
 
 ## Waiting on the user
 
-- **Two scale-up gaps in §5 (session 108), the user's call:** (a) the hand-table detector (§5.2 *What the error
-  costs*, pilot 10/29) has no scale-up step; add it to the next round, or keep the pilot result. (b) A *shifts*
-  detector (the middle threat model of §4.2): deferred by the user; used in §5.4 only if it is implemented and run.
-  Both are on the next-round list (`docs/scaleup-protocol.md`) as candidates.
+- **Open questions from session 114 (the user's call):** (1) Table 3's overlay/append row: at scale no append lowered
+  the overlay (0 of 4,092), so drop it (7 errors) or rephrase; (2) how the paper states the entry write's exactness
+  (Appendix D: the side-effect check declines all its edits, it declares no changes); (3) trial's 77 free warning
+  features (register 5.6); (4) §5.1's claim that the 100-file table equals the 2,000-file table; (5) the "largest
+  drop" margin (§5.3's ERDALT sentence, `scaleup_tables.py --max_drop 1.57`) is the pilot's; at scale the hand
+  detector's largest drop is 0.56 logits. The manuscript must be compiled (`make`, `make check`) on a machine with TeX.
+- **A *shifts* detector** (the middle threat model of §4.2): deferred by the user; used in §5.4 only if implemented
+  and run. On the next-round list as a candidate. (The hand-table detector, the other session-108 gap, is done.)
 
-- **The full rerun is running (submitted 2026-11-23, session 105; jobs 1260382-1260399; session 110: all but ERDALT
+- ~~**The full rerun is running**~~ (finished and read in session 114; kept for the record) **(submitted 2026-11-23, session 105; jobs 1260382-1260399; session 110: all but ERDALT
   and the attacks that need it finished; session 112: ERDALT on tigris only, the race with sporc dropped; the attacks
   that need it wait on it by a SLURM dependency, see Current state).** It carries every change
   of sessions 101-105 (GAMMA through our writers, `hgr` and the fifth clause, the validity rule by sets, the literature
