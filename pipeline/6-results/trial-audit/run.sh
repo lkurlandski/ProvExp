@@ -7,8 +7,8 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=16
-#SBATCH --time=0-03:00:00
-#SBATCH --mem=48G
+#SBATCH --time=0-01:30:00
+#SBATCH --mem=40G
 #
 # The trial audit at scale (§5.3; the pilot's was run 144's replay, trial_audit.py): why the trial detectors are evaded.
 # For each detector in DETECTORS, a seeded sample of SAMPLE of its adaptive-search evasions (5-attacks/adaptive, plain
@@ -23,8 +23,8 @@
 # audit-mab.json).
 # Knobs: DETECTORS (default "trial"; add trial-toolkit once its adaptive run is in), SAMPLE (default 100), QUERIES
 # (default 5000, the run's budget).
-# Cost: estimated from the scale-up's shards (a search ~1-30 min, evaded ones mostly short): 100 searches on 16 cores
-# well under an hour; MAB ~300 extractions, a few minutes. SCALE-UP TO CONFIRM.
+# Cost (job 1340983, session 114): 39 min and 27.7 GB on 16 cores for trial and trial-toolkit (100 searches each, all
+# reproduced) and MAB's 277 minimal files.
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh

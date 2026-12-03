@@ -208,13 +208,15 @@ features either way, without anyone knowing why the parser reads there.
 
 \paragraph{What the error costs}
 A detector built on the hand table trusts that adding a section leaves the overlay alone. We trained such a detector, identical to the derived one except that it allows
-the overlay size only to increase, where the derived one leaves it free. The adaptive attack lowers the hand detector's score on 10 of the 29 files in the population it detects, every time by
-adding one section after the overlay, by up to 1.57 logits. The derived detector cannot be moved on any of them. No drop
-crosses the threshold, since these malware score far above it. Yet with one direction wrong the hand detector has no
-guarantee, and a sample scoring closer to the threshold would fall to the same edit.
-% SCALE-UP GAP (session 108): the hand-table detector is not in the scale-up (4-detectors/train trains the five
-% detectors of the comparison table, the expert set and trial); its 10/29 is the pilot's (run 127-era). Add it to the
-% next round's list or keep the pilot result with the user's approval (memory: paper results at scale).
+the overlay size only to increase, where the derived one drops it. The adaptive attack lowers the hand detector's
+score on 56 of the 816 malware it detects, all of them in the population, every time with a single edit that adds a
+section, alone or carrying new imports. On three of them that one edit carries the malware below the
+threshold. The derived detector's score falls on none of them. A single wrong direction is enough to turn the guarantee into
+an evasion.
+% SCALE-UP (session 114): 4-detectors/hand-overlay (M_full-pre with section:overlay_size nondecreasing instead of
+% dropped), 5-attacks/adaptive/none/shard-*-s114 (1340981): lowered 56/816 (sec 38, imp 18), all start and end in the
+% population, largest drop 0.56 logits; evaded 3 (one `sec` each); monotone-sums lowered 0. MAB-Malware (ours-s114):
+% 0/816. Detection 88.7/70.4 (monotone-sums 88.6/70.6). Pilot: 10/29 lowered, up to 1.57 logits, none crossing.
 
 \paragraph{Gimenez et al.'s expert set}
 Gimenez et al.~\cite{gimenez2025certifiably} chose 40 features, the \emph{expert set}, to be hard to lower without the
@@ -384,14 +386,12 @@ one an attacker can lower or one no edit can change, and PV has to constrain bot
 constrains needlessly records whether the file is a DLL: it carries 35\% of the unconstrained detector's split gain, no
 edit of the threat model changes it, and the derived table leaves it free where PV forces it to be monotone. Leaving
 the 411 features no attack moved unconstrained raises PV's detection to 94.0\%, above the derived detectors, but such
-a detector trusts every feature the attacks happened to leave alone, the 164 features of PV's hole among them, and so
-falls to any operation they lack.
+a detector trusts every feature the attacks happened to leave alone, the 164 features of PV's hole among them, and the
+adaptive attack evades it on 871 of the 904 malware it detects.
 % SCALE-UP (session 114): PV 59.8, monotone-features 87.1; header:characteristics_DLL 34.8% of the unconstrained
 % detector's gain (pilot 24%); pv-free (4-detectors/pv-free, trained in diag/s114/b: pv-sums.neutralize.txt with
 % pv-free.monotone.tsv, 1,529 - 1,118 = 411 features freed) TPR 94.0 / 84.4 at 1% / 0.1%, AUC .997 (pilot 50.9%).
-% OPEN (session 114, raised with the user): "and so falls to any operation they lack" is NOT measured at scale; the
-% adaptive search and MAB against pv-free (TAG=s114) replace it. None of MAB's 194 evasions of PV transfer to pv-free
-% (diag/s114/pvfree_transfer.py), which says nothing about an attack aimed at it.
+% pv-free attacked (TAG=s114, 1340981/1340982): adaptive 871/904, MAB-Malware 49/904 (11 outside the population).
 % The comparison was against 87.2% (the derived features detector before the entry write, -v2); session 108 aligns it
 % with the table's monotone features row (-loose, 83.4%). header:characteristics_DLL 24% of the unconstrained model's
 % gain; PV-free (run 134 step 2): 455 never moved left free, TPR 50.9%. Not Gimenez et al.'s rule.
@@ -457,16 +457,21 @@ on 725 of the 876 malware it detects, MAB-Malware on 276, and GAMMA imports on 1
 evasions, the feature that carries the largest drop in the detector's score is one that no tried edit moved, and in 268
 it is a count of strings of a kind that benign content holds and trial's contents never form: web addresses in 177,
 script event handlers in 73, and the word password in 16. The benign content MAB-Malware appends raises them, and so
-does a copied signature, while trial's zeros, random bytes, and printable text never form one. The derived table drops these counts, because edits of the threat model can
+does a copied signature, while trial's zeros, random bytes, and printable text never form one. The same holds for the
+adaptive attack: in each of a sample of 100 of its evasions the leading feature is one trial left free, in 84 the count
+of web addresses. The derived table drops these counts, because edits of the threat model can
 move them either way, without any edit having been seen to. Widening the trial with the toolkit attacks' outputs
-closes this hole, and the adaptive attack finds the next: on 13 of 20 malware, through import buckets that its donors'
-libraries hash into and that no trial donor touched. Trial answers for the edits and contents it tries; the derived
+closes this hole, and MAB-Malware then evades only one of the 846 malware this detector detects, but the adaptive
+attack finds the next hole: it evades 529, and in 96 of a sample of 100 the leading feature is a library bucket that
+its donors' imports hash into and that no trial donor touched. Trial answers for the edits and contents it tries; the derived
 table answers for the threat model.
 % SCALE-UP (session 114): TPR 91.9 (monotone-features 87.1); adaptive 725/876, MAB-Malware 276/876, toolkit 203/876
 % (gamma_api 191, gamma_shift 13). MAB's audit at scale: diag/s114/trial-audit-mab.json (trial_audit.py --mab_rows,
 % session 114): leading feature free in trial's table in 276/276; strings:regex_https:// 177, regex_onlick 73,
-% regex_password 16 (all raised), parser warnings 6. PILOT, not rerun: the adaptive search's audit and the trial-toolkit
-% variant (13/20); scripted (6-results/trial-audit, the TAG=s114 arrays), replace when read.
+% regex_password 16 (all raised), parser warnings 6. Adaptive audit (6-results/trial-audit, 1340983; 100 of 725 sampled,
+% all 100 reproduced): leading feature free 100/100, regex_https:// 84. trial-toolkit (3-directions/trial/trial-toolkit.*,
+% 4-detectors/trial-toolkit; TPR 89.7/73.0): adaptive 529/846, MAB-Malware 1/846 (TAG=s114); audit 100 of 529, leading
+% feature free 100/100, imports:library_hash_* 96 (99 raised). Pilot: 13/20.
 % R18 (docs/evidence/r18-trial-competitor.md, run 144; user, session 63: §5.3 gains it; the toolkit variant in a
 % sentence or two, pilot only). Trial table: 3-directions/trial (catalogue edits + trial_probe.py; imports from donor
 % set 0). Pilot: trial 44 detected, beam 26 evaded (2,000 candidates), MAB-Malware 17; every evasion uses `ent` (beam);
