@@ -21,7 +21,9 @@
 # Inputs: 2-features/files/{ts,tr-donors-0}.parquet, $OUT_ROOT/1-audit/catalogue/edits.parquet, 3-directions/loose.
 # Output: $OUT_ROOT/3-directions/trial/ (probe.parquet; trial.{neutralize.txt,monotone.tsv}, trial_vs_derived.csv,
 # report.json).
-# Knobs: FILES (default the evaluation set), NUM_FILES (a seeded sample; smoke tests), EDITS (the catalogue's edits).
+# Knobs: FILES (default the evaluation set), NUM_FILES (a seeded sample; smoke tests), EDITS (the catalogue's edits),
+# TOOLKIT=1 (also the widened table trial-toolkit.*: the same edits plus the toolkit attacks' outputs on the training
+# malware in the population, 4-detectors/adversarial-training's material; the pilot's run 144 variant, session 114).
 # Cost (pilot, run 144: 600 files with 200 donors' imports in ~1 h at 16 workers): ~2,000 files, a few hours on 36
 # cores. SCALE-UP TO CONFIRM: time and memory.
 set -euo pipefail
@@ -47,14 +49,34 @@ if [[ ! -f $OUT/probe.parquet ]]; then
   tail -1 "$OUT/logs/probe.log"
 fi
 
-echo "The trial table from the catalogue's edits and the probe. Log: $OUT/logs/table.log"
-python pipeline/3-directions/trial/trial_table.py \
-  --outdir "$OUT" \
-  --directions_dir "$OUT_ROOT/3-directions/loose" \
-  --stem M_full-pre-control \
-  --edits "$EDITS" \
-  --probe "$OUT/probe.parquet" \
-  --workers "$NUM_WORKERS" \
-  &> "$OUT/logs/table.log"
-grep -A3 '"modeled"' "$OUT/logs/table.log" || tail -3 "$OUT/logs/table.log"
-echo "Done. Table: $OUT/trial.{neutralize.txt,monotone.tsv}"
+if [[ "${TOOLKIT:-0}" == 1 && -f $OUT/trial.monotone.tsv ]]; then
+  echo "The trial table exists ($OUT/trial.*); with TOOLKIT=1 only the widened table is built."
+else
+  echo "The trial table from the catalogue's edits and the probe. Log: $OUT/logs/table.log"
+  python pipeline/3-directions/trial/trial_table.py \
+    --outdir "$OUT" \
+    --directions_dir "$OUT_ROOT/3-directions/loose" \
+    --stem M_full-pre-control \
+    --edits "$EDITS" \
+    --probe "$OUT/probe.parquet" \
+    --workers "$NUM_WORKERS" \
+    &> "$OUT/logs/table.log"
+  grep -A3 '"modeled"' "$OUT/logs/table.log" || tail -3 "$OUT/logs/table.log"
+fi
+if [[ "${TOOLKIT:-0}" == 1 ]]; then
+  MAT=$OUT_ROOT/4-detectors/material/sums
+  echo "The trial table widened with the toolkit's outputs ($MAT). Log: $OUT/logs/table-toolkit.log"
+  python pipeline/3-directions/trial/trial_table.py \
+    --outdir "$OUT" \
+    --directions_dir "$OUT_ROOT/3-directions/loose" \
+    --stem M_full-pre-control \
+    --edits "$EDITS" \
+    --probe "$OUT/probe.parquet" \
+    --toolkit_dir "$MAT" \
+    --adv_features "$OUT_ROOT/2-features/sums" \
+    --tag=-toolkit \
+    --workers "$NUM_WORKERS" \
+    &> "$OUT/logs/table-toolkit.log"
+  grep -A3 '"modeled"' "$OUT/logs/table-toolkit.log" || tail -3 "$OUT/logs/table-toolkit.log"
+fi
+echo "Done. Table: $OUT/trial{,-toolkit}.{neutralize.txt,monotone.tsv}"

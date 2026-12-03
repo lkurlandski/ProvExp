@@ -38,6 +38,7 @@ from argparse import ArgumentParser
 import json
 from pathlib import Path
 from typing import Any
+from typing import Optional
 
 import numpy as np
 from numpy import typing as npt
@@ -100,7 +101,8 @@ def _add_deltas(d: npt.NDArray[np.float32], attacks: npt.NDArray[Any], names: li
 
 
 def trial_table(names: list[str], edits: list[Path], probes: list[Path], toolkit: bool,
-                workers: int) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+                workers: int, toolkit_dirs: Optional[list[Path]] = None,
+                adv_features: Optional[Path] = None) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
     """
     Per feature, the sources that lowered and raised it.
 
@@ -108,8 +110,12 @@ def trial_table(names: list[str], edits: list[Path], probes: list[Path], toolkit
         names: The feature names.
         edits: catalogue_checks.py edits.parquet files.
         probes: trial_probe.py parquets.
-        toolkit: Whether to add the toolkit outputs (runs 133 and 78).
+        toolkit: Whether to add the pilot's toolkit outputs (runs 133 and 78).
         workers: Workers for the population check of the attacked training malware.
+        toolkit_dirs: The scale-up's toolkit outputs on training malware (4-detectors/adversarial-training's material,
+            `X.npy` and `files.parquet`), counted on the files in the population (from the file store), as
+            6-results/coverage.py counts them.
+        adv_features: The feature store holding the clean rows of `toolkit_dirs`' training malware.
 
     Returns:
         (lowered, raised): feature -> set of sources ("edit:<op>", "probe:<op>", "toolkit:<attack>").
@@ -143,6 +149,17 @@ def trial_table(names: list[str], edits: list[Path], probes: list[Path], toolkit
                     .select("name", "precondition").unique("name").iter_rows())
         pv = pv.filter(pl.col("name").replace_strict(pmem, default=False))
         _add_deltas(pv.select(names).to_numpy().astype(np.float32), pv["attack"].to_numpy(), names, low, up)
+    for adv_dir in toolkit_dirs or []:
+        if adv_features is None:
+            raise ValueError("toolkit_dirs needs adv_features (the clean rows' store).")
+        files = pl.read_parquet(adv_dir / "files.parquet").filter(pl.col("attack").is_in(list(ATTACKS)))
+        d = adv_deltas(adv_dir, adv_features, list(ATTACKS), names)
+        if d.shape[0] != files.height:
+            raise RuntimeError(f"{d.shape[0]} vectors for {files.height} rows in {adv_dir.as_posix()}.")
+        member = population(sorted(set(files["name"].to_list())), workers)  # the file store
+        mask = np.array([member[n] for n in files["name"].to_list()])
+        print(f"Toolkit outputs: {d.shape[0]} vectors, {int(mask.sum())} on files in the population.", flush=True)
+        _add_deltas(d[mask], files["attack"].to_numpy()[mask], names, low, up)
     return low, up
 
 
@@ -160,13 +177,16 @@ def main() -> None:
                         default=[ROOT / "artifacts/experiments/catalogue_checks/2000-exact/edits.parquet",
                                  ROOT / "artifacts/experiments/catalogue_checks/pilot-loose-lief/edits.parquet"])
     parser.add_argument("--probe", type=Path, nargs="*", default=[])
-    parser.add_argument("--toolkit", action="store_true", help="Add the toolkit outputs (LIEF-written; A4).")
+    parser.add_argument("--toolkit", action="store_true", help="Add the pilot's toolkit outputs (LIEF-written; A4).")
+    parser.add_argument("--toolkit_dir", type=Path, nargs="*", default=[],
+                        help="The scale-up's toolkit outputs on training malware (the material's store directory).")
+    parser.add_argument("--adv_features", type=Path, default=None, help="The store of the training malware's clean rows.")
     parser.add_argument("--tag", default="", help="Suffix of every output file.")
     parser.add_argument("--workers", type=int, default=16)
     args = parser.parse_args()
 
     names, group, derived, reencoded = derived_table(args.directions_dir, args.stem)
-    low, up = trial_table(names, args.edits, args.probe, args.toolkit, args.workers)
+    low, up = trial_table(names, args.edits, args.probe, args.toolkit, args.workers, args.toolkit_dir, args.adv_features)
     trial = {f: "low" if low[f] else "up" if up[f] else "fixed" for f in names}
     df = pl.DataFrame([{"feature": f, "group": group[f], "derived": derived[f], "trial": trial[f],
                         "lowered_by": " ".join(sorted(low[f])), "raised_by": " ".join(sorted(up[f]))} for f in names])
@@ -181,7 +201,7 @@ def main() -> None:
     modeled = df.filter(pl.col("group") != WARNINGS)
     diff = modeled.filter(pl.col("derived") != pl.col("trial"))
     report = {"stem": args.stem, "edits": [p.as_posix() for p in args.edits], "probe": [p.as_posix() for p in args.probe],
-              "toolkit": args.toolkit, "all": counts(df), "modeled": counts(modeled),
+              "toolkit": args.toolkit, "toolkit_dir": [p.as_posix() for p in args.toolkit_dir], "all": counts(df), "modeled": counts(modeled),
               "warnings": counts(df.filter(pl.col("group") == WARNINGS)),
               "modeled_differences_by_group": diff.group_by("derived", "trial", "group").len()
               .sort("derived", "trial", "len", descending=[False, False, True]).to_dicts()}

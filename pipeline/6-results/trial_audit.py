@@ -17,6 +17,17 @@ reported with `!!`.
 Usage (after run 144):
     PYTHONHASHSEED=0 OMP_NUM_THREADS=1 python pipeline/6-results/trial_audit.py --defense trial trial-toolkit
     PYTHONHASHSEED=0 OMP_NUM_THREADS=1 python pipeline/6-results/trial_audit.py --mab
+
+With `--rows` (the scale-up, session 114), no replay: the adaptive search's saved rows (`--save_rows`: the best file's
+feature row per (defense, file), `{rows}/rows/<defense>/{X.npy,files.parquet}`) against the clean rows of the test
+split's store, and a JSON summary per defense: how often the feature carrying the largest drop is dropped, monotone or
+free in the defense's table (`--table name=stem`: `{stem}.neutralize.txt` and `{stem}.monotone.tsv`), and which
+features lead most often. `--mab_rows` does the same for MAB-Malware's evasions from their stored minimal files
+(`--defense` names the defenses; default those given a --table).
+
+    python pipeline/6-results/trial_audit.py --rows $OUT_ROOT/6-results/trial-audit/search/none \
+        --store $OUT_ROOT/2-features/sums --models $OUT_ROOT/4-detectors \
+        --table trial=$OUT_ROOT/3-directions/trial/trial --out $OUT_ROOT/6-results/trial-audit/audit.json
 """
 
 from __future__ import annotations
@@ -26,6 +37,9 @@ from pathlib import Path
 from typing import Any
 from typing import cast
 
+import json
+
+import lightgbm
 import numpy as np
 import polars as pl
 
@@ -33,9 +47,12 @@ import provexp.attacks.adaptive as A
 from provexp.data.files import load_pilot
 from provexp.data.paths import EMBER2024_DATA
 from provexp.data.paths import ROOT
+from provexp.data.tabular import load_features
+from provexp.data.tabular import load_manifest
 from provexp.detectors import MAX_LENGTH
+from provexp.detectors import make_extractor
 
-__all__ = ["Recorder", "explain", "marking"]
+__all__ = ["Recorder", "audit_rows", "explain", "mab_rows", "marking", "saved_rows", "table_marking"]
 
 T = ROOT / "artifacts/experiments/r18_trial"
 MODELS = ROOT / "artifacts/models/gbdt"
@@ -89,6 +106,99 @@ def explain(booster: Any, x0: np.ndarray, x1: np.ndarray, dim: int, names: list[
 
 
 ################################################################################
+# Saved rows (the scale-up)
+################################################################################
+
+def table_marking(stem: Path) -> dict[str, str]:
+    """Feature -> "dropped" or "monotone+1"/"monotone-1" under a table's training inputs (absent: free)."""
+    out = {f: "dropped" for f in Path(f"{stem}.neutralize.txt").read_text().split()}
+    for line in Path(f"{stem}.monotone.tsv").read_text().splitlines():
+        f, sign = line.rsplit("\t", 1)
+        out[f] = f"monotone{int(sign):+d}"
+    return out
+
+
+def saved_rows(rows_dir: Path) -> dict[str, tuple[pl.DataFrame, np.ndarray]]:
+    """The adaptive search's evasions with their saved rows: defense -> (files with name and ops, rows)."""
+    out: dict[str, tuple[pl.DataFrame, np.ndarray]] = {}
+    for ddir in sorted((rows_dir / "rows").iterdir()):
+        files = pl.read_parquet(ddir / "files.parquet").with_row_index("i").filter(pl.col("evaded"))
+        out[ddir.name] = (files.select("name", "ops"), np.load(ddir / "X.npy")[files["i"].to_numpy()])
+    return out
+
+
+def mab_rows(mab_dir: Path, store: Path, defenses: list[str]) -> dict[str, tuple[pl.DataFrame, np.ndarray]]:
+    """MAB-Malware's valid evasions, each minimal file re-extracted: defense -> (files with name and ops, rows)."""
+    extractor = make_extractor(store)
+    res = pl.read_parquet(mab_dir / "results.parquet").filter(pl.col("evaded") & pl.col("valid"))
+    out: dict[str, tuple[pl.DataFrame, np.ndarray]] = {}
+    for d in defenses:
+        mine = res.filter(pl.col("defense") == d)
+        rows = []
+        for name, minimal in mine.select("name", "minimal").iter_rows():
+            path = mab_dir / "work" / d / "output" / "minimal" / f"{name}.{minimal.replace(',', '.')}"
+            if not path.is_file():
+                raise RuntimeError(f"{d} {name[:12]}: no minimal file {path.as_posix()}.")
+            v = extractor.feature_vector(path.read_bytes())  # type: ignore[no-untyped-call]
+            rows.append(np.asarray(v, dtype=np.float32))
+        X1 = np.stack(rows) if rows else np.zeros((0, len(extractor.feature_names)), dtype=np.float32)
+        out[d] = (mine.select("name", pl.col("minimal").alias("ops")), X1)
+    return out
+
+
+def audit_rows(evasions: dict[str, tuple[pl.DataFrame, np.ndarray]], store: Path, models: Path,
+               tables: dict[str, Path], top: int) -> dict[str, Any]:
+    """
+    Explain each evasion by the features whose contribution fell most, per defense.
+
+    Args:
+        evasions: defense -> (the evaded files, with name and ops; their end files' rows in the store's layout).
+        store: The feature store of the clean test rows.
+        models: The directory holding <defense>/model.txt.
+        tables: defense -> the stem of its table's training inputs (for the marking).
+        top: Features to record per evasion.
+
+    Returns:
+        Per defense: the evasions, the marking of each one's leading feature (counts), the leading features (counts),
+        and per evasion its top features with their drops and markings.
+    """
+    X, meta = load_features(store, "ts")
+    row_of = dict(zip(meta["name"].to_list(), meta["row"].to_list()))
+    names: list[str] = load_manifest(store)["feature_names"]
+    out: dict[str, Any] = {}
+    for d, (files, X1) in evasions.items():
+        if files.is_empty():
+            continue
+        X0 = np.asarray(X[[row_of[n] for n in files["name"].to_list()]], dtype=np.float32)
+        booster = lightgbm.Booster(model_file=str(models / d / "model.txt"))
+        if booster.num_feature() != X0.shape[1] or X1.shape != X0.shape:
+            raise RuntimeError(f"{d}: the model reads {booster.num_feature()} features; clean rows {X0.shape}, "
+                               f"end rows {X1.shape}.")
+        c0 = np.asarray(booster.predict(X0, pred_contrib=True))[:, :-1]
+        c1 = np.asarray(booster.predict(X1, pred_contrib=True))[:, :-1]
+        mark = table_marking(tables[d]) if d in tables else {}
+        lead_mark: dict[str, int] = {}
+        lead_feat: dict[str, int] = {}
+        per: list[dict[str, Any]] = []
+        for k, (name, ops) in enumerate(files.iter_rows()):
+            delta = c1[k] - c0[k]
+            order = [int(j) for j in np.argsort(delta)[:top] if delta[j] < -1e-6]
+            if not order:
+                continue
+            lead = names[order[0]]
+            lead_mark[mark.get(lead, "free")] = lead_mark.get(mark.get(lead, "free"), 0) + 1
+            lead_feat[lead] = lead_feat.get(lead, 0) + 1
+            per.append({"name": name, "ops": ops,
+                        "top": [{"feature": names[j], "drop": float(delta[j]), "before": float(X0[k, j]),
+                                 "after": float(X1[k, j]), "marking": mark.get(names[j], "free")} for j in order]})
+        out[d] = {"evasions": files.height, "explained": len(per), "lead_marking": lead_mark,
+                  "lead_features": dict(sorted(lead_feat.items(), key=lambda kv: -kv[1])[:20]), "evasions_detail": per}
+        print(f"{d}: {files.height} evasions; leading feature's marking {lead_mark}; most often "
+              f"{list(out[d]['lead_features'].items())[:5]}", flush=True)
+    return out
+
+
+################################################################################
 # Main
 ################################################################################
 
@@ -101,7 +211,27 @@ def main() -> None:
     parser.add_argument("--top", type=int, default=6, help="Features to list per evasion.")
     parser.add_argument("--mab", nargs="?", type=Path, const=T / "attacks/mab", default=None,
                         help="Explain MAB-Malware's evasions from this output directory (default: run 144's).")
+    parser.add_argument("--rows", type=Path, default=None, help="An adaptive output directory with saved rows (rows/).")
+    parser.add_argument("--mab_rows", type=Path, default=None,
+                        help="A scale-up MAB-Malware output directory: its valid evasions' minimal files, re-extracted.")
+    parser.add_argument("--store", type=Path, default=None, help="With --rows: the clean rows' feature store.")
+    parser.add_argument("--models", type=Path, default=None, help="With --rows: the directory of <defense>/model.txt.")
+    parser.add_argument("--table", nargs="*", default=[], help="With --rows: defense=stem of its table's inputs.")
+    parser.add_argument("--out", type=Path, default=None, help="With --rows: the JSON summary.")
     args = parser.parse_args()
+
+    if args.rows is not None or args.mab_rows is not None:
+        if args.store is None or args.models is None or args.out is None:
+            raise ValueError("--rows and --mab_rows need --store, --models and --out.")
+        tables = {k: Path(v) for k, v in (t.split("=", 1) for t in args.table)}
+        if args.rows is not None:
+            evasions = saved_rows(args.rows)
+        else:
+            evasions = mab_rows(args.mab_rows, args.store, args.defense or sorted(tables))
+        summary = audit_rows(evasions, args.store, args.models, tables, args.top)
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(summary, indent=1))
+        return
 
     if args.mab is not None:
         args.results = args.mab / "results.parquet"

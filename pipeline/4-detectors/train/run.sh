@@ -19,6 +19,12 @@
 #   additions-only      monotone-sums for the threat model of additions only (the loose table, M_add)
 #   expert-set          Gimenez et al.'s 40 expert features, monotone increasing in all of them (their model)
 #   trial               monotone in the directions learned by trying the operations (3-directions/trial)
+#   hand-overlay        monotone-sums with the hand table's overlay rule: the overlay size nondecreasing instead of
+#                       dropped (§5.2's hand-table detector; not in the default list, session 114)
+#   pv-free             PV with the features no toolkit attack moved left free instead of monotone (§5.3's "what PV
+#                       pays"; needs 4-detectors/adversarial-training's pv-selection; not in the default list, session 114)
+#   trial-toolkit       trial widened with the toolkit attacks' outputs on training malware (3-directions/trial's
+#                       trial-toolkit table; not in the default list, session 114)
 # The learned defenses (adversarial training, PV, ERDALT, the leave-one-out folds, iterated adversarial training) read
 # the attacks' outputs and train in 4-detectors/adversarial-training.
 # Inputs: the stores $OUT_ROOT/2-features/{sums,expert} (2-features/featurize), the direction tables
@@ -94,9 +100,38 @@ for name in $DETECTORS; do
       train trial "$SUMS" \
         --neutralize "$TRIAL/trial.neutralize.txt" \
         --monotone "$TRIAL/trial.monotone.tsv" ;;
+    hand-overlay)
+      # The pilot's hand detector (session 7, item 9): the derived table's inputs with section:overlay_size moved from
+      # dropped to nondecreasing, as the hand table has it (add a section: fixed; append: up).
+      grep -v -x 'section:overlay_size' "$DIR/M_full-pre.neutralize.txt" > "$OUT/hand-overlay.neutralize.txt"
+      { cat "$DIR/M_full-pre.monotone.tsv"; printf 'section:overlay_size\t1\n'; } > "$OUT/hand-overlay.monotone.tsv"
+      if cmp -s "$DIR/M_full-pre.neutralize.txt" "$OUT/hand-overlay.neutralize.txt"; then
+        echo "hand-overlay: section:overlay_size is not dropped in $DIR/M_full-pre.neutralize.txt." >&2
+        exit 1
+      fi
+      train hand-overlay "$SUMS" \
+        --neutralize "$OUT/hand-overlay.neutralize.txt" \
+        --monotone "$OUT/hand-overlay.monotone.tsv" ;;
+    pv-free)
+      SEL=$OUT/pv-selection
+      if [[ ! -f $SEL/pv-free.monotone.tsv ]]; then
+        echo "pv-free: no PV selection in $SEL yet (4-detectors/adversarial-training); skipping."
+        continue
+      fi
+      train pv-free "$SUMS" \
+        --neutralize "$SEL/pv-sums.neutralize.txt" \
+        --monotone "$SEL/pv-free.monotone.tsv" ;;
+    trial-toolkit)
+      if [[ ! -f $TRIAL/trial-toolkit.monotone.tsv ]]; then
+        echo "trial-toolkit: no table in $TRIAL yet (3-directions/trial/run.sh with TOOLKIT=1); skipping."
+        continue
+      fi
+      train trial-toolkit "$SUMS" \
+        --neutralize "$TRIAL/trial-toolkit.neutralize.txt" \
+        --monotone "$TRIAL/trial-toolkit.monotone.tsv" ;;
     *)
       echo "Unknown detector $name (this step trains: unconstrained monotone-features monotone-sums additions-only" \
-        "expert-set trial)." >&2
+        "expert-set trial hand-overlay pv-free trial-toolkit)." >&2
       exit 1 ;;
   esac
 done
