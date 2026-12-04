@@ -259,7 +259,7 @@ reading its results (PLAN.md step 5).
    failures are too many to ignore (shift bug ~2-4% of files): investigate fixes before deciding (e.g. patching the
    shift to insert where section content starts, checked byte-identical on files it already handled); every defense
    learned from the material then retrained and re-attacked.
-   **Deferred experiment (approved by the user, run after the above): PV's usable features against sample size**, for
+   **Measured in session 115 (register 4.2; parts 1, 2, 4; part 3, the retrain, not run): PV's usable features against sample size**, for
    an appendix that explains why PV works less well than prior work suggests. On the cleaned material: (1) PV's kept
    features against the number of training malware observed, 50 to 10,000 on a log scale, 20 random draws per size,
    with confidence bands; (2) a model that predicts the curve: per feature j its lowering rate p_j (the share of
@@ -364,6 +364,8 @@ reading its results (PLAN.md step 5).
    - the adaptive search's soundness flag ignores the threat model: it flagged additions-only, whose 901 evasions all
      use overwrites outside M_add (session 114). Count a violation only for edits inside the detector's threat model.
    - gamma_api's "no room" failures (20 runs, session 114): fix the room computation, then rerun.
+   - lost exports in the validity rule (session 115, register 5.8): 4 of 73,502 material outputs lose the export
+     table; add exports beside sections, DLLs and imported functions.
    - MAB-Malware's actions outside the threat model (session 114): RD and RC zero data, SP writes up to the next
      section's start (past SizeOfRawData, or from offset 0 when it is 0). Harmless to the guarantee; decide whether to
      record them per action in the results.

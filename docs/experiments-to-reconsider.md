@@ -119,10 +119,23 @@ deliberately (perhaps on LIEF) remains possible (CLAUDE.md; PLAN.md step 2c).
 only; compute went to more files instead of seeds 0-2. The final submission reruns everything, which is when seeds
 would be added.
 
-**4.2 PV's usable features against sample size.** *Deferred, approved (user, session 85); run after this round.* An
+**4.2 PV's usable features against sample size.** *Measured (session 115); the premise did not hold.* An
 appendix experiment explaining why PV works less well than prior work suggests: PV drops a feature once any output
 lowers it, so the more training malware it sees, the fewer features it keeps (~1,450 kept at 100 files, 201 at
 10,000; Gimenez et al. built from ~1,033 vectors). Design: protocol item (17).
+*Result (session 115, `6-results/pv-size`, step `pipeline/6-results/run.sh` part `pv-size`, 200 draws per size):* on
+the valid material (73,502 outputs of 9,987 malware) the kept count falls only gently: 1,784 at 10 files, 1,613 at
+1,000, 1,529 at all; 1,702 at Gimenez et al.'s ~1,033 outputs, 1,659 at the pilot's 3,183. The model
+sum_j C(N-m_j, n)/C(N, n) matches within 6 features at every size. The ~170 features lost from their sample size to
+ours: exports 128 (to 0), warnings 34, strings 25, header 19, Rich header 18; imports are never lowered. Session 85's
+201 came from broken outputs, which the validity rule now removes. So PV's weakness is not our scale: it is the broken
+outputs (fixed) and its rule that constrains every never-moved feature (pv-free: 59.8 -> 94.0 at 1% FPR). The retrain
+at several sizes (design part 3, ~30-40 min on 36 cores) was not run (user, session 115: no claim depends on it; run it
+if a reviewer asks). For the writing track: an appendix paragraph and a sentence in §5.3. Export features: 26 outputs
+lower them (diag/s115/exports_lowered.*): 22 gain an export table (18 gamma_api on incomplete files whose export
+directory points past the end, 4 gamma_shift with it in the headers or a shifted section), all outside the
+population and a known parser fact; 4 (format_exploit 3, dos_extend 1) lose it (next round: lost exports in the
+validity rule, register 5.8).
 
 **4.3 The not-applicable rows in the result tables.** *Closed (session 114): the counting is correct.* `scaleup_tables.py` joins a job's
 `room_check.parquet` names with every defense row of the attack, although a defense attacks only the files it detects;
@@ -163,6 +176,10 @@ detector, but the adaptive search evades it on 871 of 904; §5.3 says so.
 **5.6 Trial and the parser warnings.** *Open, the user's call.* The derived tables drop all 88 warning features (a
 monotone detector must drop features that are not sums; decision 8); trial drops the 11 its edits moved and leaves 77
 free. Faithful to trial's rule, but asymmetric; warnings lead 6 of MAB's 276 evasions of trial.
+
+**5.8 Lost exports in the validity rule.** *Next round, minor.* The rule rejects outputs that lose a section, DLL
+or imported function, not an export; 4 of the material's 73,502 outputs lose the export table (diag/s115/exports_*).
+Add exports for consistency.
 
 **5.7 The ERDALT port appendix.** *To do (user, session 114).* An appendix demonstrating that our ERDALT port is
 accurate (their setup against ours, each rescaling, the checks).
