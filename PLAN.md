@@ -50,6 +50,13 @@ Agreed with the user in session 45 (2026-11-12) after the holistic assessment (a
 records of the §5 reviews, the table remake and the ERDALT check, is in
 `docs/archive/PLAN-next-steps-2026-11-12-s44.md`.
 
+**Where we are (session 115, 2026-12-04, user):** the scale-up is read and in the manuscript; the experiments are
+wrapped up for now and the writing track comes next (step 5's writing part). Then the user reassesses. Candidates
+then: **reducing the price of the guarantee** (8.8 points at 1% FPR, 20.8 at 0.1%; import addition 3.8, the entry
+write 3.3, the checksum 2.7, header fields 1.4; `4-detectors/price-list`), a large piece of work; and the next round
+(`docs/scaleup-protocol.md`, the list at the end), held so that one rerun covers it and any price work. The ERDALT
+port appendix is deferred, low priority (register 5.7).
+
 1. **Done in session 46: files below 4 MB in every split** (decision 8 (iv)).
 2. **Done (sessions 48-61): the full simulated review**, its register triaged.
 2b. **Done (sessions 53-62): R7's widening complete at pilot scale** (decision 11's final form).

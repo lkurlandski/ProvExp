@@ -1,10 +1,11 @@
-# Resume: the user's open questions, then PV's sample-size experiment and the ERDALT port appendix
+# Resume (experiments track): wait for the user's reassessment; then the price or the next round
 
-Written at the end of session 114 (experiments track, 2026-12-03, tigris, interactive jobs on gh-b-001).
+Written at the end of session 115 (experiments track, 2026-12-04, tigris, interactive job 1351849 on gh-b-001;
+replaces session 114's prompt, archived as `docs/archive/resume-prompt-experiments-2026-12-03-s114.md`).
 Self-contained: only `CLAUDE.md` (loaded automatically) needs reading first. Work on tigris only. Background, when
 needed: `docs/status.md` (*Current state*, *Waiting on the user*), `docs/experiments-to-reconsider.md` (the register;
-section 5 is session 114's), `docs/scaleup-protocol.md` (items (1)-(23) and the next-round list at its end),
-`pipeline/README.md` (which step produces which paper result). Other tracks: `docs/resume-prompt-writing.md`,
+sections 4-5), `docs/scaleup-protocol.md` (items (1)-(23) and the next-round list at its end), `pipeline/README.md`
+(which step produces which paper result). Other tracks: `docs/resume-prompt-writing.md` (next, user),
 `docs/resume-prompt-theory.md`, `docs/resume-prompt.md`.
 
 ## 1. The project in brief
@@ -22,69 +23,52 @@ write, can point the certificate or debug entry anywhere: signature cloning). Th
 (`src/provexp/attacks/validity.py`): an output counts only if pefile and LIEF both read it, neither lost a section (by
 virtual address), DLL or imported function, and it is at most 4,000,000 bytes.
 
-## 2. Where things stand (end of session 114)
+## 2. Where things stand (end of session 115)
 
-**The scale-up round is complete, read, and in the manuscript.** Every job finished; outputs under
-`artifacts/scaleup/` (`6-results/tables/{detection,still_detected}.csv`, `report.json`). Read with the user for red
-flags only (the user's wish: discuss in detail only what is confusing, problematic, or makes the approach look weak):
+**The experiments are wrapped up for now (user, session 115); the writing track comes next, then the user reassesses
+the next steps.** Do not start experimental work until the user says which.
 
-- **The guarantee holds.** monotone-sums is evaded on no file; monotone-features on one, which is outside the
-  population (incomplete: two directories past the end of the file). `4-detectors/monotone-check`: 0 violating leaf
-  pairs for every GBDT. MAB-Malware lowered monotone-sums' score on 26 population files: its RD and RC actions zero
-  data, and SP writes up to the next section's start (past SizeOfRawData, or from offset 0 when it is 0), all outside
-  the threat model; never across the threshold.
-- **The price is large: 8.8 points at 1% FPR, 20.8 at 0.1%** (monotone-sums 88.6 / 70.6 against unconstrained 97.4 /
-  91.5). The user: likely unacceptable in practice; written as a limitation, to be reduced later. Where it lies
-  (`4-detectors/price-list`, `diag/s114/b`): import addition 3.8, the entry write 3.3 (the debug entry 0.5 of it), the
-  checksum 2.7, header fields 1.4; six operations change no direction and cost nothing.
-- **Session 114's scale-ups** (jobs 1340981-1340984, `TAG=s114`): the hand-table detector `hand-overlay` (overlay size
-  nondecreasing instead of dropped) is lowered on 56 of 816 and evaded on 3 by one added section, all in the
-  population, while the derived detector is lowered on none (pilot: 10/29, none crossing). `pv-free` (PV with the
-  features no toolkit attack moved left free) detects 94.0%, above every derived detector, but the adaptive search
-  evades it on 871 of 904. Trial: every audited evasion (MAB 276/276, adaptive 100/100) is led by a feature trial
-  left free, mostly web-address string counts; `trial-toolkit` (89.7%) closes that (MAB 1/846) and the adaptive search
-  finds library buckets instead (529/846).
-- **Decisions (user, session 114):** the entry write's legitimacy is argued in the paper now, and an adaptive run
-  without `ent` goes on the next-round list; an appendix demonstrating that the ERDALT port is accurate is needed
-  (register 5.7); the price is a limitation; an ensemble of hardened and unhardened detectors is far later.
-- **Manuscript:** §4.4, §5.1-5.4, Tables 3 and 4, Appendices D and E carry the scale-up's numbers (commits c9c581c,
-  d59d00c, 86df5fa). **Not compiled**: tigris has no TeX; the user compiles (`make`, `make check`) elsewhere.
+- **The scale-up round is complete, read, and in the manuscript** (session 114; outputs under `artifacts/scaleup/`,
+  `6-results/tables/{detection,still_detected}.csv`, `report.json`). The guarantee holds: monotone-sums evaded on no
+  file, monotone-features on one outside the population, 0 violating leaf pairs. The price is large: 8.8 points at 1%
+  FPR and 20.8 at 0.1% (monotone-sums 88.6 / 70.6 against unconstrained 97.4 / 91.5), written as a limitation.
+- **Session 115:** session 114's five open questions settled in the manuscript (Table 3's overlay/append row
+  dropped, the entry write's row in Appendix D, 5.1's held-out check, trial's warnings, the margin at scale: 0.56
+  logits, `scaleup_tables.py --max_drop`). **PV's sample size** measured (`pipeline/6-results/run.sh` part `pv-size`,
+  `6-results/pv-size/`; register 4.2): PV keeps 1,702 features at Gimenez et al.'s ~1,033 outputs and 1,529 at our
+  73,502, so our scale is not what weakens PV; its never-moved rule is (pv-free 59.8 -> 94.0). The retrain at several
+  sizes (~30-40 min on 36 cores) was not run; only if a reviewer asks. Export check (`diag/s115/exports_*`): 22 of 26
+  export-lowering outputs bring an export table into existence on files outside the population (a known parser
+  fact), 4 lose it (register 5.8). **The ERDALT port appendix is deferred, low priority (user): do not raise it.**
 
-## 3. What the next session does (stop and report at each step)
+## 3. What the next experiments session does
 
-**Step 1. The user's open questions** (status.md, *Waiting on the user*; recommend plainly, the user decides):
-1. Table 3's overlay/append row: at scale no append lowered the overlay (0 of 4,092;
-   `1-audit/hand-table/overlay/report.json`). Drop the row (7 errors) or rephrase.
-2. How the paper states the entry write's exactness: Appendix D's side-effect check declines all its edits and the
-   operation declares no changes (`_j2_ember.tex`, the NOTE under the side-effects table).
-3. Trial's 77 free parser-warning features (register 5.6).
-4. §5.1's claim that the 100-file table equals the 2,000-file table.
-5. The "largest drop" margin: §5.3's ERDALT sentence and `scaleup_tables.py --max_drop 1.57` use the pilot's hand
-   detector; at scale its largest drop is 0.56 logits.
+**Step 1. Ask the user which direction they chose** after the writing track. The candidates (`PLAN.md`, *Where we
+are*):
+- **Reducing the price of the guarantee** (register 5.4; a large piece of work, user). Where it lies
+  (`4-detectors/price-list`, `diag/s114/b`): import addition 3.8 points, the entry write 3.3 (the debug entry 0.5),
+  the checksum 2.7, header fields 1.4; six operations cost nothing. Start by asking why each costly operation's
+  directions cost what they do, with a plan before any run.
+- **The next round** (`docs/scaleup-protocol.md`, the list at the end), applied together in one rerun, held so that it
+  also covers any price work: the adaptive search without `ent` (decided), the soundness flag that ignores the threat
+  model, gamma_api's "no room" failures, lost exports in the validity rule (new, register 5.8), dropping ineffective
+  toolkit attacks, MAB against the official model, the shifts detector (candidate).
 
-**Step 2. PV's sample-size experiment** (approved, deferred until after this round; register 4.2, protocol item (17)):
-re-read its design, write a plan with a hypothesis and the cost, get approval, then script, smoke-test, and hand the
-user the submission.
-
-**Step 3. The ERDALT port appendix** (register 5.7). Start from `docs/erdalt-diagnosis-plan.md` (the setup comparison
-and each rescaling, sessions 82-100) and the global rule in CLAUDE.md (tabulate their setup against ours from paper and
-code). Propose to the user what demonstrates accuracy (e.g., their numbers reproduced on their setup, or the setup
-table and the measured trade-off), before any run.
-
-**Step 4. The next round** (`docs/scaleup-protocol.md`, the list at the end): applied together in one rerun when the user
-decides, not one by one. On it: the adaptive search without `ent` (decided), the soundness flag that ignores the threat
-model, gamma_api's "no room" failures, dropping ineffective toolkit attacks, MAB against the official model, the shifts
-detector (candidate).
+Stop and report after each step. Plain, short reports: the user wants meaning and a recommendation, not a survey of
+options or long detail ("This is a lot of detail for me to grok"); check that a step is worth doing now before
+proposing it.
 
 ## 4. Rules that apply (from the user; also in CLAUDE.md and the memory)
 
+- **Quick work runs without asking** (user, session 115): with an interactive job's cores (e.g. 36), run diagnostics,
+  post-processing and smoke tests directly; ask only for work that takes more than a few minutes on those cores.
 - On a head node: light work only. With an interactive job (ask the user for its id; `squeue -M tigris -u $USER`):
   `srun -M tigris --jobid=<id> --overlap --cpu-bind=none -n1 -c<cores> bash -c "cd $PWD && ..."` (`--cpu-bind=none`
   is needed, otherwise "CPU binding outside of job step allocation"). Run scripts under `srun` from the repo root, not
   through the `artifacts` symlink (`cd` into it lands in /scratch). Otherwise `sbatch` (`-A admalware -p tigris
   --constraint=gg`). An interactive job can end with the connection: background work in it dies (exit 143); check
   outputs after a reconnect.
-- Diagnostic Python in a file under `artifacts/scaleup/diag/s115/`, never from stdin; worker pools under
+- Diagnostic Python in a file under `artifacts/scaleup/diag/s116/`, never from stdin; worker pools under
   `if __name__ == "__main__":`; diagnostics need `FILE_STORE=$PWD/artifacts/scaleup/2-features/files/files.sqlite` and
   `PYTHONHASHSEED=0`. Read files by name from the file store, never the SimpleDB. Jobs over ~10 minutes: ask, then
   `sbatch` (or, with the user's approval, the interactive job in the background). Kill by PID, never `pkill -f`. Never
@@ -103,7 +87,8 @@ detector (candidate).
 ## 5. Noted for later
 
 - Disposable: `artifacts/scaleup/diag/s114/` (session 114's diagnostics; `b/` holds the pv-free and free-debug runs,
-  `pv-free`'s model is also in `4-detectors/pv-free` with a PROVENANCE note).
+  `pv-free`'s model is also in `4-detectors/pv-free` with a PROVENANCE note), `diag/s115/` (the export check, the
+  pv-size smoke test) and `diag/s115-tables-before/` (the tables before the 0.56 margin; only that column differs).
 - The adaptive search logs ~7,500 pefile warnings "parse_debug_directory failed (AttributeError: 'NoneType' object has
   no attribute 'ExDllCharacteristics')" per run on candidate files; harmless so far, but check whether the extractor's
   handling is intended.
@@ -113,5 +98,4 @@ detector (candidate).
   `population_clauses.py`, `escape_audit.py`, `trial_table.py`'s pilot path.
 - `pipeline/setup/identity_check.sh` compares with the pilot-final baseline, which sessions 102-105 break; re-baseline
   if it is to stay useful.
-- Open with the user: move `docs/erdalt-diagnosis-plan.md` under `docs/evidence/`.
 - ERDALT's logits reach +-8,007 on validation (temperature 266.9); a sentence if calibrated probabilities are reported.

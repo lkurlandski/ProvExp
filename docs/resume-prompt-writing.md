@@ -1,7 +1,7 @@
-# Resume prompt (writing track): review step 2, what is proven, what is checked, where it holds
+# Resume prompt (writing track): the scale-up's results in the text, then review step 2
 
-Written 2026-11-24 (end of session 113; replaces session 112's prompt, archived as
-`docs/archive/resume-prompt-writing-2026-11-24-s112.md`). Self-contained: read `CLAUDE.md` (loaded automatically) and
+Written 2026-12-04 (end of session 115, an experiments session; replaces session 113's prompt, archived as
+`docs/archive/resume-prompt-writing-2026-11-24-s113.md`). Self-contained: read `CLAUDE.md` (loaded automatically) and
 this prompt. Run on Opus. Use no subagents unless the user asks.
 
 ## 1. The project in brief
@@ -13,10 +13,11 @@ attacker's edits do to the features: exactly for one edit (Proposition 1), as so
 model (Theorem 1, the *derived table*: for each feature, whether edits can raise it, lower it, both, or neither), and
 from those, monotone detectors no edit in the threat model can evade (Corollary 1, stated in §5's lead). PE malware
 with EMBER 2024 is the instance. The paper is `manuscript/*.tex` (ACM CCS format; `make` and `make check` in
-`manuscript/`). Every number is a pilot value until the scale-up's rerun (on tigris) is read in the experiments track
-(`docs/resume-prompt-experiments.md`). Blue `\synthetic{}` values are predictions.
+`manuscript/`). **The scale-up is read (sessions 114-115) and its numbers are in §4.4, §5 and Appendices D and E; no
+`\synthetic{}` value remains in the text.** The experiments are wrapped up for now (user, session 115): writing comes
+next, then the user reassesses (candidates: reducing the price of the guarantee, the next round; `PLAN.md`).
 
-Compiled outline (`main.aux`; words by `texcount`, 2026-11-24): 1 Introduction (empty); 2 Background and Motivation;
+Compiled outline (`main.aux`; words by `texcount`, 2026-11-24; recheck, sessions 114-115 edited without compiling): 1 Introduction (empty); 2 Background and Motivation;
 3 Measuring Edits Across Feature Mappings (3.1 Sum-then-Readout Extractors, 3.2 Edits and Their Side Effects, 3.3
 Sound Directions); 4 Instantiating the Framework (1,830: 4.1 Extractor, 4.2 Threat Model, 4.3 Signature, 4.4
 Population); 5 Evaluation (4,666: 5.1 Setup, 5.2 What Hand Analysis Misses, 5.3 What Observed Edits Miss, 5.4 What
@@ -25,7 +26,40 @@ Proofs, D The EMBER Instance (D.1 Extractor, D.2 Signature, D.3 Population), E A
 Observed Edits Miss, E.3 What Robustness Costs), F Ethics, G Open Science. Table 2 is the threat model's operations;
 check numbers in `main.aux` before naming any.
 
-## 2. What session 113 decided: the content map (agreed with the user)
+## 2. First: compile, and what sessions 114-115 changed (experiments track)
+
+**The manuscript has not been compiled since session 113** (no TeX on tigris). Start with `make` and `make check` in
+`manuscript/` on a machine with TeX, and fix what breaks (`main.aux` numbers may have moved).
+
+Edited in the text by the experiments track (check them in the PDF; the user has not read them as prose):
+- Session 114 (c9c581c, d59d00c, 86df5fa): the scale-up's numbers in §4.4, §5.1-5.4, Tables 3 and 4, Appendices D
+  and E; the hand-table detector (`hand-overlay`: lowered on 56 of 816, evaded on 3 by one added section, all in the
+  population; the derived detector on none) in 5.2's *What the error costs*; the trial audit and trial-toolkit in
+  5.3; pv-free in 5.3; the entry write's legitimacy argued; the price (8.8 points at 1% FPR, 20.8 at 0.1%) as a
+  limitation.
+- Session 115 (74df71e): Table 3 drops the overlay/append row (seven errors, four in the population, three outside);
+  Appendix D's side-effect table gains *point the debug or certificate entry* (11,225 edits, all declined) and a
+  sentence after the loader-ignored fields; 5.1's *Checking the computation* replaces "the table from 100 files equals
+  the one from 2,000" (false at scale) with the held-out check (the detectors' table is read from the training files;
+  no edit on the evaluation files moves a feature against it); 5.3's *Trial* gains a sentence on its 77 free parser
+  warnings (a warning leads 6 of MAB-Malware's 276 evasions). `docs/paper-mock.md`: "seven errors".
+
+New writing tasks (number-bearing, from outputs already read):
+- **PV and sample size** (register 4.2, `artifacts/scaleup/6-results/pv-size/`): an appendix paragraph (Appendix E,
+  near PV) and one sentence in 5.3. The point: PV's weakness is not our scale. On valid outputs PV keeps 1,702
+  features at Gimenez et al.'s ~1,033 outputs and 1,529 at our 73,502 (most of the difference export-name buckets);
+  what costs it is its rule that every feature no attack moved may only raise the score (pv-free: 59.8% -> 94.0% at
+  1% FPR). It answers the reviewer's "you ran PV at a scale it was not built for". The retrain at several sizes was
+  not run; do not claim a detection effect of sample size.
+- **Stale comments:** `% SYNTHETIC`, `% Pilot:` and `% SCALE-UP GAP` notes in `_f_evaluation.tex`, `_j2_ember.tex`,
+  `_j3_attacks.tex` describe pilot predictions the scale-up replaced; delete or reword them as the text they annotate
+  is reviewed (check each against its `% SCALE-UP` / `% MEASURED` neighbour first). `_f_evaluation.tex`'s `TO CHECK`
+  notes (5.1's "flagged" edits; 5.3's hole features of the `sec` evasions) stay open.
+- Content map (d) below quotes the old price split; at scale the entry write is 3.3 of 8.8 points (the debug entry
+  0.5 of it), import addition 3.8, the checksum 2.7, header fields 1.4 (`4-detectors/price-list`): "most" or "half"
+  no longer fits; read 5.4 as it stands.
+
+## 2b. What session 113 decided: the content map (agreed with the user)
 
 Recorded in `docs/status.md` (session 113) and in `docs/paper-mock.md` (*Content map*, above its §4 part).
 
@@ -59,7 +93,7 @@ Recorded in `docs/status.md` (session 113) and in `docs/paper-mock.md` (*Content
 - **The user wants to reassess the experimental methodology at some point**; until then, improve the text in its
   current form.
 
-**Review order:** (1) done; (2) **next**: §4.3, §4.4, 5.1's *Files and detectors* and *Checking the computation*,
+**Review order:** (1) done; (2) **next, after section 2's tasks**: §4.3, §4.4, 5.1's *Files and detectors* and *Checking the computation*,
 5.4's *Where the guarantee holds*, with Appendix D; (3) §5's lead with 5.4 (the merge of (d)); (4) 5.2, then 5.3, with
 Appendix E.
 
@@ -95,9 +129,8 @@ wait for the verdict. Known work, from the decisions above (check, do not assume
   features). The shares become the evaluation set's, benign and malware separately (`% MEASURED` comments there; the
   scale-up recounts on the widened population, `1-audit/population`).
 - **5.1 *Files and detectors*** keeps "held in full" (truncation of our dataset copy); **5.1 *Checking the
-  computation*** gains closure. Its sentence that the 100- and 2,000-file tables are identical is false at scale
-  (`% OPEN`: the 20,000-training-file table adds 98 directions); rewrite to the held-out check with the user once the
-  files behind the new moves are known, or mark it.
+  computation*** gains closure. (Its 100-vs-2,000 sentence became the held-out check in session 115; read it as
+  prose.)
 - **5.4 *Where the guarantee holds*** drops the shares (refers to §4.4) and keeps the escapes; "24 of the 28 malware"
   against Table 4's 39 and 40 detected is `% OPEN` (recount at the scale-up).
 - **Appendix D** alongside: D.2's side-effect table is the check's detail; keep it with the 5.1 pointer.
@@ -120,9 +153,10 @@ wait for the verdict. Known work, from the decisions above (check, do not assume
 
 ## 6. Open items carried over (raise when the work touches them)
 
-- §5: blue predictions; mixed pilot models in Table 4 (10% subsample against full training set); the hand-table
-  detector not in the scale-up (5.2, `% SCALE-UP GAP`; the user decides); "the entry write's share" not strictly
-  additive (`% NOTE`); the methodology reassessment (user, later).
+- §5: "the entry write's share" not strictly additive (`% NOTE`); the methodology reassessment (user, later). (Blue
+  predictions, mixed pilot models and the hand-table detector's gap were closed by the scale-up, session 114.)
+- Deferred, low priority (user, session 115): an appendix showing the ERDALT port is faithful (register 5.7); do not
+  start it.
 - Not applied, do not re-propose unless the user raises them: session 109's two ⚑ cuts.
 - The rebuttal's number-free fixes R4, R5, R15, R21 (`docs/reviews/2026-11-12-body/rebuttal/triage.md`); Tsingenopoulos
   et al. (`papers/tsingenopoulos2024train.pdf`), the closest work, an experimental comparison is the user's call;

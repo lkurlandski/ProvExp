@@ -9,9 +9,25 @@ its reasons are in `PLAN.md`. When the session log below grows past about ten en
 `docs/archive/status-log-2026-11-13-s59-60.md`, sessions 61-62 in `docs/archive/status-log-2026-11-14-s61-62.md`, session 63
 in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/status-log-2026-11-14-s64-65.md`, sessions 66-76 in
 `docs/archive/status-log-2026-11-15-to-16-s66-76.md`, sessions 77-94 in
-`docs/archive/status-log-2026-11-16-to-19-s77-94.md`).
+`docs/archive/status-log-2026-11-16-to-19-s77-94.md`, sessions 95-99 in `docs/archive/status-log-2026-11-19-s95-99.md`).
 
-## Current state (2026-12-03, through session 114)
+## Current state (2026-12-04, through session 115)
+
+- **Session 115 (experiments, tigris; interactive job 1351849 on gh-b-001): session 114's open questions settled; PV's
+  sample size measured; experiments wrapped up, writing next (user).** Manuscript (74df71e; not compiled): Table 3
+  drops the overlay/append row (no witness at scale: seven errors, three outside the population); Appendix D gains the
+  entry write's row (11,225 edits, all declined) and a sentence; §5.1's "100 files give the same table as 2,000"
+  (false at scale) becomes the held-out check (the training table, 0 violations on the evaluation files, which show
+  no move it lacks); §5.3 notes trial's 77 free warnings (lead 6 of MAB's 276 evasions); ERDALT's margin comment
+  removed. `scaleup_tables.py --max_drop` 0.56 (the hand detector's largest drop at scale; 3ed958b; only the margin
+  column changed). **PV's sample size** (register 4.2; `6-results/pv-size`, 55c7130): the premise did not hold. On
+  valid outputs PV keeps 1,702 features at Gimenez et al.'s ~1,033 outputs and 1,529 at our 73,502 (mostly export
+  buckets lost); session 85's 201 came from broken outputs. PV's weakness is the broken outputs (fixed) and its rule
+  constraining never-moved features (pv-free: 59.8 -> 94.0). The retrain at several sizes was not run. Export check
+  (diag/s115): 26 outputs lower export features, 22 by bringing an export table into existence on files outside the
+  population (known parser fact), 4 losing it (register 5.8, next round). **ERDALT port appendix deferred, low
+  priority (user).** The price reduction (PLAN.md) is a large piece of work, reassessed after writing; the next round
+  waits so one rerun covers it. Next: the writing track (`docs/resume-prompt-writing.md`).
 
 - **Session 114 (experiments, tigris; interactive jobs 1340570, then 1340763 on gh-b-001): the round is read and in
   the manuscript; the pilot-only results are scaled up.** Resubmitted shards 0-19 and `6-results` ran cleanly. Cleanup
@@ -378,12 +394,9 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
 
 ## Waiting on the user
 
-- **Open questions from session 114 (the user's call):** (1) Table 3's overlay/append row: at scale no append lowered
-  the overlay (0 of 4,092), so drop it (7 errors) or rephrase; (2) how the paper states the entry write's exactness
-  (Appendix D: the side-effect check declines all its edits, it declares no changes); (3) trial's 77 free warning
-  features (register 5.6); (4) §5.1's claim that the 100-file table equals the 2,000-file table; (5) the "largest
-  drop" margin (§5.3's ERDALT sentence, `scaleup_tables.py --max_drop 1.57`) is the pilot's; at scale the hand
-  detector's largest drop is 0.56 logits. The manuscript must be compiled (`make`, `make check`) on a machine with TeX.
+- **Compile the manuscript** (`make`, `make check`) on a machine with TeX: sessions 114-115 edited §4.4, §5.1-5.4,
+  Tables 3-4, Appendices D and E without compiling (no TeX on tigris). (Session 114's five open questions: settled in
+  session 115.)
 - **A *shifts* detector** (the middle threat model of §4.2): deferred by the user; used in §5.4 only if implemented
   and run. On the next-round list as a candidate. (The hand-table detector, the other session-108 gap, is done.)
 
@@ -414,8 +427,8 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
   toolkit attacks were built for byte-level models and barely move a feature-based GBDT (checked with a MalConv
   positive control), so they move to an appendix and GAMMA API carries the toolkit; the adaptive search includes
   header growth; Zainab et al.'s 83% is not reproduced because their detector and malware differ (not a claim to make).
-- **Deferred, approved by the user (session 85): PV's sample-size experiment** for an appendix explaining why PV works
-  less well than prior work suggests (design in `docs/scaleup-protocol.md`, item (17)). Run after the reruns.
+- ~~**PV's sample-size experiment**~~ (measured in session 115, register 4.2; the writing track adds an appendix
+  paragraph and a §5.3 sentence).
 - **Extractor quirks the validity rule exposes** ("pefile only" rejections: ~0.2% of outputs in session 85's sample,
   e.g. pefile's 8,192-import cap): list them from the reruns (`invalid.parquet`, `invalid_pefile_only`) and decide with
   the user which to patch in the extractor (CLAUDE.md: no result may rest on a quirk).
@@ -533,53 +546,3 @@ general work and indexes them.
   detectors, 467-520 KB added), `34089080...` (gamma_api, monotone-features), and `eb61a5bd...` (gamma_api; fails
   the precondition, outside the guarantee). The toolkit keeps no outputs, so the check needs a rerun. Suspected: LIEF's
   rebuild changes more than the declared edit (unchecked). Next session on an interactive node.
-- **2026-11-19 (session 99, Opus, writing track): §3 cut to 3,312 words (from 3,769).** Plan of 22 items, each
-  assessed for the math, the reader, and the flow at the user's request, revised where a cut cost the first two, and
-  approved as revised (d9f77b8). Cut: restatements of Definitions 4, 8, 10 and equation (11) in words, the gloss
-  sentences around Definitions 1-3, the "common contributions" paragraph (one example sentence kept), the long
-  explanation after Theorem 1 (now: Lemma 1 bounds each sum, Lemma 2 the feature), the four-sentence lead-in to
-  Proposition 1 (one sentence kept; the user had called Prop 1 "abrupt" before). Kept on purpose: "whatever content
-  the edits write", the table's looseness stated next to the prior-work constraints, the coarse direction of "any
-  other" readouts, "no inverse" in §3.1 (§3.2 refers to it), "Without closure ..." after Proposition 2, whose reason is
-  now "each direction is closed under adding changes". 62 words above the 3,250 ceiling; the user accepted that.
-  Next: §4 with Appendix D, `docs/resume-prompt-writing.md`.
-- **2026-11-19 (session 98, Opus, writing track): Appendix C holds proofs only.** The user chose the principle: the
-  appendix proves what the body states; definitions and the conditions of stated results go in the body; commentary is
-  cut. Applied (f84cfd4, 29ae165): the sign of a change defined in Definition 7; three lemmas stated in the body, proofs
-  in C.2/C.3: Lemma 1 *Directions of sums* (§3.3, after the totally-ordered paragraph), Lemma 2 *Readout rule* (after
-  Table 1's paragraph), Lemma 3 *Closure* (was Lemma 1); the helper "totals keep their sign" folded into Proposition
-  2's proof; the pool-default condition in Table 1's caption; Table 7, its justification and *Hashed keys* switched
-  off (`\iffalse` in `_j_proofs.tex`; Appendix A's $Q$ removed); the remark that scores reading sums are covered cut;
-  §3.4's recap sentence ("Theorem 1 supplies the sound table ...") cut, the Gimenez bridge sentence kept. Words: §3
-  3,692 to 3,769; Appendix C rendered 1,154 to ~890. Next: cut §3 to 3,000-3,250 by trimming explanation and
-  analysis ("let the math do more of the talking"), `docs/resume-prompt-writing.md`.
-- **2026-11-19 (session 97, Opus, writing track): §3 cut by 12%; the body/appendix split reopened.** Cut plan per
-  subsection, every item decided by the user, applied in 652c1af: shorter roadmap; the three analogies shortened (Gray
-  et al., incremental view maintenance, abstract interpretation; §6 unchanged); Proposition 1's repeats removed and
-  "touches" in (iii); §3.3 lead and the "rule is not limited" sentence cut; Lemma 1 kept in the body, its explanation
-  tightened; Appendix C drops *Patterns under extension*, *Computing part (ii)* and a repeated sentence. Rejected: 1b
-  (the free-monoid sentence stays) and 1c ("do not form a vector" stays). Words: §3 4,207 to 3,692, Appendix C 1,335
-  to 1,154. A second round proposed moving the product counterexample to Appendix C; the user: body sentences are
-  never moved to the appendix to save words. Asked what Appendix C's non-proof paragraphs are for and why definitions
-  appear there; the user decided to revisit what goes in the appendix and what stays in the body in a new session
-  (`docs/resume-prompt-writing.md`).
-- **2026-11-19 (session 96, Opus, writing track): the holistic review of §3; §3.3/§3.4 refactored; Appendix C
-  reorganized.** Nine findings plus a term ledger. Approved and applied (a8e5318): "item change" for Definition 8's
-  sense of change; the readout rule moved into Definition 10 (*Readout rule and derived table*); a shorter §3.3 lead
-  and roadmap; pointer trims; small term fixes (extractor defined at §3.1's start, *contribution* and *touches* in
-  Definition 3, Table 1's row "nondecreasing", also in Appendix D). Discussed, then applied (c476f31, 20c5fb1):
-  Theorem 1 keeps only the one-edit claim; closure and the sequence claim (new Proposition 2, *Sequences of edits*, for
-  any sound table) moved to §3.4, renamed *Sequences and Robust Detectors* (title "for now"); closure is checked
-  directly (as §4.4 does) or proven by Lemma 1, no longer "need not be assumed" (no result in §4/§5 used the lemma).
-  Appendix C now has C.1-C.3, one per body subsection (a95f946). Appendix B: the user rejected trimming it (a
-  stand-alone crash course; light repetition in §3 is fine). Cuts logged in `docs/review-cuts.md`, not applied. Word
-  counts: §3 4,320 to 4,207, Appendix C 1,385 to 1,335. Next: cut §3 to ~3,450 (`docs/resume-prompt-writing.md`).
-- **2026-11-19 (session 95, Opus, writing track): §3.3 with its appendix material; §3.4 split off.** Review pass:
-  eight findings, all approved. At the user's suggestion §3.3 was split: §3.3 *Sound Directions* (signatures,
-  directions of sums, readout rule, Theorem 1, abstract interpretation) and §3.4 *Robust by Construction* (closure and
-  Lemma 1, monotone detectors, Corollary 1, a closing paragraph). The totally-ordered condition now leads its
-  paragraph (cases moved to Appendix C); the readout rule is introduced from the ratio; Lemma 1's example follows its
-  own case; Appendix C checks that additive sums and pools are totally ordered and names its reasons; $P_j, N_j, O_j$
-  added to the symbol table (0587b86). Word counts: §3 4,390 to 4,320, Appendix C 1,320 to 1,385. `docs/review-cuts.md`
-  started. Next (user): the holistic review of §3 with Appendices A-C, then reorganize Appendix C, then cut §3 by ~20%,
-  then §4 (`docs/resume-prompt-writing.md`).
