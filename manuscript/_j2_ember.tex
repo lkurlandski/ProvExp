@@ -139,6 +139,7 @@ recorded position.
     overwrite section slack & 5,298 & 5,298 & 0 & 0 \\
     overwrite the DOS header and stub & 7,383 & 1,824 & 5,559 & 0 \\
     overwrite the checksum & 6,000 & 6,000 & 0 & 0 \\
+    point the debug or certificate entry & 11,225 & 0 & 11,225 & 0 \\
     random in-place writes & 40,000 & 36,101 & 3,899 & 0 \\
     \midrule
     add a section & 7,932 & 7,424 & 508 & 0 \\
@@ -163,7 +164,9 @@ comparing the written positions with the recorded ones, with no rule written for
 overwrites of the DOS header and stub write into the range searched for the Rich header, and the declined appends go
 to incomplete files, where the appended bytes become the content of a section or table instead of extending the
 overlay. The overwrite of loader-ignored header fields is absent because the instance
-declines all of its edits: three of the fields lie in the Rich header's search range. The lower block holds the
+declines all of its edits: three of the fields lie in the Rich header's search range. The entry write is declined on
+every file, since it writes the very entry the parser reads to find the debug data or the signature; the signature
+therefore allows any change to those items (\Cref{sec:instances:signature}). The lower block holds the
 operations that declare their changes, on files in the population. They decline two kinds of edit by design: a gap
 that holds a forged Rich header on a file without one, and an added section on a file whose entry point lies in no
 section, where the extractor may select the new section as the entry section. On 11 further files, 127 edits move a
@@ -180,8 +183,9 @@ the item table is carried forward one edit at a time.
 % other 127 edits on 11 files. Outside: 20 mismatches, all `ext`, on 5 unusual-layout files. Random writes:
 % 1-audit/item-checks/margins (40,000 writes, 2,000 files). Locating: item-checks/locating-{header,directories}
 % (16,384 + 10,871 flips on 20 files, 0 failures). Combined: 1-audit/catalogue/chains.json step 3 on the population.
-% NOTE: the entry write (`ent`) has no row: c1 declines all its edits and it declares no changes. OPEN (user): how
-% the paper states its exactness (pilot table had no row either).
+% Entry write (session 115, user): 1-audit/catalogue/edits.parquet, base `orig`, op `ent`, applies: 11,225 edits (7
+% instances: zero_both, random, debug_at_section, cert_past_end, debug_past_end, debug_into_overlay, cert_over_overlay),
+% c1 `flagged` on all 11,225; 711 more did not apply. It declares no changes.
 
 \subsection{Population}
 \label{sec:ember:population}

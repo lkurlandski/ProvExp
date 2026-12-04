@@ -126,16 +126,17 @@ To test the computed side effects and directions themselves, we applied each of 
 times to each of the 2,000 files of the evaluation set, 299,350 edits in all, with parameters chosen to provoke mistakes, such as colliding names and empty imports. The computation
 declines only edits that write bytes the parser reads to find other structures; it predicts every other edit
 (\Cref{tab:ember:side-effects} in Appendix~\ref{sec:ember:operations}). On every predicted edit to a file in the population
-(\Cref{sec:instances:population}), the computed features match the extracted ones exactly. No edit moved a feature in
-a direction the derived table (Definition~\ref{def:fw:derived}) rules out. The table derived from 100 of the files is
-also the same as the one derived from all 2,000, so the part of the signature read from sample files
-(\Cref{sec:instances:signature}) does not depend on which files were read.
+(\Cref{sec:instances:population}), the computed features match the extracted ones exactly. The derived table (Definition~\ref{def:fw:derived}) the
+detectors use is read from the training files, not from these, and no edit moved a feature in a direction it rules
+out, so the part of the signature read from sample files (\Cref{sec:instances:signature}) carries over to files it
+was not read from.
 % MEASURED (session 114): 1-audit/catalogue/report.json: 337,108 edits generated, 299,350 applied, 0 violating the
 % derived table (strict or pre); c1 exact 48,144, flagged 133,143, 0 mismatches. TO CHECK: that "flagged" is the
 % declined edits this paragraph describes, and its share at scale.
-% OPEN (PLAN.md, open items; decision 12): false at scale: the table from the 20,000 training files adds 98 directions
-% the 2,000 evaluation files do not show. Rewrite to the held-out check (the training table covers the evaluation set;
-% more files only add moves) with the user, once the files behind the new moves are known; same for §4.3's last sentence.
+% Held-out (session 115, replacing the pilot's "100 files give the same table as 2,000", false at scale): the table
+% checked is 3-directions/loose (from the 20,000 training files, 1-audit/catalogue-checks/run.sh DIRECTIONS);
+% 3-directions/check/loose.json: the 2,000 evaluation files show no cell the training table lacks (cells_table_lacks
+% empty); 265 population cells differ, all moves the training files show and the evaluation files do not.
 
 \subsection{What Hand Analysis Misses}
 \label{sec:eval:hand}
@@ -154,16 +155,16 @@ an edit can move as out of an attacker's reach.
 % rdb 11, rsg 16, hdr 25, ren 122, app 362, shf 501, ext 510, imp 539, sec 548; median groups 4-8.
 
 \paragraph{Our hand table}
-The hand table we wrote makes eight errors (\Cref{tab:eval:directions}): in each, a real edit, extracted again, moves a
+The hand table we wrote makes seven errors (\Cref{tab:eval:directions}): in each, a real edit, extracted again, moves a
 feature in a direction the hand rule excluded. Four of them hold in the population the detectors are built for, and
-four lie outside it, where a hand table silently stops being sound and the derived one declines. To write it, we read
+three lie outside it, where a hand table silently stops being sound and the derived one declines. To write it, we read
 the extractor's code and each operation's declared effects, and recorded which way each of the fourteen
 operations could move each of EMBER's feature groups. We knew the extractor well and had its source open,
 the realistic setting for such an analysis. Elsewhere the two tables agree, except on the size of the certificate
 table, which the hand table leaves free and the derived one allows only to decrease.
 
 \begin{table}[t]
-  \caption{The eight errors of the hand-written table: the direction each allows and the derived one, and the files of
+  \caption{The seven errors of the hand-written table: the direction each allows and the derived one, and the files of
   the 2,000 in the evaluation set on which a real edit moves the feature the excluded way.}
   \label{tab:eval:directions}
   \small
@@ -179,7 +180,6 @@ table, which the hand table leaves free and the derived one allows only to decre
     Rich header      & Overwrite header     & fixed & both & 126 \\
     \midrule
     \multicolumn{5}{@{}l}{\emph{Outside the population}} \\
-    Overlay size     & Append               & up    & both & 4/100 \\
     Certificates     & Append               & down  & both & 62 \\
     Relocs., exports & Append               & fixed & both & 63, 9 \\
     Section entropy  & Overwrite header     & fixed & both & 5 \\
@@ -188,9 +188,9 @@ table, which the hand table leaves free and the derived one allows only to decre
 \end{table}
 % SCALE-UP (session 114): 1-audit/hand-table/witness_counts.json (in + outside the population, of the 2,000 files):
 % overlay/sec 692+18, entry/sec 171+3, rich/ext 667+60, rich/hdr 109+17, certificates/app 0+62, relocations/app 0+63,
-% exports/app 0+9, section entropy/hdr 0+5. DECISION PENDING (session 114): overlay/app has no witness at scale (0 of
+% exports/app 0+9, section entropy/hdr 0+5. Row dropped (user, session 115): overlay/app has no witness at scale (0 of
 % 4,092 appends lowered the overlay size, hand-table/overlay/report.json; the pilot's 4/100 predate LIEF's overlay
-% rule); its row still shows the pilot's count.
+% rule, under which an append can only raise the overlay size; the derived table's `both` is conservative there).
 % Table remade in session 43 (old version, with a witness sentence per row, in git history before this commit).
 % Witnesses: run 101 (scripts/a_structure_witness.py) and docs/evidence/item-layer-design.md (2026-10-27, 2026-10-29).
 % Rich header 39/39: all pilot files without one; 8/39: of those same files. Relocations and exports: one hand rule
@@ -407,7 +407,8 @@ features, and the derived table shows how far apart the two are: 72\% of the lay
 can lower, about half of them features that edits move both ways.
 % SCALE-UP (session 114): toolkit 3/598 (gamma_sections 1, header_fields 2); adaptive 592/598; MAB-Malware 426/598
 % (median 20 queries); 6-results/erdalt/hole.json: weight_share_violating 0.724 (up 0.340, both 0.384). TPR 72.4%
-% at 1% FPR, and 593 of the 598 detected score within the largest drop of Section 5.2 (1.57 logits) of the threshold.
+% at 1% FPR. (R3's margin, 6-results/tables, is not stated for ERDALT: a logit margin is not comparable across model
+% families; session 115.)
 % Pilot: ERDALT-best (run 133 step 4; their released code with the output layer constrained, docs/upstream-issues.md item 8).
 % Toolkit: gamma_api 24/29, the other seven 0. Adaptive 22/29. Layer audit: 90.5% of the weight violates the derived
 % M_full table, 88.9% in features that move both ways. Scale-up: the attacks' donors (donor set 1) and the material's
@@ -457,7 +458,9 @@ on 725 of the 876 malware it detects, MAB-Malware on 276, and GAMMA imports on 1
 evasions, the feature that carries the largest drop in the detector's score is one that no tried edit moved, and in 268
 it is a count of strings of a kind that benign content holds and trial's contents never form: web addresses in 177,
 script event handlers in 73, and the word password in 16. The benign content MAB-Malware appends raises them, and so
-does a copied signature, while trial's zeros, random bytes, and printable text never form one. The same holds for the
+does a copied signature, while trial's zeros, random bytes, and printable text never form one. Trial also leaves
+free 77 of EMBER's 88 parser warnings, which the derived detectors drop, but a warning leads only 6 of these
+evasions. The same holds for the
 adaptive attack: in each of a sample of 100 of its evasions the leading feature is one trial left free, in 84 the count
 of web addresses. The derived table drops these counts, because edits of the threat model can
 move them either way, without any edit having been seen to. Widening the trial with the toolkit attacks' outputs
@@ -468,7 +471,8 @@ table answers for the threat model.
 % SCALE-UP (session 114): TPR 91.9 (monotone-features 87.1); adaptive 725/876, MAB-Malware 276/876, toolkit 203/876
 % (gamma_api 191, gamma_shift 13). MAB's audit at scale: diag/s114/trial-audit-mab.json (trial_audit.py --mab_rows,
 % session 114): leading feature free in trial's table in 276/276; strings:regex_https:// 177, regex_onlick 73,
-% regex_password 16 (all raised), parser warnings 6. Adaptive audit (6-results/trial-audit, 1340983; 100 of 725 sampled,
+% regex_password 16 (all raised), parser warnings 6. Warnings: trial drops the 11 its edits moved, 77 free (register 5.6;
+% kept faithful to trial's rule, user, session 115). Adaptive audit (6-results/trial-audit, 1340983; 100 of 725 sampled,
 % all 100 reproduced): leading feature free 100/100, regex_https:// 84. trial-toolkit (3-directions/trial/trial-toolkit.*,
 % 4-detectors/trial-toolkit; TPR 89.7/73.0): adaptive 529/846, MAB-Malware 1/846 (TAG=s114); audit 100 of 529, leading
 % feature free 100/100, imports:library_hash_* 96 (99 raised). Pilot: 13/20.

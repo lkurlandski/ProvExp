@@ -29,7 +29,7 @@ knowledge comes from trial, from an analyst's reading of the extractor, or from 
    features modeled and reproduced bit for bit, three repairs, a catalogue of twelve operations from the public
    toolkits, and every edit's predicted features checked against extracting them again (0 wrong).
 4. **What the computation shows about adversarial examples (on EMBER; §5's three findings, decision 10).** Hand
-   analysis misses the side effects that come from how the parser locates structures (eight errors in a careful hand
+   analysis misses the side effects that come from how the parser locates structures (seven errors in a careful hand
    table, each witnessed by a real edit; 11 lowerable features in a published expert set); defenses learned from
    observed attacks inherit the attacks' blind spots (PV, ERDALT, learned constraints, adversarial training all fall
    to a search aimed at what they trust); and with the directions known, robustness against the whole threat model
