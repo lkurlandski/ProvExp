@@ -130,7 +130,7 @@ sum_j C(N-m_j, n)/C(N, n) matches within 6 features at every size. The ~170 feat
 ours: exports 128 (to 0), warnings 34, strings 25, header 19, Rich header 18; imports are never lowered. Session 85's
 201 came from broken outputs, which the validity rule now removes. So PV's weakness is not our scale: it is the broken
 outputs (fixed) and its rule that constrains every never-moved feature (pv-free: 59.8 -> 94.0 at 1% FPR). The retrain
-at several sizes (design part 3, ~30-40 min on 36 cores) was not run (user, session 115: no claim depends on it; run it
+at several sizes (design part 3, ~30-40 min on 36 cores) was not run (session 115: no claim depends on it; run it
 if a reviewer asks). For the writing track: an appendix paragraph and a sentence in §5.3. Export features: 26 outputs
 lower them (diag/s115/exports_lowered.*): 22 gain an export table (18 gamma_api on incomplete files whose export
 directory points past the end, 4 gamma_shift with it in the headers or a shifted section), all outside the
