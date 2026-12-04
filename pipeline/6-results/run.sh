@@ -20,6 +20,9 @@
 #   coverage   (coverage.py) the lowerable features the toolkit's outputs on the training malware lowered, by class,
 #              `modeled` without pefile's warnings (§5.3; R12); PV's hole by class and witnessed by our edits
 #   erdalt     (erdalt_hole.py) ERDALT's first layer against the derived table, with the share without the warnings (R12)
+#   pv-size    (pv_sample_size.py; not in the default PARTS) PV's kept features against the number of attacked
+#              training malware observed, with the model of the curve (register 4.2, protocol item (17)); one core,
+#              a few minutes
 # Inputs: everything upstream (2-features, 3-directions/loose, 4-detectors, 5-attacks, 1-audit/catalogue); a missing
 # detector or attack output is left out of the tables, not an error.
 # Output: $OUT_ROOT/6-results/{tables,coverage,erdalt}/. Knobs: PARTS (default "tables coverage erdalt").
@@ -69,7 +72,16 @@ for part in $PARTS; do
         --outdir "$OUT/erdalt" \
         &> "$OUT/logs/erdalt.log"
       grep -E "weight_share_violating" "$OUT/logs/erdalt.log" ;;
-    *) echo "Unknown part $part (tables coverage erdalt)." >&2; exit 1 ;;
+    pv-size)
+      echo "PV's kept features against sample size. Log: $OUT/logs/pv-size.log"
+      python pipeline/6-results/pv_sample_size.py \
+        --adv_dir "$DET/material/sums" \
+        --adv_features "$OUT_ROOT/2-features/sums" \
+        --exclude "$DIR/reencoded.neutralize.txt" \
+        --outdir "$OUT/pv-size" \
+        &> "$OUT/logs/pv-size.log"
+      tail -3 "$OUT/logs/pv-size.log" ;;
+    *) echo "Unknown part $part (tables coverage erdalt pv-size)." >&2; exit 1 ;;
   esac
 done
-echo "Done. Outputs: $OUT/{tables,coverage,erdalt}/"
+echo "Done. Outputs: $OUT/{tables,coverage,erdalt,pv-size}/"
