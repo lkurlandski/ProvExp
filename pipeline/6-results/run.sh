@@ -15,7 +15,7 @@
 #   tables     (scaleup_tables.py) per detector: AUC and test TPR at the validation split's 1% and 0.1% FPR thresholds;
 #              the share of ALL the evaluation set's malware still detected after each attack and after any attack, at
 #              both thresholds, files outside the population counted (Tables 4, 5 and 11; escapes per escape); the
-#              detected malware within the hand table's 1.57-logit maximum drop (R3); the monotone detectors' split-gain
+#              detected malware within the hand table's 0.56-logit maximum drop (R3); the monotone detectors' split-gain
 #              share on features no edit moves (R15)
 #   coverage   (coverage.py) the lowerable features the toolkit's outputs on the training malware lowered, by class,
 #              `modeled` without pefile's warnings (§5.3; R12); PV's hole by class and witnessed by our edits

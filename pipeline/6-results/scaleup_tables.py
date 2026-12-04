@@ -8,7 +8,7 @@ Per detector of the registry's `scaleup` set whose model exists:
 
     detection         AUC, and the test split's TPR and FPR at the thresholds set at 1% and 0.1% FPR on the validation
                       split's goodware; the evaluation set's malware detected at each threshold
-    margins (R3)      the detected evaluation malware whose logit lies within the hand table's maximum drop (1.57 logits)
+    margins (R3)      the detected evaluation malware whose logit lies within the hand table's maximum drop (0.56 logits at scale)
                       above the threshold: the only ones the hand table's errors could carry below it
     still detected    after each attack (each toolkit attack, the adaptive search, MAB-Malware) and after any of them,
                       at 1% and 0.1% FPR: the evaluation malware detected on the original and not evaded, over ALL the
@@ -267,7 +267,8 @@ def main() -> None:
     parser.add_argument("--root", type=Path, required=True, help="The scale-up's output root (OUT_ROOT).")
     parser.add_argument("--outdir", type=Path, required=True)
     parser.add_argument("--files", type=Path, default=None, help="The evaluation set (default: the root's).")
-    parser.add_argument("--max_drop", type=float, default=1.57, help="The hand table's maximum drop, in logits (R3).")
+    # NOTE: 0.56 is the hand-overlay detector's largest drop at scale (5-attacks/adaptive/none, s114); the pilot's was 1.57.
+    parser.add_argument("--max_drop", type=float, default=0.56, help="The hand table's maximum drop, in logits (R3).")
     args = parser.parse_args()
     args.outdir.mkdir(parents=True, exist_ok=True)
     files = args.files or args.root / "2-features" / "files" / "ts.parquet"
