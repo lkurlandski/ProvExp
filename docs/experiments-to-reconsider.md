@@ -181,5 +181,5 @@ free. Faithful to trial's rule, but asymmetric; warnings lead 6 of MAB's 276 eva
 or imported function, not an export; 4 of the material's 73,502 outputs lose the export table (diag/s115/exports_*).
 Add exports for consistency.
 
-**5.7 The ERDALT port appendix.** *To do (user, session 114).* An appendix demonstrating that our ERDALT port is
+**5.7 The ERDALT port appendix.** *Deferred, low priority (user, session 115: "obviously not something we should do right now"). If taken up: a setup table in Appendix D only, from `docs/erdalt-diagnosis-plan.md`.* Originally *to do (user, session 114).* An appendix demonstrating that our ERDALT port is
 accurate (their setup against ours, each rescaling, the checks).
