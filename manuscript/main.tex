@@ -166,8 +166,9 @@
 \label{sec:attacks}
 \input{_j3_attacks}
 
-% Column break: without it the two (still empty) closing sections leave a 1 pt overfull vbox on the last page; drop it once they hold text.
-\newpage
+% Page break: without it the two (still empty) closing sections leave a 1 pt overfull vbox on the last page; drop it once
+% they hold text. \clearpage, not \newpage: \newpage lost the last appendix float (Table 11), session 116.
+\clearpage
 \section{Ethical Considerations}
 \input{_k_ethics}
 
