@@ -126,7 +126,9 @@ To test the computed side effects and directions themselves, we applied each of 
 times to each of the 2,000 files of the evaluation set, 299,350 edits in all, with parameters chosen to provoke mistakes, such as colliding names and empty imports. The computation
 declines only edits that write bytes the parser reads to find other structures; it predicts every other edit
 (\Cref{tab:ember:side-effects} in Appendix~\ref{sec:ember:operations}). On every predicted edit to a file in the population
-(\Cref{sec:instances:population}), the computed features match the extracted ones exactly. The derived table (Definition~\ref{def:fw:derived}) the
+(\Cref{sec:instances:population}), the computed features match the extracted ones exactly, and none of the 294,407
+edits applied to such files took a file out of the population: as far as these edits show, it is closed under the
+threat model, as Proposition~\ref{prop:fw:sequences} requires. The derived table (Definition~\ref{def:fw:derived}) the
 detectors use is read from the training files, not from these, and no edit moved a feature in a direction it rules
 out, so the part of the signature read from sample files (\Cref{sec:instances:signature}) carries over to files it
 was not read from.
@@ -137,6 +139,8 @@ was not read from.
 % checked is 3-directions/loose (from the 20,000 training files, 1-audit/catalogue-checks/run.sh DIRECTIONS);
 % 3-directions/check/loose.json: the 2,000 evaluation files show no cell the training table lacks (cells_table_lacks
 % empty); 265 population cells differ, all moves the training files show and the evaluation files do not.
+% Closure (moved from 4.4, session 116): 1-audit/catalogue/report.json, applied_on_passing 294,407, leaving_population
+% 0 (all fourteen operations, the widened population).
 
 \subsection{What Hand Analysis Misses}
 \label{sec:eval:hand}
@@ -516,9 +520,8 @@ is exactly zero. MAB-Malware, in about 48,000 actions against each monotone dete
 % (48,180 and 49,020 pulls). The cost as a limitation: user, session 114 (future work: reduce the gap).
 
 \paragraph{Where the guarantee holds}
-The guarantee holds on the population (\Cref{sec:instances:population}). It contains 698 of the 803 malware that the
-monotone detector on the features detects and 715 of the 817 that the one on the sums detects, and all but 1.5\% of the
-benign test files. Outside it, the same detector scores the file without a guarantee, and the one evasion of a
+The guarantee holds on the population (\Cref{sec:instances:population}), which contains 698 of the 803 malware that
+the monotone detector on the features detects and 715 of the 817 that the one on the sums detects. Outside it, the same detector scores the file without a guarantee, and the one evasion of a
 monotone detector shows what that means: GAMMA shift evades the detector on the features on a malware file whose
 export and load-configuration directories point past the end of the file. An attacker can also take a file out on
 purpose with one write the loader ignores, and we tried the three we found: pointing the certificate entry or the debug
@@ -531,13 +534,6 @@ candidate of the adaptive attack lowered either score.
 % test files of the evaluation set in the population 985/1,000 (1-audit/population). Escapes: toolkit evades
 % monotone-features on the same file under each escape (gamma_shift), monotone-sums on none; adaptive min_delta_logit
 % exactly 0 under every escape. With the cert and debug escapes 11 detected files could not take the write.
-% Resolved at the scale-up (session 114): the counts above are of the detected malware themselves.
-% MEASURED (run 143): of the detected malware of at most 4 MB, 24/28 in the widened population for both monotone
-% detectors. Benign 1.5%: 14 of the 938 benign test files of at most 4 MB outside the population before the entry
-% write (run 136); the widened population can only hold more (§4.4's 94% counts the population before the entry
-% write; the scale-up recounts both, 1-audit/population). Escapes: run 137 (audit), run 143 (adaptive only).
-% PROTOCOL (scaleup-protocol.md (9)): the scale-up follows each escape with the adaptive search and the eight toolkit
-% attacks; SYNTHETIC for the toolkit part until read.
 
 \paragraph{Where the cost lies}
 The cost comes mostly from the constraints of a few operations, not from the features the detector drops. The table

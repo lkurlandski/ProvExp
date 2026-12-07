@@ -166,7 +166,7 @@ overwrites of the DOS header and stub write into the range searched for the Rich
 to incomplete files, where the appended bytes become the content of a section or table instead of extending the
 overlay. The overwrite of loader-ignored header fields is absent because the instance
 declines all of its edits: three of the fields lie in the Rich header's search range. The entry write is declined on
-every file, since it writes the very entry the parser reads to find the debug data or the signature; the signature
+every file, since it writes the very entry the parser reads to find the debug data or the certificate; the signature
 therefore allows any change to those items (\Cref{sec:instances:signature}). The lower block holds the
 operations that declare their changes, on files in the population. They decline two kinds of edit by design: a gap
 that holds a forged Rich header on a file without one, and an added section on a file whose entry point lies in no
@@ -192,7 +192,7 @@ the item table is carried forward one edit at a time.
 \label{sec:ember:population}
 
 A file is in the population when nothing the parser locates lies past its end and its layout is plain. The debug data
-and the signature are exempt from the first condition: the entry write can point either past the end of the file, and
+and the certificate are exempt from the first condition: the entry write can point either past the end of the file, and
 the population must stay closed under it. The layout is plain when five clauses hold, each of which excludes a layout
 on which some operation changes more than it declares. Every section lies within the image that the loader maps, which
 the loader requires and without which the parser maps exports and relocations through the file's layout. The image is
