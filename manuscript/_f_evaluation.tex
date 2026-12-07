@@ -384,7 +384,9 @@ PV pays for the same gap a second time, in detection. It detects 59.8\% of the m
 against 87.1\% for the detector built from the derived table on the same features. A feature no attack moved may be
 one an attacker can lower or one no edit can change, and PV has to constrain both. The most important feature PV
 constrains needlessly records whether the file is a DLL: it carries 35\% of the unconstrained detector's split gain, no
-edit of the threat model changes it, and the derived table leaves it free where PV forces it to be monotone. Leaving
+edit of the threat model changes it, and the derived table leaves it free where PV forces it to be monotone. The cost
+does not come from building PV from many more outputs than Gimenez et al.\ did: from a sample of ours as large as
+theirs it would keep 1,702 features, from all of ours it keeps 1,529 (\Cref{sec:attacks:observed}). Leaving
 the 411 features no attack moved unconstrained raises PV's detection to 94.0\%, above the derived detectors, but such
 a detector trusts every feature the attacks happened to leave alone, the 164 features of PV's hole among them, and the
 adaptive attack evades it on 871 of the 904 malware it detects.

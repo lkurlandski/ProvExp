@@ -95,6 +95,17 @@ the byte limit at our rate adds one evasion.
 
 \paragraph{PV.} PV selects among EMBER's features, not the sums. A feature counts as lowered when some output lowers
 it by more than $10^{-6}$, which only guards against rounding; the lowered features are left out of the detector.
+Since a single output that lowers a feature removes it, PV keeps fewer features the more outputs it learns from, and
+we build it from about 70 times as many as Gimenez et al.\ did. To see what that costs, we drew 200 random samples of
+our outputs at each of several sizes and counted the features PV would keep. The count falls slowly: 1,702 features
+from samples the size of Gimenez et al.'s, about 1,033 outputs, and 1,529 from all 73,502. Most of the difference is
+the buckets of exported names, each of which some output lowers once the sample is large enough. PV's selection
+thus changes little with the number of outputs; what lowers its detection is that it must keep every feature no
+output moved monotone (\Cref{sec:eval:observed}).
+% SCALE-UP (session 115): 6-results/pv-size (pipeline/6-results/run.sh part pv-size), 200 draws per size, valid
+% outputs only (73,502 of 9,987 malware): 1,784 at 10 files, 1,702 at ~1,033 outputs, 1,659 at 3,183, 1,613 at 1,000
+% files, 1,529 at all. Lost from ~1,033 to all (~170): exports 128 (to 0), warnings 34, strings 25, header 19, Rich 18.
+% The retrain at several sizes was not run: no claim here about detection against sample size.
 % a_pv_hole.py rule (kept = min observed delta >= -tol, monotone +1); at the scale-up pv_hole.py --exclude in
 % 4-detectors/learned, selected among EMBER's features (the re-encoded sums dropped).
 
