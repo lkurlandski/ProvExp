@@ -267,8 +267,8 @@ move, and \Cref{sec:eval:observed} shows a defense that does.
 % table replaces the old Tables 4 and 5 (decision 4 of the note): a new defense is a row in its group.
 
 Instead of reading the extractor, a defender can learn what edits do by watching them, in the outputs of the attacks
-at hand or in edits of its own, and either way learns only from the edits that were made. \Cref{tab:eval:detectors}
-gives every detector of this section.
+at hand or in edits of their own, and either way learns only from the edits that were made. \Cref{tab:eval:detectors}
+compares the detectors of this section with the others.
 
 \begin{table}[t]
   \caption{The detectors, grouped by where their knowledge of the attacker's edits comes from. A source that misses a
@@ -311,9 +311,9 @@ gives every detector of this section.
 
 \paragraph{The defenses learned from attacks}
 Gimenez et al.~\cite{gimenez2025certifiably} build their empirically robust detector, ERDALT, from the outputs of
-attacks and compare it with a simpler defense built the same way, PV; adversarial training also learns from such
-outputs. We build all three from the same observations: the outputs of the eight toolkit attacks, run against the
-unconstrained detector on 10,000 training malware, 73,502 adversarial examples in all. Each
+attacks and compare it with a simpler defense built the same way, PV. Adversarial training also learns from such outputs.
+We build all three from the same outputs, those of the eight toolkit attacks run against the unconstrained detector
+on 10,000 training malware, 73,502 adversarial examples in all. Each
 defense falls to edits that the outputs never showed.
 % PROTOCOL (scaleup-protocol.md (5), (22)): the material, 4-detectors/adversarial-training, at the GAMMA paper's
 % budget, 10,000 training malware (all, detected or not), donor set 0. MEASURED (session 114): 76,049 attempted,
@@ -322,10 +322,9 @@ defense falls to edits that the outputs never showed.
 \paragraph{What the attacks reveal}
 On the 8,460 training files in the population, the outputs lower 884 of the 1,072 features that the derived table
 says an edit of the full threat model can lower. To a defender who has only the outputs, the other 188 look the same as
-the features no edit can lower; the table marks them, before any attack runs, as features an edit may lower. For 72 of
-them, our own edits of \Cref{sec:eval:setup} show that an edit does lower them, most of them the buckets of the
-sections' names, which a rename changes. MAB-Malware renames sections, but none of
-the toolkit attacks does.
+the features no edit can lower. The derived table marks them as features an edit may lower before any attack runs,
+and for 72 of them our own edits of \Cref{sec:eval:setup} confirm that an edit does. Most of these 72 are buckets of
+the sections' names, which a rename changes. MAB-Malware renames sections, but none of the toolkit attacks does.
 % SCALE-UP (session 114): 6-results/coverage/{report.json,features.csv}: train_population 8,460 files, 884/1,072
 % lowered (toolkit-operation features 862/982, warnings 20/88); 188 not lowered, 72 of them witnessed by our edits (59
 % section buckets: 48 characteristics-by-name, 10 entry name, num_empty_name; 5 strings, 4 data directories, 2 header
@@ -333,13 +332,13 @@ the toolkit attacks does.
 
 
 \paragraph{PV's hole}
-PV selects features from perturbation vectors: it keeps the features that no observed attack lowered and trains a
-detector that is monotone increasing in each of them. Gimenez et al.\ report that none of the toolkit attacks, from
-which PV learns, evades it, and built from our outputs it holds here too, on all 426 test malware it detects. The adaptive attack evades it on 368, most often by adding sections, which GAMMA sections does as well, but
+PV selects its features from perturbation vectors, the feature changes of the observed attacks. It keeps the features
+that no observed attack lowered and trains a detector that is monotone increasing in each of them. Gimenez et al.\ report that none of the toolkit attacks, from
+which PV learns, evades it, and PV built from our outputs holds against them too, on all 426 test malware it detects. The adaptive attack evades it on 368, most often by adding sections, which GAMMA sections does as well, but
 with names the attack chooses against PV's trees. MAB-Malware evades it on 194, most often with a single rename and no
 other action. The derived table points to this hole before any attack runs. Of the features PV trusts, 164 can be
 lowered by an edit of the threat model, and they carry 19.6\% of the split gain of its trees. Every evasion goes
-through them: in each of the 562 evasions by the two attacks, the feature whose contribution to the score fell most is one of these 164, and in
+through them. In each of the 562 evasions by the two attacks, the feature whose contribution to the score fell most is one of these 164, and in
 556 it is a bucket of the sections' names, which a new section's name or a rename moves. Adding these edits to the
 attacks PV learns from would close the hole they found, but a defender learns which edits to add only after an
 attacker has used them.
@@ -356,11 +355,12 @@ attacker has used them.
 \paragraph{What PV pays in detection}
 PV pays for the same gap a second time, in detection. It detects 59.8\% of the malware at a 1\% false-positive rate,
 against 87.1\% for the detector built from the derived table on the same features. A feature no attack moved may be
-one an attacker can lower or one no edit can change, and PV has to constrain both. The most important feature PV
-constrains needlessly records whether the file is a DLL: it carries 35\% of the unconstrained detector's split gain, no
-edit of the threat model changes it, and the derived table leaves it free where PV forces it to be monotone. The cost
-does not come from building PV from many more outputs than Gimenez et al.\ did: from a sample of ours as large as
-theirs it would keep 1,702 features, from all of ours it keeps 1,529 (\Cref{sec:attacks:observed}). Leaving
+one an attacker can lower or one no edit can change, and PV has to constrain both. The most important of the
+features PV constrains needlessly records whether the file is a DLL. It carries 35\% of the unconstrained detector's
+split gain, no edit of the threat model changes it, and the derived table leaves it free where PV forces it to be
+monotone. The cost does not come from building PV from many more outputs than Gimenez et al.\ did. From a sample of
+our outputs as large as theirs, PV would keep 1,702 features, and from all of them it keeps 1,529
+(\Cref{sec:attacks:observed}). Leaving
 the 411 features no attack moved unconstrained raises PV's detection to 94.0\%, above the derived detectors, but such
 a detector trusts every feature the attacks happened to leave alone, the 164 features of PV's hole among them, and the
 adaptive attack evades it on 871 of the 904 malware it detects.
@@ -374,10 +374,10 @@ adaptive attack evades it on 871 of the 904 malware it detects.
 ERDALT learns a linear layer that maps the feature change of every observed attack to a nonnegative vector, and feeds
 the layer's output to a monotone network (\Cref{sec:related-work}). Trained with their released code on the same
 outputs, its settings rescaled to our data (Appendix~\ref{sec:attacks}), it holds against the attacks it was
-trained on, as Gimenez et al.\ report: the toolkit attacks evade it on 3 of the 598 test malware it detects. Attacks it
-did not learn from evade it almost always: the adaptive attack on 592 and MAB-Malware on 426, after a median of 20
-queries. The layer constrains the feature changes it was shown, not the directions in which edits can move the
-features, and the derived table shows how far apart the two are: 72\% of the layer's weight lies in entries through
+trained on, as Gimenez et al.\ report, and the toolkit attacks evade it on only 3 of the 598 test malware it detects.
+Attacks it did not learn from evade it almost always, the adaptive attack on 592 and MAB-Malware on 426, the latter
+after a median of 20 queries. The layer constrains the feature changes it was shown, not the directions in which edits can move the
+features, and the derived table shows how far apart the two are. Of the layer's weight, 72\% lies in entries through
 which an edit of the threat model lowers the layer's output, about half on features that edits move both ways and
 the rest on features that edits can only raise.
 % SCALE-UP (session 114): toolkit 3/598 (gamma_sections 1, header_fields 2); adaptive 592/598; MAB-Malware 426/598
@@ -389,12 +389,12 @@ the rest on features that edits can only raise.
 % Donors: the attacks' (donor set 1) and the material's (donor set 0) are disjoint training goodware; R19's control attacks with set 0. 6-results/erdalt_hole.py.
 
 \paragraph{Holding one attack out}
-Gimenez et al.\ test their defenses against the attacks they learned from; a stricter test holds the attack out. We
+Gimenez et al.\ test their defenses against the attacks they learned from. A stricter test holds one attack out. We
 built PV and ERDALT eight more times, each from the outputs of seven of the toolkit attacks, and attacked each version
 with the eighth (\Cref{tab:ember:loo}). No held-out attack evades PV on more than 5 of the 387 to 440 test malware a version
-detects, so this test vouches for a detector that the adaptive attack evades on 368 of 426. ERDALT fails it: held out,
-GAMMA imports and header fields evade it on nearly every malware it detects, and three more attacks on 61 to 133. The test shows that ERDALT fails, but not on
-which features.
+detects, so PV passes this test, yet the adaptive attack evades it on 368 of 426. ERDALT fails the test. Held out,
+GAMMA imports and header fields evade it on nearly every malware it detects, and three more attacks evade it on 61 to
+133. The test reveals that ERDALT can be evaded, but not through which features.
 % SCALE-UP (session 114): 6-results/tables/still_detected.csv, pv-loo-* and erdalt-loo-* against their held-out attack
 % (Appendix E, tab:ember:loo).
 
@@ -402,12 +402,12 @@ which features.
 \paragraph{Adversarial training}
 Retraining the unconstrained detector with the same outputs added to its malware leaves its detection unchanged. The
 toolkit attacks evade the retrained detector on 8 of the 955 malware it detects, against 528 of 953 before retraining,
-yet the adaptive attack, which combines operations and uses those no toolkit attack has, evades it as often as before
+yet the adaptive attack, which combines operations and uses operations no toolkit attack has, evades it as often as before
 (943 of 955, against 932 of 953). A defender can widen
-what it learns from by attacking its own detector with the adaptive attack and retraining on what evades it. We ran
+what they learn from by attacking their own detector with the adaptive attack and retraining on what evades it. We ran
 two such rounds, each on 1,000 further training malware, with every operation available to the adaptive attack except
-the entry write, which stands for the next operation an attacker finds. The rounds do not close the edit they never saw:
-with the entry write, the adaptive attack still evades the detector on 930 of the 957 malware it detects, 899 times
+the entry write, which stands for the next operation an attacker finds. Neither round saw the entry write, and the rounds do
+not protect against it. With the entry write, the adaptive attack still evades the detector on 930 of the 957 malware it detects, 899 times
 with the entry write among its edits, and MAB-Malware, which the rounds did not use either, evades it on 194.
 % SCALE-UP (session 114): toolkit union 8/955 (adversarial training), 528/953 (unconstrained); adaptive 943/955 and
 % 932/953; iterated-2 930/957, 899 with `ent`, 198 with `ent` alone; MAB-Malware 194/957.
@@ -416,10 +416,10 @@ with the entry write among its edits, and MAB-Malware, which the rounds did not 
 % as held-out attacks.
 
 \paragraph{Trial}
-Trial is exact for the edits it tries, and a defender can try many. We gave it every advantage: every operation of the
-threat model, applied to the 2,000 files of the evaluation set itself, with the parameters of the checks of
-\Cref{sec:eval:setup}, every in-place region overwritten at once with zeros, random bytes, and printable text, and
-imports added from benign training files. From the extracted features, a feature some edit lowered is dropped, one that
+Trial is exact for the edits it tries, and a defender can try many. We gave it every advantage. Our trial applies every
+operation of the threat model to the 2,000 files of the evaluation set itself, with the parameters of the checks of
+\Cref{sec:eval:setup}, overwrites every in-place region at once with zeros, random bytes, and printable text, and adds
+imports from benign training files. From the extracted features, a feature some edit lowered is dropped, one that
 some edit raised and none lowered is constrained to be nondecreasing, and one that no edit moved is left free. This
 trial detector detects more than the derived one, 91.9\% of the malware at a 1\% false-positive rate against 87.1\%,
 and the features it leaves free are where it fails. The adaptive attack evades it
@@ -427,15 +427,17 @@ on 725 of the 876 malware it detects, MAB-Malware on 276, and GAMMA imports on 1
 evasions, the feature that carries the largest drop in the detector's score is one that no tried edit moved, and in 269
 it is a count of strings of a kind that benign content holds and trial's contents never form, most often web addresses
 (177), script event handlers (73), and the word password (16). Trial
-also leaves free 77 of EMBER's 88 parser warnings, which the derived detectors drop, but a warning leads only 6 of
-these evasions. The adaptive attack's evasions go through the same counts: in each of a sample of 100 the leading
-feature is one trial left free, in 84 the count of web addresses. The derived table drops these counts, because edits
-of the threat model can move them either way, without any edit having been seen to.
+also leaves free 77 of EMBER's 88 parser warnings, which the derived detectors drop, but a warning carries the largest
+drop in only 6 of these evasions. The adaptive attack's evasions go through the same counts. In each of a sample of
+100, the feature with the largest drop is one that trial left free, and in 84 it is the count of web addresses. The
+derived detectors drop these counts because edits of the threat model can move them either way, whether or not any
+edit has been seen to.
 
 Widening the trial with the toolkit attacks' outputs closes this hole, and MAB-Malware then evades only one of the
-846 malware this detector detects, but the adaptive attack finds the next hole: it evades 529, and in 96 of a sample
-of 100 the leading feature is a library bucket that its donors' imports hash into and that no trial donor touched.
-Trial answers for the edits and contents it tries; the derived table answers for the threat model.
+846 malware this detector detects, but the adaptive attack finds the next hole. It evades 529, and in 96 of a sample
+of 100 evasions the feature with the largest drop is a library bucket that the attack's donor imports hash into and
+that no trial donor touched. Trial can only be as complete as the edits and contents it tries, while the derived table
+covers the whole threat model.
 % SCALE-UP (session 114): TPR 91.9 (monotone-features 87.1); adaptive 725/876, MAB-Malware 276/876, toolkit 203/876
 % (gamma_api 191, gamma_shift 13). MAB's audit at scale: diag/s114/trial-audit-mab.json (trial_audit.py --mab_rows,
 % session 114): leading feature free in trial's table in 276/276; strings:regex_https:// 177, regex_onlick 73,
