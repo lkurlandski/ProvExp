@@ -127,14 +127,11 @@ evasive outputs to the malware, and retrains; we run two rounds.
 \paragraph{Trial.} The trial table learns from the edits of the checks of \Cref{sec:eval:setup} on the 2,000 files of
 the evaluation set and from a second pass over the same files: every section renamed, the section slack, the DOS
 header and stub, and the loader-ignored header fields all overwritten at once, with zeros, random bytes, and printable
-text, and imports added from 100 benign training files. A feature that some edit lowered is dropped, one that some
-edit raised and none lowered is monotone increasing, and one that no edit moved is left free.
+text, and imports added from 100 benign training files.
 % 3-directions/trial (trial_probe.py, trial_table.py; donor set 0). Trial-toolkit (3-directions/trial-toolkit, session 114): the trial
 % table widened with the toolkit attacks' outputs.
 
-\paragraph{Leave-one-out.} \Cref{tab:ember:loo} gives the folds of \Cref{sec:eval:observed}. Each fold builds PV and
-ERDALT from the outputs of seven toolkit attacks and runs the eighth on the test malware the fold's detector detects,
-as in \Cref{sec:eval:setup}.
+\paragraph{Leave-one-out.} \Cref{tab:ember:loo} gives the folds of \Cref{sec:eval:observed}.
 
 \begin{table}[t]
   \caption{Leave-one-out over the toolkit attacks: test malware each fold's detector detects, and how many of them the
