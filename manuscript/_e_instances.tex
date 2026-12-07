@@ -142,48 +142,63 @@ analysis of the code to model, and we leave them to future work (\Cref{sec:discu
 \subsection{Signature}
 \label{sec:instances:signature}
 
-Theorem~\ref{thm:fw:directions} needs a signature that covers the threat model (Definition~\ref{def:fw:signature}):
-for each kind of item, the changes the operations can make to items of that kind. Ours has two sources. Most
-operations declare their changes, which follow from what the operation does to the file: adding a section, for
-instance, adds the section and the bytes of its content, and replaces the header fields it must update, such as the
-number of sections. The rest is read from the item tables of a sample of files, which record the items each position
-belongs to and the sums each item contributes to. From them come the changes of the operations that write in place, the four overwrites and the entry write, and, for
-each kind of item, the sums it reaches. The part read from the sample covers the threat model as
-long as no file of the population lets an overwrite reach a kind of item, or lets an item contribute to a sum, that no file of the sample does.
+To derive the directions, Theorem~\ref{thm:fw:directions} needs to know what the attacker's edits can do to each
+kind of item, for instance that an edit can add a section or rename one but never remove one. A signature records this
+as a set of item changes for each kind (Definition~\ref{def:fw:signature}), and we build ours from two sources. The
+first is the operations themselves. Most of them are defined by the items they add, remove, or replace, and for each
+we write these changes down once, from what the operation does to the file. Adding a section, for instance, adds the
+section and the bytes of its content, and replaces the header fields it must update, such as the number of sections.
 
-The item tables give the changes of an overwrite at the positions it writes, with one exception: an overwrite can
-also land on a position that the parser reads to find other items, such as an entry of the section table or a field
-that gives the location of a structure. The entry write always does: it writes
-where the extractor looks for the certificate and the debug data. Such a write can change which items the
-extractor finds, in a way the item table does not record. The signature then allows any change to the kinds of item found through that
-position. For a single edit, such a write is \emph{declined}: we do not compute its side effects.
+The second source is the item tables of a sample of files. We need it for the operations that are defined by the
+positions they write rather than by the items they change, namely the four overwrites and the entry write. Such an
+operation replaces whatever items the written positions belong to, and which items those are differs from file to
+file. Each item table records the items that every position of its file belongs to, so the sample shows which kinds of
+item each of these operations can reach. Because an edit may write any content, the sample also shows which sums the
+items of each kind contribute to. This second source is complete only if the sample is representative, meaning that
+no file the guarantee is meant to cover lets an operation reach a kind of item, or lets an item contribute to a sum,
+that no file of the sample does.
 
-Proposition~\ref{prop:fw:side-effects} and Theorem~\ref{thm:fw:directions} are proven, but they take the signature
-as given, and ours could be wrong in three ways that no proof can rule out. We write each operation's declared changes
-from what it does to the file, and could miss one; the record of the positions the parser reads could miss one of the
-parser's rules, so that a write changes items without our knowing; and the sample could lack a kind of item that
-files of the population have. We therefore test the signature against what the extractor actually does:
-\Cref{sec:eval:setup} compares the computed side effects and the derived directions with re-extraction on files the
-signature was not read from. Appendix~\ref{sec:ember} gives each operation's declared changes and describes how we
-complete the record of the positions the parser reads.
+Some positions need more care, because the parser reads them to find other items. An entry of the section table, for
+example, tells the parser where a section lies, and a data directory entry tells it where the certificate is. Writing
+such a position can change which items the parser finds, not just the item at that position, and the item table does
+not record this. The instrumented extractor therefore also records, for each kind of item, the positions the parser
+reads to find its items. When an overwrite or the entry write lands on one of them, the signature allows any change to the items of that
+kind. The entry write always does, since it sets the very entries through which the parser finds the certificate and
+the debug data. A single edit that writes such a position without declaring what follows is \emph{declined}: we report its side effects as unknown
+rather than compute them from an item table that no longer applies.
+
+Proposition~\ref{prop:fw:side-effects} and Theorem~\ref{thm:fw:directions} hold for any signature that covers the
+threat model, but whether ours does is not something we can prove, since each of the three pieces it rests on is built
+by us. We could miss a change when we write down what an operation does. The record of positions the parser reads
+could miss one of the parser's rules, so that a write changes which items the parser finds without our knowing. And
+the sample could lack a kind of item, or a sum that items contribute to, that other files have. We therefore test the
+signature against the extractor itself, on files it was not read from: we apply edits, extract the features of the
+edited files, and compare them with the side effects and directions computed from the signature. \Cref{sec:eval:setup}
+reports this test, and Appendix~\ref{sec:ember:operations} lists each operation's declared changes.
 
 \subsection{Population}
 \label{sec:instances:population}
 
 The signature covers the threat model only over a population, and Proposition~\ref{prop:fw:sequences} needs that
-population closed under the threat model, so that no edit takes a file where the signature no longer covers it. Ours
-is the complete PE files with a plain layout. A file is complete when everything the parser locates lies within it,
-apart from the debug data and the certificate, which the entry write may point anywhere. Its layout is plain when the sections lie within the image that the loader maps, the headers hold only headers,
-and the section table ends within them (Appendix~\ref{sec:ember} states the clauses in full). On other files an edit
-can change items that no operation declares. Appending to an incomplete file, for instance, supplies content the
-parser looked for and did not find, instead of extending the overlay. Lemma~\ref{lem:fw:closure} proves closure only for populations bounded by features, and completeness and layout
-are properties of the parse, not of the features, so we check closure instead (\Cref{sec:eval:setup}).
+population closed under the threat model, so that no edit takes a file where the signature no longer covers it. We
+take as our population the PE files that meet two conditions, each of which excludes files on which some operation
+changes items it does not declare. The first is that the file is \emph{complete}, meaning that everything the parser
+locates lies within the file. The headers of an incomplete file point to content past its end, and appending bytes to
+it supplies that missing content instead of extending the overlay. The debug data and the certificate are exempt,
+since the entry write may point them anywhere, past the end of the file included, and the population must stay closed
+under it. The second condition is that the file has a \emph{plain layout}, which rules out a few unusual arrangements
+in which moving or writing one structure disturbs another. The sections must lie within the image that the loader maps
+into memory, the headers must hold only headers, and the section table must end within them, so that inserting a gap
+or writing a header field moves nothing else (Appendix~\ref{sec:ember:population} states the conditions in full).
+Lemma~\ref{lem:fw:closure} proves closure only for populations defined by bounds on features, and both conditions
+concern how the file is parsed rather than its features, so we check closure by experiment instead.
 
-Almost every file outside the population is incomplete: its headers locate sections or other structures that lie, at
-least in part, past its end, even though our copy of the dataset holds the whole file. The population holds 98.5\% of the benign files of the evaluation set (\Cref{sec:eval:setup}) and 86\% of its
-malware; outside it, only nine malware files are complete, and their layout is unusual.
-A detector still scores every file, and
-\Cref{sec:eval:detectors} measures how the detectors built from the directions fare on files outside.
+The population leaves out few benign files and somewhat more malware. Of the 2,000 test files on which we run edits
+and attacks (\Cref{sec:eval:setup}), it holds 98.5\% of the benign files and 86\% of the malware. Nearly every file it
+leaves out is incomplete. These files are not truncated copies; their own headers point to sections or other
+structures that lie, at least in part, past their end. Only nine left-out files, all malware, are complete but have an
+unusual layout. Our guarantees do not apply to these files, although a classifier still scores them, and
+\Cref{sec:evaluation} reports its results on them separately.
 % SCALE-UP (session 114): 1-audit/population/report.json, the evaluation set (1,000 malware, 1,000 benign, all at
 % most 4 MB): population 1,849 (benign 985, malware 864), incomplete 142 (benign 15, malware 127), unusual layout 9
 % (malware). Closure: reported in 5.1 (session 116). The evaluation set is drawn by family, so its shares differ

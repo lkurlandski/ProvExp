@@ -11,6 +11,12 @@ The "implied" notes are earlier readings, not instructions; several of them were
 
 ## Reaction log
 
+- **2026-12-07, 4.3 and 4.4 rewritten from the feedback (session 119).** Not read: "reading the new 4.3 and 4.4 is too
+  much for my brain at the moment. I think you have enough feedback to update these two subsections as you see fit, so
+  go ahead and commit them. We'll conduct another round of paragraph-by-paragraph feedback tomorrow." "I'm hoping
+  you're able to a learn a bit more about how I like you to write based on the extensive feedback I've provided.
+  Perhaps in the future you can write the prose closer to the way I want things on the first try." Asked whether an
+  automated revision of §5 with minimal oversight would be productive, given the context of this session.
 - **2026-12-07, the first patches to the lead, 4.1, and 4.2 (session 119).** "Are you sure this is only going to add a
   hundred or so extra words to the section? It feels like more than that. Otherwise, this seems pretty good." (Measured:
   +71.) Lead: "Good. No comments." 4.1 par 1: "The 'We instrument the extractor so that...' sentence is overly complex
