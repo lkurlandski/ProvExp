@@ -35,13 +35,13 @@ proof. The guarantee needs no attack to be run: it covers every sequence of edit
 and with any content. But it holds only as far as the table is sound. One direction that excludes a change some edit
 makes leaves the detector open to that edit, and whether it is evaded depends again on the edits an attacker tries.
 
-Hand analyses get directions wrong both ways: a published detector built on one falls to edits that need no source
-code, and detects far less than the derived detector for the same threat model (\Cref{sec:eval:hand}). Defenses
+Hand analyses get directions wrong both ways: a published detector built on one falls to edits as simple as renaming
+a section, and detects far less than the derived detector for the same threat model (\Cref{sec:eval:hand}). Defenses
 learned from observed attacks trust features that edits can lower and fall to edits the attacks never made, and some
 also constrain features no edit moves. A detector built from trial, the defender's own edits, falls in the same way to
 the edits it did not try; trial shares a subsection with observed attacks because both learn only from edits someone
 made (\Cref{sec:eval:observed}). No attack evades the detectors built from the derived table within the threat model
-they were derived for, and we report last what this robustness costs in detection, the price of the guarantee itself
+they were derived for. This robustness costs detection, and we report the price of the guarantee itself last
 (\Cref{sec:eval:detectors}).
 
 \subsection{Setup}
@@ -120,10 +120,11 @@ lies outside our threat model (\Cref{sec:instances:catalogue}).
 \paragraph{Checking the computation}
 To test the computed side effects and directions themselves, we applied each of the fourteen operations several
 times to each of the 2,000 files of the evaluation set, with parameters chosen to provoke mistakes, such as colliding
-names and empty imports, and applied the same edits again to copies of each file in which an entry write had first
-pointed the debug and certificate entries past the end of the file, or the debug data into the overlay: 299,350 edits
-in all. The computation
-declines only edits that write bytes the parser reads to find other structures; it predicts every other edit
+names and empty imports. We applied the same edits again to copies of each file in which an entry write had first
+pointed the debug and certificate entries past the end of the file, or the debug data into the overlay, which brings
+the total to 299,350 edits. The computation
+declines an edit only when it can change which structures the parser finds, as a write to the bytes the parser
+reads to find them can; it predicts every other edit
 (\Cref{tab:ember:side-effects} in Appendix~\ref{sec:ember:operations}). On every predicted edit to a file in the population
 (\Cref{sec:instances:population}), the computed features match the extracted ones exactly, and none of the 294,407
 edits applied to such files took a file out of the population: as far as these edits show, it is closed under the
@@ -471,7 +472,7 @@ Against the full threat model, the guarantee costs the monotone detector on the 
 false-positive rate, 88.6\% of the malware against 97.4\% for the unconstrained detector, and 20.8 points at a stricter
 0.1\% rate, 70.6\% against 91.5\% (\Cref{tab:eval:detectors}). A loss of this size, above all at the low
 false-positive rates at which detectors are deployed, is too large for most practical use, and reducing it is the main
-problem this evaluation leaves open. In return, no edit in the threat model lowers either detector's score. Our attacks
+problem this evaluation leaves open. In return, no edit in the threat model lowers the score of either monotone detector, on the sums or on the features. Our attacks
 evade the unconstrained detector on 933 of the 953 malware it detects. Nearly all of these evasions use the entry write,
 with which malware can carry a benign program's certificate (\Cref{sec:instances:catalogue}), and 192 need
 no other edit; MAB-Malware, which has no such edit, still evades the detector on 151. The attacks evade the monotone
@@ -497,7 +498,8 @@ which the overwrite can move either way, and leaving out the header fields recov
 moves detection by more than 0.2 points, and six more, among them adding a section and appending, change no direction
 of the table when left out, so they cost nothing; rename makes the most features two-sided, 301, yet leaving it
 out recovers only 0.2. Reading the sums instead of the features recovers 1.5 points. At 0.1\% false positives the same operations
-matter more: leaving out import addition or the entry write recovers 9.3 points each, and the checksum 5.9.
+matter more: leaving out import addition or the entry write recovers 9.3 points each, and the checksum 5.9. Each
+recovery is measured with every other operation kept, so the recoveries do not add up to the price.
 % SCALE-UP (session 114): 4-detectors/price-list/table.json, measured on the full threat model (entry write included):
 % unconstrained 97.4/91.5; dropped only 96.2/88.0; M_full 88.6/70.6; no-imp 92.4/79.9; no-ent 92.0/79.9; no-chk 91.3/
 % 76.5; no-hdr 90.1/73.4; no-overwrites (dos, hdr, chk) 92.6/79.6; no-ext 88.8/72.4; no-ren 88.8/69.2; no-slk 88.7/70.8;
@@ -524,7 +526,7 @@ which edits the detector withstands and what that costs in detection.
 
 \paragraph{Where the guarantee holds}
 The guarantee holds on the population (\Cref{sec:instances:population}), which contains 698 of the 803 malware that
-the monotone detector on the features detects and 715 of the 817 that the one on the sums detects. Outside it, the same detector scores the file without a guarantee, and the one evasion of a
+the monotone detector on the features detects and 715 of the 817 that the one on the sums detects. Outside it, a monotone detector still scores the file, but without a guarantee, and the one evasion of a
 monotone detector shows what that means: GAMMA shift evades the detector on the features on a malware file whose
 export and load-configuration directories point past the end of the file. An attacker can also take a file out on
 purpose with one write the loader ignores, and we tried the three we found: pointing the certificate entry or the debug
