@@ -123,6 +123,11 @@ port appendix is deferred, low priority (register 5.7).
    number-dependent ones (R2's paragraph, R3, R8, R12, R13, R19) stay with step 5.
 5. **After reading the scale-up:** the final numbers into §4-5 and the open items (below); then shorten §4 and §5
    together (§4.3 first) and give §5's questions and answers more visual emphasis (old steps 2 (b) and (0)).
+   Session 119: the user's first paragraph-by-paragraph read of §4 (lead, 4.1, 4.2 revised twice; 4.3 and 4.4
+   rebuilt from the comments, not yet read by the user) and an automated sentence-level pass over §5 from the same
+   comments (`docs/reviews/2026-12-automated-round/s5-revision.md`). Next: the user's second read of §4, then §5, then
+   the aggressive cut of §5 (deferred items at the end of `s5.md`); §4 has grown to 2,288 words and will need a cut
+   too.
 6. **Decide on a second domain** with the scale-up's results in hand (the user's call; ideas in
    `docs/domain-selection-brainstorming.md`; no literature or selection work until the user opens it). A second
    instance would strengthen 5.2-5.3 most (decision 10).

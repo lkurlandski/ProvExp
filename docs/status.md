@@ -11,8 +11,24 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
 `docs/archive/status-log-2026-11-15-to-16-s66-76.md`, sessions 77-94 in
 `docs/archive/status-log-2026-11-16-to-19-s77-94.md`, sessions 95-99 in `docs/archive/status-log-2026-11-19-s95-99.md`).
 
-## Current state (2026-12-07, through session 118)
+## Current state (2026-12-07, through session 119)
 
+- **Session 119 (writing, local): the user's first paragraph-by-paragraph read of §4; §4 revised in two rounds; §5
+  revised by an automated pass the user asked for.** The user's comments (raw in `docs/writing-spec.md`, three
+  entries): colons standing in for transitions, objects that act ("the table lets"), conclusions without reasons
+  (why the threat models split where they do), framework terms in their everyday sense ("parts"), terms the reader
+  has not met (detectors, the dataset, the population in 4.3, Corollary 1 in 4.2), robotic phrasing; 4.3 and 4.4
+  "abysmal" at both the paragraph and sentence level. §4: lead, 4.1, 4.2 revised twice (both rounds in 95ba3e7), 4.3 rebuilt around "the first source" (declared changes), "the second
+  source" (the sample's item tables, for the overwrites and the entry write), the positions the parser reads (decline),
+  and the three ways the signature could be wrong, each tied back; 4.4 states completeness and plain layout as two
+  conditions with their reasons and the shares in terms the reader has (2b5349f). The user did not read the new 4.3
+  and 4.4 ("too much for my brain at the moment") and approved committing them. §4 1,898 -> 2,288 words (lead 287,
+  Extractor 503, Threat Model 566, Signature 585, Population 347). Appendix D says it lists four more changes (bug
+  fixes); 4.1 now says so. §5 automated pass (user: "be sure not to change the meaning"; log with every old/new
+  pair and five ⚑ items: `docs/reviews/2026-12-automated-round/s5-revision.md`): sentence level only, numbers and
+  references checked by script, every subsection read in the PDF; 01d6500, 31578f0, 24575df, 1f43938, cf70ade; §5
+  4,628 -> 4,710 (lead 451, 5.1 829, 5.2 861, 5.3 1,516, 5.4 1,053). Next: the user's second read of §4, then §5
+  (`docs/resume-prompt-writing.md`).
 - **Session 118 (writing, local): the automated round finished (§5's second half, then the joint §4/§5 pass); the
   user's own read is next.** Logs: `docs/reviews/2026-12-automated-round/s5.md` (second half), `joint.md`. Step 1
   (cc94df1), every number checked against `artifacts/scaleup/`: 5.2's "eight places" -> seven (stale since the
