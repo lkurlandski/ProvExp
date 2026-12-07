@@ -9,13 +9,13 @@ by reading the extractor, from the attacks that have been observed, and by trial
 can move each feature. We build a detector on each source and compare it with one built from the derived table of
 \Cref{sec:fw:directions}, on the EMBER instance of \Cref{sec:instances}. A source can be wrong in two ways, and each
 has a cost we measure. If it misses a direction in which some edit moves a feature, the detector trusts that feature
-and can be evaded, which the attacks test. If it constrains features that no edit moves, the detector gives up
-detection for nothing, which we measure against the derived detector on the same features. The derived table also says, before any attack runs, where each of the other detectors is open, and a
-white-box adaptive attack tests these predictions on real files.
+and can be evaded, which the attacks test. If it constrains features that no edit moves, the detector gives up detection for nothing, which we measure against a
+detector built from the derived table on the same features. Before any attack runs, the derived table also shows where
+each of the other detectors can be evaded, and a white-box adaptive attack tests these predictions on real files.
 
 Gimenez et al.\ prove that a detector whose score never falls as the features rise cannot be evaded when the attacker's
-edits can only raise the features~\cite{gimenez2025certifiably}. A direction table extends this to features that edits can
-only lower or cannot change. Let
+edits can only raise the features~\cite{gimenez2025certifiably}. With a direction table, the argument extends to
+features that edits can only lower or cannot change. Let
 $h: \mathcal{X} \to \mathbb{R}$ be a detector's malware score. We call $h$ \emph{monotone with respect to} $D$ if
 $h(\mathbf{x}') \ge h(\mathbf{x})$ whenever the change $x'_j - x_j$ of every feature $j$ has a sign in $D_j$. A
 gradient-boosted tree is such a score when it is trained with monotone constraints: increasing in the up features,
@@ -30,13 +30,14 @@ respect to $D$. Then $h(\mathbf{x}') \ge h(\varphi(z))$ for every $z \in Z$ and 
 
 \noindent The corollary follows from Proposition~\ref{prop:fw:sequences} (proof in Appendix~\ref{sec:fw:proofs}). It
 needs no attack to be run and covers every sequence of edits in the threat model, of any length and with any content,
-but only as far as the table is sound: one direction that excludes a change some edit makes leaves the detector open
-to that edit.
+but only as far as the table is sound. A single direction that excludes a change some edit makes leaves the detector
+open to that edit.
 
-Hand analyses get directions wrong both ways: a published detector built on one falls to edits as simple as renaming
-a section, and detects far less than the derived detector for the same threat model (\Cref{sec:eval:hand}). Defenses
-learned from observed attacks, and a detector built from trial, the defender's own edits, fall to the edits that were
-never made, and some also constrain features no edit moves (\Cref{sec:eval:observed}). No attack evades the detectors
+Hand analyses get directions wrong in both of these ways. A published detector built on one falls to edits as simple
+as renaming a section, yet detects far less than the derived detector for the same threat model
+(\Cref{sec:eval:hand}). Defenses
+learned from observed attacks, and a detector built from trial, the defender's own edits, fall to the edits they never
+saw, and some also constrain features no edit moves (\Cref{sec:eval:observed}). No attack evades the detectors
 built from the derived table within their threat model, and we report the price of this guarantee last
 (\Cref{sec:eval:detectors}).
 
@@ -48,16 +49,16 @@ built from the derived table within their threat model, and we report the price 
 
 \paragraph{Files and detectors}
 Our copy of EMBER~2024 holds only the first 4~MB of each file, so the features computed from a larger file would
-describe a fragment of it. We therefore use, in every split, only the files it holds in full: 85\% of the training
-files, and 94\% of the benign and 74\% of the malicious test files. Every detector is trained on the training split's
-files, about 1.76 million, with one seed, and its thresholds are set to a 1\% and a 0.1\% false-positive rate on the
-benign files of the validation split; its detection is measured on the test split. Except for ERDALT, a neural network
-that we train as its authors do (Appendix~\ref{sec:attacks}), the detectors are gradient-boosted
-trees~\cite{ke2017lightgbm}, either unconstrained or with monotone constraints, those of
-Corollary~\ref{cor:fw:robustness} and those of the defenses that constrain their features; no trained tree violates
-its constraints. Edits and attacks run on an evaluation set of 1,000
-malware and 1,000 benign test files, drawn across malware families; each detector is attacked on the evaluation
-malware it detects at the 1\% rate.
+describe a fragment of it. We therefore use, in every split, only the files it holds in full, which are 85\% of the
+training files, and 94\% of the benign and 74\% of the malicious test files. Every detector is trained on the training
+split's files, about 1.76 million, with one seed. Its thresholds are set to a 1\% and a 0.1\% false-positive rate on
+the benign files of the validation split, and its detection is measured on the test split. Except for ERDALT, a neural
+network that we train as its authors do (Appendix~\ref{sec:attacks}), every detector is a gradient-boosted
+tree~\cite{ke2017lightgbm}. Some are unconstrained, and the others are trained with monotone constraints, either those
+of Corollary~\ref{cor:fw:robustness} or those of a defense that constrains its features. No trained tree violates its
+constraints. Edits and attacks run on an evaluation set of 1,000
+malware and 1,000 benign test files, drawn across malware families. Each detector is attacked on the
+evaluation malware it detects at the 1\% rate.
 % MEASURED (session 46): files below 4,000,000 bytes in our SimpleDB copy, full splits: training 85.3% (benign 85.7%,
 % malware 84.8%); test benign 94.4%, malware 74.0%. "Held in full" means these files (the truncated flag false); it is
 % not section 4.4's "complete" (a file whose headers point within it).
@@ -71,15 +72,15 @@ malware it detects at the 1\% rate.
 \paragraph{Attacks}
 We count an attack's output only after writing it to a file and extracting the file's features with EMBER's
 extractor, so that every evasion we report is a file that exists, scored as the detector would score it. An output counts if
-it is at most 4~MB, the size of the files we use, and if pefile and LIEF can both still read it without finding a
-section, library, or imported function of the original missing. An attack evades a detector when it drives a detected
-malware sample below the detector's threshold, and a detector counts as evaded on a file when any of our attacks
+it is at most 4~MB, the limit on the files we use, and if pefile and LIEF can both still read it without finding a
+section, library, or imported function of the original missing. An attack evades a detector when it pushes the score of a
+detected malware file below the detector's threshold, and a detector counts as evaded on a file when any of our attacks
 evades it (Appendix~\ref{sec:attacks} reports each attack separately). The content the attacks add, such as bytes,
 sections, and imports, comes from benign files of the training split, never from the test files.
 
 We run three kinds of attack. The first are the eight attacks of the secml-malware
-library~\cite{demetrio2021adversarial}, which we call the \emph{toolkit} attacks; Gimenez et
-al.~\cite{gimenez2025certifiably} learn their defense from them. They come from one library and work the same way.
+library~\cite{demetrio2021adversarial}, which we call the \emph{toolkit} attacks and from which Gimenez et
+al.~\cite{gimenez2025certifiably} learn their defense. They come from one library and work the same way.
 Each applies one kind of edit and tunes its content with a genetic algorithm that sees only the detector's score, with
 the budget of the GAMMA paper~\cite{demetrio2021functionality}, about 500 queries per file and 75 benign donor files.
 Padding appends bytes, GAMMA sections and GAMMA imports add sections and imports, and the other five insert gaps or
@@ -92,8 +93,8 @@ reads the detector's trees, combines any operations of the full threat model (\C
 stated otherwise, extracts the features of each candidate it writes, and tries up to 5,000 candidates per file
 (Appendix~\ref{sec:attacks}). Last, we run MAB-Malware~\cite{song2022mab}, the published attack that evades a detector
 on EMBER~2024's features most often~\cite{zainab2026breaking}. Its actions append bytes, add sections, fill section
-slack, rename sections, remove the debug and certificate entries, and zero the checksum. It is black-box as well: a multi-armed bandit learns, across the files it attacks, which of its actions and
-which benign content lead to evasion, applies up to 60 actions to each file, and then strips an evasive file down to
+slack, rename sections, remove the debug and certificate entries, and zero the checksum. Like the toolkit attacks, it is black-box. A multi-armed bandit learns,
+across the files it attacks, which of its actions and which benign content lead to evasion, applies up to 60 actions to each file, and then strips an evasive file down to
 the actions it needs. We run the authors' code without its code-randomization action, which needs a disassembler and
 lies outside our threat model (\Cref{sec:instances:catalogue}).
 % PROTOCOL: validity rule (src/provexp/attacks/validity.py; scaleup-protocol.md (17), (21)): pefile and LIEF both read
@@ -116,15 +117,13 @@ To test the computed side effects and directions themselves, we applied each of 
 times to each of the 2,000 files of the evaluation set, with parameters chosen to provoke mistakes, such as colliding
 names and empty imports. We applied the same edits again to copies of each file in which an entry write had first
 moved the debug and certificate entries, 299,350 edits in all. The computation
-declines an edit only when it can change which structures the parser finds, as a write to the bytes the parser
-reads to find them can; it predicts every other edit
+declines an edit only when the edit can change which items the parser finds, and predicts every other edit
 (\Cref{tab:ember:side-effects} in Appendix~\ref{sec:ember:operations}). On every predicted edit to a file in the population
 (\Cref{sec:instances:population}), the computed features match the extracted ones exactly, and none of the 294,407
-edits applied to such files took a file out of the population: as far as these edits show, it is closed under the
-threat model, as Proposition~\ref{prop:fw:sequences} requires. The derived table (Definition~\ref{def:fw:derived}) the
-detectors use is read from the training files, not from these, and no edit moved a feature in a direction it rules
-out, so the part of the signature read from sample files (\Cref{sec:instances:signature}) carries over to files it
-was not read from.
+edits applied to such files took a file out of the population. As far as these edits show, the population is closed
+under the threat model, as Proposition~\ref{prop:fw:sequences} requires. The sample from which the detectors' derived
+table is read consists of training files, not these, and no edit moved a feature in a direction the table rules out,
+so the part of the signature read from the sample carries over to files outside it.
 % MEASURED (session 114): 1-audit/catalogue/report.json: 337,108 edits generated, 299,350 applied, 0 violating the
 % derived table (strict or pre); c1 exact 48,144, flagged 133,143, 0 mismatches. CHECKED (session 116): "flagged" is
 % the declined edits; report.json pools the original files (base `orig`: 88,051 applied, 83,108 on population files)
