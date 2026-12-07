@@ -2,8 +2,7 @@
 % the operations and their signature, the population. The attacks and defenses of Section 5 are in Appendix E
 % (_j3_attacks.tex). Earlier history: PLAN.md, decision 8 (v); docs/paper-mock.md, Section 4.
 
-This appendix follows the subsections of \Cref{sec:instances} and gives the details of those that need more: the
-extractor, the signature, and the population.
+This appendix gives the details of \Cref{sec:instances}'s extractor, signature, and population.
 
 \subsection{Extractor}
 \label{sec:ember:extractor}
@@ -86,10 +85,8 @@ and the number of libraries becomes a distinct count.
 
 \paragraph{Re-encodings over sums.}
 \label{sec:instances:sums}
-Since the instrumented extractor records the sums, a detector can read them directly, each through an identity
-readout, instead of the features. Many features move both ways only because of their readout: a normalized bin falls
-when any other bin rises, while every count of the histogram can only rise when bytes are added. Reading the counts
-keeps their directions. We use three such re-encodings: raw byte, string, and character counts in place of their
+A detector can read the recorded sums directly, each through an identity readout, and so keep the directions that a
+readout such as the normalized bin loses. We use three such re-encodings: raw byte, string, and character counts in place of their
 normalized frequencies; the same counts taken only over the section bodies and the overlay, where no in-place write of
 our threat model lands; and the hashed section-name buckets, whose entries EMBER adds with a sign, split into their
 positive and negative parts. Theorem~\ref{thm:fw:directions} gives their directions with no rule of their own, and the
@@ -98,7 +95,7 @@ same check covers them.
 \subsection{Signature}
 \label{sec:ember:operations}
 
-\paragraph{Declared changes.} The declared changes follow from what each operation does to the file. Adding a section
+\paragraph{Declared changes.} Adding a section
 adds the section and the bytes of its content, and replaces the header fields it must update, such as the number of
 sections and the size of the image. Adding imports adds a section that holds the new import table, with its imports
 and libraries, and moves the import directory into it. Appending adds bytes and adds or extends the overlay. Inserting
@@ -161,8 +158,7 @@ overwrites of the DOS header and stub write into the range searched for the Rich
 to incomplete files, where the appended bytes become the content of a section or table instead of extending the
 overlay. The overwrite of loader-ignored header fields is absent because the instance
 declines all of its edits: three of the fields lie in the Rich header's search range. The entry write is declined on
-every file, since it writes the very entry the parser reads to find the debug data or the certificate; the signature
-therefore allows any change to those items (\Cref{sec:instances:signature}). The lower block holds the
+every file, since it writes the very entry the parser reads to find the debug data or the certificate. The lower block holds the
 operations that declare their changes, on files in the population. They decline two kinds of edit by design: a gap
 that holds a forged Rich header on a file without one, and an added section on a file whose entry point lies in no
 section, where the extractor may select the new section as the entry section. On 11 further files, 127 edits move a

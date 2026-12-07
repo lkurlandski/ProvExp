@@ -57,9 +57,9 @@ nothing secret, since it depends only on the extractor, the edits, and a sample 
 with any content they choose.
 
 Our threat model consists of the fourteen operations in \Cref{tab:instances:catalogue}, each an edit to the file's
-structure that preserves what the program does. Twelve come from published attacks on static PE detectors, and we add two. \emph{Header growth} is a step that adding a
-section sometimes needs, which we make an operation of its own: it makes room in the headers for the new section's
-entry in the section table. The \emph{entry write} sets the debug
+structure that preserves what the program does. Twelve come from published attacks on static PE detectors. We add
+two, each a step that one of these edits sometimes needs, which we make an operation of its own. \emph{Header growth}
+makes room in the headers for the entry that adding a section needs in the section table. The \emph{entry write} sets the debug
 or certificate entry to any value, where the published operations only remove it; together with appending, it lets
 malware carry the Authenticode signature of a benign program. EMBER's extractor reads such a signature without
 checking it, and copied signatures have led numerous anti-virus products to miss known
@@ -129,7 +129,7 @@ operations declare their changes, which follow from what the operation does to t
 instance, adds the section and the bytes of its content, and replaces the header fields it must update, such as the
 number of sections. The rest is read from the item tables of a sample of files, which record the items each position
 belongs to and the sums each item contributes to. From them come the changes of the operations that write in place, the four overwrites and the entry write, and, for
-each kind of item, the sums it reaches. What the sample does not show, the signature does not cover. This part of the signature covers the threat model as
+each kind of item, the sums it reaches. The part read from the sample covers the threat model as
 long as no file of the population lets an overwrite reach a kind of item, or lets an item contribute to a sum, that no file of the sample does.
 
 The item tables give the changes of an overwrite at the positions it writes, with one exception: an overwrite can
