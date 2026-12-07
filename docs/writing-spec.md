@@ -11,6 +11,13 @@ The "implied" notes are earlier readings, not instructions; several of them were
 
 ## Reaction log
 
+- **2026-12-07, finishing the updates to §4 and §5 (session 116).** On the working method: "the best way to collaborate
+  is to have you write (it will be terrible) then the two of us execute a details review and revision process to make
+  your writing passable. So if you think what you've written is good and that its an important and valuable part of
+  the manuscript, then go a head and put it in." On the PV sample-size text and the step-2 to step-4 updates: approved
+  "without too much additional thought"; "I like to do a full review, section-by-section. Once we're done updating 4
+  and 5 we can move on to reviews."
+
 - **2026-11-24, organization and review step 1: 4.2, Table 2, 5.1 *Attacks* (session 113).** On the content map:
   agreed to most placements; Table 2: "The table is a mess. Think about the best course of action more deeply before
   making a decision"; on the entry write spread over seven places: "This is clearly a mess"; "Try not to overwhelm the

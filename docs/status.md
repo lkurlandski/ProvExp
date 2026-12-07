@@ -11,7 +11,23 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
 `docs/archive/status-log-2026-11-15-to-16-s66-76.md`, sessions 77-94 in
 `docs/archive/status-log-2026-11-16-to-19-s77-94.md`, sessions 95-99 in `docs/archive/status-log-2026-11-19-s95-99.md`).
 
-## Current state (2026-12-04, through session 115)
+## Current state (2026-12-07, through session 116)
+
+- **Session 116 (writing, local): the updates to §4 and §5 finished; the user's section-by-section review is next.**
+  The manuscript compiles cleanly again (71f9341: `\clearpage` before Ethics restores Table 11, the price table, which
+  `\newpage` had lost; Table 8 narrowed). PV's sample size in the text (2ed2178: a sentence in 5.3, a paragraph in
+  E.2). Review step 2 (477465f): 4.3 says what rests on a check and why; 4.4 gives the shares by class (benign 98.5%,
+  malware 86%) and points to 5.1 for closure; 5.1 reports closure; 5.4 drops the shares; "certificate" for code
+  signing. Step 3 (387c618): 5.4 reordered (price, cost split, width, where the guarantee holds, beyond); the merge of
+  content map (d) was already done at the scale-up. Step 4 (b361890): stale pilot/SYNTHETIC comments removed in §5 and
+  Appendices D, E. The scale-up outputs were copied here (user; `artifacts/scaleup/`, 9.1 GB, without the stores and
+  binaries; this server reaches tigris over SSH). TO CHECK 5.1 closed (a958f93): "flagged" = declined; the 299,350
+  edits are 88,051 on the originals plus the escaped copies, now said in 5.1; Table 8 matches. TO CHECK 5.3 (which hole
+  features PV's `sec` evasions lower): `trial-audit/run.sh` extended to PV, **job submitted on tigris by the user**
+  (`DETECTORS=pv SAMPLE=400 MAB_OUT=audit-mab-pv.json`); read it, match the leading features against
+  `4-detectors/pv-selection/hole.csv`, write the result into 5.3. The user approved the updates without detailed
+  reading; the full review comes next (`docs/resume-prompt-writing.md`).
+
 
 - **Session 115 (experiments, tigris; interactive job 1351849 on gh-b-001): session 114's open questions settled; PV's
   sample size measured; experiments wrapped up, writing next (user).** Manuscript (74df71e; not compiled): Table 3
