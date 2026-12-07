@@ -16,11 +16,11 @@ file is malicious without running it. Windows executables use the Portable Execu
 with headers, which describe the rest of the file and hold what the operating system needs to load the program.
 Sections follow, which hold the code, the data, and the resources. Entries of the headers' \emph{data directory} give the
 position and size of further structures, among them the imports, which list the functions the program uses from other libraries, the
-debug data, and the Authenticode signature. Bytes after the last section form the overlay, which
+debug data, and the certificate table, which holds the certificates that sign the file. Bytes after the last section form the overlay, which
 the loader does not map. EMBER~\cite{anderson2018ember} is the standard benchmark for this task (we use the most
 recent version, EMBER-v3~\cite{joyce2025ember}). Its extractor parses a file and computes 2,568 features that describe
 these structures by their metadata and statistics: the header fields, the size, entropy, and characteristics of each
-section, hashes of the imported and exported names, the Rich header, the Authenticode signature, and the parser's
+section, hashes of the imported and exported names, the Rich header, the certificates, and the parser's
 warnings, together with histograms of the bytes and of their local entropy and statistics of the printable strings,
 taken over the whole file.
 
@@ -61,8 +61,8 @@ structure that preserves what the program does. Twelve come from published attac
 two, each a step that one of these edits sometimes needs, which we make an operation of its own. \emph{Header growth}
 makes room in the headers for the entry that adding a section needs in the section table. The \emph{entry write} sets the debug
 or certificate entry to any value, where the published operations only remove it; together with appending, it lets
-malware carry the Authenticode signature of a benign program. EMBER's extractor reads such a signature without
-checking it, and copied signatures have led numerous anti-virus products to miss known
+malware carry the certificate of a benign program. EMBER's extractor reads such a certificate without
+checking it, and copied certificates have led numerous anti-virus products to miss known
 malware~\cite{kim2017certified}.
 % The extractor's authenticode features (signify) count certificates and read signing times; nothing checks the hash.
 % First proposers (session 113): anderson2017evading's action list (Black Hat white paper; same list in their 2018

@@ -184,13 +184,13 @@ such an analysis.
     \multicolumn{5}{@{}l}{\emph{In the population}} \\
     Overlay size     & Add a section        & fixed & down & 710 \\
     Entry section    & Add a section        & fixed & both & 174 \\
-    Rich header      & Gap before PE header & fixed & both & 727 \\
-    Rich header      & Overwrite header     & fixed & both & 126 \\
+    Rich header      & Gap before the PE header & fixed & both & 727 \\
+    Rich header      & Overwrite header fields & fixed & both & 126 \\
     \midrule
     \multicolumn{5}{@{}l}{\emph{Outside the population}} \\
-    Certificates     & Append               & down  & both & 62 \\
-    Relocs., exports & Append               & fixed & both & 63, 9 \\
-    Section entropy  & Overwrite header     & fixed & both & 5 \\
+    Certificates     & Append bytes         & down  & both & 62 \\
+    Relocs., exports & Append bytes         & fixed & both & 63, 9 \\
+    Section entropy  & Overwrite header fields & fixed & both & 5 \\
     \bottomrule
   \end{tabular*}
 \end{table}
@@ -521,8 +521,7 @@ recovery is measured with every other operation kept, so the recoveries do not a
 \paragraph{The width of the threat model}
 The guarantee covers exactly the threat model the table was derived from, and a narrower one costs less. Under the
 additions threat model, the monotone detector on the sums keeps more features and detects 95.0\% of the malware
-instead of 88.6\%, where Gimenez et al.'s hand-picked features for the same threat model detect 35.7\%
-(\Cref{sec:eval:hand}). The edits it leaves out are then open: the adaptive attack, overwriting in every evasion,
+instead of 88.6\%. The edits it leaves out are then open: the adaptive attack, overwriting in every evasion,
 evades it on 901 of the 917 malware it detects, and the header fields attack, which overwrites fields in place, on
 131, while no edit inside the additions threat model evades the detector on any file. A defender chooses the threat model, and with it
 which edits the detector withstands and what that costs in detection.

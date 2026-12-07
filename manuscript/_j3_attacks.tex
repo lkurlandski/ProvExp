@@ -182,11 +182,11 @@ threat model in turn, the numbers \Cref{sec:eval:detectors} draws on.
     the entry write & 92.0 & 79.9 \\
     the three header overwrites & 92.6 & 79.6 \\
     \quad overwrite the checksum & 91.3 & 76.5 \\
-    \quad overwrite header fields & 90.1 & 73.4 \\
+    \quad overwrite loader-ignored header fields & 90.1 & 73.4 \\
     \quad overwrite the DOS header and stub & 88.7 & 70.8 \\
-    gap before the PE header & 88.8 & 72.4 \\
+    insert a gap before the PE header & 88.8 & 72.4 \\
     rename a section & 88.8 & 69.2 \\
-    fill section slack & 88.7 & 70.8 \\
+    overwrite section slack & 88.7 & 70.8 \\
     \bottomrule
   \end{tabular*}
 \end{table}
