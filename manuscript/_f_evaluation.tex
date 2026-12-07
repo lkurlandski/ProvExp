@@ -1,9 +1,6 @@
-% Section 5, Evaluation (about 3,200 words; docs/paper-mock.md, Section 5). Rewritten as three findings in blocks
-% (PLAN.md, decision 10; session 31, 2026-11-10): block 1 the lead and 5.1, with the side-effect table moved to
-% Appendix D; blocks 2-4 rewrite 5.2-5.4 (the text below the setup is still the realigned text of session 29).
-% Sources: docs/evidence/direction-A-A1-design.md (runs 99-100, 105, 108), docs/evidence/item-layer-design.md (runs
-% 88-107), docs/evidence/direction-A-expert-set.md (run 106), runs 110, 111, 118, 127. No timing of the computed side
-% effects against extraction is reported (user, 2026-11-10).
+% Section 5, Evaluation (about 3,200 words; docs/paper-mock.md, Section 5): three findings, one per subsection after
+% the setup (PLAN.md, decision 10). Every number is the scale-up's (sessions 114-115; pipeline/README.md maps each to
+% its step). No timing of the computed side effects against extraction is reported (user, 2026-11-10).
 
 % Lead rewritten in session 108 (user chose the narrative): every source of knowledge about edits yields constraints a
 % detector can be built on, and Corollary 1, moved here from Section 3.4, is the yardstick the findings compare them by.
@@ -46,13 +43,12 @@ the edits it did not try; trial shares a subsection with observed attacks becaus
 made (\Cref{sec:eval:observed}). No attack evades the detectors built from the derived table within the threat model
 they were derived for, and we report last what this robustness costs in detection, the price of the guarantee itself
 (\Cref{sec:eval:detectors}).
-% Trial: run 144 (pilot; docs/evidence/r18-trial-competitor.md); the scale-up's trial row (protocol item (6)) replaces it.
 
 \subsection{Setup}
 \label{sec:eval:setup}
 
-% Session 108: 5.1 rewritten to the scale-up's protocol (docs/scaleup-protocol.md, items (1)-(8) and (22); PLAN.md
-% step 3). Every number below is the pilot's or the protocol's until the rerun (jobs 1260382-1260399) is read.
+% Session 108: 5.1 rewritten to the scale-up's protocol (docs/scaleup-protocol.md, items (1)-(8) and (22)); numbers
+% from the scale-up (session 114).
 
 \paragraph{Files and detectors}
 Our copy of EMBER~2024 holds only the first 4~MB of each file, so the features computed from a larger file would
@@ -508,7 +504,7 @@ false-positive rate, 88.6\% of the malware against 97.4\% for the unconstrained 
 false-positive rates at which detectors are deployed, is too large for most practical use, and reducing it is the main
 problem this evaluation leaves open. In return, no edit in the threat model lowers either detector's score. Our attacks
 evade the unconstrained detector on 933 of the 953 malware it detects. Nearly all of these evasions use the entry write,
-with which malware can carry a benign program's Authenticode signature (\Cref{sec:instances:catalogue}), and 192 need
+with which malware can carry a benign program's certificate (\Cref{sec:instances:catalogue}), and 192 need
 no other edit; MAB-Malware, which has no such edit, still evades the detector on 151. The attacks evade the monotone
 detector on the sums on no file, and the one on the features on one file, which lies outside the population. The
 adaptive attack ran its full budget on every file the monotone detectors detect, and its largest drop in their scores
@@ -519,30 +515,14 @@ is exactly zero. MAB-Malware, in about 48,000 actions against each monotone dete
 % eb61a5bd..., outside the population: EXPORT and LOAD_CONFIG past the end), 0/817; MAB-Malware 0/803 and 0/817
 % (48,180 and 49,020 pulls). The cost as a limitation: user, session 114 (future work: reduce the gap).
 
-\paragraph{Where the guarantee holds}
-The guarantee holds on the population (\Cref{sec:instances:population}), which contains 698 of the 803 malware that
-the monotone detector on the features detects and 715 of the 817 that the one on the sums detects. Outside it, the same detector scores the file without a guarantee, and the one evasion of a
-monotone detector shows what that means: GAMMA shift evades the detector on the features on a malware file whose
-export and load-configuration directories point past the end of the file. An attacker can also take a file out on
-purpose with one write the loader ignores, and we tried the three we found: pointing the certificate entry or the debug
-entry past the end of the file, or raising the size of the image above what its sections need. The first two are entry
-writes, so the file stays in the population and the guarantee covers the attack that follows; the third takes every
-file out. We applied each write to every malware file and then ran the adaptive attack and the toolkit attacks from the
-escaped file. After any of the three writes, the monotone detectors are evaded only on that same file, and no
-candidate of the adaptive attack lowered either score.
-% SCALE-UP (session 114): adaptive parquets, start_in_population of the detected malware: 698/803, 715/817; benign
-% test files of the evaluation set in the population 985/1,000 (1-audit/population). Escapes: toolkit evades
-% monotone-features on the same file under each escape (gamma_shift), monotone-sums on none; adaptive min_delta_logit
-% exactly 0 under every escape. With the cert and debug escapes 11 detected files could not take the write.
-
 \paragraph{Where the cost lies}
 The cost comes mostly from the constraints of a few operations, not from the features the detector drops. The table
 is derived one operation at a time, so we retrained the monotone detector on the sums with each operation left out of
 the threat model in turn (\Cref{tab:ember:price}). At 1\% false positives, a detector that drops the two-sided
 features and constrains nothing else loses only 1.2 points. Leaving out import addition recovers 3.8 points: with it
 in the threat model, all 1,282 import hash buckets must be nondecreasing. Leaving out the entry write recovers 3.3,
-since the detector can then let a signature lower its score, and signatures are among the strongest benign evidence the
-features hold; the debug entry, which the same write can point anywhere, accounts for only 0.5 of these points. Leaving
+since the detector can then let a certificate lower its score, and certificates are among the strongest benign
+evidence the features hold; the debug entry, which the same write can point anywhere, accounts for only 0.5 of these points. Leaving
 out the checksum overwrite recovers 2.7 by freeing a single feature, the header's checksum,
 which the overwrite can move either way, and leaving out the header fields recovers 1.4. No other operation we left out
 moves detection by more than 0.2 points, and six more, among them adding a section and appending, change no direction
@@ -570,10 +550,24 @@ which edits the detector withstands and what that costs in detection.
 % SCALE-UP (session 114): additions-only 95.0/85.5; adaptive 901/917, every evasion with at least one overwrite (none
 % with additions alone; its "soundness violation" flag ignores the threat model); toolkit 131 header_fields, 1
 % dos_extend, 1 format_exploit; MAB-Malware 6/917.
-% Session 108: 92.2 was compared with 89.6 (the full model before the entry write); now with the table's 85.7.
-% MEASURED (run 139): MAB-Malware evades madd-sums on 1/42, by RD (outside additions), a file header fields already
-% evades; union 12/43. The shifts model (§4.2) is not used here until a shifts detector exists (deferred, user,
-% session 108; docs/evaluation-note.md decision 6).
+% The shifts model (§4.2) is not used here until a shifts detector exists (deferred, user, session 108;
+% docs/evaluation-note.md decision 6).
+
+\paragraph{Where the guarantee holds}
+The guarantee holds on the population (\Cref{sec:instances:population}), which contains 698 of the 803 malware that
+the monotone detector on the features detects and 715 of the 817 that the one on the sums detects. Outside it, the same detector scores the file without a guarantee, and the one evasion of a
+monotone detector shows what that means: GAMMA shift evades the detector on the features on a malware file whose
+export and load-configuration directories point past the end of the file. An attacker can also take a file out on
+purpose with one write the loader ignores, and we tried the three we found: pointing the certificate entry or the debug
+entry past the end of the file, or raising the size of the image above what its sections need. The first two are entry
+writes, so the file stays in the population and the guarantee covers the attack that follows; the third takes every
+file out. We applied each write to every malware file and then ran the adaptive attack and the toolkit attacks from the
+escaped file. After any of the three writes, the monotone detectors are evaded only on that same file, and no
+candidate of the adaptive attack lowered either score.
+% SCALE-UP (session 114): adaptive parquets, start_in_population of the detected malware: 698/803, 715/817; benign
+% test files of the evaluation set in the population 985/1,000 (1-audit/population). Escapes: toolkit evades
+% monotone-features on the same file under each escape (gamma_shift), monotone-sums on none; adaptive min_delta_logit
+% exactly 0 under every escape. With the cert and debug escapes 11 detected files could not take the write.
 
 \paragraph{Beyond the guarantee}
 Real attack tools do not always edit a file the way an operation declares. When MAB-Malware removes the debug or
@@ -588,7 +582,6 @@ they never lower the score of the detector on the features.
 % next section's PointerToRawData - PointerToRawData - VirtualSize (arm.py, get_available_size_safe), so it overwrites
 % past SizeOfRawData (153cf1c5: inter-section bytes, body string counts fall) or from offset 0 when SizeOfRawData is 0
 % (20664f90, 3104fdd0: the headers and imports overwritten).
-% MEASURED (run 139): RD and RC pulled 236-244 times on each monotone detector; p_lowest = p_clean on every file, in
-% the population or not. Upstream arm.py: ArmRD zeroes the CodeView data (debug type 2) and the entry, ArmRC zeroes
+% Upstream arm.py: ArmRD zeroes the CodeView data (debug type 2) and the entry, ArmRC zeroes
 % the certificate bytes and the entry.
 % Session 106 (user): GAMMA's LIEF rebuild is not mentioned in the body (GAMMA now writes through our writers).
