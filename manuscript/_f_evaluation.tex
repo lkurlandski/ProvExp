@@ -458,7 +458,8 @@ drops the features the derived table marks as moving both ways, the \emph{two-si
 the others. We train it on EMBER's features and also on the sums they are read from (\Cref{sec:instances:record}),
 because many features move both ways only through a readout that normalizes them, while their sums move one way.
 Since the table is sound, what this detector gives up against the unconstrained one is not an error of the kind
-\Cref{sec:eval:hand,sec:eval:observed} find: it is the price of the guarantee, as far as the derivation is tight.
+\Cref{sec:eval:hand,sec:eval:observed} find but the price of the guarantee, insofar as the derived table is no looser
+than it needs to be.
 % Sums vs features: §4.1 introduces reading the sums; the re-encodings are in Appendix D.1 (sec:ember:extractor).
 
 \paragraph{The price}
@@ -466,13 +467,13 @@ Against the full threat model, the guarantee costs the monotone detector on the 
 false-positive rate, 88.6\% of the malware against 97.4\% for the unconstrained detector, and 20.8 points at a stricter
 0.1\% rate, 70.6\% against 91.5\% (\Cref{tab:eval:detectors}). A loss of this size, above all at the low
 false-positive rates at which detectors are deployed, is too large for most practical use, and reducing it is the main
-problem this evaluation leaves open. In return, no edit in the threat model lowers the score of either monotone detector, on the sums or on the features. Our attacks
-evade the unconstrained detector on 933 of the 953 malware it detects. Nearly all of these evasions use the entry write,
+problem this evaluation leaves open. In return, no edit in the threat model lowers the score of either monotone detector, on the sums or on the
+features. For comparison, our attacks evade the unconstrained detector on 933 of the 953 malware it detects. Nearly all of these evasions use the entry write,
 with which malware can carry a benign program's certificate (\Cref{sec:instances:catalogue}), and 192 need
-no other edit; MAB-Malware, which has no such edit, still evades the detector on 151. The attacks evade the monotone
-detector on the sums on no file, and the one on the features on one file, which lies outside the population. The
-adaptive attack ran its full budget on every file the monotone detectors detect, and its largest drop in their scores
-is exactly zero. MAB-Malware, in about 48,000 actions against each monotone detector, evades neither.
+no other edit. MAB-Malware, which has no such edit, still evades the detector on 151. The same attacks evade the
+monotone detector on the sums on no file, and the one on the features on one file, which lies outside the population. The
+adaptive attack ran its full budget on every file the monotone detectors detect, and the largest drop it achieved in
+their scores is exactly zero. MAB-Malware, in about 48,000 actions against each monotone detector, evades neither.
 % SCALE-UP (session 114): price-list/table.json and 6-results: monotone-sums 88.6/70.6, unconstrained 97.4/91.5;
 % unconstrained evaded 933/953 by any attack; adaptive 932, 891 with `ent`, 192 with `ent` alone; MAB-Malware 151/953.
 % Monotone: adaptive 0/803, 0/817, min_delta_logit exactly 0 (escapes included); toolkit 1/803 (gamma_shift, file
@@ -483,16 +484,18 @@ is exactly zero. MAB-Malware, in about 48,000 actions against each monotone dete
 The cost comes mostly from the constraints of a few operations, not from the features the detector drops. The table
 is derived one operation at a time, so we retrained the monotone detector on the sums with each operation left out of
 the threat model in turn (\Cref{tab:ember:price}). At 1\% false positives, a detector that drops the two-sided
-features and constrains nothing else loses only 1.2 points. Leaving out import addition recovers 3.8 points: with it
-in the threat model, all 1,282 import hash buckets must be nondecreasing. Leaving out the entry write recovers 3.3,
+features and constrains nothing else loses only 1.2 points. Leaving out import addition recovers 3.8 points, because with
+it in the threat model all 1,282 import hash buckets must be nondecreasing. Leaving out the entry write recovers 3.3,
 since the detector can then let a certificate lower its score, and certificates are among the strongest benign
-evidence the features hold; the debug entry, which the same write can point anywhere, accounts for only 0.5 of these points. Leaving
+evidence the features hold. The debug entry, which the same write can point anywhere, accounts for only 0.5 of these
+points. Leaving
 out the checksum overwrite recovers 2.7 by freeing a single feature, the header's checksum,
 which the overwrite can move either way, and leaving out the header fields recovers 1.4. No other operation we left out
 moves detection by more than 0.2 points, and six more, among them adding a section and appending, change no direction
-of the table when left out, so they cost nothing; rename makes the most features two-sided, 301, yet leaving it
-out recovers only 0.2. Reading the sums instead of the features recovers 1.5 points. At 0.1\% false positives the same operations
-matter more: leaving out import addition or the entry write recovers 9.3 points each, and the checksum 5.9. Each
+of the table when left out, so they cost nothing. Renaming makes the most features two-sided, 301, yet leaving it
+out recovers only 0.2. Reading the sums instead of the features recovers 1.5 points. At 0.1\% false positives, the same operations
+matter more. Leaving out import addition or the entry write recovers 9.3 points each, and leaving out the checksum
+overwrite 5.9. Each
 recovery is measured with every other operation kept, so the recoveries do not add up to the price.
 % SCALE-UP (session 114): 4-detectors/price-list/table.json, measured on the full threat model (entry write included):
 % unconstrained 97.4/91.5; dropped only 96.2/88.0; M_full 88.6/70.6; no-imp 92.4/79.9; no-ent 92.0/79.9; no-chk 91.3/
@@ -505,11 +508,11 @@ recovery is measured with every other operation kept, so the recoveries do not a
 % Pilot paragraphs "The entry write's share" and "Where the rest lies" replaced (git history).
 
 \paragraph{The width of the threat model}
-The guarantee covers exactly the threat model the table was derived from, and a narrower one costs less. Under the
+The guarantee covers exactly the threat model the table was derived from, and a narrower one costs less. Built for the
 additions threat model, the monotone detector on the sums keeps more features and detects 95.0\% of the malware
-instead of 88.6\%. The edits it leaves out are then open: the adaptive attack, overwriting in every evasion,
-evades it on 901 of the 917 malware it detects, and the header fields attack, which overwrites fields in place, on
-131, while no edit inside the additions threat model evades the detector on any file. A defender chooses the threat model, and with it
+instead of 88.6\%. The edits outside that threat model then evade it. The adaptive attack, which overwrites in
+every evasion, evades it on 901 of the 917 malware it detects, and the header fields attack, which overwrites fields
+in place, on 131. No edit inside the additions threat model evades the detector on any file. A defender chooses the threat model, and with it
 which edits the detector withstands and what that costs in detection.
 % SCALE-UP (session 114): additions-only 95.0/85.5; adaptive 901/917, every evasion with at least one overwrite (none
 % with additions alone; its "soundness violation" flag ignores the threat model); toolkit 131 header_fields, 1
@@ -520,13 +523,13 @@ which edits the detector withstands and what that costs in detection.
 \paragraph{Where the guarantee holds}
 The guarantee holds on the population (\Cref{sec:instances:population}), which contains 698 of the 803 malware that
 the monotone detector on the features detects and 715 of the 817 that the one on the sums detects. Outside it, a monotone detector still scores the file, but without a guarantee, and the one evasion of a
-monotone detector shows what that means: GAMMA shift evades the detector on the features on a malware file whose
-export and load-configuration directories point past the end of the file. An attacker can also take a file out on
-purpose with one write the loader ignores, and we tried the three we found: pointing the certificate entry or the debug
-entry past the end of the file, or raising the size of the image above what its sections need. The first two are entry
-writes, so the file stays in the population and the guarantee covers the attack that follows; the third takes every
-file out. After each write, applied to every malware file, the adaptive attack and the toolkit attacks evade the monotone
-detectors only on that same file, and no candidate of the adaptive attack lowers either score.
+monotone detector happened there. GAMMA shift evades the detector on the features on a malware file whose export and
+load-configuration directories point past the end of the file. An attacker might also move a file out of the
+population on purpose, with a single write the loader ignores. We found three such writes, which point the
+certificate entry or the debug entry past the end of the file, or raise the size of the image above what its sections
+need. The first two are entry writes, under which the population is closed, so the file stays in it and the guarantee
+covers the attack that follows. The third does take every file out. After each write, applied to every malware file,
+the adaptive attack and the toolkit attacks evade the monotone detectors only on that same file, and no candidate of the adaptive attack lowers either score.
 % SCALE-UP (session 114): adaptive parquets, start_in_population of the detected malware: 698/803, 715/817; benign
 % test files of the evaluation set in the population 985/1,000 (1-audit/population). Escapes: toolkit evades
 % monotone-features on the same file under each escape (gamma_shift), monotone-sums on none; adaptive min_delta_logit
@@ -535,8 +538,9 @@ detectors only on that same file, and no candidate of the adaptive attack lowers
 \paragraph{Beyond the guarantee}
 Real attack tools do not always edit a file the way an operation declares. When MAB-Malware removes the debug or
 certificate entry, it zeroes the data the entry pointed to as well, which no operation does, and its slack action
-writes up to where the next section begins rather than to the end of the section's raw data, over the headers when a
-section has none. Corollary~\ref{cor:fw:robustness} says nothing about such outputs. On 26 files in the population
+writes up to where the next section begins rather than to the end of the section's raw data, and over the headers when
+a section has no raw data. Such outputs lie outside the threat model, so Corollary~\ref{cor:fw:robustness} does not
+cover them. On 26 files in the population
 they lower the score of the monotone detector on the sums, by at most 0.21 logits and never below its threshold, and
 they never lower the score of the detector on the features.
 % SCALE-UP (session 114): 5-attacks/mab-malware/results.parquet, p_lowest < p_clean on 26/817 (monotone-sums), all in
