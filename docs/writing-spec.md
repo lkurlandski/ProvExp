@@ -11,6 +11,72 @@ The "implied" notes are earlier readings, not instructions; several of them were
 
 ## Reaction log
 
+- **2026-12-07, the first patches to the lead, 4.1, and 4.2 (session 119).** "Are you sure this is only going to add a
+  hundred or so extra words to the section? It feels like more than that. Otherwise, this seems pretty good." (Measured:
+  +71.) Lead: "Good. No comments." 4.1 par 1: "The 'We instrument the extractor so that...' sentence is overly complex
+  and can simplified." "The last two sentences of the proposed paragraph 1 are a unclear to me." 4.1 par 2: "'fits once
+  its rewritten' does not make it as clear as it should that the problem is solved." "'We drop them.' Is incomplete. It
+  would be better to incorporate this into a neighboring sentence." 4.1 par 3: "Clarify that the locating overlay isn't
+  part of the PE spec. and that you need to use a heuristic." 4.2 par 1: "I still feel like this is starts off the
+  subsection too abruptly. Construct a transition from the previous subsection or from the section lead"; "The previous
+  version said we didn't make any assumptions about the attacker's knowledge. I don't care what we say, I'm just
+  pointing out that this seems like a difference"; "I'll need to see what this looks like in the broader context of the
+  subsection." 4.2 par 2: "Seems like an improvement, but I'll know for sure when I re-read the whole section." 4.2 par
+  3: "First sentence uses 'defend' and 'defender', which is a little crude." "'a larger one cost more' --- its not clear
+  what 'one' is here?" "Maybe breaking the first sentence up could help." "You still have [not] directly stated why
+  we've decided to split the threat model up. The reader is left to infer the reasoning." "'The split follows what
+  happens to the content of the original file' is confusing as hell. The verb 'follows' here is particularly
+  problematic." 4.2 par 4: "Pretty good, but it can be even shorter." Then: implement, and give a similar list for 4.3
+  and 4.4; the user re-reads the whole section after.
+- **2026-12-07, the user's paragraph-by-paragraph read of §4 (session 119).** General: "The first two subsections are
+  not horrible, but they are a long way from being a remotely adequate rough draft. At a macro-level, the structure,
+  organization, and narrative seem sufficient. At a meso-level, some paragraphs need work to clarify their purpose and
+  improve their role in the context of their subsection. At a micro-level, numerous sentences are unclear,
+  grammatically awkward, lack transition and flow, or sound like they were written by ChatGPT-3.5." "The latter two
+  subsections are more problematic. Both the meso- and micro-level aspects of these subsections are pretty absymal."
+  "I worry that the reader might not be able to fully appreciate the details because they might not have a good sense
+  of why the section exists in the broader context of the research. For now, I think it's okay ... We'll need to take
+  care that this section is sufficiently well-motivated as a prerequisite to section 5." Lead par 1: "leaves to an
+  instance", "An instance supplies" "feel a little passive and distant and don't sound like something a human would
+  write." 4.1 par 1: "robotic, e.g., 'fit the form', 'the value of a single part', 'sum of its own' ... We need a bit of
+  humanization." "too much jargon being thrown around haphazardly ... what are 'parts'? The terminology we introduced
+  as part of our framework needs to be used with care and intention; at times, it feels like you're using some of these
+  terms to refer to their common-place meaning, not their formal meaning." Last sentence: "I don't have any idea what
+  the hell it's talking about"; its colon "falls into a similar pattern which I do not approve of." 4.1 par 2: "starts
+  out kind of jarringly, and somewhat contradicts the previous paragraph"; the first three sentences are "stated as
+  separate units rather than as a flow of ideas"; "AI-sounding phrasing here such as 'kept with the direction both',
+  'says nothing'"; "a very drawn out, roundabout way to explain a very simple concept." 4.1 par 3: "The second sentence
+  is completely unintelligible." "Does Appendix D list more changes than what we currently described? Make it clear."
+  4.2 par 1: "The first sentence is LLM slop. It literally means nothing." "It's not clear what the paragraph is trying
+  to tell the reader." "Bad colon usage. This would be an acceptable place to use an em-dash. Please stop doing this
+  with colons." 4.2 par 2: "feels abrupt, like it pulls Table 2 out of thin air"; "Why are you introducing Table 2
+  first and the threat model second? Discuss the threat model first, then mention 'the fourteen operations are given
+  in Table 2'"; "possible that this paragraph is OK and that the horridness of the first paragraph simply sets it up
+  for failure." 4.2 par 3: "'more features its table lets move' smells like AI. I think you have a weird habit of
+  assigning human-like qualities to objects or concepts, i.e., the table 'lets' it move. This is okay in small doses
+  but you do it constantly and its annoying." The Corollary 1 sentence: "keep the price about defense more abstract.
+  The reader should be able to understand." "The description of the levels is good, but we could benefit from a bit
+  more of a justification for why exactly they were split along these particular lines." "I think you've just
+  replaced all the em-dashes with colons in an effort to make the text look less AI-generated. That is stupid." 4.2
+  par 4: "'marks the edge of our threat model' smells like AI. so does 'items survive it'"; "jumps a little too
+  headlong into the monotone detector ideas. We've decided to move this to section 5." 4.3 par 1: "The first sentence
+  can be simplified and clarified ... a plain-language explanation"; "unwarranted colons"; "Make it more explicit what
+  each of the two sources are. For example, 'the first is' or 'the second is'"; "Ours has two sources" -> "something
+  more active and intentional"; "I don't understand the entire paragraph starting from 'The rest is read from...'";
+  "'Population' is mentioned too early here ... Do we need to mention it here?" 4.3 par 2: "The first sentence is a
+  good example of when a colon is acceptable and effective. The second sentence is a good example of when a colon is
+  not acceptable and ineffective." "The first sentence is very challenging to understand." "I have a very high-level
+  idea of what this paragraph is intended to communicate, but good God, it does a terrible job at it." 4.3 par 3: "doesn't
+  really have a proper transition, so I don't really understand why its exists"; first sentence: "the same sentientness
+  issue"; "I don't understand the three 'ways this could go wrong' ... Think carefully before editing this on whether
+  there is legitimately a problem or not." "the last two sentences here really overrely on forward
+  referencing/referencing other parts of the paper. It just feels weird." 4.4 par 1: "The first sentence is great. The
+  second sentence is terrible. What the heck does 'Ours' in this sentence mean? It also smells like it was written by
+  an LLM." "The third sentence is grammatically incorrect and doesn't make any sense." "The fourth sentence passively
+  introduces something important ('plain') but does not give nearly enough emphasis to the idea." 4.4 par 2: "super
+  awkward. Like what detector do you speak of? What dataset? The entire paragraph feels like it's talking about things
+  that the reader hasn't read about yet. There was a similar problem in the previous subsection but this is much more
+  severe." On the method: "You're welcome to group similar points together and propose multiple patches at once."
 - **2026-12-07, the cut of §5 toward 4,000 words (session 118).** Asked for it before their own review: "I think we
   should try to take a pass at shortening section 5 before I start my human review ... Its okay if we're unable to
   meet the target. We'll just see how close we can get." On the items: "Let's take all of the Part 1 cuts without
