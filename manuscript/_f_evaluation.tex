@@ -155,8 +155,8 @@ To write it, we read the extractor's code and each operation's declared changes,
 each of the fourteen operations could move each of EMBER's feature groups. We knew the extractor well and had its
 source open, the realistic setting for such an analysis. The result makes seven errors (\Cref{tab:eval:directions}).
 In each, a real edit, extracted again, moves a feature in a direction the hand table excludes. Four of the errors
-occur in the population the detectors are built for. The other three occur outside it, where the derived table
-guarantees nothing but still allows these moves. Elsewhere the two tables agree, except on the size of
+occur in the population the detectors are built for. The other three occur outside it, where the hand table
+silently stops being sound, while the derived table, which guarantees nothing there, still allows these moves. Elsewhere the two tables agree, except on the size of
 the certificate table, which the hand table leaves free and the derived one allows only to decrease.
 
 \begin{table}[t]
@@ -200,9 +200,8 @@ records every position the parser reads to find items, and an edit that writes s
 features either way.
 
 \paragraph{What the error costs}
-The first of these errors is enough to evade a detector built on the hand table, which treats the overlay size as a
-feature that adding a section cannot lower. We trained such a detector, identical to the derived one except that it
-allows the overlay size only to increase, where the derived one drops it. The adaptive attack lowers the hand detector's
+The first of these errors is enough to evade a detector. We trained one identical to the derived detector except
+that, as the hand table implies, it allows the overlay size only to increase, where the derived one drops it. The adaptive attack lowers the hand detector's
 score on 56 of the 816 malware it detects, all of them in the population, every time with a single edit that adds a
 section, alone or carrying new imports. On three of them that one edit carries the malware below the
 threshold. The derived detector's score falls on none of them. A single wrong direction is enough to break the guarantee.
@@ -323,8 +322,8 @@ defense falls to edits that the outputs never showed.
 On the 8,460 training files in the population, the outputs lower 884 of the 1,072 features that the derived table
 says an edit of the full threat model can lower. To a defender who has only the outputs, the other 188 look the same as
 the features no edit can lower. The derived table marks them as features an edit may lower before any attack runs,
-and for 72 of them our own edits of \Cref{sec:eval:setup} confirm that an edit does. Most of these 72 are buckets of
-the sections' names, which a rename changes. MAB-Malware renames sections, but none of the toolkit attacks does.
+and for 72 of them our own edits of \Cref{sec:eval:setup} show that an edit does, most of them buckets of the
+sections' names, which a rename changes. MAB-Malware renames sections, but none of the toolkit attacks does.
 % SCALE-UP (session 114): 6-results/coverage/{report.json,features.csv}: train_population 8,460 files, 884/1,072
 % lowered (toolkit-operation features 862/982, warnings 20/88); 188 not lowered, 72 of them witnessed by our edits (59
 % section buckets: 48 characteristics-by-name, 10 entry name, num_empty_name; 5 strings, 4 data directories, 2 header
@@ -406,8 +405,8 @@ yet the adaptive attack, which combines operations and uses operations no toolki
 (943 of 955, against 932 of 953). A defender can widen
 what they learn from by attacking their own detector with the adaptive attack and retraining on what evades it. We ran
 two such rounds, each on 1,000 further training malware, with every operation available to the adaptive attack except
-the entry write, which stands for the next operation an attacker finds. Neither round saw the entry write, and the rounds do
-not protect against it. With the entry write, the adaptive attack still evades the detector on 930 of the 957 malware it detects, 899 times
+the entry write, which stands for the next operation an attacker finds. The rounds do not protect against the entry write,
+which neither saw. With the entry write, the adaptive attack still evades the detector on 930 of the 957 malware it detects, 899 times
 with the entry write among its edits, and MAB-Malware, which the rounds did not use either, evades it on 194.
 % SCALE-UP (session 114): toolkit union 8/955 (adversarial training), 528/953 (unconstrained); adaptive 943/955 and
 % 932/953; iterated-2 930/957, 899 with `ent`, 198 with `ent` alone; MAB-Malware 194/957.
@@ -436,8 +435,8 @@ edit has been seen to.
 Widening the trial with the toolkit attacks' outputs closes this hole, and MAB-Malware then evades only one of the
 846 malware this detector detects, but the adaptive attack finds the next hole. It evades 529, and in 96 of a sample
 of 100 evasions the feature with the largest drop is a library bucket that the attack's donor imports hash into and
-that no trial donor touched. Trial can only be as complete as the edits and contents it tries, while the derived table
-covers the whole threat model.
+that no trial donor touched. Trial covers only the edits and contents it tries, the derived table
+the whole threat model.
 % SCALE-UP (session 114): TPR 91.9 (monotone-features 87.1); adaptive 725/876, MAB-Malware 276/876, toolkit 203/876
 % (gamma_api 191, gamma_shift 13). MAB's audit at scale: diag/s114/trial-audit-mab.json (trial_audit.py --mab_rows,
 % session 114): leading feature free in trial's table in 276/276; strings:regex_https:// 177, regex_onlick 73,
@@ -472,8 +471,7 @@ features. For comparison, our attacks evade the unconstrained detector on 933 of
 with which malware can carry a benign program's certificate (\Cref{sec:instances:catalogue}), and 192 need
 no other edit. MAB-Malware, which has no such edit, still evades the detector on 151. The same attacks evade the
 monotone detector on the sums on no file, and the one on the features on one file, which lies outside the population. The
-adaptive attack ran its full budget on every file the monotone detectors detect, and the largest drop it achieved in
-their scores is exactly zero. MAB-Malware, in about 48,000 actions against each monotone detector, evades neither.
+adaptive attack ran its full budget on every file the monotone detectors detect, and lowered neither score by any amount. MAB-Malware, in about 48,000 actions against each monotone detector, evades neither.
 % SCALE-UP (session 114): price-list/table.json and 6-results: monotone-sums 88.6/70.6, unconstrained 97.4/91.5;
 % unconstrained evaded 933/953 by any attack; adaptive 932, 891 with `ent`, 192 with `ent` alone; MAB-Malware 151/953.
 % Monotone: adaptive 0/803, 0/817, min_delta_logit exactly 0 (escapes included); toolkit 1/803 (gamma_shift, file
