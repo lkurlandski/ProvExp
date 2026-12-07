@@ -1,4 +1,4 @@
-# Resume prompt (writing track): the user's section-by-section review of §4 and §5
+# Resume prompt (writing track): the automated review round, §4 then §5
 
 Written 2026-12-07 (end of session 116; replaces session 115's prompt, archived as
 `docs/archive/resume-prompt-writing-2026-12-04-s115.md`). Self-contained: read `CLAUDE.md` (loaded automatically) and
@@ -57,13 +57,42 @@ tigris (`lk3591@tigris.rc.rit.edu`, repo `/home/lk3591/Documents/code/ProvExp`);
 (characteristics by name, entry name) in PV's hole. Write the finding into 5.3 *PV's hole* (one sentence, like the
 trial paragraph's) and close the `TO CHECK` comment in `_f_evaluation.tex`.
 
-## 4. This session: the section-by-section review
+## 4. This session: the automated review round of §4 (with Appendix D)
 
-The user reviews §4 and §5 in order, with their appendices: §4's lead, 4.1-4.4 (with Appendix D), then §5's lead,
-5.1-5.4 (with Appendix E). Mode (user, session 116): Claude drafts and commits text it judges valuable; quality comes
-from the detailed review together. In the review: the user reads a subsection in the PDF and comments; Claude diagnoses,
-applies, shows exact old/new text, runs `make` and `make check`, commits per subsection. Verify any number touched
-against `artifacts/scaleup/` (now copied here, 9.1 GB; the feature stores and binaries are not).
+Before the user reads anything, each section gets one automated round of review and refinement (user, session 116):
+**§4 with Appendix D first**, then the same round on **§5 with Appendix E** (possibly in two halves: the lead, 5.1
+and 5.4; then 5.2 and 5.3), then one joint consistency pass over §4 and §5. Only after that does the user start their
+own section-by-section read with detailed feedback. This session: §4 and Appendix D (`_e_instances.tex`,
+`_j2_ember.tex`; ~1,900 + ~1,550 words), and §5 if time allows.
+
+The round, in this order (user's order), each step on the text the previous step left:
+
+1. **`security-paper-writing`: content and claims.** A reviewer's reading of §4: is the threat model (4.2, Table 2)
+   sound and stated as a reviewer expects; does each subsection say what it establishes and what rests on a check;
+   over- or under-claiming; missing scope. Filter every finding before acting (memory: distrust simulated reviews):
+   quote the paper's actual claim from the .tex, state the strongest rebuttal, then classify it as wrong/misread,
+   outside the claim (nothing, or one sentence), or a real issue. Never reopen a decision recorded in `CLAUDE.md`,
+   `docs/decisions.md` or the content map (`docs/paper-mock.md`), and never propose an experiment; list such items
+   for the user instead. Apply the real issues; structure before prose.
+2. **`humanistic-paper-review`: prose.** Run it on the revised §4 and Appendix D; apply the findings proportionally
+   (each instance judged on its own merits; no sweeps, no swapping one habit for another; memory: apply feedback
+   proportionally). If the fixes were substantial, a second, short pass to catch what they introduced.
+3. **`cut-to-length`: light tightening, not a word target.** Follow the skill's process (items as exact old/new
+   text, measured savings, the three-aspect assessment) with two changes for this round: no word target (aim at
+   redundancy and flow, roughly 5-10% at most; the drafting-stage rule that sections may run over budget still
+   holds), and no verdict round. Apply only the items that cost nothing on (i) correctness/strength and (ii) the reader;
+   leave every ⚑ item (changes what a reader is told) unapplied and list it for the user. Never move body text to the
+   appendix to save words.
+
+After the round: `make`, `make check`, read the rendered §4 and Appendix D with `pdftotext` (a fix can read wrong in
+place), commit per step (`Manuscript: §4 automated round, step N (...)`). Write a short log per section in
+`docs/reviews/2026-12-automated-round/` (`s4.md`, later `s5.md`): per step, what was found, applied, rejected (with
+the rebuttal), and left for the user (⚑ cuts, decisions, experiments), plus word counts before and after. The user
+reads the revised text and the log's "left for the user" part; they never read the old drafts.
+
+Throughout: verify any number touched against `artifacts/scaleup/` (copied here, 9.1 GB; the feature stores and
+binaries are not); keep the terms of section 2 ("signature" = Δ, "certificate" = code signing; standard PE names);
+cut cross-references where they pile up, not where one is needed.
 
 ## 5. How the user reacts (sessions 111-116)
 

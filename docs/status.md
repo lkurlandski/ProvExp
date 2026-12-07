@@ -26,7 +26,9 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
   features PV's `sec` evasions lower): `trial-audit/run.sh` extended to PV, **job submitted on tigris by the user**
   (`DETECTORS=pv SAMPLE=400 MAB_OUT=audit-mab-pv.json`); read it, match the leading features against
   `4-detectors/pv-selection/hole.csv`, write the result into 5.3. The user approved the updates without detailed
-  reading; the full review comes next (`docs/resume-prompt-writing.md`).
+  reading; next, an automated round per section before the user reads (user: security-paper-writing, then humanistic-paper-review,
+  then a light cut-to-length; §4 with Appendix D, then §5 with Appendix E; `docs/resume-prompt-writing.md`), then the
+  user's section-by-section review.
 
 
 - **Session 115 (experiments, tigris; interactive job 1351849 on gh-b-001): session 114's open questions settled; PV's
