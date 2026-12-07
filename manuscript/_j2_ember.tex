@@ -75,7 +75,7 @@ and the number of libraries becomes a distinct count.
     \midrule
     identity & file size, counts of strings and sections, header fields, data directories, Rich header, overlay size,
       hashed buckets of sections, imports, and exports \\
-    nondecreasing & exports present, largest and smallest section entropy, has relocations, signature fields \\
+    nondecreasing & exports present, largest and smallest section entropy, has relocations, certificate fields \\
     distinct count & number of libraries \\
     ratio & average string length, overlay and largest or smallest section size over file size \\
     normalized bin & byte histogram, byte-entropy histogram, printable characters \\
@@ -121,8 +121,9 @@ recorded position.
 \begin{table}[t]
   \caption{Side effects computed by Proposition~\ref{prop:fw:side-effects} against re-extraction, on the 2,480
   features that have items. Declined: the edit writes a position the parser reads to find other items, and the
-  operation does not declare what follows. Upper block: all 2,000 files of the evaluation set. Lower block: operations
-  with declared changes, on the files in the population.}
+  operation does not declare what follows. Upper block: side effects computed from the item table alone, on all 2,000
+  files of the evaluation set. Lower block: computed from the operations' declared changes, on the files in the
+  population.}
   \label{tab:ember:side-effects}
   \small
   \setlength{\tabcolsep}{4pt}
