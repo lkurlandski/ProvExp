@@ -192,9 +192,6 @@ table, which the hand table leaves free and the derived one allows only to decre
 % 4,092 appends lowered the overlay size, hand-table/overlay/report.json; the pilot's 4/100 predate LIEF's overlay
 % rule, under which an append can only raise the overlay size; the derived table's `both` is conservative there).
 % Table remade in session 43 (old version, with a witness sentence per row, in git history before this commit).
-% Witnesses: run 101 (scripts/a_structure_witness.py) and docs/evidence/item-layer-design.md (2026-10-27, 2026-10-29).
-% Rich header 39/39: all pilot files without one; 8/39: of those same files. Relocations and exports: one hand rule
-% (EMBER's general group under append), witnessed on 151 and 37 of the 2,000 files.
 
 \paragraph{Why it errs}
 None of the errors comes from the content an edit writes. They come from five facts about how the parser finds
@@ -216,7 +213,7 @@ an evasion.
 % SCALE-UP (session 114): 4-detectors/hand-overlay (M_full-pre with section:overlay_size nondecreasing instead of
 % dropped), 5-attacks/adaptive/none/shard-*-s114 (1340981): lowered 56/816 (sec 38, imp 18), all start and end in the
 % population, largest drop 0.56 logits; evaded 3 (one `sec` each); monotone-sums lowered 0. MAB-Malware (ours-s114):
-% 0/816. Detection 88.7/70.4 (monotone-sums 88.6/70.6). Pilot: 10/29 lowered, up to 1.57 logits, none crossing.
+% 0/816. Detection 88.7/70.4 (monotone-sums 88.6/70.6).
 
 \paragraph{Gimenez et al.'s expert set}
 Gimenez et al.~\cite{gimenez2025certifiably} chose 40 features, the \emph{expert set}, to be hard to lower without the
@@ -245,15 +242,13 @@ move, and \Cref{sec:eval:observed} shows a defense that does.
 % selection 100% with all three models. Quotes, Section 5.1: "using the manual features with a monotonic model allows
 % for 100% robustness, although the classification performance is much lower"; "detection performances and robustness
 % are in a trade-off regarding features set". Our toolkit on the expert set: 0/8 (Table 4).
-% The detection comparison moved here from 5.4 (session 108, docs/evaluation-note.md decision 3). MEASURED (session
-% 36): TPR at 0.1% FPR from ts_predictions.parquet: madd-sums-pre-v2 79.8, expert-mono 14.8.
+% The detection comparison moved here from 5.4 (session 108, docs/evaluation-note.md decision 3).
 % SCALE-UP (session 114): expert-set TPR 35.7/25.2 (AUC .892), additions-only 95.0/85.5; MAB-Malware (expert setting,
 % 5-attacks/mab-malware/expert) 137/161, minimal actions a single SR on 98; expert_adaptive.py (rename and DOS stub
 % only, up to ~935 queries) 14/161, all by rename. The toolkit was not run on the expert set at the scale-up.
 % Expert set: run 120, scripts/a_expert_adaptive.py; the expert extractor is instrumented
 % (provexp.featuresets.ember2024.expert, bit-exact); 11 M_full holes (rows 27, 30-39 of
-% docs/evidence/direction-A-expert-set.md), each witnessed by one of our own edits. Adaptive: 2/8 via rename on the
-% run-106 monotone model.
+% docs/evidence/direction-A-expert-set.md), each witnessed by one of our own edits.
 % Severi et al.: papers/severi2021explanation.pdf, Section 6.1 (quote checked); they use EMBER 1.0 (2,351 features).
 % Derived counts: a_directions_derived_v2/directions.csv, M_add_pre != fixed. The prose counts only the groups both
 % versions hash into the same buckets: size_hash, entropy_hash, vsize_hash (150), library_hash (256), import_hash
@@ -314,26 +309,8 @@ this section.
   \end{tabular*}
 \end{table}
 % SCALE-UP (session 114): 6-results/tables/{detection,still_detected}.csv (escape none, attack "any", 1% FPR);
-% iterated is iterated-2. The comments below describe the pilot's values, kept for the record.
-% Session 108: one table for every detector (old Tables 4 and 5 merged). Values were the pilot's until the rerun was
-% read; the scale-up trains every row on one training set (4-detectors/train, learned, iterated) and attacks it with
-% every attack (5-attacks/*).
-% Unconstrained: the 10% subsample's detector (s10-ref), as the monotone rows, PV and ERDALT; 47/47 (run 143, with the
-% entry write). Adversarial training is the pilot's full-training-set model (its unconstrained twin: .998, 95.6, 87.0,
-% 31/49 before the entry write); the scale-up trains every row on one training set.
-% Expert set: run 106/120 (seed-0-s10-expert-mono); evaded by any attack under the full threat model (MAB-Malware's
-% renames 4/8, adaptive 2/8; toolkit 0/8), all outside additions.
-% PV, ERDALT, adversarial training: old Table 4 (run 133, a seed per file; union over toolkit, adaptive and MAB-Malware,
-% session 49). ERDALT is the pilot's (10% subsample); the scale-up's, retrained with rescaled settings (session 100),
-% reached test AUC 0.981 in the old round: its row changes most.
-% Iterated: SYNTHETIC, no pilot run (4-detectors/iterated: two rounds of the adaptive search without `ent` on 1,000
-% training malware each, starting from adversarial training). Predicted: detection as adversarial training; evaded
-% nearly always through `ent` (signature cloning), the operation held out of its rounds.
-% Trial: run 144 (seed-0-s10-mfull-feat-trial): TPR at 1% FPR 87.6 measured; evaded 26/44 by the beam (MAB-Malware
-% 17/44, a subset by file not checked; union at least 26/44). AUC and TPR at 0.1% SYNTHETIC (not recorded in
-% docs/evidence/r18-trial-competitor.md).
-% Monotone rows: run 140 (-loose); evaded SYNTHETIC as before (adaptive measured 0 in run 143; toolkit and MAB-Malware
-% predicted 0 on the -loose detectors). Additions: madd-sums-pre-v2; 12/43 all by header fields (outside additions).
+% iterated is iterated-2. Every row trained on one training set (4-detectors/train, learned, iterated) and attacked
+% with every attack (5-attacks/*).
 
 \paragraph{The defenses learned from attacks}
 Gimenez et al.~\cite{gimenez2025certifiably} build their empirically robust detector, ERDALT, from the outputs of
@@ -343,8 +320,7 @@ unconstrained detector on 10,000 training malware, 73,502 adversarial examples i
 defense falls to edits that the outputs never showed.
 % PROTOCOL (scaleup-protocol.md (5), (22)): the material, 4-detectors/adversarial-training, at the GAMMA paper's
 % budget, 10,000 training malware (all, detected or not), donor set 0. MEASURED (session 114): 76,049 attempted,
-% 73,502 valid (4-detectors/material/report.json). Pilot (run 133): 3,183 outputs on 400 training malware; the
-% numbers of the paragraphs below are the pilot's.
+% 73,502 valid (4-detectors/material/report.json).
 
 \paragraph{What the attacks reveal}
 On the 8,460 training files in the population, the outputs lower 884 of the 1,072 features that the derived table
@@ -357,9 +333,7 @@ the toolkit attacks does.
 % lowered (toolkit-operation features 862/982, warnings 20/88); 188 not lowered, 72 of them witnessed by our edits (59
 % section buckets: 48 characteristics-by-name, 10 entry name, num_empty_name; 5 strings, 4 data directories, 2 header
 % fields, 2 warnings); rename witnesses 59.
-% Pilot: a_varied/coverage/report.json: train_population all 928/1,070 (toolkit-operation features 913/980, warnings 13/88);
-% witnessed_not_lowered_by_toolkit: 17 toolkit-operation features + 3 warnings = 20 (entry-section-name buckets,
-% a few header fields). Scale-up: 6-results/coverage.py.
+
 
 \paragraph{PV's hole}
 PV selects features from perturbation vectors: it keeps the features that no observed attack lowered and trains a
@@ -375,9 +349,7 @@ attacker has used them.
 % `sec`); MAB-Malware 194/426, minimal actions a single SR on 92, SR1 on 31. Hole (4-detectors/logs/pv-selection.log,
 % M_full): 164 features, 19.6% of PV's gain (11.6% of all gain); largest a pefile warning (Suspicious flags set for
 % section, 11.6% of PV's gain, never moved by an attack). TO CHECK: which hole features the `sec` evasions lower.
-% Pilot: PV-best (run 133 step 2; a_pv_hole.py rule: kept = min observed delta >= -tol, monotone +1). Toolkit 0/9; adaptive
-% 4/9 (a_varied/adaptive-pv-best/adaptive.json); MAB-Malware 7/9 (run 139), minimal actions SR or SR1 only. Hole:
-% a_pv/best/derived-pre/report-best.json, 124 features, 38.8% of gain (entry-section-name bucket 1: 12.8%).
+
 
 \paragraph{What PV pays in detection}
 PV pays for the same gap a second time, in detection. It detects 59.8\% of the malware at a 1\% false-positive rate,
@@ -394,9 +366,7 @@ adaptive attack evades it on 871 of the 904 malware it detects.
 % detector's gain (pilot 24%); pv-free (4-detectors/pv-free, trained in diag/s114/b: pv-sums.neutralize.txt with
 % pv-free.monotone.tsv, 1,529 - 1,118 = 411 features freed) TPR 94.0 / 84.4 at 1% / 0.1%, AUC .997 (pilot 50.9%).
 % pv-free attacked (TAG=s114, 1340981/1340982): adaptive 871/904, MAB-Malware 49/904 (11 outside the population).
-% The comparison was against 87.2% (the derived features detector before the entry write, -v2); session 108 aligns it
-% with the table's monotone features row (-loose, 83.4%). header:characteristics_DLL 24% of the unconstrained model's
-% gain; PV-free (run 134 step 2): 455 never moved left free, TPR 50.9%. Not Gimenez et al.'s rule.
+
 
 \paragraph{ERDALT}
 ERDALT learns a linear layer that maps the feature change of every observed attack to a nonnegative vector, and feeds
@@ -411,10 +381,7 @@ can lower, about half of them features that edits move both ways.
 % (median 20 queries); 6-results/erdalt/hole.json: weight_share_violating 0.724 (up 0.340, both 0.384). TPR 72.4%
 % at 1% FPR. (R3's margin, 6-results/tables, is not stated for ERDALT: a logit margin is not comparable across model
 % families; session 115.)
-% Pilot: ERDALT-best (run 133 step 4; their released code with the output layer constrained, docs/upstream-issues.md item 8).
-% Toolkit: gamma_api 24/29, the other seven 0. Adaptive 22/29. Layer audit: 90.5% of the weight violates the derived
-% M_full table, 88.9% in features that move both ways. Scale-up: the attacks' donors (donor set 1) and the material's
-% (donor set 0) are disjoint training goodware; R19's control attacks with set 0. 6-results/erdalt_hole.py.
+% Donors: the attacks' (donor set 1) and the material's (donor set 0) are disjoint training goodware; R19's control attacks with set 0. 6-results/erdalt_hole.py.
 
 \paragraph{Holding one attack out}
 Gimenez et al.\ test their defenses against the attacks they learned from; a stricter test holds the attack out. We
@@ -426,9 +393,7 @@ GAMMA shift evade it on 61 to 133; the other three evade it on at most 12. The t
 which features.
 % SCALE-UP (session 114): 6-results/tables/still_detected.csv, pv-loo-* and erdalt-loo-* against their held-out attack
 % (Appendix E, tab:ember:loo).
-% Pilot: Run 135 (run/135_loo_varied.sh), artifacts/experiments/a_loo_varied/summary.json. PV: 0 evaded in all eight folds
-% (detected 8-19). ERDALT evaded/detected: gamma_sections 1/27, gamma_api 25/29, gamma_shift 0/30, content_shift 1/30,
-% dos_extend 0/28, header_fields 2/29, padding 1/28, format_exploit 0/29.
+
 
 \paragraph{Adversarial training}
 Retraining the unconstrained detector with the same outputs added to its malware leaves its detection unchanged. The
@@ -442,11 +407,9 @@ with the entry write, the adaptive attack still evades the detector on 930 of th
 with the entry write among its edits, and MAB-Malware, which the rounds did not use either, evades it on 194.
 % SCALE-UP (session 114): toolkit union 8/955 (adversarial training), 528/953 (unconstrained); adaptive 943/955 and
 % 932/953; iterated-2 930/957, 899 with `ent`, 198 with `ent` alone; MAB-Malware 194/957.
-% Pilot: Run 133 step 5 (advtrain): toolkit 12/50 (unconstrained 25/49); adaptive 23/50; undefended adaptive 25/49 (run 127).
 % Iterated (scaleup-protocol.md (7); R18 step 3): 4-detectors/iterated, starting from the adversarially trained
 % detector, rounds of 1,000 disjoint training malware, `ent` held out of the rounds; tested with `ent` and MAB-Malware
-% as held-out attacks. SYNTHETIC: the prediction rests on signature cloning carrying 888 of the old round's 932
-% adaptive evasions of the unconstrained detector; replace with the reading.
+% as held-out attacks.
 
 \paragraph{Trial}
 Trial is exact for the edits it tries, and a defender can try many. We gave it every advantage: every operation of the
@@ -460,7 +423,7 @@ on 725 of the 876 malware it detects, MAB-Malware on 276, and GAMMA imports on 1
 evasions, the feature that carries the largest drop in the detector's score is one that no tried edit moved, and in 268
 it is a count of strings of a kind that benign content holds and trial's contents never form: web addresses in 177,
 script event handlers in 73, and the word password in 16. The benign content MAB-Malware appends raises them, and so
-does a copied signature, while trial's zeros, random bytes, and printable text never form one. Trial also leaves
+does a copied certificate, while trial's zeros, random bytes, and printable text never form one. Trial also leaves
 free 77 of EMBER's 88 parser warnings, which the derived detectors drop, but a warning leads only 6 of these
 evasions. The same holds for the
 adaptive attack: in each of a sample of 100 of its evasions the leading feature is one trial left free, in 84 the count
@@ -477,14 +440,9 @@ table answers for the threat model.
 % kept faithful to trial's rule, user, session 115). Adaptive audit (6-results/trial-audit, 1340983; 100 of 725 sampled,
 % all 100 reproduced): leading feature free 100/100, regex_https:// 84. trial-toolkit (3-directions/trial/trial-toolkit.*,
 % 4-detectors/trial-toolkit; TPR 89.7/73.0): adaptive 529/846, MAB-Malware 1/846 (TAG=s114); audit 100 of 529, leading
-% feature free 100/100, imports:library_hash_* 96 (99 raised). Pilot: 13/20.
-% R18 (docs/evidence/r18-trial-competitor.md, run 144; user, session 63: §5.3 gains it; the toolkit variant in a
-% sentence or two, pilot only). Trial table: 3-directions/trial (catalogue edits + trial_probe.py; imports from donor
-% set 0). Pilot: trial 44 detected, beam 26 evaded (2,000 candidates), MAB-Malware 17; every evasion uses `ent` (beam);
-% MAB-Malware's are one overlay append each. Largest-drop feature always one trial left free: strings:regex_https://
-% leads 21/26 (beam) and 16/17 (MAB). Trial-toolkit: 13/20 by the beam, import library buckets lead 11 of 13.
-% Derived (-loose) 0/39 under both attacks. PROTOCOL: the scale-up has the trial row (beam and MAB-Malware); the
-% trial-toolkit variant stays at pilot scale.
+% feature free 100/100, imports:library_hash_* 96 (99 raised).
+% R18 (docs/evidence/r18-trial-competitor.md; user, session 63: §5.3 gains it). Trial table: 3-directions/trial
+% (catalogue edits + trial_probe.py; imports from donor set 0).
 
 \subsection{What Robustness Costs}
 \label{sec:eval:detectors}

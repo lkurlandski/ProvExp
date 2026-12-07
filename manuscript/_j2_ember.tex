@@ -1,8 +1,6 @@
 % Appendix D: the EMBER instance, in the order of Section 4 (restructured with the user, session 106): the extractor,
 % the operations and their signature, the population. The attacks and defenses of Section 5 are in Appendix E
 % (_j3_attacks.tex). Earlier history: PLAN.md, decision 8 (v); docs/paper-mock.md, Section 4.
-% PROTOCOL (session 46, 2026-11-12): the counts below are on all 2,000 files, truncated ones included; recount them on
-% the 1,670 files of at most 4 MB from stored outputs (PLAN.md, open items; see the PROTOCOL note in Section 5's Setup).
 
 This appendix follows the subsections of \Cref{sec:instances} and gives the details of those that need more: the
 extractor, the signature, and the population.
@@ -22,11 +20,7 @@ we use only the files our copy of the dataset holds in full (\Cref{sec:eval:setu
 % (union of export_names_lost, import_cap, import_dll_invalid, import_stopped; files.parquet) 30, 22 in the population,
 % entry section (entry_rule_differs) 0+1, alignment bits 42+12. The guard did not fire on the evaluation set; the 394 is
 % the whole corpus's (2026-10-27).
-% Pilot: SYNTHETIC: every count in this table is on the 2,000 test files (artifacts/experiments/deviations/2000, session 66),
-% artifacts/experiments/deviations/2000-s66; the parser-limits row is the union of export_names_lost, import_cap,
-% import_dll_invalid and import_stopped (a limit applies; on most such files pefile still reads what LIEF reads).
-% pipeline/1-audit/deviations at the scale-up replaces them (its report.json), on the
-% audit's file list. Record: docs/evidence/extractor-audit.md. The guard's 394 is on the whole corpus (2026-10-27).
+% Record: docs/evidence/extractor-audit.md. The guard's 394 is on the whole corpus (2026-10-27).
 \begin{table}[h]
   \caption{Our changes to EMBER, and the parser rules we keep; files of the 2,000 in the evaluation set affected (in the
   population).}

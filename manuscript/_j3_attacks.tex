@@ -81,14 +81,7 @@ the byte limit at our rate adds one evasion.
 % SCALE-UP (session 114): 6-results/tables/still_detected.csv (escape none, 1% FPR, column "evaded"); expert set: no
 % toolkit run at the scale-up (---), adaptive is expert_adaptive.py (rename and DOS stub only). The GAMMA columns count
 % over the files each attack applies to (not-applicable files leave the denominator).
-% Pilot: Session 108: regrouped as the comparison table (tab:eval:detectors); unconstrained is s10-ref (run 143 adaptive with
-% the entry write; toolkit a1/toolkit-v2; MAB run 139). PV, ERDALT, adversarial training: a_varied/toolkit-*/table.json,
-% a_varied/adaptive-*-best, run 139. Expert set: a1/expert/toolkit, run 120, run 139. Iterated: SYNTHETIC (no pilot run;
-% predicted near adversarial training's toolkit cells, the adaptive attack through `ent`). Trial: run 144 (beam at
-% 2,000 candidates, MAB-Malware); its toolkit cells SYNTHETIC (no toolkit run on it; predicted 0: its table keeps the
-% import buckets nondecreasing, which GAMMA imports raises). Monotone rows: run 143 adaptive measured; toolkit and
-% MAB-Malware cells predicted 0 on the -loose detectors. Additions: toolkit a1/toolkit-v2 (12 header fields); no
-% adaptive run (---); MAB run 139. SCALE-UP: one protocol and one detected count per row (R11); 6-results.
+% Rows grouped as the comparison table (tab:eval:detectors; session 108).
 
 \subsection{What Observed Edits Miss}
 \label{sec:attacks:observed}
@@ -135,7 +128,7 @@ the evaluation set and from a second pass over the same files: every section ren
 header and stub, and the loader-ignored header fields all overwritten at once, with zeros, random bytes, and printable
 text, and imports added from 100 benign training files. A feature that some edit lowered is dropped, one that some
 edit raised and none lowered is monotone increasing, and one that no edit moved is left free.
-% 3-directions/trial (trial_probe.py, trial_table.py; donor set 0). Trial-toolkit (pilot only, run 144): the trial
+% 3-directions/trial (trial_probe.py, trial_table.py; donor set 0). Trial-toolkit (3-directions/trial-toolkit, session 114): the trial
 % table widened with the toolkit attacks' outputs.
 
 \paragraph{Leave-one-out.} \Cref{tab:ember:loo} gives the folds of \Cref{sec:eval:observed}. Each fold builds PV and
@@ -164,7 +157,7 @@ as in \Cref{sec:eval:setup}.
   \end{tabular}
 \end{table}
 % SCALE-UP (session 114): 6-results/tables/still_detected.csv, each fold against its held-out attack (escape none, 1%
-% FPR; detected over the files the attack applies to). Pilot: run 135. Attack names as in Table 2.
+% FPR; detected over the files the attack applies to). Attack names as in Table 2.
 
 \subsection{What Robustness Costs}
 \label{sec:attacks:cost}
@@ -201,7 +194,4 @@ threat model in turn, the numbers \Cref{sec:eval:detectors} draws on.
 \end{table}
 % SCALE-UP (session 114): 4-detectors/price-list/table.json, on the full threat model (entry write included); the
 % three header overwrites = dos, hdr, chk (price_list.py OVERWRITES). Not trained: app, sec, shf, hgr, rdb, rsg (each leaves the table unchanged; caption).
-% Pilot: MEASURED (2026-11-04): run/126_price_list.sh, artifacts/experiments/a_price_list/table.json (before the entry write;
-% ext = gap before the PE header). Not measured: add a section, gap before the first section, grow the headers,
-% section slack (the price list's operations then). PROTOCOL: the scale-up's 4-detectors/price-list re-runs it on the
-% widened table, every operation, including the entry write; this table becomes the full threat model's.
+
