@@ -20,7 +20,7 @@ number.
 |---|---|---|
 | The scale-up's experiments on the cluster, ERDALT included (since session 94) | `docs/resume-prompt-experiments.md` | GAMMA writes through our writers (session 103; held on branch `hgr` until ERDALT's folds 5-8 start); next: merge it, the validity rule by sets, the reruns (the guaranteed detectors retrain on the changed M_full table), PV's setup, reading every result, ERDALT's attacks and `6-results` |
 | Theory: bounds on size | `docs/resume-prompt-theory.md` (Opus) | mathematics done (`docs/evidence/theory-analysis.md`, part H); the user decides what enters the manuscript, H.5 first |
-| Writing: manuscript review | `docs/resume-prompt-writing.md` | automated review round done on §4 and §5's first half (session 117); next: §5's second half (5.2, 5.3, E.2), the joint §4/§5 pass, then the user's section-by-section read |
+| Writing: manuscript review | `docs/resume-prompt-writing.md` | automated review round done on §4 and §5 with the joint pass (session 118); next: the user's section-by-section read |
 | General work | this prompt | below |
 
 ## 3. General work (no cluster, no numbers)

@@ -11,8 +11,22 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
 `docs/archive/status-log-2026-11-15-to-16-s66-76.md`, sessions 77-94 in
 `docs/archive/status-log-2026-11-16-to-19-s77-94.md`, sessions 95-99 in `docs/archive/status-log-2026-11-19-s95-99.md`).
 
-## Current state (2026-12-07, through session 117)
+## Current state (2026-12-07, through session 118)
 
+- **Session 118 (writing, local): the automated round finished (§5's second half, then the joint §4/§5 pass); the
+  user's own read is next.** Logs: `docs/reviews/2026-12-automated-round/s5.md` (second half), `joint.md`. Step 1
+  (cc94df1), every number checked against `artifacts/scaleup/`: 5.2's "eight places" -> seven (stale since the
+  overlay/append row went); "the derived one declines" (4.4 no longer routes files) -> the derived table promises
+  nothing outside but still allows the moves; the expert-set adaptive attack had rename and the DOS stub (14, all by
+  rename); trial is no longer "the most a defender can learn by watching"; ERDALT's 72% misread `hole.json` (no
+  feature is down-only: 38 points on two-sided features, 34 on negative weights of up-only ones), corrected; trial's
+  MAB-Malware audit has 269 string-led evasions, not 268; E.2's ERDALT criterion 381 -> 356 (the scale-up's 73,502
+  vectors; 381 was the pilot's), also in `pipeline/4-detectors/learned/run.sh`. Step 2 (10df833): Table 4's caption,
+  the hand-table paragraph's order, Severi's "costs an attacker only options", "562 evasions", trial's paragraph
+  split and its "the same", one E.2 garden path. Step 3 (4a964ab): two E.2 repeats cut (-58). Joint pass (34908e4):
+  "Authenticode signature" -> certificate(s) in 4.1/4.2 ("signature" is only Δ now), Tables 3 and 11 use Table 2's
+  operation names, 5.4 no longer repeats 5.2's 35.7%. §4's promises to §5 hold. Left for the user: D.1's ⚑ cut
+  (s4.md), the Severi forward reference ⚑ (s5.md).
 - **Session 117 (writing, local): the automated round on §4 with Appendix D, and on §5's first half (lead, 5.1, 5.4,
   E.1, E.3).** Logs: `docs/reviews/2026-12-automated-round/s4.md`, `s5.md`. §4 (e0c4614, 8f1999d, 00caae2): content
   fixes (the instrumentation changes no feature; the derived table also rests on a sample; packing keeps "few" items;
