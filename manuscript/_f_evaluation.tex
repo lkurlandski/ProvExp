@@ -140,8 +140,8 @@ so the part of the signature read from the sample carries over to files outside 
 \label{sec:eval:hand}
 
 Can a careful reading of the extractor get the directions right? A hand analysis must anticipate every feature an
-edit moves, and one edit moves many: a median of 238 of EMBER's features, across four to eight of its feature groups,
-on the edits of \Cref{sec:eval:setup}. We compare three hand analyses with the derived table, one we wrote before the
+edit moves, and one edit moves many. On the edits of \Cref{sec:eval:setup}, the median edit moves 238 of EMBER's
+features, across four to eight of its feature groups. We compare three hand analyses with the derived table, one we wrote before the
 derivation existed and two published ones, and all three get directions wrong.
 % Scale-up (session 114): 1-audit/catalogue/edits.parquet, applied edits, median len(moves) over EMBER's names only
 % (body_* and section_split excluded): 238 (239 with them). Pilot: 263. Groups recounted (session 118): median 5 per
@@ -151,14 +151,13 @@ derivation existed and two published ones, and all three get directions wrong.
 % rdb 11, rsg 16, hdr 25, ren 122, app 362, shf 501, ext 510, imp 539, sec 548; median groups 4-8.
 
 \paragraph{Our hand table}
-The hand table we wrote makes seven errors (\Cref{tab:eval:directions}): in each, a real edit, extracted again, moves a
-feature in a direction the hand rule excluded. Elsewhere the two tables agree, except on the size of the certificate
-table, which the hand table leaves free and the derived one allows only to decrease. Four of the errors hold in the
-population the detectors are built for, and three lie outside it, where a hand table silently stops being sound; the
-derived table promises nothing there, yet it still allows these moves. To write the hand table, we read the
-extractor's code and each operation's declared effects, and recorded which way each of the fourteen operations could
-move each of EMBER's feature groups. We knew the extractor well and had its source open, the realistic setting for
-such an analysis.
+To write it, we read the extractor's code and each operation's declared changes, and recorded which way
+each of the fourteen operations could move each of EMBER's feature groups. We knew the extractor well and had its
+source open, the realistic setting for such an analysis. The result makes seven errors (\Cref{tab:eval:directions}).
+In each, a real edit, extracted again, moves a feature in a direction the hand table excludes. Four of the errors
+occur in the population the detectors are built for. The other three occur outside it, where the derived table
+guarantees nothing but still allows these moves. Elsewhere the two tables agree, except on the size of
+the certificate table, which the hand table leaves free and the derived one allows only to decrease.
 
 \begin{table}[t]
   \caption{The seven errors of the hand-written table: the direction each allows and the derived one, and the files of
@@ -196,17 +195,17 @@ structures, visible only in its code: it takes the overlay to start where the la
 after the overlay takes the overlay as its raw data; it picks the entry section by a rule with a fallback; it searches a
 fixed range for the Rich header, wherever the PE header happens to start, so content written into that range can create
 one; it ignores structures that lie past the end of the file, so appending can bring them into existence; and it reads
-a section's raw data wherever the section table points, even at offset 0, where the headers lie. The derivation needs none of these facts: the item tables record every
-position the parser reads to find items, and an edit that writes such a position may move those items' features
-either way.
+a section's raw data wherever the section table points, even at offset 0, where the headers lie. The derivation needs none of these facts, because the instrumented extractor
+records every position the parser reads to find items, and an edit that writes such a position may move those items'
+features either way.
 
 \paragraph{What the error costs}
-A detector built on the hand table trusts that adding a section leaves the overlay alone. We trained such a detector, identical to the derived one except that it allows
-the overlay size only to increase, where the derived one drops it. The adaptive attack lowers the hand detector's
+The first of these errors is enough to evade a detector built on the hand table, which treats the overlay size as a
+feature that adding a section cannot lower. We trained such a detector, identical to the derived one except that it
+allows the overlay size only to increase, where the derived one drops it. The adaptive attack lowers the hand detector's
 score on 56 of the 816 malware it detects, all of them in the population, every time with a single edit that adds a
 section, alone or carrying new imports. On three of them that one edit carries the malware below the
-threshold. The derived detector's score falls on none of them. A single wrong direction is enough to turn the guarantee into
-an evasion.
+threshold. The derived detector's score falls on none of them. A single wrong direction is enough to break the guarantee.
 % SCALE-UP (session 114): 4-detectors/hand-overlay (M_full-pre with section:overlay_size nondecreasing instead of
 % dropped), 5-attacks/adaptive/none/shard-*-s114 (1340981): lowered 56/816 (sec 38, imp 18), all start and end in the
 % population, largest drop 0.56 logits; evaded 3 (one `sec` each); monotone-sums lowered 0. MAB-Malware (ours-s114):
@@ -215,23 +214,24 @@ an evasion.
 \paragraph{Gimenez et al.'s expert set}
 Gimenez et al.~\cite{gimenez2025certifiably} chose 40 features, the \emph{expert set}, to be hard to lower without the
 malware's source code, and report that none of the eight toolkit attacks evades a monotone detector trained on them. We
-instrumented their extractor and derived its table: under the full threat model, 11 of the 40 features can be lowered,
+instrumented their extractor and derived its table. Under the full threat model, 11 of the 40 features can be lowered,
 by renaming a section or by rewriting the DOS stub, edits that need no source code. Of the 161 malware the expert-set
 detector detects, MAB-Malware evades 137, most often with a single rename of one section, and the adaptive attack,
 limited to these two edits, evades 14, each time by renaming. Their choice is sound for the additions threat
-model, and there it errs the other way: it sets aside features that additions can only raise. Gimenez et al.\ find that the expert-set detector detects much less than one on
+model, but there it errs the other way, setting aside features that additions can only raise. Gimenez et al.\ find that the expert-set detector detects much less than one on
 all features, and see detection and robustness as a trade-off in the choice of features. Under additions, it detects
 35.7\% of the malware at a 1\% false-positive rate, against 95.0\% for the detector built from the derived table for
-the same threat model (\Cref{tab:eval:detectors}). The trade-off lies in choosing by
-hand: the derived table gives up only the features that additions move both ways.
+the same threat model (\Cref{tab:eval:detectors}). The trade-off comes from choosing the
+features by hand, since the derived table gives up only the features that additions move both ways.
 
 \paragraph{Severi et al.'s hashed features}
 A hand analysis can also judge a feature out of an attacker's reach when an edit can move it. Severi et al.~\cite{severi2021explanation} needed features an
 attacker controls in order to plant a backdoor, and set aside all of EMBER's hashed features because, given the hash
 function's preimage resistance, ``directly manipulating these features by tampering with the binary would be extremely
 difficult''. Of the 1,558 hashed features their version of EMBER shares with EMBER 2024, edits under the additions
-threat model alone can move 1,430, all but the exports' buckets; for a new section's size, entropy, and virtual size,
-an attacker tries names until the hash lands in the bucket and sign they want, within about a hundred tries. In
+threat model alone can move 1,430, all but the exports' buckets. To set the bucket of a new section's size, entropy,
+or virtual size, for instance, an attacker tries section names until the hash lands in the bucket and sign they want,
+within about a hundred tries. In
 Severi et al.'s attack, the error only narrows the features the attacker uses. A defender who made the same judgement would trust features an attacker can
 move, and \Cref{sec:eval:observed} shows a defense that does.
 % Gimenez et al. (papers/gimenez2025certifiably.pdf), Table 1: manual features, monotone GBT and monotone network, 100%
