@@ -119,7 +119,10 @@ lies outside our threat model (\Cref{sec:instances:catalogue}).
 
 \paragraph{Checking the computation}
 To test the computed side effects and directions themselves, we applied each of the fourteen operations several
-times to each of the 2,000 files of the evaluation set, 299,350 edits in all, with parameters chosen to provoke mistakes, such as colliding names and empty imports. The computation
+times to each of the 2,000 files of the evaluation set, with parameters chosen to provoke mistakes, such as colliding
+names and empty imports, and applied the same edits again to copies of each file in which an entry write had first
+pointed the debug and certificate entries past the end of the file, or the debug data into the overlay: 299,350 edits
+in all. The computation
 declines only edits that write bytes the parser reads to find other structures; it predicts every other edit
 (\Cref{tab:ember:side-effects} in Appendix~\ref{sec:ember:operations}). On every predicted edit to a file in the population
 (\Cref{sec:instances:population}), the computed features match the extracted ones exactly, and none of the 294,407
@@ -129,8 +132,10 @@ detectors use is read from the training files, not from these, and no edit moved
 out, so the part of the signature read from sample files (\Cref{sec:instances:signature}) carries over to files it
 was not read from.
 % MEASURED (session 114): 1-audit/catalogue/report.json: 337,108 edits generated, 299,350 applied, 0 violating the
-% derived table (strict or pre); c1 exact 48,144, flagged 133,143, 0 mismatches. TO CHECK: that "flagged" is the
-% declined edits this paragraph describes, and its share at scale.
+% derived table (strict or pre); c1 exact 48,144, flagged 133,143, 0 mismatches. CHECKED (session 116): "flagged" is
+% the declined edits; report.json pools the original files (base `orig`: 88,051 applied, 83,108 on population files)
+% with the escaped copies (`far` 82,454, `near` 82,454, `inside` 46,391, all in the population); Table 8 counts `orig`
+% only and matches edits.parquet exactly. Closure: 0 of the 294,407 on population files leave it, copies included.
 % Held-out (session 115, replacing the pilot's "100 files give the same table as 2,000", false at scale): the table
 % checked is 3-directions/loose (from the 20,000 training files, 1-audit/catalogue-checks/run.sh DIRECTIONS);
 % 3-directions/check/loose.json: the 2,000 evaluation files show no cell the training table lacks (cells_table_lacks

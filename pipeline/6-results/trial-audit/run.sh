@@ -21,8 +21,12 @@
 # 3-directions/trial/{trial,trial-toolkit}.*.
 # Output: $OUT_ROOT/6-results/trial-audit/ (search/<name>/ with rows/, sample-<name>.parquet, audit-<name>.json,
 # audit-mab.json).
-# Knobs: DETECTORS (default "trial"; add trial-toolkit once its adaptive run is in), SAMPLE (default 100), QUERIES
-# (default 5000, the run's budget).
+# Knobs: DETECTORS (default "trial"; also trial-toolkit, and pv: PV's table is its selection, every kept feature
+# monotone), SAMPLE (default 100), QUERIES (default 5000, the run's budget), MAB_OUT (default audit-mab.json; set it
+# when DETECTORS differs from the run whose MAB-Malware audit it would overwrite).
+# PV (session 116, §5.3's open check: which features PV's add-a-section evasions lower): DETECTORS=pv SAMPLE=400
+# MAB_OUT=audit-mab-pv.json sbatch --time=0-04:00:00 pipeline/6-results/trial-audit/run.sh (all 368 evasions; the
+# leading features are then matched against 4-detectors/pv-selection/hole.csv).
 # Cost (job 1340983, session 114): 39 min and 27.7 GB on 16 cores for trial and trial-toolkit (100 searches each, all
 # reproduced) and MAB's 277 minimal files.
 set -euo pipefail
@@ -32,6 +36,7 @@ source pipeline/common.sh
 DETECTORS="${DETECTORS:-trial}"
 SAMPLE="${SAMPLE:-100}"
 QUERIES="${QUERIES:-5000}"
+MAB_OUT="${MAB_OUT:-audit-mab.json}"
 ADAPTIVE=$OUT_ROOT/5-attacks/adaptive/none
 OUT=$OUT_ROOT/6-results/trial-audit
 mkdir -p "$OUT/logs"
@@ -40,6 +45,7 @@ table() {  # the stem of a detector's table inputs
   case $1 in
     trial) echo "$OUT_ROOT/3-directions/trial/trial" ;;
     trial-toolkit) echo "$OUT_ROOT/3-directions/trial/trial-toolkit" ;;
+    pv) echo "$OUT_ROOT/4-detectors/pv-selection/pv" ;;
     *) echo "No table known for $1." >&2; exit 1 ;;
   esac
 }
@@ -115,7 +121,7 @@ python pipeline/6-results/trial_audit.py \
   --store "$OUT_ROOT/2-features/sums" \
   --models "$OUT_ROOT/4-detectors" \
   --table "${TABLES[@]}" \
-  --out "$OUT/audit-mab.json" \
+  --out "$OUT/$MAB_OUT" \
   &> "$OUT/logs/audit-mab.log"
 tail -2 "$OUT/logs/audit-mab.log"
 echo "Done. Summaries: $OUT/audit-*.json"
