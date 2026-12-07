@@ -347,13 +347,19 @@ which PV learns, evades it. Built from our outputs, PV holds against the toolkit
 detects. The adaptive attack evades it on 368, most often by adding sections, which GAMMA sections does as well, but
 with names the attack chooses against PV's trees. MAB-Malware evades it on 194, most often with a single rename and no
 other action. The derived table points to this hole before any attack runs. Of the features PV trusts, 164 can be
-lowered by an edit of the threat model, and they carry 19.6\% of the split gain of its trees. Adding these edits to the
+lowered by an edit of the threat model, and they carry 19.6\% of the split gain of its trees. Every evasion goes
+through them: in each of the 562, the feature whose contribution to the score fell most is one of these 164, and in
+556 it is a bucket of the sections' names, which a new section's name or a rename moves. Adding these edits to the
 attacks PV learns from would close the hole they found, but a defender learns which edits to add only after an
 attacker has used them.
 % SCALE-UP (session 114): toolkit 0/426; adaptive 368/426 (87 by one `sec` alone, 27 by one `ren`; most evasions use
 % `sec`); MAB-Malware 194/426, minimal actions a single SR on 92, SR1 on 31. Hole (4-detectors/logs/pv-selection.log,
 % M_full): 164 features, 19.6% of PV's gain (11.6% of all gain); largest a pefile warning (Suspicious flags set for
-% section, 11.6% of PV's gain, never moved by an attack). TO CHECK: which hole features the `sec` evasions lower.
+% section, 11.6% of PV's gain, never moved by an attack). CHECKED (session 116): 6-results/trial-audit (job on tigris,
+% DETECTORS=pv SAMPLE=400 MAB_OUT=audit-mab-pv.json): all 368 adaptive searches reproduced; leading feature in the
+% M_full hole (4-detectors/pv-selection/hole.csv) in 368/368 (335 of them with `sec`) and 194/194 MAB-Malware, always
+% lowered; section:characteristics_hash_* 328 + 176, section:entry_name_hash_* 34 + 18, others 6 (checksum 3,
+% relocation warning 2, OS version 1).
 
 
 \paragraph{What PV pays in detection}

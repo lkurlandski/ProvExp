@@ -23,9 +23,9 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
   Appendices D, E. The scale-up outputs were copied here (user; `artifacts/scaleup/`, 9.1 GB, without the stores and
   binaries; this server reaches tigris over SSH). TO CHECK 5.1 closed (a958f93): "flagged" = declined; the 299,350
   edits are 88,051 on the originals plus the escaped copies, now said in 5.1; Table 8 matches. TO CHECK 5.3 (which hole
-  features PV's `sec` evasions lower): `trial-audit/run.sh` extended to PV, **job submitted on tigris by the user**
-  (`DETECTORS=pv SAMPLE=400 MAB_OUT=audit-mab-pv.json`); read it, match the leading features against
-  `4-detectors/pv-selection/hole.csv`, write the result into 5.3. The user approved the updates without detailed
+  features PV's `sec` evasions lower): `trial-audit/run.sh` extended to PV and run on tigris (all 368 searches
+  reproduced); every one of PV's 562 evasions is led by a lowered hole feature, 556 by a section-name bucket; one
+  sentence in 5.3 *PV's hole*. The user approved the updates without detailed
   reading; next, an automated round per section before the user reads (user: security-paper-writing, then humanistic-paper-review,
   then a light cut-to-length; §4 with Appendix D, then §5 with Appendix E; `docs/resume-prompt-writing.md`), then the
   user's section-by-section review.

@@ -44,18 +44,11 @@ full review, section-by-section. Once we're done updating 4 and 5 we can move on
 The content map of session 113 (`docs/paper-mock.md`, *Content map*) still holds, with one correction: the entry write
 is 3.3 of the price's 8.8 points (import addition 3.8, checksum 2.7, header fields 1.4), not "half"; 5.4 already says so.
 
-## 3. First: PV's audit job (on tigris, submitted by the user in session 116)
+## 3. PV's audit job: done (session 116)
 
-`DETECTORS=pv SAMPLE=400 MAB_OUT=audit-mab-pv.json sbatch --time=0-04:00:00 pipeline/6-results/trial-audit/run.sh`:
-all 368 adaptive evasions of PV searched again with saved rows, explained by the features whose contribution fell
-most; MAB-Malware's 194 from their minimal files. Outputs on tigris under
-`artifacts/scaleup/6-results/trial-audit/` (`audit-pv.json`, `audit-mab-pv.json`, `search/pv/`). This server reaches
-tigris (`lk3591@tigris.rc.rit.edu`, repo `/home/lk3591/Documents/code/ProvExp`); pull the small outputs with rsync into
-`artifacts/scaleup/6-results/trial-audit/`. Then: match each evasion's leading feature against
-`artifacts/scaleup/4-detectors/pv-selection/hole.csv` (`threat_model == "M_full"`), split by whether the evasion's
-`ops` include `sec`; check the reproduction count in the log. Hypothesis: the leading features are section-name buckets
-(characteristics by name, entry name) in PV's hole. Write the finding into 5.3 *PV's hole* (one sentence, like the
-trial paragraph's) and close the `TO CHECK` comment in `_f_evaluation.tex`.
+Read and in 5.3 *PV's hole*: every one of PV's 562 evasions (368 adaptive, 194 MAB-Malware) is led by a lowered
+feature of its 164-feature hole, 556 of them by a bucket of the sections' names. No `TO CHECK` remains in
+`_f_evaluation.tex`.
 
 ## 4. This session: the automated review round of §4 (with Appendix D)
 
