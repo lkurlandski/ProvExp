@@ -11,8 +11,19 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
 `docs/archive/status-log-2026-11-15-to-16-s66-76.md`, sessions 77-94 in
 `docs/archive/status-log-2026-11-16-to-19-s77-94.md`, sessions 95-99 in `docs/archive/status-log-2026-11-19-s95-99.md`).
 
-## Current state (2026-12-07, through session 116)
+## Current state (2026-12-07, through session 117)
 
+- **Session 117 (writing, local): the automated round on §4 with Appendix D, and on §5's first half (lead, 5.1, 5.4,
+  E.1, E.3).** Logs: `docs/reviews/2026-12-automated-round/s4.md`, `s5.md`. §4 (e0c4614, 8f1999d, 00caae2): content
+  fixes (the instrumentation changes no feature; the derived table also rests on a sample; packing keeps "few" items;
+  4.3's sufficient condition scoped to the sampled part; Table 8's blocks named by how they are computed; Table 7
+  "certificate fields"), local prose fixes, light cuts (§4 1,900 -> 1,892, App. D 1,425 -> 1,357). A step-1 split of
+  the entry write from header growth reopened the user's session-113 decision and was reverted. Both pilot-era claims
+  of 4.1 hold at scale (warnings dropped: +0.05 points; readouts exact on 2,000 files). §5 first half (4d9f7aa): 5.1's
+  "declines only ..." matched to Appendix D; 5.4 says the leave-one-out recoveries do not add up to the price (closes
+  the carried-over item); Table 11's indented header overwrites moved under their group; five prose fixes; no cuts.
+  Nothing left for the user except one ⚑ cut in D.1 (s4.md). Next: §5's second half (5.2, 5.3, E.2), then the joint
+  §4/§5 pass, then the user's read.
 - **Session 116 (writing, local): the updates to §4 and §5 finished; the user's section-by-section review is next.**
   The manuscript compiles cleanly again (71f9341: `\clearpage` before Ethics restores Table 11, the price table, which
   `\newpage` had lost; Table 8 narrowed). PV's sample size in the text (2ed2178: a sentence in 5.3, a paragraph in
