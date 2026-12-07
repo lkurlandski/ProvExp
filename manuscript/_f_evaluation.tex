@@ -163,13 +163,13 @@ an edit can move as out of an attacker's reach.
 
 \paragraph{Our hand table}
 The hand table we wrote makes seven errors (\Cref{tab:eval:directions}): in each, a real edit, extracted again, moves a
-feature in a direction the hand rule excluded. Four of them hold in the population the detectors are built for, and
-three lie outside it, where a hand table silently stops being sound; the derived table promises nothing there, yet
-it still allows these moves. To write it, we read
-the extractor's code and each operation's declared effects, and recorded which way each of the fourteen
-operations could move each of EMBER's feature groups. We knew the extractor well and had its source open,
-the realistic setting for such an analysis. Elsewhere the two tables agree, except on the size of the certificate
-table, which the hand table leaves free and the derived one allows only to decrease.
+feature in a direction the hand rule excluded. Elsewhere the two tables agree, except on the size of the certificate
+table, which the hand table leaves free and the derived one allows only to decrease. Four of the errors hold in the
+population the detectors are built for, and three lie outside it, where a hand table silently stops being sound; the
+derived table promises nothing there, yet it still allows these moves. To write the hand table, we read the
+extractor's code and each operation's declared effects, and recorded which way each of the fourteen operations could
+move each of EMBER's feature groups. We knew the extractor well and had its source open, the realistic setting for
+such an analysis.
 
 \begin{table}[t]
   \caption{The seven errors of the hand-written table: the direction each allows and the derived one, and the files of
@@ -242,8 +242,8 @@ attacker controls in order to plant a backdoor, and set aside all of EMBER's has
 function's preimage resistance, ``directly manipulating these features by tampering with the binary would be extremely
 difficult''. Of the 1,558 hashed features their version of EMBER shares with EMBER 2024, edits under the additions
 threat model alone can move 1,430, all but the exports' buckets; for a new section's size, entropy, and virtual size,
-an attacker tries names until the hash lands in the bucket and sign they want, within about a hundred tries. This
-error costs an attacker only options. A defender who made the same judgement would trust features an attacker can
+an attacker tries names until the hash lands in the bucket and sign they want, within about a hundred tries. In
+Severi et al.'s attack, the error only narrows the features the attacker uses. A defender who made the same judgement would trust features an attacker can
 move, and \Cref{sec:eval:observed} shows a defense that does.
 % Gimenez et al. (papers/gimenez2025certifiably.pdf), Table 1: manual features, monotone GBT and monotone network, 100%
 % robustness (robustness = share of 200 detected malware no attack evades, 60 s per attack); Table 2: PV feature
@@ -286,7 +286,9 @@ this section.
 \begin{table}[t]
   \caption{The detectors, grouped by where their knowledge of the attacker's edits comes from. A source that misses a
   direction leaves its detector evaded; one that constrains features no edit moves leaves it detecting less than the
-  derived detector for the same threat model (PV: monotone, features; the expert set: monotone, sums (additions)). Additions: built for the additions threat model, so their evasions come from edits outside it. Evaded:
+  derived detector for the same threat model: for PV, the monotone detector on the features; for the expert set, the
+  one on the sums under additions. Rows marked additions are built for the additions threat model, so their evasions
+  come from edits outside it. Evaded:
   by any attack, of the evaluation malware the detector detects. $^{*}$On a file outside the population
   (\Cref{sec:eval:detectors}).}
   \label{tab:eval:detectors}
@@ -351,7 +353,7 @@ detects. The adaptive attack evades it on 368, most often by adding sections, wh
 with names the attack chooses against PV's trees. MAB-Malware evades it on 194, most often with a single rename and no
 other action. The derived table points to this hole before any attack runs. Of the features PV trusts, 164 can be
 lowered by an edit of the threat model, and they carry 19.6\% of the split gain of its trees. Every evasion goes
-through them: in each of the 562, the feature whose contribution to the score fell most is one of these 164, and in
+through them: in each of the 562 evasions by the two attacks, the feature whose contribution to the score fell most is one of these 164, and in
 556 it is a bucket of the sections' names, which a new section's name or a rename moves. Adding these edits to the
 attacks PV learns from would close the hole they found, but a defender learns which edits to add only after an
 attacker has used them.
@@ -439,21 +441,22 @@ and the features it leaves free are where it fails. The adaptive attack evades i
 on 725 of the 876 malware it detects, MAB-Malware on 276, and GAMMA imports on 191. In each of MAB-Malware's 276
 evasions, the feature that carries the largest drop in the detector's score is one that no tried edit moved, and in 269
 it is a count of strings of a kind that benign content holds and trial's contents never form, most often web addresses
-(177), script event handlers (73), and the word password (16). The benign content MAB-Malware appends raises them, and so
-does a copied certificate, while trial's zeros, random bytes, and printable text never form one. Trial also leaves
-free 77 of EMBER's 88 parser warnings, which the derived detectors drop, but a warning leads only 6 of these
-evasions. The same holds for the
-adaptive attack: in each of a sample of 100 of its evasions the leading feature is one trial left free, in 84 the count
-of web addresses. The derived table drops these counts, because edits of the threat model can
-move them either way, without any edit having been seen to. Widening the trial with the toolkit attacks' outputs
-closes this hole, and MAB-Malware then evades only one of the 846 malware this detector detects, but the adaptive
-attack finds the next hole: it evades 529, and in 96 of a sample of 100 the leading feature is a library bucket that
-its donors' imports hash into and that no trial donor touched. Trial answers for the edits and contents it tries; the derived
-table answers for the threat model.
+(177), script event handlers (73), and the word password (16). The benign content MAB-Malware appends raises them, and
+so does a copied certificate, while trial's zeros, random bytes, and printable text never form such a string. Trial
+also leaves free 77 of EMBER's 88 parser warnings, which the derived detectors drop, but a warning leads only 6 of
+these evasions. The adaptive attack's evasions go through the same counts: in each of a sample of 100 the leading
+feature is one trial left free, in 84 the count of web addresses. The derived table drops these counts, because edits
+of the threat model can move them either way, without any edit having been seen to.
+
+Widening the trial with the toolkit attacks' outputs closes this hole, and MAB-Malware then evades only one of the
+846 malware this detector detects, but the adaptive attack finds the next hole: it evades 529, and in 96 of a sample
+of 100 the leading feature is a library bucket that its donors' imports hash into and that no trial donor touched.
+Trial answers for the edits and contents it tries; the derived table answers for the threat model.
 % SCALE-UP (session 114): TPR 91.9 (monotone-features 87.1); adaptive 725/876, MAB-Malware 276/876, toolkit 203/876
 % (gamma_api 191, gamma_shift 13). MAB's audit at scale: diag/s114/trial-audit-mab.json (trial_audit.py --mab_rows,
 % session 114): leading feature free in trial's table in 276/276; strings:regex_https:// 177, regex_onlick 73,
-% regex_password 16 (all raised), parser warnings 6 (also regex_hidden 2, regex_base64 1: strings 269, session 118). Warnings: trial drops the 11 its edits moved, 77 free (register 5.6;
+% regex_password 16 (all raised), parser warnings 6 (also regex_hidden 2, regex_base64 1: strings 269, session 118).
+% Warnings: trial drops the 11 its edits moved, 77 free (register 5.6;
 % kept faithful to trial's rule, user, session 115). Adaptive audit (6-results/trial-audit, 1340983; 100 of 725 sampled,
 % all 100 reproduced): leading feature free 100/100, regex_https:// 84. trial-toolkit (3-directions/trial/trial-toolkit.*,
 % 4-detectors/trial-toolkit; TPR 89.7/73.0): adaptive 529/846, MAB-Malware 1/846 (TAG=s114); audit 100 of 529, leading
