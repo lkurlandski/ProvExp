@@ -110,10 +110,11 @@ that it has the same effect: the penalty on the layer is weighted by 1,033 over 
 so that it weighs as much per step as in their training; the schedule covers their number of training steps, 68 of our
 epochs, with the learning rate's patience shortened in proportion; the features are scaled by their quantiles; and
 their selection criterion, fewer than 5 violated entries over all changes, becomes the same rate per change, fewer than
-381. Their batch size of 16 becomes 256. No epoch meets the rescaled criterion, so we keep the one with the fewest
+356. Their batch size of 16 becomes 256. No epoch meets the rescaled criterion, so we keep the one with the fewest
 violations.
 % docs/erdalt-diagnosis-plan.md (sessions 82-100); src/provexp/models/erdalt.py (project_monotone); docs/upstream-
-% issues.md, item 8. Session 100: validation AUC 0.978, test 0.981, 35,594 violations against 381 (their literal w2:
+% issues.md, item 8. Session 100: validation AUC 0.978, test 0.981, 35,594 violations against 381 (pilot
+% material; the scale-up's criterion is < 356, epoch 61 of 68 kept, 4-detectors/logs/train-erdalt.log; their literal w2:
 % 769 violations at 0.914), kept as is (user). The material's count: 73,502 valid outputs (session 114).
 
 \paragraph{Adversarial training.} The adversarially trained detector is the unconstrained detector retrained with the

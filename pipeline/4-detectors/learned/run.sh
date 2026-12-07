@@ -19,10 +19,10 @@
 #                          their method's effect on our data (session 94; docs/erdalt-diagnosis-plan.md; Appendix D).
 #                          Theirs: 24,000 training files at batch 16 (~1,500 steps per epoch), 310 epochs (~465,000
 #                          steps), 1,033 vectors, std scale. Ours: 1.76M files at batch 256 (~6,900 steps per epoch),
-#                          ~78,700 vectors (fewer in a fold). Rescaled: the schedule to their number of steps (68
+#                          73,502 vectors (fewer in a fold). Rescaled: the schedule to their number of steps (68
 #                          epochs, per step); w2 x 1,033 / our vectors (the penalty sums over every vector, so it weighs
 #                          per step what theirs did); the criterion < 5 violated entries x our vectors / 1,033 (the
-#                          same rate per vector, < 381 for all of them); the learning rate's patience 20 epochs ->
+#                          same rate per vector, < 356 for all of them); the learning rate's patience 20 epochs ->
 #                          4 (~30,000 steps, theirs); the input scale max(std, 0.9999 quantile of |x - mean|) per
 #                          feature, since their std, fitted on 24,000 files, lets a few of our 1.76M heavy-tailed
 #                          files dominate the monotone network (still linear per feature: Proposition 3 holds).
