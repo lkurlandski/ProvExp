@@ -25,8 +25,12 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
   the hand-table paragraph's order, Severi's "costs an attacker only options", "562 evasions", trial's paragraph
   split and its "the same", one E.2 garden path. Step 3 (4a964ab): two E.2 repeats cut (-58). Joint pass (34908e4):
   "Authenticode signature" -> certificate(s) in 4.1/4.2 ("signature" is only Δ now), Tables 3 and 11 use Table 2's
-  operation names, 5.4 no longer repeats 5.2's 35.7%. §4's promises to §5 hold. Left for the user: D.1's ⚑ cut
-  (s4.md), the Severi forward reference ⚑ (s5.md).
+  operation names, 5.4 no longer repeats 5.2's 35.7%. §4's promises to §5 hold. Both ⚑ items decided by the user's rules and
+  kept (D.1's single repeated sentence; the Severi forward reference helps). Words per subsection against budget
+  (text only, texcount): §2 960/950; §3 3,076/3,500; §4 1,898/1,000 (session-106 target 1,500): lead 264/50,
+  Extractor 431/470, Threat Model 521/400, Signature 424/-, Population 258/150; §5 4,932/3,200: lead 520/120, 5.1
+  880/400, 5.2 936/850, 5.3 1,557/950, 5.4 1,039/900; §6 1,268/1,000 (1,280 accepted). Appendices have no budget:
+  B 387, C 1,043, D 1,357, E 1,001. The user decides on further cuts.
 - **Session 117 (writing, local): the automated round on §4 with Appendix D, and on §5's first half (lead, 5.1, 5.4,
   E.1, E.3).** Logs: `docs/reviews/2026-12-automated-round/s4.md`, `s5.md`. §4 (e0c4614, 8f1999d, 00caae2): content
   fixes (the instrumentation changes no feature; the derived table also rests on a sample; packing keeps "few" items;

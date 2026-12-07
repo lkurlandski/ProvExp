@@ -11,6 +11,12 @@ The "implied" notes are earlier readings, not instructions; several of them were
 
 ## Reaction log
 
+- **2026-12-07, the two ⚑ items of the automated round (session 118).** On D.1's section-size rewrite repeating 4.1:
+  "How egregious is the repetition. Its okay to repeat a sentence (maybe two) in the Appendix. If we're repeating a
+  whole paragraph, that is less acceptable. Make a decision based on this." (One sentence: kept.) On 5.2's forward
+  reference from Severi et al. to 5.3: "The answer to this boils down to whether the forward reference is helpful or
+  not." (Kept: it is the only link from Severi's hand error to a defense that trusts such features.) Then asked for
+  the word count of every subsection against its planned budget, to decide on more cuts.
 - **2026-12-07, finishing the updates to §4 and §5 (session 116).** On the working method: "the best way to collaborate
   is to have you write (it will be terrible) then the two of us execute a details review and revision process to make
   your writing passable. So if you think what you've written is good and that its an important and valuable part of

@@ -34,14 +34,15 @@ misreadings: 5.2's "eight places" (seven), ERDALT's 72% weight share (misread), 
 pilot's 381), "Authenticode signature" in §4 (now "certificate"; "signature" means only Δ). Tables 3 and 11 now use
 Table 2's operation names.
 
-Left for the user (in the logs' "Left for the user" parts):
-- D.1's ⚑ cut: the section-size rewrite repeats 4.1 (`s4.md`).
-- 5.2's forward reference from Severi et al. to 5.3 (⚑, −8 words; `s5.md`).
+Both ⚑ items were decided by the user's rules in session 118 and kept: D.1's one repeated sentence (one or two
+repeated sentences in an appendix are fine, a whole paragraph is not) and 5.2's forward reference from Severi et al.
+to 5.3 (kept because it helps). The user has the word count of every subsection against its budget (session 118's
+status entry) and may ask for more cuts (the `cut-to-length` skill).
 
 ## 3. This session
 
-The user reads the revised §4 and §5 section by section ("I like to do a full review, section-by-section"). Start by
-pointing them to the two ⚑ items and the logs, then follow their lead. For each passage they comment on:
+The user reads the revised §4 and §5 section by section ("I like to do a full review, section-by-section"). Start from
+their choice of cuts, if any, then follow their lead. For each passage they comment on:
 - Answer questions first; find the passage's role before changing words (a structural complaint needs a structural
   answer).
 - One fix at a time: show the exact old and new text, apply, and wait for their verdict.
