@@ -135,7 +135,7 @@ recorded position.
     overwrite section slack & 5,298 & 5,298 & 0 & 0 \\
     overwrite the DOS header and stub & 7,383 & 1,824 & 5,559 & 0 \\
     overwrite the checksum & 6,000 & 6,000 & 0 & 0 \\
-    point the debug or certificate entry & 11,225 & 0 & 11,225 & 0 \\
+    entry write & 11,225 & 0 & 11,225 & 0 \\
     random in-place writes & 40,000 & 36,101 & 3,899 & 0 \\
     \midrule
     add a section & 7,932 & 7,424 & 508 & 0 \\
@@ -144,7 +144,7 @@ recorded position.
     insert a gap before the first section & 5,589 & 5,571 & 18 & 0 \\
     grow the headers & 4,830 & 4,827 & 3 & 0 \\
     rename a section & 9,340 & 9,310 & 30 & 0 \\
-    remove the debug entry & 1,090 & 1,088 & 2 & 0 \\
+    remove the debug directory entry & 1,090 & 1,088 & 2 & 0 \\
     remove the certificate table entry & 617 & 617 & 0 & 0 \\
     up to three sections, then append & 1,145 & 1,142 & 3 & 0 \\
     \bottomrule
@@ -155,8 +155,8 @@ recorded position.
 Proposition~\ref{prop:fw:side-effects} computes with those of re-extraction, per operation. The upper block holds the
 edits whose side effects follow from the item table alone, each with adversarial contents (random bytes, printable text
 next to existing strings, zeros, a forged Rich header), and twenty random writes of up to 64 bytes anywhere in each
-file, on all 2,000 files. The instance declines an edit that writes a position the parser reads, which it finds by
-comparing the written positions with the recorded ones, with no rule written for any particular case. Most declined
+file, on all 2,000 files. To find the edits to decline, the instance compares the positions an edit writes with the
+recorded ones; no rule is written for any particular case. Most declined
 overwrites of the DOS header and stub write into the range searched for the Rich header, and the declined appends go
 to incomplete files, where the appended bytes become the content of a section or table instead of extending the
 overlay. The overwrite of loader-ignored header fields is absent because the instance

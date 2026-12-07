@@ -30,18 +30,18 @@ taken over the whole file.
 EMBER's metadata and statistics both fit the form of \Cref{sec:fw:model}. A statistic adds up something over parts of the file. The byte histogram, for instance, counts the bytes of each value, and the import features count the functions imported from each library. A piece of metadata, such as a header field, is the value of a single part. These parts, from single
 bytes and printable strings to sections and imports, are EMBER's items. Most sums are counts or totals, and where EMBER
 hashes names into a fixed number of buckets, every bucket is a sum of its own. Every form of readout in \Cref{tab:fw:readouts} occurs. We instrument the extractor to record each file's item table
-(\Cref{sec:fw:model}) and its sums as well as its features; the instrumentation itself changes no feature. A detector can read the sums directly, which keeps directions a readout loses. Adding bytes can only raise the count of each byte value, while its normalized bin falls whenever another bin rises.
+(\Cref{sec:fw:model}) and its sums as well as its features; the instrumentation itself changes no feature. A detector can read the sums directly, which keeps directions a readout loses: adding bytes can only raise the count of each byte value, but the normalized bin of that value falls whenever another bin rises.
 
 Not every feature of EMBER fits the definition as written. Some fit once they are written over sums. EMBER divides each section's size by the file's size as it visits the section, which makes the section's contribution depend on the rest of the file, so we divide in the readout instead. Others, EMBER's 88 parser warnings, have no items at all. Each is a flag set when the parser reports a particular irregularity in the file, and we do not model which parts of the file cause it. A feature without items can be dropped, which leaves a
-sum-then-readout extractor on the remaining features (Definition~\ref{def:fw:extractor}), or kept and given the
-direction $\mathsf{both}$, which is always sound but says nothing about how the feature moves, so a detector built
-on the directions cannot use it either way. We drop the warnings. Earlier versions of EMBER did not compute
+sum-then-readout extractor on the remaining features (Definition~\ref{def:fw:extractor}), or kept with the
+direction $\mathsf{both}$. That direction is always sound but says nothing about how the feature moves, so a detector
+built on the directions cannot use the feature either way. We drop the warnings. Earlier versions of EMBER did not compute
 them~\cite{joyce2025ember}, and a detector trained without them loses no detection. Every other feature, 2,480 of the 2,568, has items, and the readouts of the recorded sums give
 each of them exactly as the extractor does.
 % SCALE-UP: warnings dropped, 4-detectors/price-list/table.json (+0.05 points TPR at 1% FPR); readouts exact on all
 % 2,000 evaluation files, 1-audit/item-checks/exact/report.json (g1, g2).
 
-EMBER's extractor parses files with pefile~\cite{pefile}. We also change one of pefile's rules. It starts the overlay where the last section or any other structure ends, so that
+We also change one rule of pefile~\cite{pefile}, the parser EMBER's extractor uses. The parser starts the overlay where the last section or any other structure ends, so that
 a data directory entry the loader ignores can move it; we start it where the last section ends, as LIEF~\cite{lief}
 does, which keeps the overlay what the loader leaves unmapped. Appendix~\ref{sec:ember} lists every change we make to EMBER, with its reason, and the items, readouts, and sums.
 % R7, docs/evidence/r7-overlay-rule.md §5 (user, 2026-11-13): LIEF's rule installed in pefile by features.py (f0d2bb1).
@@ -128,16 +128,16 @@ for each kind of item, the changes the operations can make to items of that kind
 operations declare their changes, which follow from what the operation does to the file: adding a section, for
 instance, adds the section and the bytes of its content, and replaces the header fields it must update, such as the
 number of sections. The rest is read from the item tables of a sample of files, which record the items each position
-belongs to and the sums each item contributes to. From them come the changes of the five overwrites and, for each kind of item, the
-sums it reaches. What the sample does not show, the signature does not cover. This part of the signature covers the threat model as
+belongs to and the sums each item contributes to. From them come the changes of the operations that write in place, the four overwrites and the entry write, and, for
+each kind of item, the sums it reaches. What the sample does not show, the signature does not cover. This part of the signature covers the threat model as
 long as no file of the population lets an overwrite reach a kind of item, or lets an item contribute to a sum, that no file of the sample does.
 
 The item tables give the changes of an overwrite at the positions it writes, with one exception: an overwrite can
 also land on a position that the parser reads to find other items, such as an entry of the section table or a field
 that gives the location of a structure. The entry write always does: it writes
 where the extractor looks for the certificate and the debug data. Such a write can change which items the
-extractor finds, in a way the item table does not record. The signature then allows any change to the items of that
-kind. For a single edit, such a write is \emph{declined}: we do not compute its side effects.
+extractor finds, in a way the item table does not record. The signature then allows any change to the kinds of item found through that
+position. For a single edit, such a write is \emph{declined}: we do not compute its side effects.
 
 Proposition~\ref{prop:fw:side-effects} and Theorem~\ref{thm:fw:directions} are proven, but they take the signature
 as given, and ours could be wrong in three ways that no proof can rule out. We write each operation's declared changes
@@ -145,8 +145,8 @@ from what it does to the file, and could miss one; the record of the positions t
 parser's rules, so that a write changes items without our knowing; and the sample could lack a kind of item that
 files of the population have. We therefore test the signature against what the extractor actually does:
 \Cref{sec:eval:setup} compares the computed side effects and the derived directions with re-extraction on files the
-signature was not read from, and Appendix~\ref{sec:ember} gives each operation's declared changes and describes how
-we complete the record of the positions the parser reads.
+signature was not read from. Appendix~\ref{sec:ember} gives each operation's declared changes and describes how we
+complete the record of the positions the parser reads.
 
 \subsection{Population}
 \label{sec:instances:population}
@@ -160,8 +160,8 @@ can change items that no operation declares. Appending to an incomplete file, fo
 parser looked for and did not find, instead of extending the overlay. Lemma~\ref{lem:fw:closure} proves closure only for populations bounded by features, and completeness and layout
 are properties of the parse, not of the features, so we check closure instead (\Cref{sec:eval:setup}).
 
-Almost every file outside the population is incomplete as distributed, not cut short by our copy of the dataset: its
-headers locate sections or other structures that lie, at least in part, past its end. The population holds 98.5\% of the benign files of the evaluation set (\Cref{sec:eval:setup}) and 86\% of its
+Almost every file outside the population is incomplete: its headers locate sections or other structures that lie, at
+least in part, past its end, even though our copy of the dataset holds the whole file. The population holds 98.5\% of the benign files of the evaluation set (\Cref{sec:eval:setup}) and 86\% of its
 malware; outside it, only nine malware files are complete, and their layout is unusual.
 A detector still scores every file, and
 \Cref{sec:eval:detectors} measures how the detectors built from the directions fare on files outside.
