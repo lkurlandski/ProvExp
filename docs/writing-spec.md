@@ -11,6 +11,11 @@ The "implied" notes are earlier readings, not instructions; several of them were
 
 ## Reaction log
 
+- **2026-12-07, the cut of §5 toward 4,000 words (session 118).** Asked for it before their own review: "I think we
+  should try to take a pass at shortening section 5 before I start my human review ... Its okay if we're unable to
+  meet the target. We'll just see how close we can get." On the items: "Let's take all of the Part 1 cuts without
+  the ⚑. We can take a more aggressive pass after my review." (Sixteen redundancy and tightening items taken; the
+  four ⚑ sentences and the nine whole-passage cuts deferred.) Next: "paragraph-by-paragraph feedback on section 4".
 - **2026-12-07, the two ⚑ items of the automated round (session 118).** On D.1's section-size rewrite repeating 4.1:
   "How egregious is the repetition. Its okay to repeat a sentence (maybe two) in the Appendix. If we're repeating a
   whole paragraph, that is less acceptable. Make a decision based on this." (One sentence: kept.) On 5.2's forward

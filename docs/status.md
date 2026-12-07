@@ -30,7 +30,9 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
   (text only, texcount): §2 960/950; §3 3,076/3,500; §4 1,898/1,000 (session-106 target 1,500): lead 264/50,
   Extractor 431/470, Threat Model 521/400, Signature 424/-, Population 258/150; §5 4,932/3,200: lead 520/120, 5.1
   880/400, 5.2 936/850, 5.3 1,557/950, 5.4 1,039/900; §6 1,268/1,000 (1,280 accepted). Appendices have no budget:
-  B 387, C 1,043, D 1,357, E 1,001. The user decides on further cuts.
+  B 387, C 1,043, D 1,357, E 1,001. Then §5 cut toward 4,000 (`cut-to-length`): the user took the sixteen unflagged items, 4,932 -> 4,628
+  (123f5da; lead 441, 5.1 830, 5.2 859, 5.3 1,473, 5.4 1,025); the ⚑ items and whole passages wait for an aggressive
+  pass after the user's read (listed in s5.md). Next: the user's paragraph-by-paragraph feedback on §4, then §5.
 - **Session 117 (writing, local): the automated round on §4 with Appendix D, and on §5's first half (lead, 5.1, 5.4,
   E.1, E.3).** Logs: `docs/reviews/2026-12-automated-round/s4.md`, `s5.md`. §4 (e0c4614, 8f1999d, 00caae2): content
   fixes (the instrumentation changes no feature; the derived table also rests on a sample; packing keeps "few" items;
