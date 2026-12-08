@@ -1,7 +1,7 @@
-# Resume prompt (writing track): the user's second read of §4, then §5
+# Resume prompt (writing track): the user's paragraph-by-paragraph read of §5
 
-Written 2026-12-07 (end of session 119; replaces session 118's prompt, archived as
-`docs/archive/resume-prompt-writing-2026-12-07-s118.md`). Self-contained: read `CLAUDE.md` (loaded automatically) and
+Written 2026-12-08 (end of session 120; replaces session 119's prompt, archived as
+`docs/archive/resume-prompt-writing-2026-12-08-s119.md`). Self-contained: read `CLAUDE.md` (loaded automatically) and
 this prompt. Run on Opus. Use no subagents unless the user asks.
 
 ## 1. The project in brief
@@ -16,74 +16,76 @@ EMBER 2024 is the instance. The paper is `manuscript/*.tex` (ACM CCS format; `ma
 `manuscript/`). Every number in §4, §5 and the appendices is the scale-up's. The experiments are wrapped up for now;
 after the writing, the user reassesses (`PLAN.md`).
 
-Compiled outline (`main.aux`, 2026-12-07; Tables 1-11): 1 Introduction (empty); 2 Background and Motivation; 3
+Compiled outline (`main.aux`, 2026-12-08; Tables 1-11): 1 Introduction (empty); 2 Background and Motivation; 3
 Measuring Edits Across Feature Mappings (3.1-3.3); 4 Instantiating the Framework (4.1 Extractor, 4.2 Threat Model, 4.3
 Signature, 4.4 Population); 5 Evaluation (5.1 Setup, 5.2 What Hand Analysis Misses, 5.3 What Observed Edits Miss, 5.4
 What Robustness Costs); 6 Related Work; 7 Discussion (empty). Appendices A-G (D The EMBER Instance, D.1-D.3; E Attacks
 and Defenses). Tables: 2 operations (4.2), 3 hand-table errors (5.2), 4 detectors (5.3/5.4), 6 changes to EMBER
-(D.1), 8 side effects (D.2), 11 price (E.3). Note: Proposition~\ref{prop:fw:sequences} compiles as *Proposition 2*.
-Check `main.aux` before naming any number.
+(D.1), 8 side effects (D.2), 11 price (E.3). Definition 7 is *Threat models and directions*;
+Proposition~\ref{prop:fw:sequences} compiles as *Proposition 2*. Check `main.aux` before naming any number.
 
-## 2. Where things stand (session 119)
+## 2. Where things stand (session 120)
 
-The user read §4 paragraph by paragraph for the first time and gave detailed feedback (raw, three entries at the top
-of `docs/writing-spec.md`; read them before anything else). In short: lead, 4.1, and 4.2 "not horrible" but far from
-an adequate rough draft at the paragraph and sentence level; 4.3 and 4.4 "abysmal" at both. Lead, 4.1 and 4.2 were
-revised in two rounds with the user (95ba3e7); the lead was accepted ("Good. No comments."). 4.3 and 4.4 were rebuilt
-from the comments (2b5349f), and **the user has not read them yet**:
-- 4.3: plain opening (what Theorem 1 needs: what edits can do to each kind of item); "the first source" (declared
-  changes) and "the second source" (the sample's item tables, for the four overwrites and the entry write; also which
-  sums each kind reaches; complete only if the sample is representative); the positions the parser reads to find
-  other items (the signature then allows any change; single edits are *declined*); the three ways the signature
-  could be wrong, each tied back to one of these, and one sentence of references.
-- 4.4: two conditions, *complete* and *plain layout*, each with what it is and why; closure checked by experiment;
-  the shares on the 2,000 test files, files left out not truncated, one pointer to §5.
-§4 grew from 1,898 to 2,288 words (lead 287, Extractor 503, Threat Model 566, Signature 585, Population 347); the
-user noticed the growth ("It feels like more than that"). A cut comes after the prose works.
+**§4 is approved** for this stage. The user's second read: "a significant improvement ... one round of feedback away
+from ... an 'adequate' rough draft"; after two rounds of patches, "Both are approved! Great work!" (3523282, 0eb26c6).
+§4 is 2,289 words (lead 288, 4.1 491, 4.2 472, 4.3 641, 4.4 397). A comment in 4.1 marks the overlay paragraph as a
+candidate for Appendix D (the user's note; not now).
 
-The user also had an automated sentence-level pass run over §5 with the same feedback ("be sure not to change the
-meaning"): `docs/reviews/2026-12-automated-round/s5-revision.md` has every old/new pair and five ⚑ items left for the
-user (the lead uses "a detector built from the derived table" before saying how a table becomes one; 5.1 mentions
-GAMMA's LIEF rebuild against a session-106 comment saying the body does not; Table 4's caption; 5.2's dense five-fact
-list; the deferred cut items). §5 4,628 -> 4,710 words.
+**§5 has had two automated sentence-level passes** ("be sure not to change the meaning"), and the user has not read it
+paragraph by paragraph yet. Logs with every old/new pair: `docs/reviews/2026-12-automated-round/s5-revision.md`
+(session 119) and `s5-revision-2.md` (session 120, 13 pairs from the §4 lessons: the three attacks numbered,
+fragments folded, Table 4's caption without its colon chain, a repeated closer cut, 5.4's population-escape write
+marked as "not one of our operations" so it agrees with 4.4). §5 is 4,716 words (lead 457, 5.1 828, 5.2 854, 5.3
+1,517, 5.4 1,060).
 
-## 3. This session: the user's second read of §4, then §5
+Still open from the automated passes (raise them when the user's read reaches the passage; do not fix unprompted):
+1. §5's lead says "a detector built from the derived table" before the Gimenez/Corollary 1 paragraph says how a
+   table becomes a detector; reordering the lead's first two paragraphs would fix it (structural).
+2. 5.2 *Why it errs*: the five facts are a semicolon list after a colon (a list colon the user accepts), but dense.
+3. The deferred cuts of session 118 (end of `docs/reviews/2026-12-automated-round/s5.md`), *What the attacks reveal*
+   among them.
+(Resolved in session 120: GAMMA's LIEF sentence in 5.1 stands; the session-106 comment saying the body omits it was
+stale and is updated.)
 
-The user re-reads §4 *Instantiating the Framework* (`manuscript/_e_instances.tex`) paragraph by paragraph, the new
-4.3 and 4.4 for the first time, and gives feedback; then §5 (`manuscript/_f_evaluation.tex`) the same way. Do not
-pre-review or propose changes before the user speaks. The user allows grouping similar points and proposing several
-patches at once. For each comment:
-- Answer questions first; find the paragraph's role in the subsection before changing words.
-- Apply the patches, show the exact new text (and the old where it helps), and report word counts honestly
-  (texcount, per subsection, against the previous version).
+## 3. This session: the user's read of §5
+
+The user reads §5 *Evaluation* (`manuscript/_f_evaluation.tex`) paragraph by paragraph and gives feedback. Do not
+pre-review or propose changes before the user speaks. The method that worked for §4 (sessions 119-120):
+- The user sends comments for a whole section or subsection at once, grouped by paragraph (e.g. "5.1.2"). Answer
+  questions first; find the paragraph's role before changing words.
+- Apply every patch, then show the new text per paragraph (the old where it helps) and the word counts per
+  subsection against the start of the session (texcount -sub=subsection).
+- On the next round the user comments only where there is room for improvement: apply the uncommented patches as
+  they are, apply the fixes you are highly confident address a comment in full, and present only the rest.
+- When the user gives exact wording, use it verbatim.
+- About +100 words for a whole section was acceptable in §4's final round; more needs care.
 - Record the reactions raw in `docs/writing-spec.md` (newest first), as close to their words as possible.
-- After a subsection is settled: `make`, `make check`, and commit (`Manuscript: §4 user review, ...`).
+- After each approved round: `make`, `make check`, commit (`Manuscript: §5 user review, ...`).
 
-## 4. How the user reacts (sessions 111-119)
+## 4. How the user reacts (sessions 111-120)
 
-What session 119's feedback showed about Claude's prose (tendencies to watch, not rules):
-- Colons as a stand-in for "because", "for example", or a new sentence; the user accepts a colon that introduces a
-  rule or a definition, and calls the habit of replacing em-dashes with colons "stupid".
-- Objects or concepts that act ("the table lets a feature move", "items survive", "this marks the edge"): fine in
-  small doses, annoying as a habit.
-- Conclusions without their reasons (why the threat models split along these lines); paragraphs whose later
-  sentences rely on setup the earlier ones never gave (4.3's three risks).
-- Framework terms used in their everyday sense ("parts"); terms the reader has not met yet ("the detector", "the
-  dataset", "population" before 4.4, Corollary 1 before §5); too many forward and backward references.
-- Robotic or distant phrasing ("leaves to an instance", "fit the form", "sum of its own", "says nothing").
-- Fixes that add words: make the reasoning explicit at the cheapest wording.
-Earlier: find a subsection's role first and write from it outward, tied to the framework; proportional fixes, no
-overcorrection (session 111: "You overcorrected like crazy"); don't oversell or undersell; numbers only where they
-matter; standard PE names stay; 5.4's "too large for most practical use" is the user's decision; the two added
-operations are one sentence of factoring.
-
-The user's larger concern (session 119): the reader may not see why §4 exists in the broader research; it must be
-well motivated as a prerequisite to §5. Fine for the current rough draft; keep it in mind.
+Read the taste section of `.claude/skills/paper-prose/SKILL.md` (its paragraph on the §4 rounds is new) and the top
+entries of `docs/writing-spec.md`. In short, what §4 showed (tendencies to watch, not rules):
+- Short fragments dropped mid-paragraph ("We derive a table for each.", "Their capability is broad."): fold them into
+  the sentence they belong to.
+- Colons as a stand-in for "because" or a new sentence; a colon that introduces a definition or a short list is fine.
+- Conclusions without their reasons; if the reason cannot be stated simply, a plain statement beats a weak motive.
+- Passive or agentless phrasing ("This section makes", "The instrumented extractor records"): use "we".
+- Objects that act ("the table lets a feature move"): fine in small doses, annoying as a habit.
+- Hedging by judging other work ("the natural one", "none of them is the correct one"); state the neutral fact.
+- Framing that takes one side (protection only) where the paper serves both attack and defense.
+- Terms the reader has not met yet; too many forward and backward references.
+- Praised: subsections opening on the framework piece they implement; "the first ... the second ..."; a worked
+  example where the pace is too fast; a limitation's practical consequence stated where it appears.
+- Fixes that use more words than the idea needs are noticed.
+Earlier: find a subsection's role first and write from it outward; proportional fixes, no overcorrection; don't
+oversell or undersell; numbers only where they matter; standard PE names stay; 5.4's "too large for most practical
+use" is the user's decision.
 
 ## 5. Open items carried over (raise when the work touches them)
 
-- The aggressive cut of §5 after the user's read (deferred items at the end of
-  `docs/reviews/2026-12-automated-round/s5.md`); §4 will need one too.
+- After the user's read: the aggressive cut of §5 (deferred items at the end of `s5.md`), and a cut of §4.
+- The user's larger concern: §4 must be well motivated as a prerequisite to §5 (fine for the rough draft).
 - The methodology reassessment (user, later).
 - Deferred, low priority: an appendix showing the ERDALT port is faithful; do not start it.
 - Not applied, do not re-propose unless the user raises them: session 109's two ⚑ cuts.
@@ -95,7 +97,7 @@ well motivated as a prerequisite to §5. Fine for the current rough draft; keep 
 
 ## 6. At the end
 
-`make`, `make check`, `texcount -1` per changed file, every table present
+`make`, `make check`, `texcount` per changed file, every table present
 (`pdftotext main.pdf - | grep -o "^Table [0-9]*"`), the changed passages read in the rendered PDF. Session entry at the
 top of `docs/status.md` *Current state*; the user's reactions raw in `docs/writing-spec.md`; commit in logical pieces.
 Archive this prompt under `docs/archive/` (list it in `docs/README.md`), then write the next one here, self-contained.
