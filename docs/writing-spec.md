@@ -11,6 +11,14 @@ The "implied" notes are earlier readings, not instructions; several of them were
 
 ## Reaction log
 
+- **2026-12-08, the last §4 patches (session 120).** Lead purpose clause "To protect a deployed classifier against
+  evasion": "No. This invests entirely in the 'protection' standpoint." (Approved: "To reason about evasion of a
+  deployed classifier".) An earlier "To compute what an attacker's edits do to the features of a real detector" /
+  "To use these results against evasion of a deployed classifier": "I prefer the spirit of the broader alternative,
+  but I'm still not very fond of the exact phrasing." 4.4's two consequences: "Can we actually present both (a) and
+  (b)? They each offer a valuable perspective ... take care to making the writing smooth --- don't just copy and paste
+  the two as-is"; then "Can you make this a little shorter?" (85 -> 57 words: approved). 4.3: "I don't think the first
+  sentence needs that comma." Overall: "Both are approved! Great work!"
 - **2026-12-08, the patches from the second read of §4 (session 120).** "Excellent work." Uncommented patches accepted
   as-is. Lead par 1: "Nice. Add one little clause at the start of the second sentence that captures purpose, i.e.,
   something akin to 'To do [something useful with machine learning], we must...'." 4.1 par 2 (ratios): "This solves the

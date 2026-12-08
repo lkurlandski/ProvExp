@@ -7,7 +7,7 @@
 % attacks are introduced in Section 5.1. The text of the previous structure is in git history (up to b1a544c).
 
 The results of \Cref{sec:framework} hold for any sum-then-readout extractor, but each extractor works on inputs of its
-own format, and applying the results means mapping the framework's constructs onto that format. To protect a deployed classifier against evasion, we must express the
+own format, and applying the results means mapping the framework's constructs onto that format. To reason about evasion of a deployed classifier, we must express the
 extractor in sum-then-readout form, choose the threat model, build a signature that covers it, and fix the population
 of inputs on which the signature holds. In this section we make these decisions for one extractor, and
 \Cref{sec:evaluation} evaluates the result.
@@ -201,11 +201,10 @@ A population is useful only if it holds most of the files a detector sees, and o
 most malware. Of the 2,000 test files on which we run edits and attacks (\Cref{sec:eval:setup}), it holds 98.5\% of the
 benign files and 86\% of the malware. Almost all of the files it leaves out fail the first condition. They are whole
 files, not damaged copies, yet their own headers point to sections or other structures that extend past their end.
-Only nine of the files left out, all malware, are complete but have an unusual layout. Our guarantees do not cover any
-of these files. Since the population is closed under the threat model, however, an attacker cannot move a file out of
-it with our operations, so a file lies outside only if it was built that way. A defender can also recognize such
-files, since the parse that extracts the features shows whether a file is in the population, and examine them by other
-means instead of relying on the guarantee. A detector still scores them, and \Cref{sec:evaluation} reports its
+Only nine of the files left out, all malware, are complete but have an unusual layout. Our guarantees do not cover these
+files. Since the population is closed under the threat model, however, our operations cannot move a file out of it,
+and a defender can recognize the files outside it from the same parse that extracts the features and examine them by
+other means. A detector still scores them, and \Cref{sec:evaluation} reports its
 results on them separately.
 % SCALE-UP (session 114): 1-audit/population/report.json, the evaluation set (1,000 malware, 1,000 benign, all at
 % most 4 MB): population 1,849 (benign 985, malware 864), incomplete 142 (benign 15, malware 127), unusual layout 9
