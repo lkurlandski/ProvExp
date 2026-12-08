@@ -8,8 +8,8 @@
 by reading the extractor, from the attacks that have been observed, and by trial. Each tells a defender which way an edit
 can move each feature. We build a detector on each source and compare it with one built from the derived table of
 \Cref{sec:fw:directions}, on the EMBER instance of \Cref{sec:instances}. A source can be wrong in two ways, and each
-has a cost we measure. If it misses a direction in which some edit moves a feature, the detector trusts that feature
-and can be evaded, which the attacks test. If it constrains features that no edit moves, the detector gives up detection for nothing, which we measure against a
+has a cost we measure. If it misses a direction in which some edit moves a feature, a detector built on it trusts
+that feature and can be evaded, which our attacks test. If it constrains features that no edit moves, the detector gives up detection for nothing, which we measure against a
 detector built from the derived table on the same features. Before any attack runs, the derived table also shows where
 each of the other detectors can be evaded, and a white-box adaptive attack tests these predictions on real files.
 
@@ -33,11 +33,11 @@ needs no attack to be run and covers every sequence of edits in the threat model
 but only as far as the table is sound. A single direction that excludes a change some edit makes leaves the detector
 open to that edit.
 
-Hand analyses get directions wrong in both of these ways. A published detector built on one falls to edits as simple
+Hand analyses both miss directions and constrain features that no edit moves. A published detector built on one falls to edits as simple
 as renaming a section, yet detects far less than the derived detector for the same threat model
 (\Cref{sec:eval:hand}). Defenses
-learned from observed attacks, and a detector built from trial, the defender's own edits, fall to the edits they never
-saw, and some also constrain features no edit moves (\Cref{sec:eval:observed}). No attack evades the detectors
+learned from observed attacks, and a detector built by trial from the defender's own edits, fall to the edits they
+never saw, and some also constrain features no edit moves (\Cref{sec:eval:observed}). No attack evades the detectors
 built from the derived table within their threat model, and we report the price of this guarantee last
 (\Cref{sec:eval:detectors}).
 
@@ -55,8 +55,8 @@ split's files, about 1.76 million, with one seed. Its thresholds are set to a 1\
 the benign files of the validation split, and its detection is measured on the test split. Except for ERDALT, a neural
 network that we train as its authors do (Appendix~\ref{sec:attacks}), every detector is a gradient-boosted
 tree~\cite{ke2017lightgbm}. Some are unconstrained, and the others are trained with monotone constraints, either those
-of Corollary~\ref{cor:fw:robustness} or those of a defense that constrains its features. No trained tree violates its
-constraints. Edits and attacks run on an evaluation set of 1,000
+of Corollary~\ref{cor:fw:robustness} or those of a defense that constrains its features, and no trained tree violates
+them. Edits and attacks run on an evaluation set of 1,000
 malware and 1,000 benign test files, drawn across malware families. Each detector is attacked on the
 evaluation malware it detects at the 1\% rate.
 % MEASURED (session 46): files below 4,000,000 bytes in our SimpleDB copy, full splits: training 85.3% (benign 85.7%,
@@ -80,7 +80,7 @@ sections, and imports, comes from benign files of the training split, never from
 
 We run three kinds of attack. The first are the eight attacks of the secml-malware
 library~\cite{demetrio2021adversarial}, which we call the \emph{toolkit} attacks and from which Gimenez et
-al.~\cite{gimenez2025certifiably} learn their defense. They come from one library and work the same way.
+al.~\cite{gimenez2025certifiably} learn their defense. All eight work the same way.
 Each applies one kind of edit and tunes its content with a genetic algorithm that sees only the detector's score, with
 the budget of the GAMMA paper~\cite{demetrio2021functionality}, about 500 queries per file and 75 benign donor files.
 Padding appends bytes, GAMMA sections and GAMMA imports add sections and imports, and the other five insert gaps or
@@ -88,10 +88,11 @@ overwrite loader-ignored header fields. We write their edits with our own code, 
 write theirs through LIEF~\cite{lief}, which rebuilds the file's layout and so changes more than the edit itself
 (Appendix~\ref{sec:attacks}).
 
-For an attacker who knows the model and combines edits, we also implement a white-box adaptive attack, in the spirit of Tramèr et al.~\cite{tramer2020adaptive}. It
+The second, for an attacker who knows the detector and combines edits, is a white-box adaptive attack that we
+implement in the spirit of Tramèr et al.~\cite{tramer2020adaptive}. It
 reads the detector's trees, combines any operations of the full threat model (\Cref{tab:instances:catalogue}) unless
 stated otherwise, extracts the features of each candidate it writes, and tries up to 5,000 candidates per file
-(Appendix~\ref{sec:attacks}). Last, we run MAB-Malware~\cite{song2022mab}, the published attack that evades a detector
+(Appendix~\ref{sec:attacks}). The third is MAB-Malware~\cite{song2022mab}, the published attack that evades a detector
 on EMBER~2024's features most often~\cite{zainab2026breaking}. Its actions append bytes, add sections, fill section
 slack, rename sections, remove the debug and certificate entries, and zero the checksum. Like the toolkit attacks, it is black-box. A multi-armed bandit learns,
 across the files it attacks, which of its actions and which benign content lead to evasion, applies up to 60 actions to each file, and then strips an evasive file down to
@@ -153,7 +154,7 @@ derivation existed and two published ones, and all three get directions wrong.
 \paragraph{Our hand table}
 To write it, we read the extractor's code and each operation's declared changes, and recorded which way
 each of the fourteen operations could move each of EMBER's feature groups. We knew the extractor well and had its
-source open, the realistic setting for such an analysis. The result makes seven errors (\Cref{tab:eval:directions}).
+source open, the realistic setting for such an analysis. The hand table contains seven errors (\Cref{tab:eval:directions}).
 In each, a real edit, extracted again, moves a feature in a direction the hand table excludes. Four of the errors
 occur in the population the detectors are built for. The other three occur outside it, where the hand table
 silently stops being sound, while the derived table, which guarantees nothing there, still allows these moves. Elsewhere the two tables agree, except on the size of
@@ -195,8 +196,8 @@ structures, visible only in its code: it takes the overlay to start where the la
 after the overlay takes the overlay as its raw data; it picks the entry section by a rule with a fallback; it searches a
 fixed range for the Rich header, wherever the PE header happens to start, so content written into that range can create
 one; it ignores structures that lie past the end of the file, so appending can bring them into existence; and it reads
-a section's raw data wherever the section table points, even at offset 0, where the headers lie. The derivation needs none of these facts, because the instrumented extractor
-records every position the parser reads to find items, and an edit that writes such a position may move those items'
+a section's raw data wherever the section table points, even at offset 0, where the headers lie. The derivation needs none of these facts, because we record in the instrumented
+extractor every byte the parser reads to find items, and an edit that writes such a byte may move those items'
 features either way.
 
 \paragraph{What the error costs}
@@ -204,7 +205,7 @@ The first of these errors is enough to evade a detector. We trained one identica
 that, as the hand table implies, it allows the overlay size only to increase, where the derived one drops it. The adaptive attack lowers the hand detector's
 score on 56 of the 816 malware it detects, all of them in the population, every time with a single edit that adds a
 section, alone or carrying new imports. On three of them that one edit carries the malware below the
-threshold. The derived detector's score falls on none of them. A single wrong direction is enough to break the guarantee.
+threshold. The derived detector's score falls on none of them.
 % SCALE-UP (session 114): 4-detectors/hand-overlay (M_full-pre with section:overlay_size nondecreasing instead of
 % dropped), 5-attacks/adaptive/none/shard-*-s114 (1340981): lowered 56/816 (sec 38, imp 18), all start and end in the
 % population, largest drop 0.56 logits; evaded 3 (one `sec` each); monotone-sums lowered 0. MAB-Malware (ours-s114):
@@ -271,9 +272,9 @@ compares the detectors of this section with the others.
 
 \begin{table}[t]
   \caption{The detectors, grouped by where their knowledge of the attacker's edits comes from. A source that misses a
-  direction leaves its detector evaded; one that constrains features no edit moves leaves it detecting less than the
-  derived detector for the same threat model: for PV, the monotone detector on the features; for the expert set, the
-  one on the sums under additions. Rows marked additions are built for the additions threat model, so their evasions
+  direction leaves its detector open to evasion, and one that constrains features no edit moves leaves it detecting less
+  than the derived detector for the same threat model (for PV, the monotone detector on the features, and for the
+  expert set, the one on the sums under additions). Rows marked additions are built for the additions threat model, so their evasions
   come from edits outside it. Evaded:
   by any attack, of the evaluation malware the detector detects. $^{*}$On a file outside the population
   (\Cref{sec:eval:detectors}).}
@@ -415,8 +416,8 @@ with the entry write among its edits, and MAB-Malware, which the rounds did not 
 % as held-out attacks.
 
 \paragraph{Trial}
-Trial is exact for the edits it tries, and a defender can try many. We gave it every advantage. Our trial applies every
-operation of the threat model to the 2,000 files of the evaluation set itself, with the parameters of the checks of
+Trial is exact for the edits it tries, and a defender can try many, so we gave our trial every advantage. It applies
+every operation of the threat model to the 2,000 files of the evaluation set itself, with the parameters of the checks of
 \Cref{sec:eval:setup}, overwrites every in-place region at once with zeros, random bytes, and printable text, and adds
 imports from benign training files. From the extracted features, a feature some edit lowered is dropped, one that
 some edit raised and none lowered is constrained to be nondecreasing, and one that no edit moved is left free. This
@@ -526,7 +527,7 @@ load-configuration directories point past the end of the file. An attacker might
 population on purpose, with a single write the loader ignores. We found three such writes, which point the
 certificate entry or the debug entry past the end of the file, or raise the size of the image above what its sections
 need. The first two are entry writes, under which the population is closed, so the file stays in it and the guarantee
-covers the attack that follows. The third does take every file out. After each write, applied to every malware file,
+covers the attack that follows. The third, which is not one of our operations, does take every file out. After each write, applied to every malware file,
 the adaptive attack and the toolkit attacks evade the monotone detectors only on that same file, and no candidate of the adaptive attack lowers either score.
 % SCALE-UP (session 114): adaptive parquets, start_in_population of the detected malware: 698/803, 715/817; benign
 % test files of the evaluation set in the population 985/1,000 (1-audit/population). Escapes: toolkit evades

@@ -104,6 +104,22 @@ check stated plainly ("Our tests confirm that ...") was preferred to one staged 
 In experimental design, a choice with its purpose and then its facts read as "intentional" (§5.1, 2026-11-11); a
 budget argued over three sentences ("just state the number") and a definition true of every attack read as "terrible".
 
+The §4 rounds (sessions 119-120, 2026-12-07/08) showed the same register failing at the sentence level, and what fixed
+it. Short statements dropped mid-paragraph ("We derive a table for each.", "Their capability is broad.") read as
+"weird fragmentary statements ... without any regard to how it reads"; folding the claim into the sentence it belongs
+to fixed them. Colons standing in for "because" or a new sentence were "bad colon usage", while a colon that introduces
+a definition or a short list was "acceptable and effective". A conclusion without its reason (why the threat models
+split where they do) failed three times. When Claude could not state the reason simply, the user cut the claim to a
+plain statement ("We split the operations into three"). Passive or agentless phrasing ("This section makes these
+decisions", "The instrumented extractor records") was asked to become "we". Wording that hedges by judging other work
+("none of them is the correct one", "the natural one") missed the point; the user wanted the neutral fact (the format
+does not define it, so parsers choose). A purpose clause that took one side ("To protect a deployed classifier") was
+rejected for one that holds both ("To reason about evasion of a deployed classifier"). What the user praised: each
+subsection opening on the part of the framework it implements, explicit "the first ... the second ..." when a
+paragraph lists sources, a worked example where a sentence was "a teensy bit fast-paced", and stating a limitation's
+practical consequence right where the limitation appears. They also noticed when a fix used more words than the idea
+needed ("strange that you're struggling so much with something so simple").
+
 **Every passage is there for the reader of the paper.** Text written to settle a point raised in the chat, to defend a
 decision, or to head off an imagined reviewer reads as "paragraphs that don't mean anything". This is not a ban on
 asides. The user called the databases remark in §3.2 "really cool": they objected only to where it sat. The question
