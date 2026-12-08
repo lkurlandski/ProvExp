@@ -11,6 +11,67 @@ The "implied" notes are earlier readings, not instructions; several of them were
 
 ## Reaction log
 
+- **2026-12-08, the patches from the second read of §4 (session 120).** "Excellent work." Uncommented patches accepted
+  as-is. Lead par 1: "Nice. Add one little clause at the start of the second sentence that captures purpose, i.e.,
+  something akin to 'To do [something useful with machine learning], we must...'." 4.1 par 2 (ratios): "This solves the
+  problem, but does so using a lot more words than I would have thought necessary. Its strange that you're struggling
+  so much with something so simple ... acceptable." 4.1 overlay: "'none of them is the correct one' is an utterly
+  unacceptable way of phrasing this that completely disregards the spirit of my original criticism"; gave "The PE format
+  does not unambiguously define where the overlay begins, so parsers use their own heuristics." 4.2 par 1: "'which we
+  define in the problem space' is a stupid way of phrasing this"; gave "We follow the problem-space
+  functionality-preserving evasion setting common in prior work~\cite{}". "'Their capabilitiy is broad.' Is a good
+  example of the choppy fragment pattern you've been using a lot. Make a note of this pattern and try to avoid it."
+  4.2 par 2: gave "The operations we consider primarily edit the file's structure or add functionally inert content,
+  leaving the core program and functionality unmodified." 4.3 par 3: "'these positions' is confusing"; "Clarify why
+  'the item table does not record this'. Right now, it sounds too much like a weakness or oversight, which is not the
+  right interpretation." "Otherwise this is a huge improvement." 4.3 par 4: "'our signature does' is unclear ... Perhaps
+  this sentence is too long and complex?" 4.4 par 2: "add a sentence about the practical consequences of this? Its a
+  limitation and I think we should try to briefly address it right away." "'Most published attacks' would be a safer
+  way to phrase this idea." "Can we try to connect 4.2 to section 3?"
+- **2026-12-08, the user's second paragraph-by-paragraph read of §4 (session 120).** General: "This is a significant
+  improvement over the previous version. I think we're one round of feedback away from being at the point where we have
+  an 'adequate' rough draft." "I appreciate the improvements you've made with regard to narrative: connecting the
+  subsections together, transitioning between them, and making the section feel important in the broader scope of the
+  paper. For example, the first, third, and fourth subsections all start by referencing the part of the framework they
+  implement directly ... Any other small rhetoric devices you can think of to improve upon this are appreciated." "We
+  can accept an additional 100 words without any sweat." Lead par 1: "'real one' is very informal and slightly
+  unclear. 'takes decisions' is a strange way to describe the idea that the implementor needs to map constructs from
+  the framework into practical scopes." Second sentence's first clause "a bit wordy ... a more abstract explanation
+  with less detail." "'This section makes these decisions' is passive. Switch to active." Par 2: first sentence "a
+  little tiny bit abrupt" (suggested "The task we consider"); asked why "data directory" is italicized; "'the debug
+  data' should just be 'debug data'"; "certificate table" defined with "certificate" is "a little circular." 4.1 par 1:
+  "'Every form of readout in Table 1 occurs.' feels a little abrupt ... I'm even thinking about deleting it." "'Our
+  instrumented extractor computes' feels a little off ... something more like, 'we modified the original EMBER-2024
+  extractor...'" The sums-as-features sentences "read fine by themselves, but they feel slightly out of place";
+  open to leaving, a transition, a new paragraph, moving, or deleting. Par 2: "'only needs to be computed in a different
+  order' is close. Just make it explicit that recomputing it makes it a valid sum-then-readout feature. Right now, the
+  reader is left to infer." Asked whether the section-size ratios are a group or one feature. Par 3: first sentence "a
+  very awkward structure"; "Don't refer to our method of finding an overlay as 'the natural one'. There isn't a formal
+  'right' way to find the overlay. THAT is the reason why we can chose one over the other." A contender for the
+  appendix later, not now. 4.2 par 1: "make it clear that we follow the problem-space threat model from Pierazzi";
+  "make it clear that we're aiming for a very broad and expansive set of perturbations which is in contrast with
+  perturbation sets used in other work"; remove the tables-hold-nothing-secret sentence; "'What we limit is how the
+  attacker may change the file' feels awkward ... make this sound LESS like a limitation or a 'weakness'"; the final
+  sentence "can be accomplished with much fewer words and it doesn't need to be its own sentence." Par 2: the end of
+  par 1 and start of par 2 "need to be considered jointly"; the first sentence "conflates a generic attacker's
+  objective with the operations WE consider"; "'We add two' and 'make an operation of its own' are two different ways
+  of saying the same thing in the same sentence." Par 3: "still jumps the gun on ideas related to monotone detectors
+  ... The core idea is simple: the larger the threat model, the more the defender needs to defend against, the more
+  restrictions the defender needs to place over the classifier, the weaker the classifier is." "Again, you have failed
+  to adequately justify the motivation for dividing the operations into tiers. Considering your repeated failures on
+  this matter, I suggest just removing the first two sentences entirely and just state plainly 'We split the
+  operations into three tiers'." "'We derive a table for each.' is abrupt and unpleasant. You need to stop doing this.
+  You just make these weird fragmentary statements in the middle of a paragraph without any regard to how it reads."
+  The last two sentences need a better transition or removal; the packing paragraph then needs a transition. 4.3 par 1:
+  "Good." Par 2: "'We need it' --> 'We need this'"; reference the table again for the overwrites and the entry write.
+  Par 3: "What do you mean by 'positions'? This entire subsection reads beautifully, but at certain points its a
+  teensy bit fast-paced and succinct, causing me to have to reread things." "'The instrumented extractor therefore
+  also records' --- Again, make this active." Par 4: "what does 'ours' mean? Our signature? Our threat model?"; the
+  three errors "are a list ... Either add a transition, or use a technique like 'three errors might occur: blah;
+  blah; or blah'." 4.4 par 1: plain-layout examples "a little confusing. I'd rather just give one or two of these
+  examples and explain them with more detail. The rest are given in the Appendix." Par 2: "We need a bit more of a
+  transition"; "'Nearly every file it leaves out is incomplete.' --- what does this mean? Confusing." "This whole
+  paragraph is too confusing. I can't understand it at all."
 - **2026-12-07, 4.3 and 4.4 rewritten from the feedback (session 119).** Not read: "reading the new 4.3 and 4.4 is too
   much for my brain at the moment. I think you have enough feedback to update these two subsections as you see fit, so
   go ahead and commit them. We'll conduct another round of paragraph-by-paragraph feedback tomorrow." "I'm hoping

@@ -6,24 +6,24 @@
 % bookkeeping it sheds (declared changes per operation, the past-the-end exception) is in Appendix D; the toolkit
 % attacks are introduced in Section 5.1. The text of the previous structure is in git history (up to b1a544c).
 
-The results of \Cref{sec:framework} hold for any sum-then-readout extractor, but applying them to a real one takes
-decisions that depend on the format of its input. We have to write the extractor in sum-then-readout form and decide
-what to do with the features that do not fit it, choose the threat model, build a signature that covers it, and fix
-the population of inputs on which the signature holds. This section makes these decisions for one extractor, and
+The results of \Cref{sec:framework} hold for any sum-then-readout extractor, but each extractor works on inputs of its
+own format, and applying the results means mapping the framework's constructs onto that format. To protect a deployed classifier against evasion, we must express the
+extractor in sum-then-readout form, choose the threat model, build a signature that covers it, and fix the population
+of inputs on which the signature holds. In this section we make these decisions for one extractor, and
 \Cref{sec:evaluation} evaluates the result.
 
-We consider static malware detection on Windows, where a classifier decides whether an executable
+The task we consider is static malware detection on Windows, where a classifier decides whether an executable
 file is malicious without running it. Windows executables use the Portable Executable (PE) format. A PE file starts
 with headers, which describe the rest of the file and hold what the operating system needs to load the program.
 Sections follow, which hold the code, the data, and the resources. Entries of the headers' \emph{data directory} give the
-position and size of further structures, among them the imports, which list the functions the program uses from other libraries, the
-debug data, and the certificate table, which holds the certificates that sign the file. Bytes after the last section form the overlay, which
-the loader does not map. EMBER~\cite{anderson2018ember} is the standard benchmark for this task (we use the most
-recent version, EMBER-v3~\cite{joyce2025ember}). Its extractor parses a file and computes 2,568 features that describe
-these structures by their metadata and statistics: the header fields, the size, entropy, and characteristics of each
-section, hashes of the imported and exported names, the Rich header, the certificates, and the parser's
-warnings, together with histograms of the bytes and of their local entropy and statistics of the printable strings,
-taken over the whole file.
+position and size of further structures, among them the imports, which list the functions the program uses from other
+libraries, debug data, and the certificate table, which holds the file's digital signature. Bytes after the last
+section form the overlay, which the loader does not map. EMBER~\cite{anderson2018ember} is the standard benchmark for
+this task (we use the most recent version, EMBER-v3~\cite{joyce2025ember}). Its extractor parses a file and computes
+2,568 features that describe these structures by their metadata and statistics: the header fields, the size, entropy,
+and characteristics of each section, hashes of the imported and exported names, the Rich header, the certificates, and
+the parser's warnings, together with histograms of the bytes and of their local entropy and statistics of the
+printable strings, taken over the whole file.
 
 \subsection{Extractor}
 \label{sec:instances:record}
@@ -32,53 +32,57 @@ Almost all of EMBER's features are already computed the way \Cref{sec:fw:model} 
 of the file it reads, from single bytes and printable strings to sections, header fields, and imports. Most of its
 sums are counts or totals over these items. The byte histogram, for instance, counts the bytes of each value, and the
 import features count the functions imported from each library. Where EMBER hashes names into a fixed number of
-buckets, each bucket is a separate sum. A feature that describes one item, such as a header field, is read from a sum
-to which only that item contributes. Every form of readout in \Cref{tab:fw:readouts} occurs. Our instrumented
-extractor computes the same features as EMBER and also records each file's item table and sums. We can use the sums
-themselves as features, and an edit's effect on them is often easier to predict than its effect on EMBER's features.
-Appending bytes, for example, can only raise the number of bytes of each value. EMBER's byte histogram, however, gives
-each value's share of the file, so appending bytes of one value lowers the share of every other value, although
-their counts stay the same.
+buckets, each bucket is a separate sum. The readouts that turn these sums into features range from passing a single
+sum through unchanged, as for a header field, to which only that field contributes, to normalizing a histogram, and
+every form in \Cref{tab:fw:readouts} occurs among them.
 
-Two groups of features are exceptions. The first, the ratios of section sizes to the file's size, only needs to be
-computed in a different order. EMBER divides by the file's size as it visits each section, which makes a section's
-contribution depend on the rest of the file. We let each section contribute its raw size instead and divide in the
-readout, which removes the problem and gives the same values. The second group, EMBER's 88 parser warnings, cannot be rewritten this way. Each warning is a flag that
-the parser sets when it finds a particular irregularity in the file, and since we do not model which bytes cause it,
-the warnings have no items, and we drop them. Earlier versions of EMBER did without them~\cite{joyce2025ember}, and a
-detector trained without them detects as well as one trained with them. The other 2,480 features form a
-sum-then-readout extractor (Definition~\ref{def:fw:extractor}), whose readouts give each of them exactly as EMBER
-computes it.
+Two groups of features are exceptions. The first, the largest and the smallest ratio of a section's size to the file's
+size, only needs a different order of computation. EMBER divides by the file's size as it visits each section, so that
+a section's contribution depends on the rest of the file; dividing in the readout instead makes both features
+sum-then-readout features with the same values. The second
+group, EMBER's 88 parser warnings, cannot be rewritten this way. Each warning is a flag that the parser sets when it
+finds a particular irregularity in the file, and since we do not model which bytes cause it, the warnings have no
+items, and we drop them. Earlier versions of EMBER did without them~\cite{joyce2025ember}, and a detector trained
+without them detects as well as one trained with them. The other 2,480 features form a sum-then-readout extractor
+(Definition~\ref{def:fw:extractor}), whose readouts give each of them exactly as EMBER computes it.
 % SCALE-UP: warnings dropped, 4-detectors/price-list/table.json (+0.05 points TPR at 1% FPR); readouts exact on all
 % 2,000 evaluation files, 1-audit/item-checks/exact/report.json (g1, g2).
 
-We also change one rule of pefile~\cite{pefile}, the parser EMBER uses: where the overlay starts. The PE format does not
-define the overlay, so every parser locates it by a heuristic of its own. The natural one takes the bytes after the
-last section, which the loader does not map into memory. Pefile instead starts it after the last
-section or after any structure that a data directory entry points to, whichever ends later, even when the loader
-ignores the entry, so that editing an unused entry can move the start of the overlay. We start the overlay where the
-last section ends, as LIEF~\cite{lief} does. Appendix~\ref{sec:ember} lists this change and four smaller ones, each a
-fix of a bug in EMBER or its parser, with their reasons, and gives the items, sums, and readouts in full.
+We modify EMBER's extractor so that, along with these features, it records each file's item table and sums. The sums
+are useful as features in their own right, because an edit's effect on a sum is often easier to predict than its effect
+on the feature read from it. Appending bytes, for example, can only raise the number of bytes of each value. EMBER's
+byte histogram, however, gives each value's share of the file, so appending bytes of one value lowers the share of
+every other value, although their counts stay the same.
+
+% NOTE (user, 2026-12-08): this paragraph is a good candidate to move to Appendix D later.
+We also change one rule of pefile~\cite{pefile}, the parser EMBER uses. The PE format does not unambiguously define where
+the overlay begins, so parsers use their own heuristics. Pefile starts the overlay after
+the last section or after any structure that a data directory entry points to, whichever ends later, even when the
+loader ignores the entry, so that editing an unused entry can move the start of the overlay. We use LIEF's~\cite{lief}
+heuristic instead, which starts the overlay where the last section ends. Appendix~\ref{sec:ember} lists this change
+and four smaller ones, each a fix of a bug in EMBER or its parser, with their reasons, and gives the items, sums, and
+readouts in full.
 % R7, docs/evidence/r7-overlay-rule.md §5 (user, 2026-11-13): LIEF's rule installed in pefile by features.py (f0d2bb1).
 
 \subsection{Threat Model}
 \label{sec:instances:catalogue}
 
-With the extractor in sum-then-readout form, the next decision is the threat model, the set of edits we assume an
-attacker can make. Our attacker holds a malware file that a static detector flags, and wants to change the file so that the
-detector misses it while the program still runs and does what it did before. We assume nothing about what the
-attacker knows, so they may have the detector, its training data, and our derived tables. The tables hold nothing
-secret, since they follow from the extractor, the edits, and a sample of files. What we limit is how the attacker may change the file. They may
-apply any sequence of the operations below, with any content they choose, and the guarantees of
-\Cref{sec:framework} hold for exactly these edits.
+With the extractor in sum-then-readout form, the next decision is the threat model, the set of edits the attacker
+may apply (Definition~\ref{def:fw:directions}). We follow the problem-space, functionality-preserving evasion setting
+common in prior work~\cite{pierazzi2020intriguing,anderson2017evading,demetrio2021adversarial}. Our attacker holds a malware file that a static
+detector flags, and their goal is a version of the file that the detector misses but that still runs and does what the
+original did. We assume nothing about what the attacker knows, so they may have the detector, its training data, and
+our derived tables. Most published attacks on static PE detectors use only some of the operations below, whereas
+our attacker may apply any sequence of all of them, with any content they choose, and our
+guarantees cover every such edit.
 
-The operations are edits to the file's structure that leave the program's code and behavior intact. Twelve come from
-published attacks on static PE detectors. We add two, each a step that one of the published edits sometimes needs and
-that we make an operation of its own. \emph{Header growth}
-makes room in the headers for the entry that adding a section needs in the section table. The \emph{entry write} sets the debug
-or certificate entry to any value, where the published operations only remove it; together with appending, it lets
-malware carry the certificate of a benign program. EMBER's extractor reads such a certificate without
-checking it, and copied certificates have led numerous anti-virus products to miss known
+The operations we consider primarily edit the file's structure or add functionally inert content, leaving the core
+program and functionality unmodified. Twelve
+come from published attacks, and we add two, each a step that one of the published edits sometimes needs.
+\emph{Header growth} makes room in the headers for the entry that adding a section needs in the section table. The
+\emph{entry write} sets the debug or certificate entry to any value, where the published operations only remove it;
+together with appending, it lets malware carry the certificate of a benign program. EMBER's extractor reads such a
+certificate without checking it, and copied certificates have led numerous anti-virus products to miss known
 malware~\cite{kim2017certified}. \Cref{tab:instances:catalogue} lists all fourteen operations.
 % The extractor's authenticode features (signify) count certificates and read signing times; nothing checks the hash.
 % First proposers (session 113): anderson2017evading's action list (Black Hat white paper; same list in their 2018
@@ -87,23 +91,19 @@ malware~\cite{kim2017certified}. \Cref{tab:instances:catalogue} lists all fourte
 % Demetrio et al. 2021 define the manipulation (secml-malware's header fields attack). Partial DOS: demetrio2019explaining;
 % Extend and Shift: demetrio2021adversarial.
 
-The more edits a threat model allows, the more features an attacker can move. A detector cannot rely on a feature
-that an attacker can move either way, so a larger threat model leaves it fewer features to work with. We therefore
-split the operations into three nested threat models, so that a detector can be built for the attacker one expects
-without giving up features to edits that attacker does not make. We draw the lines by what the attacker may do to the
-content already in the file, which they may leave alone, move, or change. Under \emph{additions}, the attacker only
-adds new content, by appending bytes, adding a section, or adding imports, and everything already in the file stays
-where it is, as earlier monotone detectors assume~\cite{incer2018adversarially}. Under \emph{shifts}, the attacker may also insert gaps,
-which keep the existing content but move it to new offsets; header growth is one of them. Under the \emph{full} threat model, they may also
-overwrite and remove existing content. We derive a table for each. Since each threat model allows every edit of the
-smaller ones, its signature holds
-all of their item changes, and the direction of each sum, and by the readout rule that of each feature, can only
-widen from one threat model to the next. A feature that no addition moves may move under the full threat model, but
-never the reverse. \Cref{sec:eval:detectors} measures what each widening costs.
+We split the operations into three nested threat models by what the attacker may do to the content already in the
+file, which they may leave alone, move, or change. Under \emph{additions}, the attacker only adds new content, by
+appending bytes, adding a section, or adding imports, and everything already in the file stays where it is, as earlier
+monotone detectors assume~\cite{incer2018adversarially}. Under \emph{shifts}, the attacker may also insert gaps, which
+keep the existing content but move it to new offsets; header growth is one of them. Under the \emph{full} threat
+model, they may also overwrite and remove existing content. Since each threat model allows every edit of the smaller
+ones, the table we derive for it can only widen their directions. A feature that no addition moves may move under the
+full threat model, but never the reverse. The wider the directions, the fewer features a robust detector can rely on,
+and \Cref{sec:eval:detectors} measures what each widening costs.
 
-None of the operations rewrites the program's code. Packing replaces the file with a different program that restores
-the original at run time~\cite{demetrio2021adversarial}, which changes nearly every item, so under a threat model
-with packing, almost every feature would have the direction $\mathsf{both}$. Code-level
+Even the full threat model leaves the program's code alone. Packing replaces the file with a different program that
+restores the original at run time~\cite{demetrio2021adversarial}, which changes nearly every item, so under a threat
+model with packing, almost every feature would have the direction $\mathsf{both}$. Code-level
 transformations~\cite{song2022mab,lucas2021malware,lucas2023adversarial,ling2024wolf} need a disassembler and an
 analysis of the code to model, and we leave them to future work (\Cref{sec:discussion}).
 
@@ -149,32 +149,36 @@ first is the operations themselves. Most of them are defined by the items they a
 we write these changes down once, from what the operation does to the file. Adding a section, for instance, adds the
 section and the bytes of its content, and replaces the header fields it must update, such as the number of sections.
 
-The second source is the item tables of a sample of files. We need it for the operations that are defined by the
-positions they write rather than by the items they change, namely the four overwrites and the entry write. Such an
-operation replaces whatever items the written positions belong to, and which items those are differs from file to
-file. Each item table records the items that every position of its file belongs to, so the sample shows which kinds of
-item each of these operations can reach. Because an edit may write any content, the sample also shows which sums the
-items of each kind contribute to. This second source is complete only if the sample is representative, meaning that
-no file the guarantee is meant to cover lets an operation reach a kind of item, or lets an item contribute to a sum,
-that no file of the sample does.
+The second source is the item tables of a sample of files. We need this for the operations that are defined by the
+byte positions they write rather than by the items they change, namely the four overwrites and the entry write of
+\Cref{tab:instances:catalogue}. Such an operation replaces whatever items the written positions belong to, and which
+items those are differs from file to file. Each item table records the items that every byte of its file belongs to,
+so the sample shows which kinds of item each of these operations can reach. Because an edit may write any content, the
+sample also shows which sums the items of each kind contribute to. This second source is complete only if the sample
+is representative, meaning that no file the guarantee is meant to cover lets an operation reach a kind of item, or lets
+an item contribute to a sum, that no file of the sample does.
 
-Some positions need more care, because the parser reads them to find other items. An entry of the section table, for
-example, tells the parser where a section lies, and a data directory entry tells it where the certificate is. Writing
-such a position can change which items the parser finds, not just the item at that position, and the item table does
-not record this. The instrumented extractor therefore also records, for each kind of item, the positions the parser
-reads to find its items. When an overwrite or the entry write lands on one of them, the signature allows any change to the items of that
-kind. The entry write always does, since it sets the very entries through which the parser finds the certificate and
-the debug data. A single edit that writes such a position without declaring what follows is \emph{declined}: we report its side effects as unknown
-rather than compute them from an item table that no longer applies.
+Some of the bytes an operation writes need more care because the parser reads them to find other items. An entry of
+the section table, for example, tells the parser where a section's content lies, and a data directory entry tells it
+where the certificate is. Writing a new offset into a section table entry makes the parser read the section from other
+bytes, so the edit changes the section's items as well as the header field it wrote. An item table cannot show such a
+change, since it records one reading of the file as it is, and where the parser looks after the write depends on the
+value written. When we instrument the extractor, we therefore also record, for each kind of item, the bytes the parser
+reads to find its items. When an overwrite or the entry write lands on one of them, the signature allows any change to the
+items of that kind. The entry write always does, since it sets the very entries through which the parser finds the
+certificate and the debug data. A single edit that writes such a position without declaring what follows is
+\emph{declined}: we report its side effects as unknown rather than compute them from an item table that no longer
+applies.
 
 Proposition~\ref{prop:fw:side-effects} and Theorem~\ref{thm:fw:directions} hold for any signature that covers the
-threat model, but whether ours does is not something we can prove, since each of the three pieces it rests on is built
-by us. We could miss a change when we write down what an operation does. The record of positions the parser reads
-could miss one of the parser's rules, so that a write changes which items the parser finds without our knowing. And
-the sample could lack a kind of item, or a sum that items contribute to, that other files have. We therefore test the
-signature against the extractor itself, on files it was not read from: we apply edits, extract the features of the
-edited files, and compare them with the side effects and directions computed from the signature. \Cref{sec:eval:setup}
-reports this test, and Appendix~\ref{sec:ember:operations} lists each operation's declared changes.
+threat model. We cannot prove that the signature we built meets this condition, since we built each of its three
+pieces ourselves, and each could be wrong. We could miss a change when we write down what an operation does; our record of
+the bytes the parser reads could miss one of the parser's rules, so that a write changes which items the parser
+finds without our knowing; or the sample could lack a kind of item, or a sum that items contribute to, that other files
+have. We therefore test the signature against the extractor itself, on files it was not read from: we apply edits,
+extract the features of the edited files, and compare them with the side effects and directions computed from the
+signature. \Cref{sec:eval:setup} reports this test, and Appendix~\ref{sec:ember:operations} lists each operation's
+declared changes.
 
 \subsection{Population}
 \label{sec:instances:population}
@@ -187,18 +191,22 @@ locates lies within the file. The headers of an incomplete file point to content
 it supplies that missing content instead of extending the overlay. The debug data and the certificate are exempt,
 since the entry write may point them anywhere, past the end of the file included, and the population must stay closed
 under it. The second condition is that the file has a \emph{plain layout}, which rules out a few unusual arrangements
-in which moving or writing one structure disturbs another. The sections must lie within the image that the loader maps
-into memory, the headers must hold only headers, and the section table must end within them, so that inserting a gap
-or writing a header field moves nothing else (Appendix~\ref{sec:ember:population} states the conditions in full).
-Lemma~\ref{lem:fw:closure} proves closure only for populations defined by bounds on features, and both conditions
-concern how the file is parsed rather than its features, so we check closure by experiment instead.
+in which moving or writing one structure disturbs another. In some files, for instance, a section's content starts
+inside the headers, so that writing a header field also changes the section's bytes, which the operation does not
+declare. Appendix~\ref{sec:ember:population} lists all the arrangements we rule out. Lemma~\ref{lem:fw:closure} proves
+closure only for populations defined by bounds on features, and both conditions concern how the file is parsed rather
+than its features, so we check closure by experiment instead.
 
-The population leaves out few benign files and somewhat more malware. Of the 2,000 test files on which we run edits
-and attacks (\Cref{sec:eval:setup}), it holds 98.5\% of the benign files and 86\% of the malware. Nearly every file it
-leaves out is incomplete. These files are not truncated copies; their own headers point to sections or other
-structures that lie, at least in part, past their end. Only nine left-out files, all malware, are complete but have an
-unusual layout. Our guarantees do not apply to these files, although a classifier still scores them, and
-\Cref{sec:evaluation} reports its results on them separately.
+A population is useful only if it holds most of the files a detector sees, and ours holds nearly all benign files and
+most malware. Of the 2,000 test files on which we run edits and attacks (\Cref{sec:eval:setup}), it holds 98.5\% of the
+benign files and 86\% of the malware. Almost all of the files it leaves out fail the first condition. They are whole
+files, not damaged copies, yet their own headers point to sections or other structures that extend past their end.
+Only nine of the files left out, all malware, are complete but have an unusual layout. Our guarantees do not cover any
+of these files. Since the population is closed under the threat model, however, an attacker cannot move a file out of
+it with our operations, so a file lies outside only if it was built that way. A defender can also recognize such
+files, since the parse that extracts the features shows whether a file is in the population, and examine them by other
+means instead of relying on the guarantee. A detector still scores them, and \Cref{sec:evaluation} reports its
+results on them separately.
 % SCALE-UP (session 114): 1-audit/population/report.json, the evaluation set (1,000 malware, 1,000 benign, all at
 % most 4 MB): population 1,849 (benign 985, malware 864), incomplete 142 (benign 15, malware 127), unusual layout 9
 % (malware). Closure: reported in 5.1 (session 116). The evaluation set is drawn by family, so its shares differ
