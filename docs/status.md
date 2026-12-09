@@ -12,8 +12,19 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
 `docs/archive/status-log-2026-11-16-to-19-s77-94.md`, sessions 95-99 in `docs/archive/status-log-2026-11-19-s95-99.md`, sessions 94 and 100-111 in
 `docs/archive/status-log-s94-s100-111.md`).
 
-## Current state (2026-12-08, through session 121)
+## Current state (2026-12-09, through session 122)
 
+- **Session 122 (writing, local): the user's read of §5's lead and 5.1, then a structural decision.** Two rounds of
+  patches on the lead and 5.1 (committed): lead's two paragraphs merged ("We find that"), "direction table"
+  throughout, a sentence on how each source yields a table; the monotonicity argument cited to Incer et al. and
+  Gimenez et al. (not Gimenez's own finding); Definition 11 and Corollary 1 side by side under one lead-in; the
+  model-class and "no attack" paragraphs folded into a construction paragraph scoped to "ours" (robust detectors can
+  be built many ways); 5.1 ends by listing what Setup provides. Lead 242 -> 225, 5.1 506 -> 440. The user still found
+  the move into Setup structural, and decided (decision 14; `docs/evaluation-note.md`, section 8): **Corollary 1
+  gets a section of its own**, tentatively between §4 and §5, owning the whole detector construction; the
+  evaluation becomes §6. **The user is considering reframing the paper as a defense paper** (would revise decision
+  10). Section title still open (Claude's pick: *What Each Source of Directions Misses*; depends on the reframing).
+  Setup, 5.3-5.5 not yet read by the user. Next: `docs/resume-prompt-writing.md`.
 - **Session 121 (writing, local): §5 restructured top-down after the user's first read.** The user stopped after the
   lead and one paragraph ("meso level ... abysmal"). Process agreed and run: the story, the headings, a paragraph plan
   (all approved; `docs/evaluation-note.md`, section 7), then refactoring existing sentences. Block 1 (lead, new 5.1

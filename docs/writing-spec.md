@@ -11,6 +11,36 @@ The "implied" notes are earlier readings, not instructions; several of them were
 
 ## Reaction log
 
+- **2026-12-09, session 122, second pass on the lead and 5.1.** Verbatim: *Lead:* "'we can build a detector that the
+  edits the table accounts for cannot evade' is a mouthful." "The 'From any direction table...' and the 'In this
+  section' sentences are repetative." *5.1 par 1:* "'as Incer...' --- just reference the work with \cite{} instead of
+  spending a dozen words sucking the authors' cocks." *Par 2:* "The 'Gradient-boosted trees...' sentence is just so
+  bad. If this is even nessecary, just say something simple, more like 'GBDTs, MLPs, and linear models can all be
+  learned with monotone constraints.'" "I think we should just delete this paragraph entirely and place the
+  definition and the corollary right next to each other. 5.1.1 can do a little more work to lead into the two ideas at
+  once. Alternatively, we could just merge the two together into the corollary and call it 'Robust Monotone
+  Detectors' or something." *Par 3:* "I don't know I just feel like this is a distracting. Maybe we should just delete
+  it." "Actually, I think the first idea can be placed in the following paragraph, albeit more briefly. The second
+  sentence just summarizes the corollary and can probably be deleted."
+
+- **2026-12-09, the user's third read of §5 (session 122), preliminary: lead and 5.1.** Overall: "what I'm most
+  concerned about right now is how awkward and unpleasent it is to go from the 'From Directions to Detecors'
+  subsection to the 'Setup' subsection." Verbatim: *General:* "Section title is unsatisfactory. Its too vague and is
+  largely uninteresting." "Going from 'From Directions to Detecors' to 'Setup' feels terrible." *Lead par 1:*
+  "Elsewhere in the paper, we used the term 'direction table' not 'table of directions'. Be consistent, please."
+  "Also, we can produce a direction table from the other sources? That was not obvious to me. Please add a small
+  amount of clarification." *Lead par 2:* "First sentence needs a small transition, e.g., 'We find that...'." "Do you
+  think that the lead would be more effective if this paragraph was merged with the first?" *5.1 general:* "a lot of
+  this subsection feels purposeless. Or that it repeats itself." *Par 1:* "Is this really Gimenez's original novel
+  finding? I kind of doubt it." "I still feel like the transtion into the definition is weak." *Par 2:* "Same here, I
+  feel like you don't effectively bridge the gap between the prose and the corollary. Maybe I've got this all wrong
+  and we shouldn't try to make this flow super smoothly. I'm not sure." *Par 3:* "'no attack to be run', 'no
+  adversarial examples to ve created' --- You're still struggling with passive voice, which is frustrating because
+  I've called you out on this about a dozen times by now." *Par 4:* "These statements need to be scoped and hedged
+  appropriately. 'Robust detectors' can be 'built' a million different ways. This is just our way of doing it."
+  Response (Claude): lead merged; 5.1's repeated limits cut; the idea credited to Incer et al.; formal statements
+  get one-sentence lead-ins that say what follows; 5.1 ends by listing what each comparison needs, in Setup's order.
+
 - **2026-12-08, the user's second read of §5 (session 121): the refactored lead, 5.1 *From Directions to Detectors*
   and 5.2 *Setup* (block 1 of the restructure).** "Good start." Verbatim, by paragraph: *Section:* "We need a stronger
   section title." *Lead par 1:* "Change the last sentence to 'In this section, we build such a detector for each source

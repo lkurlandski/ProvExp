@@ -203,3 +203,28 @@ rules in one sentence; the expert set split into its missed directions and its d
 *Observed attacks* (opening paragraph *The material*) and *Trial* (split into the detector and its evasions, then why).
 5.5: *Robustness* (*No edit evades*, *Where the guarantee holds*, *Beyond the guarantee*), then *Price* (*The price*,
 *Where the cost lies*, *The width of the threat model*); "monotone detector" in 5.5's prose became "derived detector".
+
+## 8. Corollary 1 into its own section (session 122, 2026-12-09)
+
+The user's third read (lead and 5.1, two rounds, committed) kept stumbling on the move from 5.1 into Setup. Asked to
+weigh a section of its own, Claude found the problem structural (method inside an evaluation) and recommended it on
+one condition: the section owns the whole construction and the evaluation's logic, not just 5.1's 440 words. Outline
+proposed (the user agreed "with everything else"):
+
+- **§5 From Directions to Detectors** (about 700-900 words). (1) Robustness from a table: the monotonicity argument
+  cited (Incer et al., Gimenez et al.), Definition 11 and Corollary 1 together, what the corollary buys (no attack
+  run, no adversarial example created; Lucas et al.). (2) Building a detector from a table: monotone constraints on
+  gradient-boosted trees, features moved both ways dropped; on the sums rather than the features (only the
+  re-encoding allows it; now in Setup and 5.5 around line 497); full threat model or additions. (3) Where a table
+  comes from: derived, or a defender's from reading, observed attacks, trial; ERDALT and adversarial training hold
+  the assumption implicitly (the user's "we can produce a direction table from the other sources?" is answered
+  here). (4) What a wrong table costs: unsound means evaded, over-cautious means detection lost; comparing with the
+  derived table exposes both before any attack; leads into the questions §6 answers.
+- **§6 (evaluation)**: lead = question and findings (~120 words); Setup opens on *Dataset*, then *Detectors* (the list
+  and Table 3, pointing back to §5), *Attacks*, *Counting evasions*, *Checking the computation*; 6.2-6.4 = today's
+  5.3-5.5 without the construction details. Title open (depends on the reframing).
+
+The user's answers to Claude's risks: (1) the corollary is powerful and novel on its own; the key point is that it
+builds off §3. (2) They are considering reframing the paper as a defense paper. (3) Placement: between §3 and §4 would
+put distance between §3 and §4; between §4 and §5 puts distance between the section and §3; leaning toward between §4
+and §5 (flexibility, fits the current structure), "more thought" needed. (4) Bookkeeping accepted.

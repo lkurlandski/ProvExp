@@ -261,6 +261,20 @@ one of them; do not read it every session.
     *Shifts* detector deferred (user: only if implemented and running). §2's stale closing sentence is left to the
     end-to-end pass with the introduction (user).
 
+14. **Corollary 1 gets a section of its own, between §4 and today's §5 (user, session 122, 2026-12-09;
+    tentative placement).** The section *From Directions to Detectors* (working title) owns the robust-detector
+    method: the monotonicity argument (cited), Definition 11 and Corollary 1 side by side, how a detector is built
+    from a direction table (constraints, dropped features, features vs sums, full vs additions), where a table comes
+    from (derived; reading, observed attacks, trial; ERDALT and adversarial training hold the assumption implicitly),
+    and what a wrong table costs. The evaluation becomes §6 and opens with Setup. *Why:* 5.1 was method inside an
+    evaluation, and the jump from the corollary to *Dataset* felt "terrible" (user); the thesis's third result gets
+    a home; the construction, now spread over 5.1, Setup and 5.5, is said once. *User's points:* the corollary is
+    powerful and novel on its own, building on §3; between §4 and §5 keeps flexibility and fits the current
+    structure, at the cost of distance from §3 (the bridge back to §3 is the open problem; between §3 and §4 would
+    instead separate §3 from §4); renumbering and Appendix E's split are accepted. **The user is considering
+    reframing the paper as a defense paper**, which would revise decision 10 ("not a defense paper"); settle this
+    first. Refines decision 13 (Corollary 1 still never goes back into §3).
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as Pierazzi et al.'s
