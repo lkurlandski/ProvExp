@@ -84,7 +84,7 @@ are for tests and explorations only. Table numbers are the compiled PDF's (`manu
 | §5.2, Table 2 (*The operations of the threat models*) | the operations; which the toolkit attacks use | none (definitions) |
 | §5.4 | the population's share of files, by clause | `1-audit/population` |
 | §6.1, Table 3 (*The detectors*) | detection at 1% FPR (0.1% in `detection.csv`); evasion by any attack | `4-detectors/train`, `4-detectors/learned`, `4-detectors/iterated`, `5-attacks/*`, `6-results` |
-| §6.1 *Edits* | the edit counts of the checks (sound, exact); closure (0 edits leave the population) | `1-audit/catalogue-checks`, `1-audit/item-checks` |
+| §6.1 *Our edits* | the edit counts of the checks (sound, exact); closure (0 edits leave the population) | `1-audit/catalogue-checks`, `1-audit/item-checks` |
 | §6.1 | no monotone tree violates its constraints (comment only) | `4-detectors/monotone-check` |
 | §6.2, Table 4 (*The seven errors of the hand-written table*) | the hand table's errors and the files where a real edit shows each (`witness_counts.json`, by population) | `1-audit/hand-table`, `1-audit/catalogue-checks`, `1-audit/population`, `3-directions/derived` |
 | §6.2 *What the error costs* | the hand-table detector lowered and evaded | `4-detectors/train` (`hand-overlay`), `5-attacks/adaptive` (`TAG=s114`), `6-results` |

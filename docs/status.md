@@ -12,8 +12,17 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
 `docs/archive/status-log-2026-11-16-to-19-s77-94.md`, sessions 95-99 in `docs/archive/status-log-2026-11-19-s95-99.md`, sessions 94 and 100-111 in
 `docs/archive/status-log-s94-s100-111.md`, sessions 112-115 in `docs/archive/status-log-s112-115.md`).
 
-## Current state (2026-12-09, through session 124)
+## Current state (2026-12-09, through session 125)
 
+- **Session 125 (writing, local): the user's read of §6's lead and Setup, revised and applied** (commits 6cf36b0,
+  b2e611d). §6 retitled **Attacking Detectors Built from Each Source**; lead rewritten (a missed direction is one an
+  attack can use; one sentence per finding; the derived table shows each before any attack). Setup: a two-sentence
+  lead; *Dataset* with the file types (Win32, Win64, .NET, 6:2:1), the time splits (our validation split = the last
+  six training weeks) and the evaluation set's selection; *Detectors* in three paragraphs; *Attacks* one paragraph per
+  kind (black- or white-box), the LIEF footnote in the prose, MAB-Malware's "most often" scoped to the seven actions
+  Zainab et al. also ran, the evasion rules folded in (*Counting evasions* gone); *Edits* renamed *Our edits*, purpose
+  first, checks in two sentences. §6: 4,523 words. Claude's proposal to reframe 6.2-6.4 around practitioners'
+  questions and reorder 6.2 was rejected (decision 10 stands). Next: the user's read of 6.2-6.4, then §4's sums TODO.
 - **Session 124 (writing, local): §6 replanned top-down and refactored.** Story, headings, paragraph plan, each
   approved; at the user's request Claude reviewed the plan again and changed five items (Setup's checks stay last, as
   decision 10 and session 121 settled; gap-before-attacks only for PV and trial; no trim of the detector descriptions;

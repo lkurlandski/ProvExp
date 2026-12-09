@@ -48,7 +48,7 @@ when written: old §4 is now §5 (the instance), old §5 now §6 (the evaluation
 | 3 Measuring Edits Across Feature Mappings | as drafted (sum-then-readout extractors; edits and side effects; sound directions); finetuning only | 3,500 (now ~4,050) |
 | 4 From Sound Directions to Robust Detectors | Definition 11 and Corollary 1, the construction (features or sums, threat model), the sources' tables, what a wrong table costs (decision 14, session 123) | 800 (now 738) |
 | 5 Instantiating the Framework | the template, EMBER in it (below); bookkeeping in an appendix | 1,000 (approved at ~2,300) |
-| 6 Evaluation (*What Each Source of Directions Misses*) | three findings: what hand analysis misses, what observed edits miss, what the guarantee buys and costs (below; replanned and refactored in session 124) | 3,200 (now ~4,700) |
+| 6 Evaluation (*Attacking Detectors Built from Each Source*; session 125) | three findings: what hand analysis misses, what observed edits miss, what the guarantee buys and costs (below; replanned and refactored in session 124) | 3,200 (now ~4,700) |
 | 7 Related Work | as drafted; "margins" and old terms fixed | 1,000 (now ~1,280, accepted in session 84) |
 | 8 Discussion | what does not fit (global analyses, learned features), cost of instrumenting (no effort claims), other domains; limitation: code-level transformations are outside the threat models (decision 9) | 500 |
 | Appendix | symbols, types, proofs; the EMBER details §4 points to; other domains, one section each, if added | — |
