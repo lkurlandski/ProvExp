@@ -12,8 +12,17 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
 `docs/archive/status-log-2026-11-16-to-19-s77-94.md`, sessions 95-99 in `docs/archive/status-log-2026-11-19-s95-99.md`, sessions 94 and 100-111 in
 `docs/archive/status-log-s94-s100-111.md`, sessions 112-115 in `docs/archive/status-log-s112-115.md`).
 
-## Current state (2026-12-09, through session 123)
+## Current state (2026-12-09, through session 124)
 
+- **Session 124 (writing, local): §6 replanned top-down and refactored.** Story, headings, paragraph plan, each
+  approved; at the user's request Claude reviewed the plan again and changed five items (Setup's checks stay last, as
+  decision 10 and session 121 settled; gap-before-attacks only for PV and trial; no trim of the detector descriptions;
+  Table 3's caption no longer repeats §4; derived rows renamed *Sums*, *Features*, *Sums (additions)*). Applied:
+  §6 retitled **What Each Source of Directions Misses**; lead and 6.4 no longer restate §4; "the derived detector" is
+  the one on the sums (features variant for PV and trial); *Checking the computation* is now *Edits*; 0.1% recoveries
+  cut from *Where the cost lies*. 4,427 -> 4,404 words; `make`/`make check` clean; committed. Docs: evaluation note §9,
+  decision 14's addendum, paper mock's outline, `pipeline/README.md`'s mapping. **Not yet read by the user.** Next:
+  the user reads §6 and the revision process runs (`docs/resume-prompt-writing.md`); then §4's sums TODO.
 - **Session 123 (writing, local): Corollary 1's own section, drafted and revised once.** Placement weighed (after the
   user asked for a careful evaluation) and settled **between §3 and §4** (decision 14 has the reasons): new §4 *From
   Sound Directions to Robust Detectors* (`manuscript/_d2_detectors.tex`, 738 words), the instance is §5, the

@@ -236,3 +236,30 @@ opening on what §4 showed), then Setup (*Dataset*, *Detectors* pointing back to
 *Attacks*, *Counting evasions*, *Checking the computation*), 6.2-6.4 as before. §6 is to be planned again top-down
 next (`docs/resume-prompt-writing.md`).
 
+## 9. §6 replanned and refactored (session 124, 2026-12-09)
+
+Top-down again, each step approved by the user (story, headings, paragraph plan; then the user asked for a careful
+second review of the plan, which changed five items before the refactor).
+
+**Story (approved).** §4 now holds the method and what a wrong table costs, so §6 only asks, on EMBER: where does each
+source's table differ from the derived one, and do attacks get through the difference? Reading misses directions
+(parser rules; the overlay; the expert set's renames, and its over-cautious detection; Severi et al.'s hashed
+features). Observed edits learn only the moves made (PV, ERDALT, adversarial training fall to unseen attacks; PV also
+pays in detection; trial misses contents, and each widening the adaptive attack finds the next hole). The derived
+table: no edit evades on the population (a short confirmation; the proofs carry the weight), the price is the finding.
+
+**Headings (approved).** §6 retitled *What Each Source of Directions Misses* (states the finding, parallels 6.2-6.3;
+the derived table is the source that misses nothing, at a price; fits one line). Setup: *Dataset*, *Detectors*,
+*Attacks*, *Counting evasions*, *Edits* (was *Checking the computation*, **kept last**: moving it first would undo
+decision 10's reason and session 121's approved order). 6.2-6.4 heads unchanged.
+
+**Applied (commit 8fc2681 and the title).** Lead and 6.4's opening no longer restate §4 (6.4 opens by citing
+Corollary 1 and saying what it tests). **"The derived detector", unqualified, is the one on the sums for the full
+threat model**; a detector that reads EMBER's features is compared with the variant on the features (PV, trial); Table
+3's derived rows are *Sums*, *Features*, *Sums (additions)* (Appendix E's per-attack table likewise). Table 3's caption
+no longer repeats §4's two errors. *Edits* opens on our own edits and ends with what they supply (6.2's witnesses, the
+trial). Gap before attacks only where it helps: PV's hole (the 164 features first), trial (paragraph 1 the table, its
+detection and what it leaves free; paragraph 2 the attacks through those features). ERDALT and adversarial training
+unchanged (a uniform gap-first order would be forced there). The 0.1% recoveries cut from *Where the cost lies* (one
+operating point; Table 11 keeps them). §6: 4,427 -> 4,404 words. Not yet read by the user.
+

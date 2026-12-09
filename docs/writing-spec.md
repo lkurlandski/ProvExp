@@ -11,6 +11,16 @@ The "implied" notes are earlier readings, not instructions; several of them were
 
 ## Reaction log
 
+- **2026-12-09, session 124, §6 replanned top-down (story, headings, paragraph plan; no prose read).** The story:
+  "Yes, that works. Please continue." The headings and the title *What Each Source of Directions Misses*: "Yes, please
+  proceed." On the paragraph plan: "Please carefully review the plan once more before proceeding. Are there any parts
+  of it that feel weak or parts that we should discuss? Overall, are you confident about it?" Claude's second review
+  found that the plan had moved *Checking the computation* to the front of Setup, against decision 10 and the order
+  approved in session 121, and had pushed a uniform "gap before attacks" order onto paragraphs where it was forced;
+  it also dropped a low-value trim and added a missed caption repetition. The revised plan: "Yes, please proceed."
+  Implied at the time: a plan deserves Claude's own skeptical pass against the settled decisions before it is shown,
+  and a pattern found useful in one paragraph (PV) should not be imposed on every paragraph.
+
 - **2026-12-09, session 123, the new §4 (*From Sound Directions to Robust Detectors*), first read.** Overall: "This
   is really good. I'm very happy." Process: "adopt our standard revision process for this. You propose the
   modifications, I make small comments, then you adjust." Verbatim: *Title:* "What about 'From Sound Directions to

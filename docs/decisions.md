@@ -288,6 +288,9 @@ one of them; do not read it every session.
     plain restatement and the proof note, the construction (two-sided defined here), features or sums (TODO: final
     form once the user has seen §6), the sources' tables, what a wrong table costs. **The defense-paper reframing was
     not pursued; decision 10 stands** (the user did not ask to reopen the paper's direction).
+    *Session 124 (2026-12-09):* §6 replanned to fit (`docs/evaluation-note.md`, section 9): retitled *What Each Source
+    of Directions Misses*; it no longer restates §4; "the derived detector" is the one on the sums for the full threat
+    model, compared like for like (a detector on EMBER's features against the derived detector on the features).
 
 ## Settled decisions (carried over)
 
