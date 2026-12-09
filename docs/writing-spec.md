@@ -11,6 +11,27 @@ The "implied" notes are earlier readings, not instructions; several of them were
 
 ## Reaction log
 
+- **2026-12-09, session 125, §6's lead and Setup, first read since the refactor.** Overall: "not terrible", "a lot
+  of comments". Mid-read the user asked whether 6.2-6.4 "really ask valuable research questions that security
+  practitioners care about"; Claude proposed reframing the headings around practitioners' questions and reordering 6.2,
+  then, asked for assurance, defended it. Verdict: "I don't approve. I don't think that you've really thought about it
+  carefully. It feels more like you're more interested in jumping around and burning tokens than really making good
+  progress on the research." Comments: title "falls flat", "too boring", doesn't say what the section provides
+  (accepted: *Attacking Detectors Built from Each Source*). Lead: "We find that every source misses directions" is
+  "sharp and awkward"; "got some wrong" "way too informal"; the second half "has no flow ... just a list of
+  sentences. The writing needs to glide." Claude's first redraft: "This is LLM slop. Please humanize it." Setup wanted
+  a short lead. *Dataset*: keep the name, keep it on the files, more detail ("What kinds of PE files (Win32, Win64,
+  Dot_Net)"). *Detectors*: "very long ... too difficult to follow ... I can't even really review it properly" (split,
+  trim, or bold; "the choice is yours"). *Attacks*: wordy first sentence; are the attacked files the same for every
+  detector; names mixed with descriptions; "ugly ':'"; "I don't like the footnote"; say black- or white-box; MAB's
+  "most often" "seems a little dishonest" since we don't run the full attack; "for an attacker who knows the detector"
+  restates white-box "in a weird way"; prefer names of things to authors' names; "unless we state otherwise" unclear;
+  the three attack paragraphs should share one structure. *Counting evasions*: "We write every output to disk" is
+  "trite"; the donor sentence misplaced; "three simple sentences". *Edits*: "a terrible job at explaining what its
+  purpose is", not part of the setup; is it necessary; how are edits different from attacks. After two old/new rounds:
+  "Please apply them all. I tire of this." Implied at the time: on a read, answer the comments and apply; do not
+  open structural questions the user only wondered aloud about, and keep the review rounds few.
+
 - **2026-12-09, session 124, §6 replanned top-down (story, headings, paragraph plan; no prose read).** The story:
   "Yes, that works. Please continue." The headings and the title *What Each Source of Directions Misses*: "Yes, please
   proceed." On the paragraph plan: "Please carefully review the plan once more before proceeding. Are there any parts
