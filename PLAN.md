@@ -57,6 +57,12 @@ write 3.3, the checksum 2.7, header fields 1.4; `4-detectors/price-list`), a lar
 (`docs/scaleup-protocol.md`, the list at the end), held so that one rerun covers it and any price work. The ERDALT
 port appendix is deferred, low priority (register 5.7).
 
+*Idea to consider (user, session 123, 2026-12-09), under the price:* a modified form of EMBER's features that works
+around the two-sided features, i.e. re-encodings in the spirit of training on the sums (which already recovers 1.5
+points), so that fewer features move both ways and the monotone detector keeps more of them. Check against the memory
+note on extractor redesign (session 71): no feature whose robustness rests on the attacker not touching some anchor;
+the user then wanted foundational results rather than feature engineering. Not yet weighed.
+
 1. **Done in session 46: files below 4 MB in every split** (decision 8 (iv)).
 2. **Done (sessions 48-61): the full simulated review**, its register triaged.
 2b. **Done (sessions 53-62): R7's widening complete at pilot scale** (decision 11's final form).

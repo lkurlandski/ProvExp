@@ -5,18 +5,12 @@
 % (decision 13). Paragraphs: bridge from Proposition 2; robustness from a table (Definition, Corollary); building a
 % detector (constraints, features or sums, threat model); where a table comes from; what a wrong table costs.
 
-Proposition~\ref{prop:fw:sequences} bounds how the features of an input of a closed population can change under any
-sequence of edits in the threat model: each feature moves only in a direction the table allows. A detector decides by
-its score, however, and the bound protects it only if its score cannot fall when the features move in these
-directions. In this section, we define such detectors, build them from a direction table, and show what a detector
-risks when its table does not come from the extractor.
-
-If the attacker's edits can only raise features, a detector whose score never falls when a feature rises cannot be
+Proposition~\ref{prop:fw:sequences} guarantees that any sequence of edits moves each feature only in a direction that a
+sound table allows, and monotone detectors turn a bound of this kind into robustness. If the attacker's edits can only raise features, a detector whose score never falls when a feature rises cannot be
 evaded by them~\cite{incer2018adversarially,gimenez2025certifiably}. A direction table carries this argument over to
 edits that also lower features or leave them unchanged. We call a detector monotone with respect to the table if its
 score does not fall whenever every feature moves in a direction the table allows, and such a detector is robust as far
-as the table is sound, as the following corollary of Proposition~\ref{prop:fw:sequences} states (proof in
-Appendix~\ref{sec:fw:proofs}).
+as the table is sound, as stated below.
 
 \definition[Monotone detector]
 \label{def:eval:monotone}
@@ -33,11 +27,12 @@ Let $D$ be sound for $\mathcal{M}$ over a population $Z$ closed under $\mathcal{
 respect to $D$. Then $h(\mathbf{x}') \ge h(\varphi(z))$ for every $z \in Z$ and every $\mathbf{x}' \in \mathcal{R}(z)$.
 }
 
-\noindent No sequence of edits in the threat model, however long, brings the detector's score on an input of the
-population below its score on the original, whatever the attacker knows about the detector.
+\noindent In other words, no sequence of edits in the threat model, however long, lowers the detector's score on an
+input of the population, whatever the attacker knows about the detector. The corollary follows from
+Proposition~\ref{prop:fw:sequences}, and Appendix~\ref{sec:fw:proofs} gives the full proof.
 
 Robust detectors can be built in many ways. Ours trains a monotone model under the constraints that a direction table
-sets, and we build it the same way for every table we compare. Unlike adversarial training, which is costly for
+sets. Unlike adversarial training, which is costly for
 malware detectors because it must create adversarial examples~\cite{lucas2023adversarial}, we create none and run no
 attack. Gradient-boosted trees, neural networks~\cite{sill1998monotonic}, and linear models can all be learned with
 monotone constraints. Each direction tells the detector how it may use a feature: increasing in an up feature,
@@ -48,20 +43,26 @@ Many features are two-sided only because of their readout. A normalized bin fall
 rises (\Cref{tab:fw:readouts}), so an edit that only adds items can lower a bin's share although no count falls. The
 sums of a sum-then-readout extractor have directions of their own (Definition~\ref{def:fw:sum-direction}), and we can
 train the detector on the sums instead of the features, where it keeps the counts whose shares it would drop. The
+% TODO (user, session 123): how to present training on the sums (we do: the "Monotone, sums" rows of the
+% detectors table; 6.4 "Reading the sums instead of the features recovers 1.5 points") is to be decided once the user
+% has seen where it comes up in Section 6. The user prefers this original wording for now.
 corollary holds there too, since the sums are the features of an extractor whose readouts are the identity. Both
 kinds of detector depend on the threat model the table is derived for. A narrower threat model leaves more features
 moving one way only, and its detector can use more of them, but edits outside that threat model can evade it.
 
-The construction takes any direction table, not only the derived one. \Cref{sec:background} described three ways in
-which practitioners learn what edits do to the features: by reading the extractor, from the attacks that have been
-observed, and by trial. Each gives the defender a direction table of their own. An analyst who reads the extractor
+\Cref{sec:background} described three other ways in which practitioners learn what edits do to the features: by
+reading the extractor, from the attacks that have been observed, and by trial, and each of them also yields a
+direction table. An analyst who reads the extractor
 records which way they expect each feature to move, and a defender who watches attacks or tries edits records which
 way those edits moved each feature. Gimenez et al.~\cite{gimenez2025certifiably} build monotone detectors from both
 kinds, on features chosen by hand as hard to lower and on the features that no observed attack lowered. Adversarial
-training writes down no table, but its detector learns only from the changes of the edits it is shown.
+training does not record a direction table, but its detector learns only from the changes of the edits it is shown.
+Whatever the source, the detector is robust only as far as its table is sound, so the sources can be compared through
+their tables.
 
-A table that does not come from the extractor can be wrong in two ways, and each has a cost. If it misses a direction
-in which some edit moves a feature, the detector trusts that feature, and an attack can evade the detector through it.
+A table that does not come from the extractor can be wrong in two ways, and each has a cost. If the table misses a
+direction in which an edit moves a feature, the detector trusts that feature. An attack can then evade the detector by
+moving it.
 If it marks a feature that no edit moves as one that edits may move, the detector constrains or drops that feature for
 nothing and detects less than it could. Comparing the table with the derived one exposes both errors before any attack
 runs. The derived table is sound by Theorem~\ref{thm:fw:directions}, so what a detector built from it gives up against
