@@ -158,3 +158,48 @@ whole. Old numbers stay until the rerun is read; new results without a pilot num
 **Session 109 (review):** 5.3's order is now: the material, what the attacks reveal, *PV's hole*, *What PV pays in
 detection*, *ERDALT*, *Holding one attack out*, *Adversarial training* (with iterated), *Trial*. Heads name the defense,
 so an added defense gets a head of its own. The lead names both failure modes and the derived table's predicting role.
+
+## 7. Restructure after the user's first read (session 121, 2026-12-08)
+
+The user stopped reading after the lead and *Files and detectors* (meso "abysmal"; `docs/writing-spec.md`). Process
+agreed: (0) the story, (1) the headings, (2) the paragraph plan, (3) refactor the existing sentences into it, in blocks,
+automated review before each user read. Corollary 1 stays in §5 (decision 13; never move it back).
+
+**Story (approved).** A detector edits cannot evade must know which way each edit can move each feature; Corollary 1
+turns any such knowledge into a monotone detector, robust only as far as the knowledge is sound, so we test the three
+sources practitioners rely on against the derived table. Reading errs even when careful (parser facts only the code
+shows), and one error lets a single edit lower the score. Observed attacks avoid reading but learn only the moves those
+attacks made; the defenses fall to attacks they never saw. Trial lets the defender make as many edits as they like but
+learns only the contents it tries; each widening, the adaptive attack finds the next hole. All three generalize from
+particular edits; the derived table points to each hole before any attack runs. No edit evades the derived detectors;
+the guarantee costs 8.8 points at 1% FPR and 20.8 at 0.1%, less for a narrower threat model, and reducing it is the
+open problem. Spine: a ladder (each source fixes the last one's limit and still fails); missed directions are the
+main thread, needless constraints a cost reported where they occur (trial has none).
+
+**Headings (approved).** Lead (question; findings as one argument). 5.1 *From Directions to Detectors* (new, no
+numbers: monotone definition for any model class, Corollary 1, table to constraints, failure modes, the derived table
+as yardstick; before Setup because Setup cites the corollary). 5.2 *Setup* (data and detectors with the reason for two
+thresholds; attacks; checking the computation; *Detectors compared* introduces Table 4, which 5.3 already cites).
+5.3 *What Hand Analysis Misses* (heads unchanged). 5.4 *What Observed Edits Miss*, subsubsections *Observed attacks*
+and *Trial* (trial stays merged: same failure, ~400 words alone, decision 13 and session 63). 5.5 *What the Guarantee
+Buys and Costs* (was *What Robustness Costs*; revises item 7): *Robustness* (no edit evades, moved out of *The price*;
+where it holds; beyond it), then *Price* (price, where the cost lies, width of the threat model). Appendix E follows
+the new titles and order.
+
+**Block 1 read, and blocks 2-3 written (session 121).** The user read the refactored lead, 5.1 and Setup ("Good
+start"; comments in `docs/writing-spec.md`). Decided in response: (a) §5 is retitled *Testing Each Source of
+Directions* (user: "a stronger section title"; revises item 7 again). (b) **One operating point in the body, 1% FPR**,
+for detection and attacks alike; Table 4 loses its 0.1% column. The user found the two thresholds unintelligible and
+rejected "Gimenez et al. report at 1%" as a reason; reruns were allowed. 1% needs none: every attack already ran there,
+and a stricter rate could only add evasions of the baselines while the derived detectors' scores fell by no amount
+(adaptive min_delta_logit 0), so no finding depends on the rate. The rate matters only for the price, so 5.5 states the
+0.1% gap once (20.8 points, Table 11 in Appendix E), as how the price grows at deployment rates. If the user prefers
+0.1% throughout, every attack must be rerun there (cluster). (c) The detectors are explained in Setup's *Detectors*
+paragraph (all ten, by group, with citations), so 5.1 no longer names PV or ERDALT and 5.4 no longer re-explains
+them. (d) Setup's order: *Dataset*, *Detectors* (with Table 4), *Attacks* (toolkit, MAB-Malware, adaptive: one
+paragraph each, our budget stated as ours, the LIEF sentence in a footnote), *Counting evasions* (the rules, stated as
+rules), *Checking the computation*. (e) 5.3: *Why it errs* explains the overlay rule in full and names the other four
+rules in one sentence; the expert set split into its missed directions and its detection cost. 5.4: subsubsections
+*Observed attacks* (opening paragraph *The material*) and *Trial* (split into the detector and its evasions, then why).
+5.5: *Robustness* (*No edit evades*, *Where the guarantee holds*, *Beyond the guarantee*), then *Price* (*The price*,
+*Where the cost lies*, *The width of the threat model*); "monotone detector" in 5.5's prose became "derived detector".

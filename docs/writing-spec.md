@@ -11,6 +11,58 @@ The "implied" notes are earlier readings, not instructions; several of them were
 
 ## Reaction log
 
+- **2026-12-08, the user's second read of §5 (session 121): the refactored lead, 5.1 *From Directions to Detectors*
+  and 5.2 *Setup* (block 1 of the restructure).** "Good start." Verbatim, by paragraph: *Section:* "We need a stronger
+  section title." *Lead par 1:* "Change the last sentence to 'In this section, we build such a detector for each source
+  and compare it...'" *Lead par 2:* "This has a hint of LLM-y-ness. See if you can make it feel a bit more human.
+  Otherwise, its fine, albeit a little lengthy." *5.1 par 1:* "We need a better transition into the definition."
+  *Par 2:* "The 'Many kinds of model' paragraph would work better without a colon. It also needs a transition into the
+  corollary that follows." *Par 3:* "Let's highlight the fact that we don't need to actually run an adversarial attack
+  or create adversarial examples. Cite keane lucas's work to argue that adversarial training in this domain is costly
+  due to creating the examples." *Par 4:* "'A direction table from any source becomes a dector in one way' is a very
+  awkward and ambiguous way of saying what you're trying to say." "'the source says' --- what is 'the source'?
+  Confusing." "Where is the PV citation?" "Maybe we're mentioning the defenses too early here?" "Yeah this entire
+  paragraph just feels off. Reading it, I don't know what you're trying to communicate to me. Maybe the plan for the
+  paragraph is fine, but the implementation is piss poor." *Par 5:* "'so it serves as the yardstick for both' --- I
+  don't actually see why this is the case. I understand the first half of the paragraph, and the last sentence, but I
+  don't understand this connective tissue." *Setup par 1:* "Don't phrase this as 'Our copy'. Just say something like
+  'We use a subset of the PE files in EMBER-2024 that are 4MB or less in length, approximately XY% of the original
+  corpus.'" "Naming this section Dataset would be more standard. Your call." *Par 2:* "I feel like we still haven't
+  clearly explained ERDALT or PV yet. Here feels like the chance to do it, but the first sentence mentions ERDALT in a
+  very offhand manner." "Passive voice, again, is rife." "Unresolved \ref here, I think." "Dude what the fuck is going
+  on here with the two different thresholds? This is unintelligble. I've told you so many fucking times before: just
+  because Gimenez did something doesn't mean we have to. Their paper is a piece of trash in a no name journal that no
+  one gives a fuck about. If need to rerun all the experiments, then so be it, but this needs to be fixed."
+  "Paragraph completely fails at explaining the different detectors used in the experiment. Like utterly fails. The
+  reader has no idea what PV or ERDALT are." *Par 3:* "'An output counts' --- passive voice." "I don't know but this
+  paragraph feels like its sneaking information in without being explicit about what its trying to present. Right
+  now, it just feels like a ton of caveats and reporting on edge cases. I feel like you should just say what you're
+  trying to say. Like if this is supposed to report the rules of the attack then say that..." "Maybe this should go
+  after the next paragraph." *Par 4:* "'and from which Gimenez et al. [18] learn their defense' --- feels distracting
+  to me and not relevant." "The description of the budget and stuff feels weirdly distant. Is this what we did or is
+  this what they did? Be clearer about the fact that this is OUR setup." "'We write their edits with our own code...'
+  feels like it should belong in an appendix or footnote, not the main text." "I think we should either have one
+  paragraph per group of attacks or put all three together in one paragraph. Your call." *Par 5:* "Passive voice
+  issues, but otherwise fine." *Pars 6-7:* "Please adjust based on my other feedback."
+
+- **2026-12-08, the user's first read of §5 (session 121), stopped after the lead and 5.1 *Files and detectors*.** "I
+  don't think its worth my reading the rest of the section." "At a micro-level, this isn't as awful as section 4 was
+  after you first wrote it. However, at a meso-level, things are pretty abysmal --- way worse than section 4 was when
+  we started reviewing it ... I'm going to assume [the macro-level organization is] pretty weak too." Cause named:
+  §4 had rounds of brainstorming and reviewing its organization before the granular review; §5 had not. Lead par 1:
+  "What does it mean to 'build a detector on a source'? This sentence is unclear." "the reader is missing the required
+  knowledge ... Thus far, the manuscript hasn't discussed how the ideas from section 3 and section 4 interplay with
+  classifiers or defenses." "Yeah, this paragraph is crazy. The middle part between 'A source can be wrong' and 'from
+  the derived table on the same features' isn't horrible, but suffers from the issue mentioned above. The end of this
+  paragraph is a crazy topic shift that comes out of nowhere." Par 2: does monotonicity apply beyond GBDTs (broaden the
+  last sentence); "'reading no feature marked both' feels a little like LLM-speech"; needs a transition into the
+  corollary ("..., which we formally state below"); "Should monotone be a definition?" Par 3: no huge issues. Par 4
+  (the findings preview): "a powerful paragraph, but its not used effectively by the lead. Its just kind of stated as a
+  lonesome one-off list of facts"; "the lead is so ineffective on the whole that I can't even tell if this paragraph is
+  even worthwhile having here." 5.1 par 1: "First two sentences are overly verbose and complicated. Just state the
+  facts plainly and simply." "Why do we have two thresholds here?" "Tons of passive voice everywhere. Its horrible."
+  "This paragraph has some of the worst organization I've ever seen in my life."
+
 - **2026-12-08, the last §4 patches (session 120).** Lead purpose clause "To protect a deployed classifier against
   evasion": "No. This invests entirely in the 'protection' standpoint." (Approved: "To reason about evasion of a
   deployed classifier".) An earlier "To compute what an attacker's edits do to the features of a real detector" /

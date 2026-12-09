@@ -12,8 +12,21 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
 `docs/archive/status-log-2026-11-16-to-19-s77-94.md`, sessions 95-99 in `docs/archive/status-log-2026-11-19-s95-99.md`, sessions 94 and 100-111 in
 `docs/archive/status-log-s94-s100-111.md`).
 
-## Current state (2026-12-08, through session 120)
+## Current state (2026-12-08, through session 121)
 
+- **Session 121 (writing, local): §5 restructured top-down after the user's first read.** The user stopped after the
+  lead and one paragraph ("meso level ... abysmal"). Process agreed and run: the story, the headings, a paragraph plan
+  (all approved; `docs/evaluation-note.md`, section 7), then refactoring existing sentences. Block 1 (lead, new 5.1
+  *From Directions to Detectors* with Corollary 1 and a Definition of monotone detector, Setup) read once by the user
+  ("Good start", comments raw in `docs/writing-spec.md`) and revised: §5 retitled *Testing Each Source of
+  Directions*; one operating point (1% FPR) in the body, Table 3 (detectors, now in Setup) without its 0.1% column;
+  all ten detectors explained in Setup; attacks one paragraph each, then *Counting evasions*; LIEF aside in a
+  footnote; Sill and You et al. cited for monotone models, Lucas et al. for the cost of adversarial examples. Blocks
+  2-3 refactored to the plan without the user's read: 5.3 *Why it errs* around the overlay rule, expert set split;
+  5.4 subsubsections *Observed attacks* and *Trial*; 5.5 retitled *What the Guarantee Buys and Costs*, robustness
+  before price, "derived detector" throughout; Appendix E's last subsection retitled. §5 4,716 -> 5,047 words (lead
+  204, 5.1 506, 5.2 992, 5.3 849, 5.4 1,433, 5.5 1,063). Next: the user's read of the restructured §5
+  (`docs/resume-prompt-writing.md`).
 - **Session 120 (writing, local): the user's second read of §4, approved; a second automated pass over §5.** The
   user: "a significant improvement ... one round of feedback away from ... an 'adequate' rough draft"; they praised
   the subsections opening on the framework piece they implement. Two rounds of patches, then "Both are approved!
