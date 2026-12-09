@@ -6,24 +6,35 @@
 % Session 123 (decision 14): Corollary 1, the construction, the sources' tables and what a wrong table costs moved to
 % their own section (_d2_detectors.tex, between the framework and the instance); the evaluation opens with the Setup.
 In this section, we build a robust detector from the table of each source of \Cref{sec:background}, as
-\Cref{sec:detectors} describes, and compare it with the one built from the derived table, on the EMBER instance of
-\Cref{sec:instances}. We find that every source misses directions. Our own careful reading of the
-extractor got some wrong, and a published detector built on a hand analysis falls to an edit as simple as renaming a
-section (\Cref{sec:eval:hand}). Defenses learned from observed attacks fall to the attacks they never saw, and a
-detector built from our own trial falls to contents we never tried (\Cref{sec:eval:observed}). The derived table
-points to each of these holes before any attack runs. No attack evades the detectors built from it within their
-threat model, and we measure what this costs in detection (\Cref{sec:eval:detectors}).
+\Cref{sec:detectors} describes, and attack it, on the EMBER instance of \Cref{sec:instances}. Wherever a table misses
+a direction in which an edit can move a feature, an attack can use that edit to lower the detector's score. Our own
+hand table, written with the extractor's code open, misses seven directions, and the expert-set detector of Gimenez
+et al.~\cite{gimenez2025certifiably}, whose features were chosen by hand, falls to the renaming of a section
+(\Cref{sec:eval:hand}). The defenses learned from observed attacks fall to attacks they did not learn from, and the
+detector we learned from our own edits falls to contents those edits never used (\Cref{sec:eval:observed}). In each
+case, the derived table shows the missed direction before any attack runs. No attack evades the detectors built from
+it within their threat model, but they detect less malware, and we measure how much (\Cref{sec:eval:detectors}).
 
 \subsection{Setup}
 \label{sec:eval:setup}
 % Session 108: 5.1 rewritten to the scale-up's protocol (docs/scaleup-protocol.md, items (1)-(8) and (22)); numbers
 % from the scale-up (session 114).
+We train every detector on the same files and attack each one under the same rules. Besides the attacks, we make
+edits of our own, which show how the features actually move.
 
 \paragraph{Dataset}
-We use the PE files of EMBER~2024~\cite{joyce2025ember} that are at most 4~MB long, about 85\% of its training files
-and 94\% of its benign and 74\% of its malicious test files. We train every detector on these training files, about
-1.76 million, with one seed, and measure its detection on the test files. We run edits and attacks on an evaluation
-set of 1,000 malware and 1,000 benign test files, drawn across malware families.
+We use the PE files of EMBER~2024~\cite{joyce2025ember}, Win32, Win64, and .NET executables in a ratio of six to two
+to one, collected week by week from September 2023 to December 2024, half of them malicious. EMBER~2024 splits them by
+time, the first 52 weeks for training and the last 12 for testing, and we hold out the last six training weeks as a
+validation split. We keep the files of at most 4~MB, about 85\% of the remaining training files (1.76 million), 94\%
+of the benign test files, and 74\% of the malicious ones. The training files train every detector, the benign
+validation files set each detector's threshold, and the test files measure its detection. Attacks and our own edits
+run on an evaluation set of 1,000 malware and 1,000 benign test files. We removed near-duplicates from it and kept at
+most ten files of any malware family, so that its malware spans 333 families, along with 209 files without a family
+label.
+% CHECKED (session 125): joyce2025ember Tables 2-3 (Win32:Win64:.NET = 30,000:10,000:5,000 per week; weeks 1-52
+% training, 53-64 test); our splits (EMBER2024_DATA meta): tr 2,069,813 (2023-09-24 to 2024-08-10), vl 269,958
+% (2024-08-11 to 2024-09-21), ts 539,882. Families: scaleup-protocol.md (g)(1), 333 families plus 209 unlabeled.
 % MEASURED (session 46): files below 4,000,000 bytes in our SimpleDB copy, full splits: training 85.3% (benign 85.7%,
 % malware 84.8%); test benign 94.4%, malware 74.0%. "Held in full" means these files (the truncated flag false); it is
 % not section 4.4's "complete" (a file whose headers point within it).
