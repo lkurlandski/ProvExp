@@ -38,15 +38,19 @@ knowledge comes from trial, from an analyst's reading of the extractor, or from 
 
 ## Outline and word budget (body about 11,000 words while drafting; CCS format)
 
+Since session 123 the sections are numbered as below; headings further down ("§4", "§5") keep the numbers they had
+when written: old §4 is now §5 (the instance), old §5 now §6 (the evaluation).
+
 | Section | Content | Words |
 |---|---|---|
 | 1 Introduction | last | 1,000 |
 | 2 Background and Motivation | as drafted, adjusted to the alignment option the user picks (below) | 950 |
-| 3 Measuring Edits Across Feature Mappings | as drafted (sum-then-readout extractors; edits and side effects; sound directions; robust by construction, split from sound directions in session 94); finetuning only | 3,500 (now ~4,050) |
-| 4 Instantiating the Framework | the template, EMBER in it (below); bookkeeping in an appendix | 1,000 |
-| 5 Evaluation | three findings: what hand analysis misses, what observed attacks miss, what robustness costs (below) | 3,200 |
-| 6 Related Work | as drafted; "margins" and old terms fixed | 1,000 (now ~1,280, accepted in session 84) |
-| 7 Discussion | what does not fit (global analyses, learned features), cost of instrumenting (no effort claims), other domains; limitation: code-level transformations are outside the threat models (decision 9) | 500 |
+| 3 Measuring Edits Across Feature Mappings | as drafted (sum-then-readout extractors; edits and side effects; sound directions); finetuning only | 3,500 (now ~4,050) |
+| 4 From Sound Directions to Robust Detectors | Definition 11 and Corollary 1, the construction (features or sums, threat model), the sources' tables, what a wrong table costs (decision 14, session 123) | 800 (now 738) |
+| 5 Instantiating the Framework | the template, EMBER in it (below); bookkeeping in an appendix | 1,000 (approved at ~2,300) |
+| 6 Evaluation (*Testing Each Source of Directions*) | three findings: what hand analysis misses, what observed edits miss, what the guarantee buys and costs (below; to be replanned, session 124) | 3,200 (now ~4,700) |
+| 7 Related Work | as drafted; "margins" and old terms fixed | 1,000 (now ~1,280, accepted in session 84) |
+| 8 Discussion | what does not fit (global analyses, learned features), cost of instrumenting (no effort claims), other domains; limitation: code-level transformations are outside the threat models (decision 9) | 500 |
 | Appendix | symbols, types, proofs; the EMBER details §4 points to; other domains, one section each, if added | — |
 
 ## Content map (session 113, 2026-11-24; supersedes the placements below where they differ)

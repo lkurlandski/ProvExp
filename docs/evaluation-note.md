@@ -228,3 +228,11 @@ The user's answers to Claude's risks: (1) the corollary is powerful and novel on
 builds off §3. (2) They are considering reframing the paper as a defense paper. (3) Placement: between §3 and §4 would
 put distance between §3 and §4; between §4 and §5 puts distance between the section and §3; leaning toward between §4
 and §5 (flexibility, fits the current structure), "more thought" needed. (4) Bookkeeping accepted.
+
+*Outcome (session 123, 2026-12-09):* placed between §3 and §4 (decision 14, with the reasons), not between §4 and
+the evaluation; titled *From Sound Directions to Robust Detectors*; drafted from the outline above (moved sentences,
+a new bridge from Proposition 2) and revised once with the user. The evaluation is §6: lead (question and findings,
+opening on what §4 showed), then Setup (*Dataset*, *Detectors* pointing back to §4 for the derived detectors,
+*Attacks*, *Counting evasions*, *Checking the computation*), 6.2-6.4 as before. §6 is to be planned again top-down
+next (`docs/resume-prompt-writing.md`).
+

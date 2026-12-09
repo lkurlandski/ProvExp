@@ -11,6 +11,35 @@ The "implied" notes are earlier readings, not instructions; several of them were
 
 ## Reaction log
 
+- **2026-12-09, session 123, the new §4 (*From Sound Directions to Robust Detectors*), first read.** Overall: "This
+  is really good. I'm very happy." Process: "adopt our standard revision process for this. You propose the
+  modifications, I make small comments, then you adjust." Verbatim: *Title:* "What about 'From Sound Directions to
+  Sound Detectors' as a title? Or 'From Sounds Directions to Robust Detectors'?" (chose the latter, read as *Sound*;
+  "Does it fit on one line, though?": it does). *Par 1:* "The first sentence is a bit of mouthful. Simply or smooth it
+  out." "The second sentence is really indirect and unessecarily complicated, e.g., 'A detector decides by its score'
+  says nothing substantial and is hard to parse." "Considering how short this section is, I don't think the third
+  sentence is nessecary. I think the section can just do what it needs to do. Maybe cut this and merge with the next
+  paragraph?" *Par 2:* "I am concerned that we still aren't citing the right paper. This is essentially the idea of a
+  monotone classifier for robustness, right? Who was the first person to come up with that idea? Was it really
+  Incer?" (answer: Incer et al. claim to be first to use monotonicity for a security property; kept with Gimenez
+  et al.) "'as the following corollar ...' ---> 'as stated below'. Then state the bit about the corollary's proof
+  after the corollary." *Par 3:* "Let's smooth out the start of the sentence, e.g., 'As a consequence, ...'" "Add
+  something like 'the corollary follows from Proposition 2, a full proof is available in Appendix'." *Par 4:*
+  "delete the 'build it the same way' bit. That much is obvious. Otherwise excellent." *Par 5:* "I wonder if we can
+  design a modified form of EMBER features that are more robust by trying to work around the two-sided stuff? Write
+  this down somewhere in our docs as an idea to consider." (PLAN.md) "'and we can train the detector on the sums...'
+  --- do we actually do this in the experiments? Its sounds like an interesting direction to persue." On Claude's
+  rewrite: "This might actually need some more work. Right now, I prefer the original version. I think I have to see
+  where this comes up in Section 6 to know what the right way to present this is." (TODO left in the .tex.) *Par 6:*
+  "'The construction' is confusing. Clarify this." "'The construction takes any direction table' has a whiff of
+  LLM-speech." "'Adversarial training writes down no table' ---> 'Adversarial training doesn't record a direction
+  table'." "What is the point of this paragraph? I like it, don't get me wrong, but like what does it communicate?"
+  On the rewrite's opening "A defender need not derive the table.": "First sentence feels a little LLM-generated.
+  Otherwise, pretty good." *Par 7:* "Second sentence is too complicated. Simplfy the language or break it up into two
+  sentences." *Process, same session:* on Claude opening with a defense-paper analysis: "I'm disappointed. I never ask
+  for you to re-evaluate the direction of the manuscript." On Claude backing a placement without weighing it: "You've
+  jumped straight into the recommendation but it seems like you didn't carefully evaluate the placement."
+
 - **2026-12-09, session 122, second pass on the lead and 5.1.** Verbatim: *Lead:* "'we can build a detector that the
   edits the table accounts for cannot evade' is a mouthful." "The 'From any direction table...' and the 'In this
   section' sentences are repetative." *5.1 par 1:* "'as Incer...' --- just reference the work with \cite{} instead of

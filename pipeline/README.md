@@ -66,7 +66,7 @@ The order (each step's inputs are the outputs above it):
 | `4-detectors/learned` | (`train_classic.py`, `train_erdalt.py`, `pv_hole.py`) | yes (PV, ERDALT, adversarial training, leave-one-out) | runs 133, 135 |
 | `4-detectors/iterated` | (`adaptive.py --save_rows`, `train_classic.py`) | yes (two rounds) | none (R18 step 3) |
 | `4-detectors/price-list` | `price_list.py` | protocol session | run 126 |
-| `4-detectors/monotone-check` | `check_monotone.py` | no (reads the finished models; one core, minutes; confirms §5.1's sentence that no monotone tree violates its constraints) | none (checked by hand on the pilot's models) |
+| `4-detectors/monotone-check` | `check_monotone.py` | no (reads the finished models; one core, minutes; confirms the Setup's (§6.1) comment that no monotone tree violates its constraints) | none (checked by hand on the pilot's models) |
 | `5-attacks/toolkit` | `toolkit.py` (with `--escape`), `pv_attacks.py` (pilot only) | yes (array: detectors, escapes, folds, R19's donor control) | runs 81, 100, 123-124, 131, 133, 135 |
 | `5-attacks/adaptive` | `adaptive.py`, `expert_adaptive.py` | yes (array: escapes x shards, the expert set) | runs 127, 120, 143, 144 |
 | `5-attacks/mab-malware` | `mab.py` | yes (ours, the expert set, Zainab et al.'s setting) | runs 139, 144 |
@@ -80,21 +80,23 @@ are for tests and explorations only. Table numbers are the compiled PDF's (`manu
 
 | Paper | Result | Steps |
 |---|---|---|
-| §4.3, Table 2 (*The operations of the threat model*) | the operations; which the toolkit attacks use | none (definitions) |
-| §4.4 | the population's share of files, by clause; closure (0 edits leave it) | `1-audit/population`, `1-audit/catalogue-checks` |
-| §4.3-4.4 | the cost of a declaration (detection with an operation dropped) | `4-detectors/price-list` |
-| §5.1 | the edit counts of the checks (sound, exact) | `1-audit/catalogue-checks`, `1-audit/item-checks` |
-| §5.2, Table 3 (*The eight errors of the hand-written table*) | the hand table's errors and the files where a real edit shows each (`witness_counts.json`, by population) | `1-audit/hand-table`, `1-audit/catalogue-checks`, `1-audit/population`, `3-directions/derived` |
-| §5.2 | the expert set's directions and its adaptive cell | `3-directions/derived` (`expert_directions.py`), `5-attacks/adaptive` (`expert_adaptive.py`) |
-| §5.3, Table 4 (*Defenses learned from the outputs of the toolkit attacks*) | PV, ERDALT, adversarial training: detection and evasion by any attack | `4-detectors/adversarial-training`, `4-detectors/train`, `5-attacks/*`, `6-results` |
-| §5.3 | the lowerable features the toolkit's outputs lowered, by source; PV's hole | `6-results` (`coverage.py`, `pv_hole.py`) |
-| §5.3 (with the scale-up) | the trial detector and trial-toolkit: evasions, and the features carrying them; PV with unmoved features free (`pv-free`) | `3-directions/trial` (`TOOLKIT=1`), `4-detectors/train`, `5-attacks/*` (`TAG=s114`), `6-results`, `6-results/trial-audit` |
-| §5.2 *What the error costs* | the hand-table detector lowered and evaded | `4-detectors/train` (`hand-overlay`), `5-attacks/adaptive` (`TAG=s114`), `6-results` |
-| §5.4, Table 5 (*Detectors for the full threat model ... and for additions only*) | detection at 1% and 0.1% FPR; evasion by any attack; the price of soundness; where the guarantee holds | `4-detectors/train`, `5-attacks/*` (escapes included), `1-audit/population`, `6-results` |
-| Appendix D (deviations table, proposed in session 65) | our deviations from EMBER v3 and the parser heuristics left as they are, with the files each applies to | `1-audit/deviations`, `1-audit/population` |
-| Appendix D, Table 8 (*EMBER's features by the readout forms*) | the readout forms | none (the extractor's code) |
-| Appendix D, Table 9 (*Side effects computed by Proposition 1*) | exact, declined and wrong edits, inside and outside the population; random in-place writes | `1-audit/catalogue-checks`, `1-audit/item-checks` |
-| Appendix D, Table 10 (*Leave-one-out over the toolkit attacks*) | each fold's detection and the held-out attack's evasions | `4-detectors/adversarial-training`, `4-detectors/train`, `5-attacks/toolkit` |
-| Appendix D, Table 11 (*Malware evaded by each attack, per detector*) | evasion per attack | `5-attacks/*`, `6-results` (`toolkit_split.py`) |
-| Appendix D | MAB-Malware against Zainab et al.'s setting (0.1% FPR, no byte cap) | `5-attacks/mab-malware` |
+| §4 (*From Sound Directions to Robust Detectors*) | none (Definition 11, Corollary 1, the construction) | none |
+| §5.2, Table 2 (*The operations of the threat models*) | the operations; which the toolkit attacks use | none (definitions) |
+| §5.4 | the population's share of files, by clause | `1-audit/population` |
+| §6.1, Table 3 (*The detectors*) | detection at 1% FPR (0.1% in `detection.csv`); evasion by any attack | `4-detectors/train`, `4-detectors/learned`, `4-detectors/iterated`, `5-attacks/*`, `6-results` |
+| §6.1 *Checking the computation* | the edit counts of the checks (sound, exact); closure (0 edits leave the population) | `1-audit/catalogue-checks`, `1-audit/item-checks` |
+| §6.1 | no monotone tree violates its constraints (comment only) | `4-detectors/monotone-check` |
+| §6.2, Table 4 (*The seven errors of the hand-written table*) | the hand table's errors and the files where a real edit shows each (`witness_counts.json`, by population) | `1-audit/hand-table`, `1-audit/catalogue-checks`, `1-audit/population`, `3-directions/derived` |
+| §6.2 *What the error costs* | the hand-table detector lowered and evaded | `4-detectors/train` (`hand-overlay`), `5-attacks/adaptive` (`TAG=s114`), `6-results` |
+| §6.2 | the expert set's directions and its MAB-Malware and adaptive cells | `3-directions/derived` (`expert_directions.py`), `5-attacks/adaptive` (`expert_adaptive.py`), `5-attacks/mab-malware` |
+| §6.3 | PV, ERDALT, adversarial training: evasions; the lowerable features the toolkit's outputs lowered; PV's hole; ERDALT's weight share | `4-detectors/adversarial-training`, `4-detectors/learned`, `5-attacks/*`, `6-results` (`coverage.py`, `pv_hole.py`, `erdalt_hole.py`) |
+| §6.3 *Trial* | the trial detector and trial-toolkit: evasions, and the features carrying them; PV with unmoved features free (`pv-free`) | `3-directions/trial` (`TOOLKIT=1`), `4-detectors/train`, `5-attacks/*` (`TAG=s114`), `6-results`, `6-results/trial-audit` |
+| §6.4 | robustness of the derived detectors; where the guarantee holds (escapes); the price; the threat model's width | `4-detectors/train`, `5-attacks/*` (escapes included), `1-audit/population`, `6-results` |
+| §6.4, Appendix E, Table 11 (*The monotone detector on the sums ... one operation at a time left out*) | the price per operation | `4-detectors/price-list` |
+| Appendix D, Table 6 (*Our changes to EMBER*) | our deviations from EMBER v3 and the parser heuristics left as they are, with the files each applies to | `1-audit/deviations`, `1-audit/population` |
+| Appendix D, Table 7 (*EMBER's features by the readout forms*) | the readout forms | none (the extractor's code) |
+| Appendix D, Table 8 (*Side effects computed by Proposition 1*) | exact, declined and wrong edits, inside and outside the population; random in-place writes | `1-audit/catalogue-checks`, `1-audit/item-checks` |
 | Appendix D | combined edits exact when the item table is carried forward | `1-audit/catalogue-checks` (`--chained`: three added sections, then an append; `chains.json`) |
+| Appendix E, Table 9 (*Malware evaded by each attack, per detector*) | evasion per attack | `5-attacks/*`, `6-results` |
+| Appendix E, Table 10 (*Leave-one-out over the toolkit attacks*) | each fold's detection and the held-out attack's evasions | `4-detectors/adversarial-training`, `4-detectors/learned`, `5-attacks/toolkit` |
+| Appendix E | MAB-Malware against Zainab et al.'s setting (0.1% FPR, no byte cap) | `5-attacks/mab-malware` |

@@ -136,6 +136,9 @@ the user then wanted foundational results rather than feature engineering. Not y
    second automated pass over §5 (`s5-revision-2.md`). Next: the user's paragraph-by-paragraph read of §5, then the
    aggressive cut of §5 (deferred items at the end of `s5.md`) and a cut of §4 (4.1's overlay paragraph is a candidate
    for Appendix D).
+   Sessions 121-123: §5 restructured top-down; Corollary 1 moved into its own section (§4 *From Sound Directions to
+   Robust Detectors*, between the framework and the instance; decision 14). Next: the evaluation (now §6) planned
+   again top-down with the user, then refactored from existing sentences, then the cuts.
 6. **Decide on a second domain** with the scale-up's results in hand (the user's call; ideas in
    `docs/domain-selection-brainstorming.md`; no literature or selection work until the user opens it). A second
    instance would strengthen 5.2-5.3 most (decision 10).

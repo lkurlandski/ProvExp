@@ -274,6 +274,20 @@ one of them; do not read it every session.
     instead separate §3 from §4); renumbering and Appendix E's split are accepted. **The user is considering
     reframing the paper as a defense paper**, which would revise decision 10 ("not a defense paper"); settle this
     first. Refines decision 13 (Corollary 1 still never goes back into §3).
+    *Settled and done (session 123, 2026-12-09):* the section sits **between §3 and §4**, as §4 *From Sound
+    Directions to Robust Detectors* (user's title; `manuscript/_d2_detectors.tex`, label `sec:detectors`); the
+    instance is §5 and the evaluation §6 (*Testing Each Source of Directions*, title still open), opening on its lead
+    and Setup. *Why between §3 and §4 (Claude's analysis, user agreed):* nearly all of the section rests on §2-§3
+    alone (the corollary on Proposition 2; the construction on any table; features vs sums on §3's readout table; the
+    sources on §2), only the naming of EMBER's three derived detectors needs the instance, and that went to Setup;
+    §5 (the instance) already speaks of robust detectors (the threat models' widths, the population's guarantee);
+    numbered formal results survive distance better than the concrete operations and population the evaluation
+    leans on; the framework stays format-free; the order follows the thesis. Paragraphs: bridge from Proposition 2
+    with the monotonicity argument (Incer et al., the first to use monotonicity for a security property by their own
+    statement; Gimenez et al., whose Proposition 1 the corollary generalizes), Definition 11 and Corollary 1, a
+    plain restatement and the proof note, the construction (two-sided defined here), features or sums (TODO: final
+    form once the user has seen §6), the sources' tables, what a wrong table costs. **The defense-paper reframing was
+    not pursued; decision 10 stands** (the user did not ask to reopen the paper's direction).
 
 ## Settled decisions (carried over)
 
