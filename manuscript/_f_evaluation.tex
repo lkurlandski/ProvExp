@@ -5,10 +5,9 @@
 % Session 121 (user's first read; docs/evaluation-note.md, section 7): lead cut to the question and the findings.
 % Session 123 (decision 14): Corollary 1, the construction, the sources' tables and what a wrong table costs moved to
 % their own section (_d2_detectors.tex, between the framework and the instance); the evaluation opens with the Setup.
-\Cref{sec:detectors} showed that a detector built from a direction table is evaded where the table misses a direction
-and detects less where it constrains features no edit moves. In this section, we build a robust detector from the
-table of each source of \Cref{sec:background} and compare it with the one built from the derived table, on the EMBER
-instance of \Cref{sec:instances}. We find that every source misses directions. Our own careful reading of the
+In this section, we build a robust detector from the table of each source of \Cref{sec:background}, as
+\Cref{sec:detectors} describes, and compare it with the one built from the derived table, on the EMBER instance of
+\Cref{sec:instances}. We find that every source misses directions. Our own careful reading of the
 extractor got some wrong, and a published detector built on a hand analysis falls to an edit as simple as renaming a
 section (\Cref{sec:eval:hand}). Defenses learned from observed attacks fall to the attacks they never saw, and a
 detector built from our own trial falls to contents we never tried (\Cref{sec:eval:observed}). The derived table
@@ -36,10 +35,12 @@ set of 1,000 malware and 1,000 benign test files, drawn across malware families.
 We compare ten detectors, which \Cref{tab:eval:detectors} groups by where their knowledge of the attacker's edits
 comes from. All except ERDALT are gradient-boosted trees~\cite{ke2017lightgbm}, and all except the expert set read
 EMBER's features. The \emph{unconstrained} detector uses no knowledge of edits and is our baseline. The three
-\emph{derived} detectors are built from the derived table as \Cref{sec:detectors} describes: one for the full threat
-model on EMBER's features, one for the same threat model on the sums the features are read from
-(\Cref{sec:instances:record}), and one for the additions threat model on the sums. The \emph{expert set} detector of
-Gimenez et al.~\cite{gimenez2025certifiably} is monotone increasing in 40 features of their own extractor, which they
+\emph{derived} detectors are built from the derived table as \Cref{sec:detectors} describes. The \emph{derived
+detector}, unqualified, is the one for the full threat model on the sums the features are read from
+(\Cref{sec:instances:record}). Its two variants read EMBER's features under the same threat model, and the sums under
+the additions threat model. We compare a detector that reads EMBER's features with the variant on the features. The
+\emph{expert set} detector of Gimenez et al.~\cite{gimenez2025certifiably} is monotone increasing in 40 features of
+their own extractor, which they
 chose by hand as hard to lower without the malware's source code. Gimenez et al.\ also propose two defenses that learn
 from the outputs of attacks. PV keeps only the features that no output lowered and is monotone increasing in each of
 them. ERDALT, a neural network, learns a linear layer that maps the feature change of every output to a nonnegative
@@ -58,10 +59,9 @@ along with its AUC.
 % 6-results/tables/detection.csv.
 
 \begin{table}[t]
-  \caption{The detectors, grouped by where their knowledge of the attacker's edits comes from. A source that misses a
-  direction leaves its detector open to evasion, and one that constrains features no edit moves leaves it detecting less
-  than the derived detector for the same threat model (for PV, the derived detector on the features, and for the
-  expert set, the one on the sums under additions). Rows marked additions are built for the additions threat model, so
+  \caption{The detectors, grouped by where their knowledge of the attacker's edits comes from. We compare PV and
+  trial with the derived detector on the features, and the expert set with the one on the sums under additions. Rows
+  marked additions are built for the additions threat model, so
   their evasions come from edits outside it. TPR at a 1\% false-positive rate. Evaded: by any attack, of the evaluation
   malware the detector detects. $^{*}$On a file outside the population (\Cref{sec:eval:detectors}).}
   \label{tab:eval:detectors}
@@ -83,9 +83,9 @@ along with its AUC.
     Trial                      & .996 & 91.9 & 733/876 \\
     \midrule
     \multicolumn{4}{@{}l}{\emph{Derived from the extractor}} \\
-    Monotone, features         & .992 & 87.1 & \textbf{1/803}$^{*}$ \\
-    Monotone, sums             & .993 & 88.6 & \textbf{0/817} \\
-    Monotone, sums (additions) & .997 & 95.0 & 901/917 \\
+    Sums                       & .993 & 88.6 & \textbf{0/817} \\
+    Features                   & .992 & 87.1 & \textbf{1/803}$^{*}$ \\
+    Sums (additions)           & .997 & 95.0 & 901/917 \\
     \bottomrule
   \end{tabular*}
 \end{table}
@@ -142,10 +142,11 @@ files, never from test files. A detector counts as evaded on a file when any att
 \Cref{tab:eval:detectors} counts these files (Appendix~\ref{sec:attacks} reports each attack separately).
 % Tables: "evaded" is the union over every attack run on that detector (user, session 49).
 
-\paragraph{Checking the computation}
-The findings rest on the computed side effects and directions, so we test them first. We applied each of the
-fourteen operations several times to each of the 2,000 files of the evaluation set, with parameters chosen to provoke
-mistakes, such as colliding names and empty imports. We applied the same edits again to copies of each file in which
+\paragraph{Edits}
+Besides the attacks, we made edits of our own, which test the computed side effects and directions that the
+findings rest on. We applied each of the fourteen operations several times to each of the 2,000 files of the
+evaluation set, with parameters chosen to provoke mistakes, such as colliding names and empty imports. We applied
+the same edits again to copies of each file in which
 an entry write had first moved the debug and certificate entries, 299,350 edits in all. The computation declines an
 edit only when the edit can change which items the parser finds, and predicts every other edit
 (\Cref{tab:ember:side-effects} in Appendix~\ref{sec:ember:operations}). On every predicted edit to a file in the
@@ -153,7 +154,8 @@ population (\Cref{sec:instances:population}), the computed features match the ex
 294,407 edits to such files took a file out of the population. As far as these edits show, the population is closed
 under the threat model, as Proposition~\ref{prop:fw:sequences} requires. We read the detectors' derived table from a
 sample of training files, not these, and no edit moved a feature in a direction the table rules out, so the part of
-the signature read from the sample carries over to files outside it.
+the signature read from the sample carries over to files outside it. The same edits supply the witnesses of
+\Cref{sec:eval:hand} and the trial of \Cref{sec:eval:observed}.
 % MEASURED (session 114): 1-audit/catalogue/report.json: 337,108 edits generated, 299,350 applied, 0 violating the
 % derived table (strict or pre); c1 exact 48,144, flagged 133,143, 0 mismatches. CHECKED (session 116): "flagged" is
 % the declined edits; report.json pools the original files (base `orig`: 88,051 applied, 83,108 on population files)
@@ -323,13 +325,15 @@ sections' names, which a rename changes. MAB-Malware renames sections, but none 
 
 
 \paragraph{PV's hole}
-PV is monotone in every feature that no output lowered, and so trusts all of them. Gimenez et al.\ report that none of the toolkit attacks, from
-which PV learns, evades it, and PV built from our outputs holds against them too, on all 426 test malware it detects. The adaptive attack evades it on 368, most often by adding sections, which GAMMA sections does as well, but
-with names the attack chooses against PV's trees. MAB-Malware evades it on 194, most often with a single rename and no
-other action. The derived table points to this hole before any attack runs. Of the features PV trusts, 164 can be
-lowered by an edit of the threat model, and they carry 19.6\% of the split gain of its trees. Every evasion goes
-through them. In each of the 562 evasions by the two attacks, the feature whose contribution to the score fell most is one of these 164, and in
-556 it is a bucket of the sections' names, which a new section's name or a rename moves. Adding these edits to the
+PV is monotone in every feature that no output lowered, and so trusts all of them, but the derived table shows before
+any attack runs that 164 of these features can be lowered by an edit of the threat model. They carry 19.6\% of the
+split gain of PV's trees. Gimenez et al.\ report that none of the toolkit attacks, from
+which PV learns, evades it, and PV built from our outputs holds against them too, on all 426 test malware it detects.
+The adaptive attack, which PV did not learn from, evades it on 368, most often by adding sections, which GAMMA
+sections does as well, but with names the attack chooses against PV's trees. MAB-Malware evades it on 194, most often
+with a single rename and no other action. Every evasion goes through the 164 features. In each of the 562 evasions by
+the two attacks, the feature whose contribution to the score fell most is one of them, and in 556 it is a bucket of
+the sections' names, which a new section's name or a rename moves. Adding these edits to the
 attacks PV learns from would close the hole they found, but a defender learns which edits to add only after an
 attacker has used them.
 % SCALE-UP (session 114): toolkit 0/426; adaptive 368/426 (87 by one `sec` alone, 27 by one `ren`; most evasions use
@@ -405,23 +409,22 @@ with the entry write among its edits, and MAB-Malware, which the rounds did not 
 
 \subsubsection{Trial}
 
-Trial is exact for the edits it tries, and a defender can try many, so we gave our trial every advantage. It applies
-every operation of the threat model to the 2,000 files of the evaluation set itself, with the parameters of the checks of
-\Cref{sec:eval:setup}, overwrites every in-place region at once with zeros, random bytes, and printable text, and adds
-imports from benign training files. From the extracted features, a feature some edit lowered is dropped, one that
-some edit raised and none lowered is constrained to be nondecreasing, and one that no edit moved is left free. This
-trial detector detects more than the derived one, 91.9\% of the malware against 87.1\%, since it constrains no feature
-that edits leave alone. The adaptive attack evades it on 725 of the 876 malware it detects, MAB-Malware on 276, and
-GAMMA imports on 191.
+Trial is exact for the edits it tries, and a defender can try many, so we gave our trial every advantage. It makes
+the edits of \Cref{sec:eval:setup}, every operation of the threat model on the 2,000 files of the evaluation set
+themselves, overwrites every in-place region at once with zeros, random bytes, and printable text, and adds imports
+from benign training files. From the extracted features, a feature some edit lowered is dropped, one that some edit
+raised and none lowered is constrained to be nondecreasing, and one that no edit moved is left free. This trial
+detector detects more than the derived detector on the features, 91.9\% of the malware against 87.1\%, since it
+constrains no feature that edits leave alone. It also leaves free features that edits of the threat model can move
+either way, which the derived detectors drop whether or not any edit has been seen to move them: counts of strings of
+kinds that trial's contents never form, and 77 of EMBER's 88 parser warnings.
 
-The evasions go through the features that trial leaves free. In each of MAB-Malware's 276 evasions, the feature that carries the largest drop in the detector's score is one that no tried edit moved, and in 269
-it is a count of strings of a kind that benign content holds and trial's contents never form, most often web addresses
-(177), script event handlers (73), and the word password (16). Trial
-also leaves free 77 of EMBER's 88 parser warnings, which the derived detectors drop, but a warning carries the largest
-drop in only 6 of these evasions. The adaptive attack's evasions go through the same counts. In each of a sample of
-100, the feature with the largest drop is one that trial left free, and in 84 it is the count of web addresses. The
-derived detectors drop these counts because edits of the threat model can move them either way, whether or not any
-edit has been seen to.
+The adaptive attack evades the trial detector on 725 of the 876 malware it detects, MAB-Malware on 276, and GAMMA
+imports on 191, and the evasions go through the features that trial leaves free. In each of MAB-Malware's 276
+evasions, the feature that carries the largest drop in the detector's score is one that no tried edit moved, and in
+269 it is one of these string counts, most often web addresses (177), script event handlers (73), and the word password (16). A warning carries the largest drop in only 6
+of these evasions. The adaptive attack's evasions go through the same counts. In each of a sample of 100, the feature
+with the largest drop is one that trial left free, and in 84 it is the count of web addresses.
 
 Widening the trial with the toolkit attacks' outputs closes this hole, and MAB-Malware then evades only one of the
 846 malware this detector detects, but the adaptive attack finds the next hole. It evades 529, and in 96 of a sample
@@ -445,9 +448,8 @@ the whole threat model.
 % Session 121 (user approved): retitled from *What Robustness Costs*; robustness first (it answers the evasions of
 % 5.3-5.4), then the price. Label kept so cross-references hold.
 
-The derived detectors are monotone with respect to a sound table, so Corollary~\ref{cor:fw:robustness} guarantees
-that no edit in the threat model lowers their score, and what they give up against the unconstrained detector is the
-price of this guarantee (\Cref{sec:detectors}).
+By Corollary~\ref{cor:fw:robustness}, no edit in the threat model lowers a derived detector's score on a file of the
+population. We test this guarantee against every attack, and then measure its price in detection.
 % Session 123: the two-sided features and the sums argument moved to Section 4 (_d2_detectors.tex).
 
 \subsubsection{Robustness}
@@ -505,7 +507,7 @@ they never lower the score of the detector on the features.
 \subsubsection{Price}
 
 \paragraph{The price}
-The guarantee is not free. Against the full threat model, it costs the derived detector on the sums 8.8 points of
+The guarantee is not free. Against the full threat model, it costs the derived detector 8.8 points of
 detection, 88.6\% of the malware against 97.4\% for the unconstrained detector (\Cref{tab:eval:detectors}). The gap
 widens at the stricter false-positive rates at which detectors are deployed, to 20.8 points at a 0.1\% rate, 70.6\%
 against 91.5\% (\Cref{tab:ember:price} in Appendix~\ref{sec:attacks}). A loss of this size is too large for most
@@ -513,7 +515,7 @@ practical use, and reducing it is the main problem this evaluation leaves open.
 
 \paragraph{Where the cost lies}
 The cost comes mostly from the constraints of a few operations, not from the features the detector drops. The table
-is derived one operation at a time, so we retrained the derived detector on the sums with each operation left out of
+is derived one operation at a time, so we retrained the derived detector with each operation left out of
 the threat model in turn (\Cref{tab:ember:price}). At 1\% false positives, a detector that drops the two-sided
 features and constrains nothing else loses only 1.2 points. Leaving out import addition recovers 3.8 points, because with
 it in the threat model all 1,282 import hash buckets must be nondecreasing. Leaving out the entry write recovers 3.3,
@@ -524,10 +526,7 @@ out the checksum overwrite recovers 2.7 by freeing a single feature, the header'
 which the overwrite can move either way, and leaving out the header fields recovers 1.4. No other operation we left out
 moves detection by more than 0.2 points, and six more, among them adding a section and appending, change no direction
 of the table when left out, so they cost nothing. Renaming makes the most features two-sided, 301, yet leaving it
-out recovers only 0.2. Reading the sums instead of the features recovers 1.5 points. At 0.1\% false positives, the same operations
-matter more. Leaving out import addition or the entry write recovers 9.3 points each, and leaving out the checksum
-overwrite 5.9. Each
-recovery is measured with every other operation kept, so the recoveries do not add up to the price.
+out recovers only 0.2. Reading the sums instead of the features recovers 1.5 points. Each recovery is measured with every other operation kept, so the recoveries do not add up to the price.
 % SCALE-UP (session 114): 4-detectors/price-list/table.json, measured on the full threat model (entry write included):
 % unconstrained 97.4/91.5; dropped only 96.2/88.0; M_full 88.6/70.6; no-imp 92.4/79.9; no-ent 92.0/79.9; no-chk 91.3/
 % 76.5; no-hdr 90.1/73.4; no-overwrites (dos, hdr, chk) 92.6/79.6; no-ext 88.8/72.4; no-ren 88.8/69.2; no-slk 88.7/70.8;
