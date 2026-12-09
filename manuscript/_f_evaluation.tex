@@ -44,24 +44,27 @@ label.
 
 \paragraph{Detectors}
 We compare ten detectors, which \Cref{tab:eval:detectors} groups by where their knowledge of the attacker's edits
-comes from. All except ERDALT are gradient-boosted trees~\cite{ke2017lightgbm}, and all except the expert set read
-EMBER's features. The \emph{unconstrained} detector uses no knowledge of edits and is our baseline. The three
-\emph{derived} detectors are built from the derived table as \Cref{sec:detectors} describes. The \emph{derived
-detector}, unqualified, is the one for the full threat model on the sums the features are read from
-(\Cref{sec:instances:record}). Its two variants read EMBER's features under the same threat model, and the sums under
-the additions threat model. We compare a detector that reads EMBER's features with the variant on the features. The
-\emph{expert set} detector of Gimenez et al.~\cite{gimenez2025certifiably} is monotone increasing in 40 features of
-their own extractor, which they
-chose by hand as hard to lower without the malware's source code. Gimenez et al.\ also propose two defenses that learn
-from the outputs of attacks. PV keeps only the features that no output lowered and is monotone increasing in each of
-them. ERDALT, a neural network, learns a linear layer that maps the feature change of every output to a nonnegative
-vector, and feeds the layer's output to a monotone network, so that no observed change lowers its score.
-\emph{Adversarial training} retrains the unconstrained detector with the outputs of attacks added to its malware, once
-and then iterated with the adaptive attack. The \emph{trial} detector is monotone with respect to a table that we
-learn from edits of our own. \Cref{sec:eval:hand,sec:eval:observed} describe how each is built, and
-Appendix~\ref{sec:attacks} how we ported the published ones. We set each detector's threshold so that 1\% of the
-benign validation files score above it, and report the share of the test malware that it detects at this threshold,
-along with its AUC.
+comes from. All except ERDALT are gradient-boosted trees~\cite{ke2017lightgbm}, all except the expert set read
+EMBER's features, and we train each once, with one seed. We set each detector's threshold so that 1\% of the benign
+validation files score above it, and report the share of the test malware that it detects at this threshold, along
+with its AUC.
+
+The \emph{unconstrained} detector uses no knowledge of edits and is our baseline. The three \emph{derived} detectors
+are built from the derived table as \Cref{sec:detectors} describes. By the \emph{derived detector}, we mean the one for
+the full threat model on the sums that EMBER's features are read from (\Cref{sec:instances:record}). One variant reads
+EMBER's features instead, and we compare it with the other detectors that read them. The other variant reads the
+sums, but is built for the additions threat model.
+
+The other detectors come from the sources of \Cref{sec:background}. The \emph{expert-set} detector of Gimenez et
+al.~\cite{gimenez2025certifiably} is monotone increasing in 40 features of their own extractor, chosen by hand as hard
+to lower without the malware's source code. Gimenez et al.\ also propose two defenses that learn from the outputs of
+attacks. PV keeps the features that no output lowered and is monotone increasing in each of them. ERDALT, a neural
+network, passes the feature change of every output through a learned linear layer to a nonnegative vector, and feeds
+the layer's output to a monotone network, so that no observed change lowers its score. \emph{Adversarial training}
+retrains the unconstrained detector with the outputs of attacks added to its malware, once and then iterated with the
+adaptive attack. The \emph{trial} detector is monotone with respect to a table that we learn from edits of our own.
+\Cref{sec:eval:hand,sec:eval:observed} describe how each is built, and Appendix~\ref{sec:attacks} how we ported the
+published ones.
 % MEASURED (session 114): 4-detectors/monotone-check, 6-results/monotone-check/violations.json: 0 violating leaf pairs
 % in every GBDT of the scale-up set (monotone-features, monotone-sums, additions-only, expert-set, trial, PV and its
 % folds).
@@ -106,28 +109,36 @@ along with its AUC.
 % PV 39.7, ERDALT 28.9, adversarial 91.2, iterated 91.4, trial 78.7, features 68.8, sums 70.6, additions 85.5.
 
 \paragraph{Attacks}
-We attack each detector on the evaluation malware it detects, with three kinds of attack that differ in what the
-attacker knows and how many edits they combine. The first are the eight attacks of the secml-malware
-library~\cite{demetrio2021adversarial}, which we call the \emph{toolkit} attacks. Each applies one kind of edit:
-padding appends bytes, GAMMA sections and GAMMA imports add sections and imports, and the other five insert gaps or
-overwrite header fields that the loader ignores. Each tunes the content of its edit with a genetic algorithm that sees
-only the detector's score, and we give each the budget of the GAMMA paper~\cite{demetrio2021functionality}, about 500
-queries and 75 benign donor files per malware file.\footnote{The released GAMMA attacks write their edits through
-LIEF~\cite{lief}, which rebuilds the file's layout and so changes more than the edit itself. We write the same edits
-with our own code (Appendix~\ref{sec:attacks}).}
+We attack each detector on the evaluation malware it detects, since a file it misses needs no evasion. Our attacks
+are of three kinds, which differ in what the attacker knows and in how many edits they combine.
 
-The second is MAB-Malware~\cite{song2022mab}, the published attack that evades a detector on EMBER~2024's features
-most often~\cite{zainab2026breaking}. Like the toolkit attacks, it sees only the score, but it combines edits. Its
-actions append bytes, add sections, fill section slack, rename sections, remove the debug and certificate entries, and
-zero the checksum. A multi-armed bandit learns, across the files it attacks, which actions and which benign content
-lead to evasion. It applies up to 60 actions to each file and then strips an evasive file down to the actions it
-needs. We run the authors' code without its code-randomization action, which needs a disassembler and lies outside
-our threat model (\Cref{sec:instances:catalogue}).
+The \emph{toolkit} attacks are the eight attacks of the secml-malware library~\cite{demetrio2021adversarial}. They
+are black-box. Each sees only the detector's score and tunes the content of a single kind of edit with a genetic
+algorithm. Three of them append bytes, add sections, or add imports, and the other five insert gaps or overwrite
+header fields that the loader ignores. We call each by its name in the library, such as GAMMA imports
+(Appendix~\ref{sec:attacks}), and give each the budget of the GAMMA paper~\cite{demetrio2021functionality}, about 500
+queries per malware file and 75 benign training files to take content from. The released GAMMA attacks write their
+edits through LIEF~\cite{lief}, which rebuilds the file's layout and so changes more than the edit itself, so we write
+the same edits with our own code.
 
-The third, for an attacker who knows the detector, is a white-box adaptive attack that we implement in the spirit of
-Tramèr et al.~\cite{tramer2020adaptive}. It reads the detector's trees, combines any operations of the full threat
-model (\Cref{tab:instances:catalogue}) unless we state otherwise, and tries up to 5,000 candidate files per malware
-file (Appendix~\ref{sec:attacks}).
+MAB-Malware~\cite{song2022mab} is black-box too, but combines edits. Its actions append bytes, add sections, fill
+section slack, rename sections, remove the debug and certificate entries, and zero the checksum. A multi-armed bandit
+learns, across the files it attacks, which actions and which content from benign training files lead to evasion. It
+applies up to 60 actions to each file and then strips an evasive file down to the actions it needs. We run the
+authors' code without its eighth action, code randomization, which needs a disassembler and lies outside our threat
+model (\Cref{sec:instances:catalogue}). With the same seven actions, MAB-Malware evaded a detector on EMBER~2024's
+features more often than any other published attack in a recent comparison~\cite{zainab2026breaking}.
+
+The \emph{adaptive} attack is white-box, designed against the detectors it attacks, as Tramèr et
+al.~\cite{tramer2020adaptive} advise. It reads the detector's trees to choose its edits, combines any operations of
+the full threat model (\Cref{tab:instances:catalogue}), takes the content it adds from benign training files, and
+tries up to 5,000 candidate files per malware file (Appendix~\ref{sec:attacks}).
+
+An attack evades a detector on a malware file when it produces a file that the detector scores below its threshold,
+with the features extracted again from the file written to disk. An output counts only if it is at most 4~MB and
+pefile and LIEF can both still read it and find every section, library, and imported function of the original. A
+detector counts as evaded on a file when any attack evades it, and the last column of \Cref{tab:eval:detectors} counts
+these files (Appendix~\ref{sec:attacks} reports each attack separately).
 % PROTOCOL: validity rule (src/provexp/attacks/validity.py; scaleup-protocol.md (17), (21)): pefile and LIEF both read
 % the output; sections compared by virtual address, DLLs and imported functions as sets. The 4 MB output rule
 % (provexp.detectors.byte_room; item (22)) replaced the byte cap max(5%, 512 KiB).
@@ -141,32 +152,22 @@ file (Appendix~\ref{sec:attacks}).
 % Code randomization needs files randomized with IDA Pro beforehand (song2022mab, Sec. 6).
 % Tramer et al.: papers/tramer2020adaptive.pdf, Section 1: "adaptive attacks, i.e., attacks that were specifically
 % designed to target a given defense".
-% Session 121 (user): the LIEF sentence moved to a footnote; "from which Gimenez et al. learn their defense" cut.
+% Session 121 (user): "from which Gimenez et al. learn their defense" cut. Session 125 (user): the LIEF footnote back
+% into the prose; Counting evasions folded into Attacks; Zainab et al. ran the same seven actions (their Sec. V).
 
-\paragraph{Counting evasions}
-We hold every attack to the same rules. An attack evades a detector on a malware file when it produces a file that
-the detector scores below its threshold. We write every output to disk and extract its features with EMBER's
-extractor, so that each evasion we report is a file that exists, scored as the detector would score it. We accept an
-output only if it is at most 4~MB, like the files we use, and if pefile and LIEF can both still read it and find every
-section, library, and imported function of the original. The content that the attacks add comes from benign training
-files, never from test files. A detector counts as evaded on a file when any attack evades it, and the last column of
-\Cref{tab:eval:detectors} counts these files (Appendix~\ref{sec:attacks} reports each attack separately).
 % Tables: "evaded" is the union over every attack run on that detector (user, session 49).
 
-\paragraph{Edits}
-Besides the attacks, we made edits of our own, which test the computed side effects and directions that the
-findings rest on. We applied each of the fourteen operations several times to each of the 2,000 files of the
-evaluation set, with parameters chosen to provoke mistakes, such as colliding names and empty imports. We applied
-the same edits again to copies of each file in which
-an entry write had first moved the debug and certificate entries, 299,350 edits in all. The computation declines an
-edit only when the edit can change which items the parser finds, and predicts every other edit
-(\Cref{tab:ember:side-effects} in Appendix~\ref{sec:ember:operations}). On every predicted edit to a file in the
-population (\Cref{sec:instances:population}), the computed features match the extracted ones exactly, and none of the
-294,407 edits to such files took a file out of the population. As far as these edits show, the population is closed
-under the threat model, as Proposition~\ref{prop:fw:sequences} requires. We read the detectors' derived table from a
-sample of training files, not these, and no edit moved a feature in a direction the table rules out, so the part of
-the signature read from the sample carries over to files outside it. The same edits supply the witnesses of
-\Cref{sec:eval:hand} and the trial of \Cref{sec:eval:observed}.
+\paragraph{Our edits}
+Besides the attacks, we make edits of our own. Unlike an attack, they target no detector and search for nothing. We
+applied each of the fourteen operations several times to each of the 2,000 files of the evaluation set, with
+parameters chosen to provoke mistakes, such as colliding names and empty imports, and once more to copies of each
+file in which an entry write had first moved the debug and certificate entries, 299,350 edits in all. Extracting the
+features of every edited file shows how the edits actually move them. These moves show the errors of
+\Cref{sec:eval:hand} on real files and are the material of the trial in \Cref{sec:eval:observed}, and they check our
+computation. On every edit to a file in the population that the computation predicts (\Cref{tab:ember:side-effects}
+in Appendix~\ref{sec:ember:operations}), the computed features match the extracted ones exactly. No edit takes a file
+out of the population, as Proposition~\ref{prop:fw:sequences} requires, and no edit moves a feature in a direction
+that the derived table, read from training files, rules out.
 % MEASURED (session 114): 1-audit/catalogue/report.json: 337,108 edits generated, 299,350 applied, 0 violating the
 % derived table (strict or pre); c1 exact 48,144, flagged 133,143, 0 mismatches. CHECKED (session 116): "flagged" is
 % the declined edits; report.json pools the original files (base `orig`: 88,051 applied, 83,108 on population files)
