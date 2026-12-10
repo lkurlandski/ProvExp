@@ -4,7 +4,7 @@ This is the foundation of direction A's novelty claim and of A'. Today the direc
 feature group (`scripts/a_directions.py`, about 130 lines of rules), and the side-effect predictors (C1) are
 hand-coded per edit type (`scripts/a_c1_table0.py`, used by `scripts/a1_adaptive.py`). Both were validated against
 re-extraction, so direction A's results stand, but the paper says the derivation is automatic. This document designs
-the code that makes it so. It implements the model in `docs/archive/framework/feature-provenance-model.md` (Sections 2-4: three layers,
+the code that makes it so. It implements the model in `docs/evidence/feature-provenance-model.md` (Sections 2-4: three layers,
 edits as item operations, C1-C4, assumptions A1-A4) and the threat models in `docs/evidence/direction-A-threat-model.md`. It
 adds nothing to the model. Nothing here is built or run yet.
 

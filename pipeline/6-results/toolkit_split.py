@@ -41,7 +41,7 @@ import polars as pl
 
 __all__ = ["CATALOGUE", "respects"]
 
-# NOTE: how each secml-malware attack writes its edit (docs/status.md, 2026-11-02, the review's premises): all eight are
+# NOTE: how each secml-malware attack writes its edit (checked 2026-11-02): all eight are
 # byte-level edits of catalogue operations. Since session 103 GAMMA sections and GAMMA API are written by our writers
 # (`sec`, `imp`), after a header growth (`hgr`, a shift: the results' `header_growth`) where the headers lacked room;
 # before, they went through LIEF's writer, which relays out the file (assumption A4; docs/evidence/gamma-lief-relayout.md).

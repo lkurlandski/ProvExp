@@ -2,7 +2,7 @@
 
 The screening gates are cleared: C1 predicts edits (check 1 / Table A0), C4's directions expose a 37.8%-of-gain hole
 in PV selection (check 2), and a sound monotone detector keeps its accuracy (check 3). This document designs the main
-result, Table A1 (`docs/archive/direction-A/direction-A-mock.md`): robust detectors whose feature directions come from the extractor (C4)
+result, Table A1 (`docs/evidence/direction-A-mock.md`): robust detectors whose feature directions come from the extractor (C4)
 against Gimenez et al.'s perturbation-vector (PV) selection, on seen, held-out, and adaptive attacks. It says what to
 build, in what order, how each number is measured, and what would sink the claim. Nothing here is run yet.
 

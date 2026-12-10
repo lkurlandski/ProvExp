@@ -1,5 +1,5 @@
 """
-R18, the trial competitor (docs/reviews/2026-11-12-body/rebuttal/triage.md): a stronger random-content trial of the
+R18, the trial competitor (docs/reviews/2026-11-12-triage.md): a stronger random-content trial of the
 in-place operations than catalogue_checks.py's, which writes one slack region (at most 512 bytes), the largest DOS
 region and the first section's name per file.
 

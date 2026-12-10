@@ -27,7 +27,7 @@ reading its results (PLAN.md step 5).
    §5.4); the adaptive attack under one protocol (run 143 extracted every candidate at 2,000; §5.1 states Prop. 1
    scoring and 5,000); a signature-cloning citation (`% VERIFY` in §4.3). Expect the unconstrained detector's adaptive
    cell near 100% now that `ent` clones signatures.
-   From the rebuttal (session 58, `docs/reviews/2026-11-12-body/rebuttal/triage.md`): **before the recount**, the
+   From the rebuttal (session 58, `docs/reviews/2026-11-12-triage.md`): **before the recount**, the
    recorded Rich search range extended by the 4 key bytes past the marker (R2; done in session 59, d806b84, no
    direction changed); at
    the scale-up, MAB-Malware also at Zainab et al.'s setting (0.1% FPR, no byte cap) against the unconstrained

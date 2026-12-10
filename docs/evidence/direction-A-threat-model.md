@@ -2,12 +2,12 @@
 
 Step 1 and 2 of `PLAN.md`'s revised next steps. The threat model fixes what the attacker may do to a malware file;
 the direction table says, for every EMBER v3 feature, which way those edits can move it. Every row of Table A1
-(`docs/archive/direction-A/direction-A-mock.md`) names the threat model it assumes.
+(`docs/evidence/direction-A-mock.md`) names the threat model it assumes.
 
 ## 1. The threat model
 
 **In plain terms.** The attacker keeps the malware working and edits its file with the transformations the attack
-toolkits use (the coverage table, `docs/archive/framework/feature-provenance-model.md`, Section 6). They choose all content (bytes,
+toolkits use (the coverage table, `docs/evidence/feature-provenance-model.md`, Section 6). They choose all content (bytes,
 section names and properties, imported names) freely, within a byte budget. Three nested threat models, from the
 additions monotone defenses are designed for to everything the toolkits do except rewriting the file:
 
@@ -169,7 +169,7 @@ Reading:
 
 ## 5. Check 2, PV selection's hole (run 78, 2026-10-23)
 
-Go/no-go check 2 (`docs/archive/direction-A/direction-A-mock.md`): does Gimenez et al.'s perturbation-vector (PV) feature selection,
+Go/no-go check 2 (`docs/evidence/direction-A-mock.md`): does Gimenez et al.'s perturbation-vector (PV) feature selection,
 derived from a finite sample of attacks, keep features an attacker can still push down within the same threat model?
 We ran their eight secml-malware attacks (low budget: population 10, 10 iterations) on the 50 detected pilot malware
 against our GBDT, re-extracted each written file with the quirk-fixed extractor, and recorded the 398 perturbation
@@ -207,7 +207,7 @@ gain is concentrated on the kept features.)
 
 ## 6. Check 1, Table A0: C1 vs re-extraction (run 79, 2026-10-23)
 
-Go/no-go check 1 (`docs/archive/direction-A/direction-A-mock.md`): does C1 predict the edited file's features from the original's item
+Go/no-go check 1 (`docs/evidence/direction-A-mock.md`): does C1 predict the edited file's features from the original's item
 table alone, without extracting the edited file? On the 100 pilot files we apply two loader-safe transformations, one
 per non-structural class, predict phi(z') with C1, re-extract z', and compare feature by feature (relative tolerance
 1e-4). `scripts/a_c1_table0.py`, `run/79_a_check1.sh`. The predictor updates only the groups each edit can touch and

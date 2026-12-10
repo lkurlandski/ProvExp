@@ -1,8 +1,8 @@
 """
-Direction A, go/no-go check 1 (docs/archive/direction-A/direction-A-mock.md, Table A0): does C1 predict the edited file's features from
+Direction A, go/no-go check 1 (docs/evidence/direction-A-mock.md, Table A0): does C1 predict the edited file's features from
 the item table of the original, without extracting the edited file?
 
-C1 (docs/archive/framework/feature-provenance-model.md): for an edit that adds, removes, modifies, or moves a known set of items,
+C1 (docs/evidence/feature-provenance-model.md): for an edit that adds, removes, modifies, or moves a known set of items,
 phi(z') = g(A(z) + sum of the touched items' contribution changes). We test it as the mock specifies: apply a
 transformation to a pilot file, predict phi(z') with C1 from z alone, re-extract z', and compare feature by feature.
 A pair "holds" if the prediction matches re-extraction within tolerance on every feature; mismatches are attributed
@@ -150,7 +150,7 @@ def main() -> None:
     readouts = extractor.readouts
     names = extractor.feature_names
     group = [n.split(":", 1)[0] for n in names]
-    # pefilewarnings has no items (docs/archive/framework/feature-provenance-model.md S7): it is outside the model, so it is excluded
+    # pefilewarnings has no items (docs/evidence/feature-provenance-model.md S7): it is outside the model, so it is excluded
     # from the exact-match test and its change is reported separately.
     modeled = np.array([g != "pefilewarnings" for g in group])
 

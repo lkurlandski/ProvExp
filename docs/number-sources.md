@@ -328,7 +328,7 @@ a_pv_hole.py rule (kept = min observed delta >= -tol, monotone +1); at the scale
 
 **ERDALT.**
 
-docs/erdalt-diagnosis-plan.md (sessions 82-100); src/provexp/models/erdalt.py (project_monotone); docs/upstream-
+docs/evidence/erdalt-diagnosis.md (sessions 82-100); src/provexp/models/erdalt.py (project_monotone); docs/upstream-
 issues.md, item 8. Session 100: validation AUC 0.978, test 0.981, 35,594 violations against 381 (pilot
 material; the scale-up's criterion is < 356, epoch 61 of 68 kept, 4-detectors/logs/train-erdalt.log; their literal w2:
 769 violations at 0.914), kept as is (user). The material's count: 73,502 valid outputs (session 114).

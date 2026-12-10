@@ -1,7 +1,7 @@
 # Direction A: mock of the paper's tables (2026-10-22)
 
 All numbers below are **invented** to show the shape of the result; nothing has been run. Per
-`mock-the-result-first`: each column names the model component (`docs/archive/framework/feature-provenance-model.md`) that produces it,
+`mock-the-result-first`: each column names the model component (`docs/evidence/feature-provenance-model.md`) that produces it,
 and the go/no-go checks at the end say what would sink the direction.
 
 ## The pitch in plain terms

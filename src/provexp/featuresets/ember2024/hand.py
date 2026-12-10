@@ -246,7 +246,7 @@ def predict_content_overwrite(extractor: PEFeatureExtractor, z: bytes, lo: int, 
 def predict_add_section(extractor: PEFeatureExtractor, z: bytes, name: str, content: bytes, props: list[str]) -> np.ndarray:
     """C1's prediction of phi(z') for a declared 'add a section (name, content, props)' edit, from z alone.
 
-    This is a *declared structural* edit (docs/archive/framework/feature-provenance-model.md S3): the transformation states the item it
+    This is a *declared structural* edit (docs/evidence/feature-provenance-model.md S3): the transformation states the item it
     adds. C1 predicts the delta that item declares -- a new section item, +1 to the section counts and the COFF
     NumberOfSections, and the section content's byte contributions (histogram, strings), treated as added at the end.
     What the declaration does NOT fix is the tool's file layout: the section-table entry bytes, alignment padding, the

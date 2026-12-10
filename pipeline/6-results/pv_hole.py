@@ -1,5 +1,5 @@
 """
-Direction A, go/no-go check 2 (docs/archive/direction-A/direction-A-mock.md), part 2 of 2: the hole in PV selection.
+Direction A, go/no-go check 2 (docs/evidence/direction-A-mock.md), part 2 of 2: the hole in PV selection.
 
 FOR ACADEMIC SECURITY RESEARCH ONLY. From the perturbation vectors of pipeline/5-attacks/toolkit/pv_attacks.py, reconstruct Gimenez
 et al.'s perturbation-vector (PV) feature selection and compare it with the directions feature provenance computes

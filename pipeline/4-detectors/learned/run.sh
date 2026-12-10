@@ -16,7 +16,7 @@
 #   pv                     Gimenez et al.'s PV: the features some output lowered dropped (selected among EMBER's
 #                          features, the re-encoding's sums dropped as for unconstrained), the rest monotone increasing
 #   erdalt                 Gimenez et al.'s ERDALT from the outputs' perturbation vectors, on a GPU, rescaled to keep
-#                          their method's effect on our data (session 94; docs/erdalt-diagnosis-plan.md; Appendix D).
+#                          their method's effect on our data (session 94; docs/evidence/erdalt-diagnosis.md; Appendix D).
 #                          Theirs: 24,000 training files at batch 16 (~1,500 steps per epoch), 310 epochs (~465,000
 #                          steps), 1,033 vectors, std scale. Ours: 1.76M files at batch 256 (~6,900 steps per epoch),
 #                          73,502 vectors (fewer in a fold). Rescaled: the schedule to their number of steps (68

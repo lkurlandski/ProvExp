@@ -90,7 +90,7 @@ Any borrowed defense is ported for its effect, not its letter (CLAUDE.md: tabula
 **2.5 ERDALT does not meet its own criterion.** *Settled (user, session 100).* Retrained with every setting rescaled
 to Gimenez et al.'s setup: validation AUC 0.978, test 0.981, but 35,594 monotonicity violations against the rescaled
 criterion of 381. Their literal penalty weight gives 769 violations at AUC 0.914. Kept as is; Appendix D states the
-trade-off. Record: `docs/erdalt-diagnosis-plan.md` (open: move it under `docs/evidence/`).
+trade-off. Record: `docs/evidence/erdalt-diagnosis.md` (open: move it under `docs/evidence/`).
 
 **2.6 The certificate entry is writable (signature cloning inside the threat model).** *Settled (user; decision 11, R7,
 session 48); alternative recorded.* Widening the population for the certificate and debug entries cost the monotone detectors about
@@ -181,5 +181,5 @@ free. Faithful to trial's rule, but asymmetric; warnings lead 6 of MAB's 276 eva
 or imported function, not an export; 4 of the material's 73,502 outputs lose the export table (diag/s115/exports_*).
 Add exports for consistency.
 
-**5.7 The ERDALT port appendix.** *Deferred, low priority (user, session 115: "obviously not something we should do right now"). If taken up: a setup table in Appendix D only, from `docs/erdalt-diagnosis-plan.md`.* Originally *to do (user, session 114).* An appendix demonstrating that our ERDALT port is
+**5.7 The ERDALT port appendix.** *Deferred, low priority (user, session 115: "obviously not something we should do right now"). If taken up: a setup table in Appendix D only, from `docs/evidence/erdalt-diagnosis.md`.* Originally *to do (user, session 114).* An appendix demonstrating that our ERDALT port is
 accurate (their setup against ours, each rescaling, the checks).

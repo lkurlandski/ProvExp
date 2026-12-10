@@ -1,27 +1,35 @@
-# Resume (experiments track): nothing running; the next experiment is the user's choice
+# Resume: experiments
 
-Written 2026-12-10 (session 127; replaces session 126's prompt, archived as `docs/archive/resume-prompt-experiments-2026-12-10-s126.md`). Self-contained: only
-`CLAUDE.md` (loaded automatically) needs reading first. Background, when needed: `pipeline/README.md` (which step
-produces which result), `docs/scaleup-protocol.md`. The writing track (`docs/resume-prompt-writing.md`) is under way in
-other sessions: check `git status` and the log first.
+**Task:** none set. Nothing is running, and every result in the paper has been run. Ask the user which comes next:
 
-## Where things stand
+- **Lowering the price of the guarantee** (8.8 points at a 1% false-positive rate, 20.8 at 0.1%). By operation: import
+  addition 3.8, the entry write 3.3, the checksum 2.7, header fields 1.4. Start with why each costs what it does, and a
+  plan, before any run. `docs/experiments-to-reconsider.md`, 5.4.
+- **The next round of reruns:** the list at the end of `docs/scaleup-protocol.md`, applied together.
 
-Every experiment the paper reports has been run. Session 127 ran the last missing one, the toolkit attacks on the
-expert set: 0 of 161 evaded; Appendix E and 6.2 have it. No job is pending.
+The ERDALT port appendix is deferred; do not raise it.
 
-That run was made on the local server (gcis-mkwics-rl), with a small file store built from the local EMBER binaries:
-`FILE_STORE=$PWD/artifacts/scaleup/diag/s127/files.sqlite` holds the evaluation set's 1,000 malware and donor set 1,
-which is enough to run any toolkit `main` job here. Its outputs (`5-attacks/toolkit/main/expert-set`,
-`6-results/tables`) are not on tigris: copy them there before rebuilding the tables on tigris. Tigris's checkout was at
-d36e7e9 (session 119); its `src/` and `pipeline/` scripts equaled local `main`'s in session 127. The cluster was going
-under maintenance: ask the user whether it is back before connecting.
+## Where to run
 
-## What could come next (do not start either without the user)
+- **Local (gcis-mkwics-rl).** `FILE_STORE=$PWD/artifacts/scaleup/diag/s127/files.sqlite` holds the audit set's 1,000
+  malware and donor set 1, enough for any toolkit `main` job.
+- **tigris** (`ssh -o BatchMode=yes lk3591@tigris.rc.rit.edu`, same repository path). Ask whether its maintenance is over.
+  Its checkout is at d36e7e9, and it lacks session 127's outputs (`5-attacks/toolkit/main/expert-set`,
+  `6-results/tables`): copy them before rebuilding tables there. `sbatch -A admalware -p tigris --constraint=gg`; the head
+  node is for light work only. With an interactive job:
+  `srun -M tigris --jobid=<id> --overlap --cpu-bind=none -n1 -c<cores> bash -c "cd $PWD && ..."`.
 
-- Reducing the price of the guarantee (`docs/experiments-to-reconsider.md`, 5.4).
-- The next round of reruns (the list at the end of `docs/scaleup-protocol.md`).
+## Running things
 
-Both, and the notes on known loose ends, are in `docs/archive/resume-prompt-experiments-2026-12-04-s115.md` (sections 3
-and 5); the working rules for the cluster are in the archived session-126 prompt, section 5. The ERDALT port appendix is
-deferred; do not raise it.
+- `source pipeline/common.sh` sets the hash seed and one thread per process. Diagnostics are files under
+  `artifacts/scaleup/diag/`, never Python from stdin. Files are read from the file store, not the SimpleDB.
+- Tell the user before every `scancel` or resubmission; check the queue once, not repeatedly. Kill by PID.
+- No number enters the paper that was not read from an output.
+
+## Known loose ends
+
+- `pipeline/setup/identity_check.sh` compares with the pilot's baseline, which later changes break.
+- The adaptive search logs ~7,500 harmless pefile warnings per run (`parse_debug_directory failed`).
+- 129 of 127,184 toolkit runs carry an error (0.1%).
+- Still serial: extraction in `toolkit.py` and `mab.py`, `6-results`, `expert_adaptive.py`.
+- `diag/s114/`, `diag/s115/` and `diag/s115-tables-before/` are disposable.

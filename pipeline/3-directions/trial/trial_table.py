@@ -1,5 +1,5 @@
 """
-R18, the trial competitor (docs/reviews/2026-11-12-body/rebuttal/triage.md): the direction table a practitioner gets by
+R18, the trial competitor (docs/reviews/2026-11-12-triage.md): the direction table a practitioner gets by
 systematic trial (apply the operations, extract, look) instead of the derivation, and the files to train a monotone
 detector on it exactly as the derived detectors are trained.
 

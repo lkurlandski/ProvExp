@@ -1,9 +1,7 @@
-# Resume: the theory track, bounds on size (the mathematics is written; what remains is deciding with the user what enters the paper, and the text)
+# Resume: theory
 
-Written at the end of session 76 (2026-11-16), the last theory session with Fable; the next one runs on Opus.
-Self-contained; paste it into a fresh session or say "read `docs/resume-prompt-theory.md` and carry it out". The
-main line (the scale-up on tigris) is a separate track with its own prompt, `docs/resume-prompt.md`; do not mix the
-two.
+The manuscript's numbering changed in December: where this prompt says §5.4 it means today's 6.4, and Corollary 1 now has
+its own section, §4. Check `manuscript/main.aux`.
 
 ## 1. The job
 
@@ -22,7 +20,7 @@ through with you. Do not write manuscript text before the user has decided.
 
 ## 2. How to work
 
-- **Read first:** `docs/status.md`, `PLAN.md` ("Thesis", next step 8), then `theory-analysis.md` parts G and H in
+- **Read first:** `theory-analysis.md` parts G and H in
   full (B and F when needed), then §3 and Appendix C of the manuscript (`_d_framework.tex`, `_j_proofs.tex`).
   Paper numbers come from `manuscript/main.aux`.
 - **Stay on theory and text.** No experiments, no detector training, no extractor changes. If something needs
@@ -97,12 +95,12 @@ expect comments on wording.
    list of the choices made, reviews, and approves the commit.
 3. A statement that belongs to the framework gets its own environment in §3 with the proof in Appendix C. A
    paragraph in §3 that only points to the appendix was rejected ("splits the baby").
-4. Prose with the project skill `paper-prose`; `make` and `make check` in `manuscript/`; small diffs; a few
+4. `make` and `make check` in `manuscript/`; small diffs; a few
    paragraphs per block, each reviewed by the user.
 
 ## 7. Follow-ups that are not this session's work
 
-Only if the user asks (PLAN.md, next step 8 (c)): the instance-level work for Lemma 1; `monotone_violations` on the
+Only if the user asks: the instance-level work for Lemma 1; `monotone_violations` on the
 scale-up's trained models; the tighter normalized-bin rule in `reach.py`; one overfull vertical box of 1 pt in
 Appendix D.
 
