@@ -24,7 +24,7 @@ makes room, the attack does not apply to the file.
 \paragraph{The adaptive attack.} The adaptive attack of \Cref{sec:eval:setup} is a beam search. At each step it applies
 random candidate edits to the three lowest-scoring files found so far, writes each candidate with our own code and
 extracts its features, and keeps the three lowest-scoring files; after three steps without improvement it restarts
-from the original file. When it adds or renames a section, it picks a name whose hash lands in a bucket the detector's
+from the original file. The search ends when a file evades the detector or after it has scored 5,000 candidates. When it adds or renames a section, it picks a name whose hash lands in a bucket the detector's
 trees weigh toward benign. When it adds a section or imports and the headers lack room for them, it grows the headers
 first, as the GAMMA attacks do.
 % pipeline/5-attacks/adaptive (adaptive.py, --score real at the scale-up; decision 12 (iii)); target_buckets reads the
@@ -125,7 +125,7 @@ evasive outputs to the malware, and retrains; we run two rounds.
 % (11): starting point chosen by Claude, the adversarially trained detector).
 
 \paragraph{Trial.} The trial table learns from the edits of \Cref{sec:eval:hand} on the 2,000 files of
-the evaluation set and from a second pass over the same files: every section renamed, the section slack, the DOS
+the audit set and from a second pass over the same files: every section renamed, the section slack, the DOS
 header and stub, and the loader-ignored header fields all overwritten at once, with zeros, random bytes, and printable
 text, and imports added from 100 benign training files.
 % 3-directions/trial (trial_probe.py, trial_table.py; donor set 0). Trial-toolkit (3-directions/trial-toolkit, session 114): the trial
