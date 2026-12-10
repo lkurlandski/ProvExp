@@ -107,7 +107,8 @@
   \vspace{0.6em}
   \begin{columns}[T]
     \begin{column}{0.5\textwidth}
-      \textbf{Side effects:} aim for $\boldsymbol{\delta}^*$, get $\boldsymbol{\delta}^* + \boldsymbol{\eta}$.
+      \textbf{Side effects:} aim for $\boldsymbol{\delta}^*$, get $\boldsymbol{\delta}^* +
+      \boldsymbol{\eta}$.
       \begin{itemize}
         \item fixes that keep the edit valid
         \item features that read the edited bytes
@@ -431,7 +432,8 @@ def extract(data: bytes) -> list[float]:
   \end{exampleblock}
   \vfill
   \begin{center}
-    Nothing is extracted from the edited file. The side effects $\boldsymbol{\eta}$ fall out exactly.
+    Nothing is extracted from the edited file. The side effects $\boldsymbol{\eta}$ fall out
+    exactly.
   \end{center}
 \end{frame}
 
@@ -747,38 +749,39 @@ def extract(data: bytes) -> list[float]:
   \small
   \begin{itemize}
     \setlength{\itemsep}{0.5em}
-    \item \textbf{Items.} An item is $(\tau, M)$: a kind and a set of positions. $\pi(z)$ is the multiset of
-      $(\tau, z[M])$.
-    \item \textbf{Sums.} Each sum lives in $(\mathbb{R}, +, 0)$, $(\mathbb{R} \cup \{-\infty\}, \max, -\infty)$, or
-      $(\mathbb{R} \cup \{+\infty\}, \min, +\infty)$.
+    \item \textbf{Items.} An item is $(\tau, M)$: a kind and a set of positions. $\pi(z)$ is the
+      multiset of $(\tau, z[M])$.
+    \item \textbf{Sums.} Each sum lives in $(\mathbb{R}, +, 0)$, $(\mathbb{R} \cup \{-\infty\},
+      \max, -\infty)$, or $(\mathbb{R} \cup \{+\infty\}, \min, +\infty)$.
     \item \textbf{Fold.} $\sigma(B) = \bigoplus_{(\tau, c) \in B} \nu_\tau(c)$, so
       $\sigma(A \uplus B) = \sigma(A) \oplus \sigma(B)$.
     \item \textbf{Readout.} $\rho_j$ depends only on a fixed set $K_j$ of sums.
-    \item \textbf{Class.} $\varphi_j = \rho_j \circ \sigma \circ \pi$ for every modeled feature $j \in J$.
+    \item \textbf{Class.} $\varphi_j = \rho_j \circ \sigma \circ \pi$ for every modeled feature $j
+      \in J$.
   \end{itemize}
   \vfill
   \begin{block}{Proposition 1 (exact side effects)}
-    Let $\pi(z') = (\pi(z) - I^-) \uplus I^+$ and $B = \pi(z) - I^-$. Then
-    $\mathbf{s}(z') = \sigma(B) \oplus \sigma(I^+)$; on additive sums,
-    $\mathbf{s}(z') = \mathbf{s}(z) + \sigma(I^+) - \sigma(I^-)$; and $\varphi_j(z') = \rho_j(\mathbf{s}(z'))$ for
-    $j \in J$.
+    Let $\pi(z') = (\pi(z) - I^-) \uplus I^+$ and $B = \pi(z) - I^-$. Then $\mathbf{s}(z') =
+    \sigma(B) \oplus \sigma(I^+)$; on additive sums, $\mathbf{s}(z') = \mathbf{s}(z) + \sigma(I^+) -
+    \sigma(I^-)$; and $\varphi_j(z') = \rho_j(\mathbf{s}(z'))$ for $j \in J$.
   \end{block}
 \end{frame}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \begin{frame}{Backup: directions, formally}
   \small
-  \textbf{Sign sum.} $A \boxplus B$: the signs $a + b$ can take, with $a$'s sign in $A$ and $b$'s in $B$.\\[0.6em]
-  \textbf{Ratio rule.} For $a / b$ with $a \ge 0$ and $b > 0$ before and after, the change has a sign in
-  $E_a \boxplus \big((-E_b) \cup \{0\}\big)$, since
+  \textbf{Sign sum.} $A \boxplus B$: the signs $a + b$ can take, with $a$'s sign in $A$ and $b$'s in
+  $B$.\\[0.6em]
+  \textbf{Ratio rule.} For $a / b$ with $a \ge 0$ and $b > 0$ before and after, the change has a
+  sign in $E_a \boxplus \big((-E_b) \cup \{0\}\big)$, since
   \[
     \frac{a + \alpha}{b + \beta} - \frac{a}{b} = \frac{\alpha b - a \beta}{b (b + \beta)}.
   \]
   \vfill
   \begin{block}{Theorem 1 (sound directions)}
-    Apply the readout rules to envelopes containing the true ones over a population $F$, take the union over
-    operations, and mark residual features both. The table is sound over $F$; if $F$ is closed under the threat
-    model, it holds along every edit sequence.
+    Apply the readout rules to envelopes containing the true ones over a population $F$, take the
+    union over operations, and mark residual features both. The table is sound over $F$; if $F$ is
+    closed under the threat model, it holds along every edit sequence.
   \end{block}
   \vfill
   \begin{block}{Corollary (robustness)}

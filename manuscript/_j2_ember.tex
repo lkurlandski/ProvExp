@@ -5,16 +5,17 @@ This appendix gives the details of \Cref{sec:instances}'s extractor, signature, 
 \subsection{Extractor}
 \label{sec:ember:extractor}
 
-\paragraph{Changes to EMBER\@.} Our extractor is EMBER's third version~\cite{joyce2025ember}, computed with the
-same parser, with the changes of \Cref{tab:ember:deviations}. Each change serves one of three ends: a structure is
-located as the loader locates it, a feature describes the file rather than the parser's diagnostics, and a known bug in
-the extractor is fixed, such as the import descriptors of one library, of which EMBER keeps only the last. Where we
-keep a rule of the parser's, the table says why. Apart from these changes, we select files rather than change features:
+\paragraph{Changes to EMBER\@.} Our extractor is EMBER's third version~\cite{joyce2025ember},
+computed with the same parser, with the changes of \Cref{tab:ember:deviations}. Each change serves
+one of three ends: a structure is located as the loader locates it, a feature describes the file
+rather than the parser's diagnostics, and a known bug in the extractor is fixed, such as the import
+descriptors of one library, of which EMBER keeps only the last. Where we keep a rule of the
+parser's, the table says why. Apart from these changes, we select files rather than change features:
 we use only the files our copy of the dataset holds in full (\Cref{sec:eval:setup}).
 
 \begin{table}[h]
-  \caption{Our changes to EMBER, and the parser rules we keep; files of the 2,000 in the audit set affected (in the
-  population).}
+  \caption{Our changes to EMBER, and the parser rules we keep; files of the 2,000 in the audit set
+  affected (in the population).}
   \label{tab:ember:deviations}
   \small
   \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.49\columnwidth}>{\raggedright\arraybackslash}p{0.25\columnwidth}r@{}}
@@ -37,24 +38,26 @@ we use only the files our copy of the dataset holds in full (\Cref{sec:eval:setu
   \end{tabular}
 \end{table}
 
-\paragraph{Items.} Scanned items are found by reading the bytes in order: single bytes, windows of 2,048 bytes taken
-every 1,024 bytes for the entropy histogram, printable strings, and the Rich header, which the extractor searches for
-within a fixed range of the file. Parsed items are found by following the file's structure: sections, the overlay
-after the last section, header fields, imports, libraries, exports, the certificate table, and the entry section,
-which contains the program's entry point.
+\paragraph{Items.} Scanned items are found by reading the bytes in order: single bytes, windows of
+2,048 bytes taken every 1,024 bytes for the entropy histogram, printable strings, and the Rich
+header, which the extractor searches for within a fixed range of the file. Parsed items are found by
+following the file's structure: sections, the overlay after the last section, header fields,
+imports, libraries, exports, the certificate table, and the entry section, which contains the
+program's entry point.
 
-\paragraph{Readouts.} \Cref{tab:ember:readouts} lists the features that EMBER reads through each form of
-\Cref{tab:fw:readouts}. The nondecreasing readouts are the presence of exports; the pools, to whose values EMBER adds a 0, so
-that its minima are 0 on every file and its maxima never fall below 0 (the entropy and size-ratio pools also take the
-overlay's value); and single values that default to 0 when a file lacks the item, such as whether it has
-relocations. Each ratio divides by a total that counts its numerator's items, the strings or the file's bytes, so the
-denominator is 0 only when the numerator is, as \Cref{tab:fw:readouts} requires. EMBER computes two features in a way
-that the sum-then-readout form does not allow as written, and we write them over sums
-without changing their values. EMBER divides each section's size by the file's size as it visits
-the section, which would make the section's contribution depend on the rest of the file; we let the section
-contribute its raw size and divide in the readout, where the file's size is a sum of its own. EMBER also keeps the
-libraries as a set, so that a second import from a library already present adds nothing; we keep a count per library,
-and the number of libraries becomes a distinct count.
+\paragraph{Readouts.} \Cref{tab:ember:readouts} lists the features that EMBER reads through each
+form of \Cref{tab:fw:readouts}. The nondecreasing readouts are the presence of exports; the pools,
+to whose values EMBER adds a 0, so that its minima are 0 on every file and its maxima never fall
+below 0 (the entropy and size-ratio pools also take the overlay's value); and single values that
+default to 0 when a file lacks the item, such as whether it has relocations. Each ratio divides by a
+total that counts its numerator's items, the strings or the file's bytes, so the denominator is 0
+only when the numerator is, as \Cref{tab:fw:readouts} requires. EMBER computes two features in a way
+that the sum-then-readout form does not allow as written, and we write them over sums without
+changing their values. EMBER divides each section's size by the file's size as it visits the
+section, which would make the section's contribution depend on the rest of the file; we let the
+section contribute its raw size and divide in the readout, where the file's size is a sum of its
+own. EMBER also keeps the libraries as a set, so that a second import from a library already present
+adds nothing; we keep a count per library, and the number of libraries becomes a distinct count.
 
 \begin{table}[h]
   \caption{EMBER's features by the readout forms of \Cref{tab:fw:readouts}.}
@@ -77,42 +80,44 @@ and the number of libraries becomes a distinct count.
 
 \paragraph{Re-encodings over sums.}
 \label{sec:instances:sums}
-A detector can read the recorded sums directly, each through an identity readout, and so keep the directions that a
-readout such as the normalized bin loses. We use three such re-encodings: raw byte, string, and character counts in place of their
-normalized frequencies; the same counts taken only over the section bodies and the overlay, where no in-place write of
-our threat model lands; and the hashed section-name buckets, whose entries EMBER adds with a sign, split into their
-positive and negative parts. Theorem~\ref{thm:fw:directions} gives their directions with no rule of their own, and the
-same check covers them.
+A detector can read the recorded sums directly, each through an identity readout, and so keep the
+directions that a readout such as the normalized bin loses. We use three such re-encodings: raw
+byte, string, and character counts in place of their normalized frequencies; the same counts taken
+only over the section bodies and the overlay, where no in-place write of our threat model lands; and
+the hashed section-name buckets, whose entries EMBER adds with a sign, split into their positive and
+negative parts. Theorem~\ref{thm:fw:directions} gives their directions with no rule of their own,
+and the same check covers them.
 
 \subsection{Signature}
 \label{sec:ember:operations}
 
-\paragraph{Declared changes.} Adding a section
-adds the section and the bytes of its content, and replaces the header fields it must update, such as the number of
-sections and the size of the image. Adding imports adds a section that holds the new import table, with its imports
-and libraries, and moves the import directory into it. Appending adds bytes and adds or extends the overlay. Inserting
-a gap adds its bytes, re-tiles the entropy windows after it, which lie at fixed offsets, and raises the header fields
-that point past it, such as the offsets of the sections' data; header growth also raises the size of the headers.
-Renaming a section keeps the section and replaces its name, and each removal declares the items it removes. Renaming
-and the removals write positions the parser reads to find other items, but unlike an overwrite they declare the
-changes that follow.
+\paragraph{Declared changes.} Adding a section adds the section and the bytes of its content, and
+replaces the header fields it must update, such as the number of sections and the size of the image.
+Adding imports adds a section that holds the new import table, with its imports and libraries, and
+moves the import directory into it. Appending adds bytes and adds or extends the overlay. Inserting
+a gap adds its bytes, re-tiles the entropy windows after it, which lie at fixed offsets, and raises
+the header fields that point past it, such as the offsets of the sections' data; header growth also
+raises the size of the headers. Renaming a section keeps the section and replaces its name, and each
+removal declares the items it removes. Renaming and the removals write positions the parser reads to
+find other items, but unlike an overwrite they declare the changes that follow.
 
-\paragraph{Positions that locate items.} Alongside the item table, the instrumented extractor records, for each kind,
-the positions the parser reads to find its items: header fields and table entries, and positions that concern a whole kind, such as the number of sections and
-the bounds of the range in which the extractor searches for the Rich header. Some are easy to miss. The overlay starts
-where the last section ends, so the extent of every section locates it. Others lie
-past the end of the file, when the headers point to content that an incomplete file does not hold. We
-completed the record by changing single bytes and checking whether the parse changed where no recorded position was
-written. A first round found three parser rules the record had missed. After we recorded them, none of 27,255
-single-byte changes across the headers and the directory data of 20 files changed the parse without writing a
-recorded position.
+\paragraph{Positions that locate items.} Alongside the item table, the instrumented extractor
+records, for each kind, the positions the parser reads to find its items: header fields and table
+entries, and positions that concern a whole kind, such as the number of sections and the bounds of
+the range in which the extractor searches for the Rich header. Some are easy to miss. The overlay
+starts where the last section ends, so the extent of every section locates it. Others lie past the
+end of the file, when the headers point to content that an incomplete file does not hold. We
+completed the record by changing single bytes and checking whether the parse changed where no
+recorded position was written. A first round found three parser rules the record had missed. After
+we recorded them, none of 27,255 single-byte changes across the headers and the directory data of 20
+files changed the parse without writing a recorded position.
 
 \begin{table}[t]
-  \caption{Side effects computed by Proposition~\ref{prop:fw:side-effects} against re-extraction, on the 2,480
-  features that have items. Declined: the edit writes a position the parser reads to find other items, and the
-  operation does not declare what follows. Upper block: side effects computed from the item table alone, on all 2,000
-  files of the audit set. Lower block: computed from the operations' declared changes, on the files in the
-  population.}
+  \caption{Side effects computed by Proposition~\ref{prop:fw:side-effects} against re-extraction, on
+  the 2,480 features that have items. Declined: the edit writes a position the parser reads to find
+  other items, and the operation does not declare what follows. Upper block: side effects computed
+  from the item table alone, on all 2,000 files of the audit set. Lower block: computed from the
+  operations' declared changes, on the files in the population.}
   \label{tab:ember:side-effects}
   \small
   \setlength{\tabcolsep}{4pt}
@@ -140,36 +145,41 @@ recorded position.
   \end{tabular}
 \end{table}
 
-\paragraph{Side effects of single edits.} \Cref{tab:ember:side-effects} compares the side effects that
-Proposition~\ref{prop:fw:side-effects} computes with those of re-extraction, per operation. The upper block holds the
-edits whose side effects follow from the item table alone, each with adversarial contents (random bytes, printable text
-next to existing strings, zeros, a forged Rich header), and twenty random writes of up to 64 bytes anywhere in each
-file, on all 2,000 files. To find the edits to decline, the instance compares the positions an edit writes with the
-recorded ones; no rule is written for any particular case. Most declined
-overwrites of the DOS header and stub write into the range searched for the Rich header, and the declined appends go
-to incomplete files, where the appended bytes become the content of a section or table instead of extending the
-overlay. The overwrite of loader-ignored header fields is absent because the instance
-declines all of its edits: three of the fields lie in the Rich header's search range. The entry write is declined on
-every file, since it writes the very entry the parser reads to find the debug data or the certificate. The lower block holds the
-operations that declare their changes, on files in the population. They decline two kinds of edit by design: a gap
-that holds a forged Rich header on a file without one, and an added section on a file whose entry point lies in no
-section, where the extractor may select the new section as the entry section. On 11 further files, 127 edits move a
-position that locates a section, the overlay or the certificate table, which the operation does not declare, and the
-instance declines them by the same comparison. Outside the population, on five files with an unusual layout, the
-declared changes of 20 edits are wrong, since on such files an edit can change items that no operation declares
-(\Cref{sec:instances:population}). Combined edits, up to three added sections followed by an append, are exact when
-the item table is carried forward one edit at a time.
+\paragraph{Side effects of single edits.} \Cref{tab:ember:side-effects} compares the side effects
+that Proposition~\ref{prop:fw:side-effects} computes with those of re-extraction, per operation. The
+upper block holds the edits whose side effects follow from the item table alone, each with
+adversarial contents (random bytes, printable text next to existing strings, zeros, a forged Rich
+header), and twenty random writes of up to 64 bytes anywhere in each file, on all 2,000 files. To
+find the edits to decline, the instance compares the positions an edit writes with the recorded
+ones; no rule is written for any particular case. Most declined overwrites of the DOS header and
+stub write into the range searched for the Rich header, and the declined appends go to incomplete
+files, where the appended bytes become the content of a section or table instead of extending the
+overlay. The overwrite of loader-ignored header fields is absent because the instance declines all
+of its edits: three of the fields lie in the Rich header's search range. The entry write is declined
+on every file, since it writes the very entry the parser reads to find the debug data or the
+certificate. The lower block holds the operations that declare their changes, on files in the
+population. They decline two kinds of edit by design: a gap that holds a forged Rich header on a
+file without one, and an added section on a file whose entry point lies in no section, where the
+extractor may select the new section as the entry section. On 11 further files, 127 edits move a
+position that locates a section, the overlay or the certificate table, which the operation does not
+declare, and the instance declines them by the same comparison. Outside the population, on five
+files with an unusual layout, the declared changes of 20 edits are wrong, since on such files an
+edit can change items that no operation declares (\Cref{sec:instances:population}). Combined edits,
+up to three added sections followed by an append, are exact when the item table is carried forward
+one edit at a time.
 
 \subsection{Population}
 \label{sec:ember:population}
 
-A file is in the population when nothing the parser locates lies past its end and its layout is plain. The debug data
-and the certificate are exempt from the first condition: the entry write can point either past the end of the file, and
-the population must stay closed under it. The layout is plain when five clauses hold, each of which excludes a layout
-on which some operation changes more than it declares. Every section lies within the image that the loader maps, which
-the loader requires and without which the parser maps exports and relocations through the file's layout. The image is
-no larger than its sections need, since adding a section recomputes its size and would otherwise lower it. The headers
-hold only headers: the PE header starts past the DOS header, and no section's data starts before the PE header, so
-that writing or moving a header field moves nothing else. The section table ends within the headers; otherwise it runs
-into the section data, and an insertion that raises the table's pointers writes there. And the overlay starts where a
-section ends, which our overlay rule always gives.
+A file is in the population when nothing the parser locates lies past its end and its layout is
+plain. The debug data and the certificate are exempt from the first condition: the entry write can
+point either past the end of the file, and the population must stay closed under it. The layout is
+plain when five clauses hold, each of which excludes a layout on which some operation changes more
+than it declares. Every section lies within the image that the loader maps, which the loader
+requires and without which the parser maps exports and relocations through the file's layout. The
+image is no larger than its sections need, since adding a section recomputes its size and would
+otherwise lower it. The headers hold only headers: the PE header starts past the DOS header, and no
+section's data starts before the PE header, so that writing or moving a header field moves nothing
+else. The section table ends within the headers; otherwise it runs into the section data, and an
+insertion that raises the table's pointers writes there. And the overlay starts where a section
+ends, which our overlay rule always gives.

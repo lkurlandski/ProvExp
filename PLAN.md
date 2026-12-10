@@ -2,35 +2,39 @@
 
 ## Thesis
 
-For the feature extractors that security classifiers use (find the pieces of the input, add up what each contributes,
-compute each feature by a formula over a few totals), the feature-space consequences of an attacker's edits can be
-*computed* from the instrumented extractor: exactly for one edit (Proposition 1), and as sound directions for a whole
-threat model (Theorem 1). Attacks and defenses usually get this knowledge by trial, from an analyst's reading of the
-extractor, or from observed attacks. The computed answer is more correct than hand analysis, more complete than
-constraints learned from attacks, and yields monotone detectors that no edit in the threat model can evade
-(Corollary 1).
+For the feature extractors that security classifiers use (find the pieces of the input, add up what
+each contributes, compute each feature by a formula over a few totals), the feature-space
+consequences of an attacker's edits can be *computed* from the instrumented extractor: exactly for
+one edit (Proposition 1), and as sound directions for a whole threat model (Theorem 1). Attacks and
+defenses usually get this knowledge by trial, from an analyst's reading of the extractor, or from
+observed attacks. The computed answer is more correct than hand analysis, more complete than
+constraints learned from attacks, and yields monotone detectors that no edit in the threat model can
+evade (Corollary 1).
 
-The framework is format-free. PE malware with EMBER is the primary instance. Other domains may come later, and the
-paper's structure must accommodate them.
+The framework is format-free. PE malware with EMBER is the primary instance. Other domains may come
+later, and the paper's structure must accommodate them.
 
 ## Next steps
 
 1. **Section 6** with the user, then cuts to sections 5 and 6.
-2. **The user reassesses the experiments.** Candidates: reducing the price of the guarantee, 8.8 points of detection at a
-   1% false-positive rate (`docs/experiments-to-reconsider.md`, 5.4), and the next round of reruns (the list at the end
-   of `docs/scaleup-protocol.md`), held so that one rerun covers both.
+2. **The user reassesses the experiments.** Candidates: reducing the price of the guarantee, 8.8
+   points of detection at a 1% false-positive rate (`docs/experiments-to-reconsider.md`, 5.4), and
+   the next round of reruns (the list at the end of `docs/scaleup-protocol.md`), held so that one
+   rerun covers both.
 3. **Theory:** the user decides what of the bounds on size enters the paper.
 4. **A second domain**, the user's call.
 5. **Introduction, discussion, abstract, ethics, open science**, once the body is settled.
 
-**Idea to consider under step 2 (user, 2026-12-09):** modified EMBER features that avoid being two-sided, in the spirit
-of training on the sums, which recovers 1.5 points. Caution: in session 71 the user rejected features that are robust
-only while the attacker leaves some part of the file alone.
+**Idea to consider under step 2 (user, 2026-12-09):** modified EMBER features that avoid being
+two-sided, in the spirit of training on the sums, which recovers 1.5 points. Caution: in session 71
+the user rejected features that are robust only while the attacker leaves some part of the file
+alone.
 
 ## Closed unless the user reopens them
 
-Converses of Corollary 1; a bound on the cost of robustness; redesigning the extractor for robustness; reframing as a
-defense paper. Standing decisions, with reasons: `docs/decisions.md`. Dropped ideas: `docs/graveyard.md`.
+Converses of Corollary 1; a bound on the cost of robustness; redesigning the extractor for
+robustness; reframing as a defense paper. Standing decisions, with reasons: `docs/decisions.md`.
+Dropped ideas: `docs/graveyard.md`.
 
-Code and older records cite steps and decisions of earlier plans: "decision N" is in `docs/decisions.md`, and "step 3" is
-`docs/scaleup-protocol.md`.
+Code and older records cite steps and decisions of earlier plans: "decision N" is in
+`docs/decisions.md`, and "step 3" is `docs/scaleup-protocol.md`.

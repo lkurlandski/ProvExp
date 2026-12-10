@@ -1,95 +1,101 @@
-This appendix proves the results of \Cref{sec:framework} and Corollary~\ref{cor:fw:robustness} of \Cref{sec:detectors}. Throughout, an edit takes $z$ to $z'$ with item delta
-$(I^-, I^+)$.
+This appendix proves the results of \Cref{sec:framework} and Corollary~\ref{cor:fw:robustness} of
+\Cref{sec:detectors}. Throughout, an edit takes $z$ to $z'$ with item delta $(I^-, I^+)$.
 
 \subsection{Edits and Their Side Effects}
 \label{sec:fw:proofs:side-effects}
 
-\paragraph{Proof of Proposition~\ref{prop:fw:side-effects}.}
-Let $B = \pi(z) - I^-$. Since $I^- \subseteq \pi(z)$, $\pi(z) = B \uplus I^-$, and by Definition~\ref{def:fw:delta},
+\paragraph{Proof of Proposition~\ref{prop:fw:side-effects}.} Let $B = \pi(z) - I^-$. Since
+$I^- \subseteq \pi(z)$, $\pi(z) = B \uplus I^-$, and by Definition~\ref{def:fw:delta},
 $\pi(z') = B \uplus I^+$. Folding a union combines the folds \eqref{eq:fw:homomorphism}, so
-$\mathbf{s}(z) = \sigma(B) \oplus \sigma(I^-)$ and $\mathbf{s}(z') = \sigma(B) \oplus \sigma(I^+)$; on one sum $k$,
-$s_k(z) = \sigma(B)_k \star_k \sigma(I^-)_k$ and $s_k(z') = \sigma(B)_k \star_k \sigma(I^+)_k$. (i) On an additive
-sum, $\star_k$ is the addition of real numbers, and subtracting the first equation from the second gives
-$s_k(z') - s_k(z) = \sigma(I^+)_k - \sigma(I^-)_k$. (ii) On any sum, the second equation and
-\eqref{eq:fw:homomorphism} give $s_k(z') = \sigma(B \uplus I^+)_k$. (iii) The first claim is
-Definition~\ref{def:fw:extractor} applied to $z'$. For the second, suppose every item of $I^-$ and $I^+$ contributes
-$e_k$ to every sum $k \in K_j$. Then $s_k(z) = s_k(z') = \sigma(B)_k$ on $K_j$, and Definition~\ref{def:fw:readout}
+$\mathbf{s}(z) = \sigma(B) \oplus \sigma(I^-)$ and $\mathbf{s}(z') = \sigma(B) \oplus
+\sigma(I^+)$; on one sum $k$, $s_k(z) = \sigma(B)_k \star_k \sigma(I^-)_k$ and $s_k(z') =
+\sigma(B)_k \star_k \sigma(I^+)_k$. (i) On an additive sum, $\star_k$ is the addition of real
+numbers, and subtracting the first equation from the second gives $s_k(z') - s_k(z) = \sigma(I^+)_k
+- \sigma(I^-)_k$. (ii) On any sum, the second equation and \eqref{eq:fw:homomorphism} give
+$s_k(z') = \sigma(B \uplus I^+)_k$. (iii) The first claim is Definition~\ref{def:fw:extractor}
+applied to $z'$. For the second, suppose every item of $I^-$ and $I^+$ contributes $e_k$ to every
+sum $k \in K_j$. Then $s_k(z) = s_k(z') = \sigma(B)_k$ on $K_j$, and Definition~\ref{def:fw:readout}
 gives $\rho_j(\mathbf{s}(z)) = \rho_j(\mathbf{s}(z'))$, which is $\varphi_j(z) = \varphi_j(z')$ by
 Definition~\ref{def:fw:extractor}.
 
 \subsection{Sound Directions}
 \label{sec:fw:proofs:directions}
 
-\paragraph{Proof of Lemma~\ref{lem:fw:sum-direction}.}
-Let an edit take $z \in Z$ to $z' = T(z)$ with $T \in \mathcal{M}$. Since $\Delta$ covers $\mathcal{M}$ over $Z$, the
-edit has a delta $(I^-, I^+)$ made of a multiset $C$ of item changes in $\Delta$. Let $B = \pi(z) - I^-$ be the kept
-items, and list the item changes of $C$ as $(\tau_i, c_i \to c'_i)$ for
-$i = 1, \dots, m$. Since the delta is made of these changes (Definition~\ref{def:fw:signature}), folding a union
-combines the folds, and an absent content contributes the neutral element, every sum $k$ satisfies
+\paragraph{Proof of Lemma~\ref{lem:fw:sum-direction}.} Let an edit take $z \in Z$ to $z' = T(z)$
+with $T \in \mathcal{M}$. Since $\Delta$ covers $\mathcal{M}$ over $Z$, the edit has a delta
+$(I^-, I^+)$ made of a multiset $C$ of item changes in $\Delta$. Let $B = \pi(z) - I^-$ be the kept
+items, and list the item changes of $C$ as $(\tau_i, c_i \to c'_i)$ for $i = 1, \dots, m$. Since the
+delta is made of these changes (Definition~\ref{def:fw:signature}), folding a union combines the
+folds, and an absent content contributes the neutral element, every sum $k$ satisfies
 \[
   \begin{aligned}
     s_k(z) &= \sigma(B)_k \star_k \nu_{\tau_1}(c_1)_k \star_k \dots \star_k \nu_{\tau_m}(c_m)_k, \\
     s_k(z') &= \sigma(B)_k \star_k \nu_{\tau_1}(c'_1)_k \star_k \dots \star_k \nu_{\tau_m}(c'_m)_k.
   \end{aligned}
 \]
-The two expressions differ only in that each item change contributes its new value in place of its old one. The sum's
-monoid is totally ordered, and its operation is commutative, so replacing any one of the values it combines by a larger
-one never makes the result smaller. If no item change in $\Delta$ lowers $k$, that is, $\nu_\tau(c')_k \ge \nu_\tau(c)_k$
-for every item change, then replacing the old values by the new ones, one at a time, gives $s_k(z') \ge s_k(z)$; if none
-raises $k$, then $s_k(z') \le s_k(z)$; and if neither, the two are equal. The change of
-$s_k$ therefore has a sign in $d_k$. Additive sums and pools are totally ordered:
-$a \le b$ implies $a + c \le b + c$, $\max(a, c) \le \max(b, c)$, and $\min(a, c) \le \min(b, c)$. A min pool needs no
-rule of its own: its neutral element is $+\infty$, so by Definition~\ref{def:fw:sum-direction} a removal raises it and
-an addition lowers it, as removing or adding a value does to a minimum.
+The two expressions differ only in that each item change contributes its new value in place of its
+old one. The sum's monoid is totally ordered, and its operation is commutative, so replacing any one
+of the values it combines by a larger one never makes the result smaller. If no item change in
+$\Delta$ lowers $k$, that is, $\nu_\tau(c')_k \ge \nu_\tau(c)_k$ for every item change, then
+replacing the old values by the new ones, one at a time, gives $s_k(z') \ge s_k(z)$; if none raises
+$k$, then $s_k(z') \le s_k(z)$; and if neither, the two are equal. The change of $s_k$ therefore has
+a sign in $d_k$. Additive sums and pools are totally ordered: $a \le b$ implies $a + c \le b + c$,
+$\max(a, c) \le \max(b, c)$, and $\min(a, c) \le \min(b, c)$. A min pool needs no rule of its own:
+its neutral element is $+\infty$, so by Definition~\ref{def:fw:sum-direction} a removal raises it
+and an addition lowers it, as removing or adding a value does to a minimum.
 
-\paragraph{Proof of Lemma~\ref{lem:fw:readout}.}
-Suppose every sum $k$ that feature $j$ reads changes with a sign in $d_k$, from the values $\mathbf{a}$ to the values
-$\mathbf{b}$, and let $D_j$ be the direction that the rule returns. If $D_j$ does not contain $-$, then no $d_k$ with
-$k \in P_j$ contains $-$, no $d_k$ with $k \in N_j$ contains $+$, and every $d_k$ with $k \in O_j$ is
-$\mathsf{fixed}$. So the sums in $P_j$ rise or stay, those in $N_j$ fall or stay, and those in $O_j$ stay, and since
-the readout rises with $P_j$ and falls with $N_j$, $\rho_j(\mathbf{b}) \ge \rho_j(\mathbf{a})$. If $D_j$ does not
-contain $+$, the same argument with $\mathbf{a}$ and $\mathbf{b}$ exchanged gives
-$\rho_j(\mathbf{b}) \le \rho_j(\mathbf{a})$, and if it contains neither, the feature is unchanged. In every case the
-change of the feature has a sign in $D_j$.
+\paragraph{Proof of Lemma~\ref{lem:fw:readout}.} Suppose every sum $k$ that feature $j$ reads
+changes with a sign in $d_k$, from the values $\mathbf{a}$ to the values $\mathbf{b}$, and let $D_j$
+be the direction that the rule returns. If $D_j$ does not contain $-$, then no $d_k$ with
+$k \in P_j$ contains $-$, no $d_k$ with $k \in N_j$ contains $+$, and every $d_k$ with $k \in O_j$
+is $\mathsf{fixed}$. So the sums in $P_j$ rise or stay, those in $N_j$ fall or stay, and those in
+$O_j$ stay, and since the readout rises with $P_j$ and falls with $N_j$, $\rho_j(\mathbf{b}) \ge
+\rho_j(\mathbf{a})$. If $D_j$ does not contain $+$, the same argument with $\mathbf{a}$ and
+$\mathbf{b}$ exchanged gives $\rho_j(\mathbf{b}) \le \rho_j(\mathbf{a})$, and if it contains
+neither, the feature is unchanged. In every case the change of the feature has a sign in $D_j$.
 
-It remains to check the entries of \Cref{tab:fw:readouts}. The identity and a nondecreasing function $g(s_k)$, such
-as a presence bit $[s_k > 0]$, rise with $s_k$. A feature that returns a pool, with a default value in place of
-the pool's infinite value when no item touches it, rises with the pool under the condition in the caption of
-\Cref{tab:fw:readouts}: the default then sits below every value a max pool can take, or above every value a min pool
-can take. A distinct count is a total of presence bits and rises with each of its sums. For a ratio, the values that
-occur are $a \ge 0$ with $b > 0$, and $a = b = 0$, where it reads 0. Among the first, $a/b$ does not fall when $a$
-rises or stays and $b$ falls or stays. A change from $(0, 0)$ in which $b$ falls or stays keeps $b = 0$, hence
-$a = 0$, and a change to $(0, 0)$ in which $a$ rises or stays starts from $a = 0$; the ratio reads 0 at both ends. So the ratio rises with $a$ and falls with $b$. A normalized bin
-$c_i / \sum_l c_l$, which reads 0 when every count is 0, does not fall when $c_i$ rises or stays and every other
-count falls or stays: if $c_i$ is 0 afterwards, it was 0 before, and otherwise the share is
-$1 / (1 + \sum_{l \ne i} c_l / c_i)$ afterwards and at most that before. The last row puts every sum in $O_j$, where
-the rule is Definition~\ref{def:fw:readout}: if every sum in $K_j$ is fixed, $\rho_j$ reads the same values before
-and after the edit.
+It remains to check the entries of \Cref{tab:fw:readouts}. The identity and a nondecreasing function
+$g(s_k)$, such as a presence bit $[s_k > 0]$, rise with $s_k$. A feature that returns a pool, with a
+default value in place of the pool's infinite value when no item touches it, rises with the pool
+under the condition in the caption of \Cref{tab:fw:readouts}: the default then sits below every
+value a max pool can take, or above every value a min pool can take. A distinct count is a total of
+presence bits and rises with each of its sums. For a ratio, the values that occur are $a \ge 0$ with
+$b > 0$, and $a = b = 0$, where it reads 0. Among the first, $a/b$ does not fall when $a$ rises or
+stays and $b$ falls or stays. A change from $(0, 0)$ in which $b$ falls or stays keeps $b = 0$,
+hence $a = 0$, and a change to $(0, 0)$ in which $a$ rises or stays starts from $a = 0$; the ratio
+reads 0 at both ends. So the ratio rises with $a$ and falls with $b$. A normalized bin
+$c_i / \sum_l c_l$, which reads 0 when every count is 0, does not fall when $c_i$ rises or stays and
+every other count falls or stays: if $c_i$ is 0 afterwards, it was 0 before, and otherwise the share
+is $1 / (1 + \sum_{l \ne i} c_l / c_i)$ afterwards and at most that before. The last row puts every
+sum in $O_j$, where the rule is Definition~\ref{def:fw:readout}: if every sum in $K_j$ is fixed,
+$\rho_j$ reads the same values before and after the edit.
 
-\paragraph{Proof of Theorem~\ref{thm:fw:directions}.}
-By Lemma~\ref{lem:fw:sum-direction}, every sum $k$ changes with a sign in $d_k$ under every edit of $\mathcal{M}$ on
-an input of $Z$, and Lemma~\ref{lem:fw:readout} then gives the change of every feature $j$ a sign in
-$(D_\Delta)_j$, so $D_\Delta$ is sound.
+\paragraph{Proof of Theorem~\ref{thm:fw:directions}.} By Lemma~\ref{lem:fw:sum-direction}, every sum
+$k$ changes with a sign in $d_k$ under every edit of $\mathcal{M}$ on an input of $Z$, and
+Lemma~\ref{lem:fw:readout} then gives the change of every feature $j$ a sign in $(D_\Delta)_j$, so
+$D_\Delta$ is sound.
 
-\paragraph{Proof of Proposition~\ref{prop:fw:sequences}.}
-Let $\mathbf{x}' = \varphi(T(z))$ for a finite sequence $T = T_m \circ \dots \circ T_1$ of transformations in
-$\mathcal{M}$. The inputs $z_0 = z$ and $z_i = T_i(z_{i-1})$ all lie in $Z$, by closure and induction on $i$, so each
-step changes feature $j$ with a sign in $D_j$, since $D$ is sound. The change $x'_j - \varphi_j(z)$ is the total of
-these steps' changes, each with a sign in $D_j$. A total of non-negative changes is non-negative, a total of
-non-positive changes is non-positive, and a total of zeros is zero, so the total has a sign in $D_j$.
+\paragraph{Proof of Proposition~\ref{prop:fw:sequences}.} Let $\mathbf{x}' = \varphi(T(z))$ for a
+finite sequence $T = T_m \circ \dots \circ T_1$ of transformations in $\mathcal{M}$. The inputs
+$z_0 = z$ and $z_i = T_i(z_{i-1})$ all lie in $Z$, by closure and induction on $i$, so each step
+changes feature $j$ with a sign in $D_j$, since $D$ is sound. The change $x'_j - \varphi_j(z)$ is
+the total of these steps' changes, each with a sign in $D_j$. A total of non-negative changes is
+non-negative, a total of non-positive changes is non-positive, and a total of zeros is zero, so the
+total has a sign in $D_j$.
 
-\paragraph{Proof of Lemma~\ref{lem:fw:closure}.}
-Let $z \in Z$ and $T \in \mathcal{M}$. Theorem~\ref{thm:fw:directions} gives the change
-$\varphi_j(T(z)) - \varphi_j(z)$ a sign in $(D_\Delta)_j$ for every feature $j$. For $j \in J$ this direction does not
-contain $+$, so $\varphi_j(T(z)) \le \varphi_j(z) \le t_j$, and $T(z) \in Z$. With $\ge$ and $-$ in place of $\le$
+\paragraph{Proof of Lemma~\ref{lem:fw:closure}.} Let $z \in Z$ and $T \in \mathcal{M}$.
+Theorem~\ref{thm:fw:directions} gives the change $\varphi_j(T(z)) - \varphi_j(z)$ a sign in
+$(D_\Delta)_j$ for every feature $j$. For $j \in J$ this direction does not contain $+$, so
+$\varphi_j(T(z)) \le \varphi_j(z) \le t_j$, and $T(z) \in Z$. With $\ge$ and $-$ in place of $\le$
 and $+$, the same argument gives the lemma for lower bounds.
 
 \subsection{Robust Detectors}
 \label{sec:fw:proofs:robust}
 
-\paragraph{Proof of Corollary~\ref{cor:fw:robustness}.}
-By Proposition~\ref{prop:fw:sequences}, for every $z \in Z$ and $\mathbf{x}' \in \mathcal{R}(z)$, the change
-$x'_j - \varphi_j(z)$ of every feature $j$ has a sign in $D_j$. Since $h$ is monotone with respect to $D$, $h(\mathbf{x}') \ge
-h(\varphi(z))$. This is the argument of Gimenez et al.'s Proposition~1~\cite{gimenez2025certifiably}, with the preorder
-``$z'$ is reachable from $z$'' and, in place of the order $\le$ on the features, the order that $D$ defines, under
-which two vectors that differ in a fixed feature are not comparable.
+\paragraph{Proof of Corollary~\ref{cor:fw:robustness}.} By Proposition~\ref{prop:fw:sequences}, for
+every $z \in Z$ and $\mathbf{x}' \in \mathcal{R}(z)$, the change $x'_j - \varphi_j(z)$ of every
+feature $j$ has a sign in $D_j$. Since $h$ is monotone with respect to $D$,
+$h(\mathbf{x}') \ge h(\varphi(z))$. This is the argument of Gimenez et al.'s
+Proposition~1~\cite{gimenez2025certifiably}, with the preorder ``$z'$ is reachable from $z$'' and,
+in place of the order $\le$ on the features, the order that $D$ defines, under which two vectors
+that differ in a fixed feature are not comparable.

@@ -1,10 +1,11 @@
-% ACM CCS 2027 submission: the unaltered ACM acmart class in sigconf (two-column) format, as the CCS call for papers
-% requires (checked against the CCS 2026 CfP; the CCS 2027 CfP is not out yet). The CfP forbids changing fonts or
-% margins, removing whitespace (e.g., negative vspace), or altering the author block. Body <= 12 pages, excluding the
-% bibliography and well-marked appendices.
-% acmthm=false: acmart would otherwise define theorem/definition/proposition environments, which clash with the
-% fragments' \definition[...] / \theorem[...] / \corollary[...] header macros below.
-% One file per section, in the order of docs/paper-mock.md's outline; each stub states its content and word budget.
+% ACM CCS 2027 submission: the unaltered ACM acmart class in sigconf (two-column) format, as the CCS
+% call for papers requires (checked against the CCS 2026 CfP; the CCS 2027 CfP is not out yet). The
+% CfP forbids changing fonts or margins, removing whitespace (e.g., negative vspace), or altering
+% the author block. Body <= 12 pages, excluding the bibliography and well-marked appendices.
+% acmthm=false: acmart would otherwise define theorem/definition/proposition environments, which
+% clash with the fragments' \definition[...] / \theorem[...] / \corollary[...] header macros below.
+% One file per section, in the order of docs/paper-mock.md's outline; each stub states its content
+% and word budget.
 \documentclass[sigconf,anonymous,acmthm=false]{acmart}
 
 % TODO: replace with the CCS '27 values (rights, DOI, ISBN) once the CfP / template is published.
@@ -46,17 +47,19 @@
   },
 }
 
-% --- synthetic (not-yet-real) content: predicted numbers for deferred experiments, shown in blue ---
-% Remove the \color once an experiment's real results land. \synthetic{...} wraps synthetic prose or table cells.
+% --- synthetic (not-yet-real) content: predicted numbers for deferred experiments, shown in blue
+% --- Remove the \color once an experiment's real results land. \synthetic{...} wraps synthetic
+% prose or table cells.
 \definecolor{synthetic}{rgb}{0.0,0.1,0.75}
 \newcommand{\synthetic}[1]{\textcolor{synthetic}{#1}}
 \newcommand{\up}{$\uparrow$}
 \newcommand{\dn}{$\downarrow$}
 
-% --- theorem-like headers: \definition[Title], \theorem[Title], \proposition[Title], \corollary[Title] ---
-% Usage in the fragments is `\definition[Title]\label{..}{ body }`: the macro prints a numbered bold header and steps
-% its own counter, one per kind (so the following \label resolves); the trailing { body } is an ordinary TeX group.
-% Reference them as Theorem~\ref{..}: cleveref has no name for these counters.
+% --- theorem-like headers: \definition[Title], \theorem[Title], \proposition[Title],
+% \corollary[Title] --- Usage in the fragments is `\definition[Title]\label{..}{ body }`: the macro
+% prints a numbered bold header and steps its own counter, one per kind (so the following \label
+% resolves); the trailing { body } is an ordinary TeX group. Reference them as Theorem~\ref{..}:
+% cleveref has no name for these counters.
 \newcounter{xmldefinition}
 \newcounter{xmltheorem}
 \newcounter{xmlproposition}
@@ -73,7 +76,8 @@
 \newcounter{xmlremark}
 \newcommand{\remark}[1][]{\xmlthmlike{Remark}{#1}{xmlremark}}
 
-% --- the running example of Section 3, in purple while the framework is drafted (user, 2026-11-05) ---
+% --- the running example of Section 3, in purple while the framework is drafted (user, 2026-11-05)
+% ---
 % \begin{runex} ... \end{runex} for a paragraph, \runexinline{...} inside a sentence. Drop the color when settled.
 \definecolor{runex}{RGB}{128,0,160}
 \newenvironment{runex}{\par\color{runex}}{\par}
@@ -170,8 +174,9 @@
 \label{sec:attacks}
 \input{_j3_attacks}
 
-% Page break: without it the two (still empty) closing sections leave a 1 pt overfull vbox on the last page; drop it once
-% they hold text. \clearpage, not \newpage: \newpage lost the last appendix float (Table 11), session 116.
+% Page break: without it the two (still empty) closing sections leave a 1 pt overfull vbox on the
+% last page; drop it once they hold text. \clearpage, not \newpage: \newpage lost the last appendix
+% float (Table 11), session 116.
 \clearpage
 \section{Ethical Considerations}
 \input{_k_ethics}

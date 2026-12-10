@@ -1,7 +1,8 @@
 # Documentation index
 
-Open a document only when the task needs it. The manuscript is the authority on the paper's content. Section and table
-numbers come from `manuscript/main.aux`, never from a document: most records predate the current numbering.
+Open a document only when the task needs it. The manuscript is the authority on the paper's content.
+Section and table numbers come from `manuscript/main.aux`, never from a document: most records
+predate the current numbering.
 
 A path under `docs/archive/` or another missing document is in git: `git show pre-cleanup:<path>`.
 

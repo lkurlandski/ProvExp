@@ -1,17 +1,20 @@
-The feature mappings we study find pieces of their input, add up what each piece contributes to a set of running
-totals, and compute each feature by a formula over a few totals. \Cref{sec:fw:model} defines this class of
-\emph{sum-then-readout extractors}. \Cref{sec:fw:side-effects} computes the exact change of every feature under one
-edit, side effects included, before the edit is applied. \Cref{sec:fw:directions} bounds the direction in which each
-feature can move under all the edits a threat model allows, and under any sequence of them. Appendices~\ref{sec:symbols}--\ref{sec:fw:proofs}
-hold the notation, a short introduction to the algebra, and the proofs.
+The feature mappings we study find pieces of their input, add up what each piece contributes to a
+set of running totals, and compute each feature by a formula over a few totals. \Cref{sec:fw:model}
+defines this class of \emph{sum-then-readout extractors}. \Cref{sec:fw:side-effects} computes the
+exact change of every feature under one edit, side effects included, before the edit is applied.
+\Cref{sec:fw:directions} bounds the direction in which each feature can move under all the edits a
+threat model allows, and under any sequence of them.
+Appendices~\ref{sec:symbols}--\ref{sec:fw:proofs} hold the notation, a short introduction to the
+algebra, and the proofs.
 
 \subsection{Sum-then-Readout Extractors}
 \label{sec:fw:model}
 
-% Notation: lowercase Greek for the maps of the factorization (pi, sigma, rho, nu); calligraphic for the spaces they
-% connect (Z, V, S, X); tau for kinds.
-We call the code that computes a feature mapping its \emph{extractor}, the pieces it finds \emph{items}, the running
-totals \emph{sums}, and the formula of each feature its \emph{readout}. Each of the three stages is a map, and the feature mapping is their composition:
+% Notation: lowercase Greek for the maps of the factorization (pi, sigma, rho, nu); calligraphic for
+% the spaces they connect (Z, V, S, X); tau for kinds.
+We call the code that computes a feature mapping its \emph{extractor}, the pieces it finds
+\emph{items}, the running totals \emph{sums}, and the formula of each feature its \emph{readout}.
+Each of the three stages is a map, and the feature mapping is their composition:
 \begin{equation}
   \label{eq:fw:factorization}
   \mathcal{Z} \xrightarrow{\;\pi\;} \mathcal{V} \xrightarrow{\;\sigma\;} \mathcal{S}
@@ -19,34 +22,38 @@ totals \emph{sums}, and the formula of each feature its \emph{readout}. Each of 
   \qquad
   \varphi = \rho \circ \sigma \circ \pi,
 \end{equation}
-where $\mathcal{V}$ holds the multisets of the items' kinds and contents and $\mathcal{S}$ the values of the sums
-(Definitions~\ref{def:fw:item}--\ref{def:fw:contributions}). Only the item map $\pi$ depends on the format of the
-input; $\sigma$ and $\rho$ are arithmetic. We separate the stages because an attacker's edit is simple to describe at
-the first, by the items it adds and removes, and hard to describe at the last, where one item can move many features.
+where $\mathcal{V}$ holds the multisets of the items' kinds and contents and $\mathcal{S}$ the
+values of the sums (Definitions~\ref{def:fw:item}--\ref{def:fw:contributions}). Only the item map
+$\pi$ depends on the format of the input; $\sigma$ and $\rho$ are arithmetic. We separate the stages
+because an attacker's edit is simple to describe at the first, by the items it adds and removes, and
+hard to describe at the last, where one item can move many features.
 
 \definition[Items]
 \label{def:fw:item}
 {
-An input $z \in \mathcal{Z}$ is a finite sequence of \emph{elements}. A feature mapping has a finite set of item
-\emph{kinds}. An \emph{item} of $z$ is a pair $\iota = (\tau, M)$ of a kind $\tau$ and a nonempty set $M$ of
-positions of $z$, its \emph{members}, and its \emph{content} $z[M]$ is the sequence of the elements at those
-positions, in order. The extractor finds a set $I(z)$ of items in each input. With $\mathcal{V}$, the set of finite
-multisets of pairs of a kind and a content, the \emph{item map} $\pi: \mathcal{Z} \to \mathcal{V}$ takes $z$ to the
-multiset of the kinds and contents of its items,
+An input $z \in \mathcal{Z}$ is a finite sequence of \emph{elements}. A feature mapping has a finite
+set of item \emph{kinds}. An \emph{item} of $z$ is a pair $\iota = (\tau, M)$ of a kind $\tau$ and a
+nonempty set $M$ of positions of $z$, its \emph{members}, and its \emph{content} $z[M]$ is the
+sequence of the elements at those positions, in order. The extractor finds a set $I(z)$ of items in
+each input. With $\mathcal{V}$, the set of finite multisets of pairs of a kind and a content, the
+\emph{item map} $\pi: \mathcal{Z} \to \mathcal{V}$ takes $z$ to the multiset of the kinds and
+contents of its items,
 \begin{equation}
   \label{eq:fw:items}
   \pi(z) = \mset{(\tau, z[M]) : (\tau, M) \in I(z)}.
 \end{equation}
 }
 
-\noindent \Cref{alg:fw:extractor} shows the shape in code. Items of the same kind are processed by the same code, so a kind acts as a
-type, and the pair of an item's kind and content is a typed value (Appendix~\ref{sec:types}). The item map drops the
-positions of the items, so that two inputs can be compared by their items without matching the items of one to those
-of the other, a property that we exploit in \Cref{sec:fw:side-effects}.
+\noindent \Cref{alg:fw:extractor} shows the shape in code. Items of the same kind are processed by
+the same code, so a kind acts as a type, and the pair of an item's kind and content is a typed value
+(Appendix~\ref{sec:types}). The item map drops the positions of the items, so that two inputs can be
+compared by their items without matching the items of one to those of the other, a property that we
+exploit in \Cref{sec:fw:side-effects}.
 
 \begin{algorithm}[t]
-  \caption{A sum-then-readout extractor. Each loop finds the items of one kind, the body of the loop adds an item's
-  contribution to the sums, and the last lines are readouts. Every sum starts at its neutral element.}
+  \caption{A sum-then-readout extractor. Each loop finds the items of one kind, the body of the loop
+  adds an item's contribution to the sums, and the last lines are readouts. Every sum starts at its
+  neutral element.}
   \label{alg:fw:extractor}
   \begin{algorithmic}[1]
     \For{each record of $z$, with members $M$} \Comment{kind \emph{record}}
@@ -70,11 +77,12 @@ of the other, a property that we exploit in \Cref{sec:fw:side-effects}.
 \definition[Sums]
 \label{def:fw:sums}
 {
-A feature mapping keeps a set $K$ of \emph{sums}. Each sum $k \in K$ takes values in a commutative monoid
-$(\mathbb{M}_k, \star_k, e_k)$: a set with an associative and commutative operation $\star_k$ and a \emph{neutral
-element} $e_k$, which the operation leaves unchanged. The \emph{sum space} $\mathcal{S} = \prod_{k \in K}
-\mathbb{M}_k$ holds the tuples $\mathbf{a}$ that give every sum $k$ a value $a_k \in \mathbb{M}_k$. Two tuples combine
-sum by sum, each sum with its own operation,
+A feature mapping keeps a set $K$ of \emph{sums}. Each sum $k \in K$ takes values in a commutative
+monoid $(\mathbb{M}_k, \star_k, e_k)$: a set with an associative and commutative operation $\star_k$
+and a \emph{neutral element} $e_k$, which the operation leaves unchanged. The \emph{sum space}
+$\mathcal{S} = \prod_{k \in K}
+\mathbb{M}_k$ holds the tuples $\mathbf{a}$ that give every sum $k$ a value $a_k \in \mathbb{M}_k$.
+Two tuples combine sum by sum, each sum with its own operation,
 \begin{equation}
   \label{eq:fw:oplus}
   (\mathbf{a} \oplus \mathbf{b})_k = a_k \star_k b_k \qquad \text{for every } k \in K,
@@ -91,112 +99,122 @@ and the neutral element $\mathbf{e}$ of $\mathcal{S}$ holds $e_k$ on every sum.
     (\mathbb{R} \cup \{+\infty\}, \min, +\infty) & \text{for a \emph{min pool}.}
   \end{array}
 \end{equation}
-Max and min pools are together called \emph{pools}. In \Cref{alg:fw:extractor}, \textit{largest} is a max pool and
-the other sums are additive. The set $K$ may be large,
-since an extractor can keep one count for every key of an open vocabulary, as the token loop of
-\Cref{alg:fw:extractor} does.
+Max and min pools are together called \emph{pools}. In \Cref{alg:fw:extractor}, \textit{largest} is
+a max pool and the other sums are additive. The set $K$ may be large, since an extractor can keep
+one count for every key of an open vocabulary, as the token loop of \Cref{alg:fw:extractor} does.
 
 \definition[Contributions]
 \label{def:fw:contributions}
 {
-Each kind $\tau$ has a \emph{contribution function} $\nu_\tau$, which maps the content of an item of kind $\tau$ to
-the item's \emph{contribution}, a value in $\mathcal{S}$ that holds what the item adds to each sum. The item
-\emph{touches} the sums $k$ on which its contribution is not the neutral element $e_k$, and it touches finitely many. The \emph{fold}
-$\sigma: \mathcal{V} \to \mathcal{S}$ combines the contributions of the pairs in a multiset $B$,
+Each kind $\tau$ has a \emph{contribution function} $\nu_\tau$, which maps the content of an item of
+kind $\tau$ to the item's \emph{contribution}, a value in $\mathcal{S}$ that holds what the item
+adds to each sum. The item \emph{touches} the sums $k$ on which its contribution is not the neutral
+element $e_k$, and it touches finitely many. The \emph{fold} $\sigma: \mathcal{V} \to \mathcal{S}$
+combines the contributions of the pairs in a multiset $B$,
 \begin{equation}
   \label{eq:fw:fold}
   \sigma(B) = \bigoplus_{(\tau, c) \in B} \nu_\tau(c),
 \end{equation}
-where $\bigoplus$ combines its terms with the operation $\oplus$ of \eqref{eq:fw:oplus}. Each pair counts as often as
-it occurs, and the empty multiset goes to $\mathbf{e}$. The \emph{sums of} $z$ are $\mathbf{s}(z) = \sigma(\pi(z))$.
+where $\bigoplus$ combines its terms with the operation $\oplus$ of \eqref{eq:fw:oplus}. Each pair
+counts as often as it occurs, and the empty multiset goes to $\mathbf{e}$. The \emph{sums of} $z$
+are $\mathbf{s}(z) = \sigma(\pi(z))$.
 }
 
-\noindent In \Cref{alg:fw:extractor}, a record contributes 1 to \textit{records}, its length to \textit{size} and
-to \textit{largest}, and the neutral element to every other sum. A contribution depends only on the item's kind and
-content, never on the rest of the input. The sums of $z$ do not form a vector, since their entries lie in different
-monoids.
+\noindent In \Cref{alg:fw:extractor}, a record contributes 1 to \textit{records}, its length to
+\textit{size} and to \textit{largest}, and the neutral element to every other sum. A contribution
+depends only on the item's kind and content, never on the rest of the input. The sums of $z$ do not
+form a vector, since their entries lie in different monoids.
 
-Because every $\mathbb{M}_k$ is associative and commutative, the fold does not depend on the order in which the
-extractor visits the items, and folding the union of two multisets combines their folds:
+Because every $\mathbb{M}_k$ is associative and commutative, the fold does not depend on the order
+in which the extractor visits the items, and folding the union of two multisets combines their
+folds:
 \begin{equation}
   \label{eq:fw:homomorphism}
   \sigma(A \uplus B) = \sigma(A) \oplus \sigma(B).
 \end{equation}
-In algebraic terms, $\mathcal{V}$ is the free commutative monoid on the kinds and contents, and $\sigma$ is the unique
-homomorphism from it to $\mathcal{S}$ that agrees with the contribution functions on single items
-(Appendix~\ref{sec:types}). Additive sums and pools differ in whether a contribution can be taken out again:
-$(\mathbb{R}, +)$ is a group, so removing an item from an additive sum means subtracting its contribution, but the
-maximum and the minimum have no inverse: when the item that holds the maximum is removed, the old maximum does not
-say which value takes its place. This is why the item table we define below keeps every item, and not only the
-totals.
+In algebraic terms, $\mathcal{V}$ is the free commutative monoid on the kinds and contents, and
+$\sigma$ is the unique homomorphism from it to $\mathcal{S}$ that agrees with the contribution
+functions on single items (Appendix~\ref{sec:types}). Additive sums and pools differ in whether a
+contribution can be taken out again: $(\mathbb{R}, +)$ is a group, so removing an item from an
+additive sum means subtracting its contribution, but the maximum and the minimum have no inverse:
+when the item that holds the maximum is removed, the old maximum does not say which value takes its
+place. This is why the item table we define below keeps every item, and not only the totals.
 
 \definition[Readouts]
 \label{def:fw:readout}
 {
-A \emph{readout} of feature $j$ is a function $\rho_j: \mathcal{S} \to \mathbb{R}$ together with a fixed set
-$K_j \subseteq K$ of sums, its \emph{support}, such that $\rho_j(\mathbf{a}) = \rho_j(\mathbf{b})$ whenever
-$a_k = b_k$ for every $k \in K_j$. The readouts of all $n$ features form the map $\rho = (\rho_1, \dots, \rho_n)$
-from $\mathcal{S}$ to $\mathcal{X}$.
+A \emph{readout} of feature $j$ is a function $\rho_j: \mathcal{S} \to \mathbb{R}$ together with a
+fixed set $K_j \subseteq K$ of sums, its \emph{support}, such that
+$\rho_j(\mathbf{a}) = \rho_j(\mathbf{b})$ whenever $a_k = b_k$ for every $k \in K_j$. The readouts
+of all $n$ features form the map $\rho = (\rho_1, \dots, \rho_n)$ from $\mathcal{S}$ to
+$\mathcal{X}$.
 }
 
-\noindent The division between sums and readouts is Gray et al.'s between \emph{distributive} aggregates, which combine over any split of the items, as
-totals, counts, and maxima do, and \emph{algebraic} ones, which follow from a fixed number of such values, as an
-average follows from a total and a count~\cite{gray1997data}. Many kinds of features reduce to this shape: the identity, which returns a sum or a pool; the ratio of two sums; a bin of a histogram divided by the
-histogram's total; the entropy of a histogram; a standard deviation, from a count, a total, and a total of squares;
-and a nondecreasing function of one sum, such as a presence bit, which is 1 when a count is positive. A readout can also read a whole family of sums, one for each
-key of an open vocabulary, such as the number of distinct keys whose count is positive ($x_4$ in
+\noindent The division between sums and readouts is Gray et al.'s between \emph{distributive}
+aggregates, which combine over any split of the items, as totals, counts, and maxima do, and
+\emph{algebraic} ones, which follow from a fixed number of such values, as an average follows from a
+total and a count~\cite{gray1997data}. Many kinds of features reduce to this shape: the identity,
+which returns a sum or a pool; the ratio of two sums; a bin of a histogram divided by the
+histogram's total; the entropy of a histogram; a standard deviation, from a count, a total, and a
+total of squares; and a nondecreasing function of one sum, such as a presence bit, which is 1 when a
+count is positive. A readout can also read a whole family of sums, one for each key of an open
+vocabulary, such as the number of distinct keys whose count is positive ($x_4$ in
 \Cref{alg:fw:extractor}), which no fixed number of values gives but the per-key counts do.
 
 \definition[Sum-then-readout extractor]
 \label{def:fw:extractor}
 {
-A feature mapping $\varphi$ is a \emph{sum-then-readout extractor} if it has an item map $\pi$, contribution
-functions $\nu_\tau$, and readouts $\rho_j$ such that $\varphi = \rho \circ \sigma \circ \pi$, as in
-\eqref{eq:fw:factorization}, that is,
+A feature mapping $\varphi$ is a \emph{sum-then-readout extractor} if it has an item map $\pi$,
+contribution functions $\nu_\tau$, and readouts $\rho_j$ such that
+$\varphi = \rho \circ \sigma \circ \pi$, as in \eqref{eq:fw:factorization}, that is,
 \begin{equation}
   \label{eq:fw:extractor}
   \varphi_j(z) = \rho_j\big(\sigma(\pi(z))\big) \qquad \text{for every } z \in \mathcal{Z} \text{ and every feature } j.
 \end{equation}
 }
 
-\noindent A feature mapping that computes a few of its features in some other way is a sum-then-readout extractor on
-the remaining features, and the results below apply to those.
+\noindent A feature mapping that computes a few of its features in some other way is a
+sum-then-readout extractor on the remaining features, and the results below apply to those.
 
-To \emph{instrument} an extractor is to make its items, contributions, and readouts explicit in its code, once for the
-extractor, so that the pass that computes the features of $z$ also records its \emph{item table}: every item in $I(z)$
-with its kind, its members, and its contribution. The item table keeps what the sums lose, which items gave each sum
-its value, and the rest of this section computes from it.
+To \emph{instrument} an extractor is to make its items, contributions, and readouts explicit in its
+code, once for the extractor, so that the pass that computes the features of $z$ also records its
+\emph{item table}: every item in $I(z)$ with its kind, its members, and its contribution. The item
+table keeps what the sums lose, which items gave each sum its value, and the rest of this section
+computes from it.
 
 \subsection{Edits and Their Side Effects}
 \label{sec:fw:side-effects}
 
-An edit applies a transformation $T$ to an input $z$ and gives $z' = T(z)$. Its side effects are usually found by
-applying the edit and extracting the features of $z'$. This subsection describes an edit instead by its delta, the
-items it removes and adds, and proves that the delta and the item table of $z$ give the features of $z'$ exactly (before the edit is
-applied) and thus the edit's side effects.
+An edit applies a transformation $T$ to an input $z$ and gives $z' = T(z)$. Its side effects are
+usually found by applying the edit and extracting the features of $z'$. This subsection describes an
+edit instead by its delta, the items it removes and adds, and proves that the delta and the item
+table of $z$ give the features of $z'$ exactly (before the edit is applied) and thus the edit's side
+effects.
 
 \definition[Item delta]
 \label{def:fw:delta}
 {
-A \emph{delta} of a pair of inputs $(z, z')$ is a pair $(I^-, I^+)$ of multisets in $\mathcal{V}$ such that
-$I^- \subseteq \pi(z)$ and
+A \emph{delta} of a pair of inputs $(z, z')$ is a pair $(I^-, I^+)$ of multisets in $\mathcal{V}$
+such that $I^- \subseteq \pi(z)$ and
 \begin{equation}
   \label{eq:fw:delta}
   \pi(z') = \big(\pi(z) - I^-\big) \uplus I^+,
 \end{equation}
-where $-$ removes each pair of $I^-$ once for each time it occurs there and $\uplus$ adds each pair of $I^+$ for
-each time it occurs there. The items in $I^-$ are \emph{removed} from $\pi(z)$ and those in $I^+$ are \emph{added}.
+where $-$ removes each pair of $I^-$ once for each time it occurs there and $\uplus$ adds each pair
+of $I^+$ for each time it occurs there. The items in $I^-$ are \emph{removed} from $\pi(z)$ and
+those in $I^+$ are \emph{added}.
 }
 
-\noindent The delta is part of the edit's description: an edit states, from $z$ and the content it writes, which items
-it destroys and which it creates, so its delta is known before $z'$ is formed; the definition fixes what a correct
-delta is. It records kinds and contents, not positions. An item that moves without changing its content is in neither
-part, and an item whose content changes is one removal and one addition. The features lose nothing by this, since they
-see the input only through its items (Definition~\ref{def:fw:extractor}); a position that an item stores is part of
-its content, so the delta records its move.
+\noindent The delta is part of the edit's description: an edit states, from $z$ and the content it
+writes, which items it destroys and which it creates, so its delta is known before $z'$ is formed;
+the definition fixes what a correct delta is. It records kinds and contents, not positions. An item
+that moves without changing its content is in neither part, and an item whose content changes is one
+removal and one addition. The features lose nothing by this, since they see the input only through
+its items (Definition~\ref{def:fw:extractor}); a position that an item stores is part of its
+content, so the delta records its move.
 
-The items the edit keeps contribute the same to both inputs, and the fold does not depend on the order of its terms,
-so the sums of $z$ and $z'$ split around these items.
+The items the edit keeps contribute the same to both inputs, and the fold does not depend on the
+order of its terms, so the sums of $z$ and $z'$ split around these items.
 
 \proposition[Exact side effects]
 \label{prop:fw:side-effects}
@@ -211,71 +229,80 @@ $B = \pi(z) - I^-$ be the items the edit keeps. Then
 Consequently, writing $s_k(z)$ for the value of sum $k$ in $\mathbf{s}(z)$,
 \begin{enumerate}[label=(\roman*), leftmargin=*, nosep]
   \item every additive sum $k$ satisfies $s_k(z') = s_k(z) + \sigma(I^+)_k - \sigma(I^-)_k$;
-  \item every other sum $k$ satisfies $s_k(z') = \sigma(B \uplus I^+)_k$, which for a pool is the largest or
-    smallest contribution of the kept and the added items;
+  \item every other sum $k$ satisfies $s_k(z') = \sigma(B \uplus I^+)_k$, which for a pool is the
+    largest or smallest contribution of the kept and the added items;
   \item every feature $j$ satisfies $\varphi_j(z') = \rho_j(\mathbf{s}(z'))$, and
-    $\varphi_j(z') = \varphi_j(z)$ unless an item of $I^-$ or $I^+$ touches a sum in the support $K_j$.
+    $\varphi_j(z') = \varphi_j(z)$ unless an item of $I^-$ or $I^+$ touches a sum in the support
+    $K_j$.
 \end{enumerate}
 }
 
-\noindent Part (i) subtracts the removed items' contributions; a pool, like any monoid without inverses, has no
-subtraction (\Cref{sec:fw:model}), so part (ii) folds those of the kept and the added items, which the item table of
-$z$ and the contribution functions supply. Part (iii) holds because a readout sees only the sums in its support, and
-those that no item of the delta touches are the same in $z$ and $z'$. Appendix~\ref{sec:fw:proofs} gives the proof.
+\noindent Part (i) subtracts the removed items' contributions; a pool, like any monoid without
+inverses, has no subtraction (\Cref{sec:fw:model}), so part (ii) folds those of the kept and the
+added items, which the item table of $z$ and the contribution functions supply. Part (iii) holds
+because a readout sees only the sums in its support, and those that no item of the delta touches are
+the same in $z$ and $z'$. Appendix~\ref{sec:fw:proofs} gives the proof.
 
-The proposition gives the side effects of an edit exactly. An edit that aimed at the change $\boldsymbol{\delta}^*$
-has the side effects $\boldsymbol{\eta} = \varphi(z') - \varphi(z) - \boldsymbol{\delta}^*$ (\Cref{sec:background}),
-and part (iii) gives $\varphi(z')$ as the value the extractor itself returns on $z'$, not an estimate of it. The side
-effects that, in general, cannot be computed in advance can thus be computed for a sum-then-readout extractor, from
-the item table and the delta, before the transformation is applied.
+The proposition gives the side effects of an edit exactly. An edit that aimed at the change
+$\boldsymbol{\delta}^*$ has the side effects $\boldsymbol{\eta} = \varphi(z') - \varphi(z) -
+\boldsymbol{\delta}^*$ (\Cref{sec:background}), and part (iii) gives $\varphi(z')$ as the value the
+extractor itself returns on $z'$, not an estimate of it. The side effects that, in general, cannot
+be computed in advance can thus be computed for a sum-then-readout extractor, from the item table
+and the delta, before the transformation is applied.
 
-Computing the features of $z'$ this way can also be cheaper than extracting them. The update needs only the item table
-of $z$ and the delta, changes only the sums that an item of the delta touches, and evaluates again only the
-readouts whose support contains one of these sums; a pool from which the edit removes nothing needs only its old value
-and the contributions of the added items. Databases update stored totals the same way, from the inserted and deleted
-rows, by incremental view maintenance~\cite{gupta1995maintenance,koch2014dbtoaster}; the item table supplies what its
-rules lack for maxima and minima, the values that remain after a removal.
+Computing the features of $z'$ this way can also be cheaper than extracting them. The update needs
+only the item table of $z$ and the delta, changes only the sums that an item of the delta touches,
+and evaluates again only the readouts whose support contains one of these sums; a pool from which
+the edit removes nothing needs only its old value and the contributions of the added items.
+Databases update stored totals the same way, from the inserted and deleted rows, by incremental view
+maintenance~\cite{gupta1995maintenance,koch2014dbtoaster}; the item table supplies what its rules
+lack for maxima and minima, the values that remain after a removal.
 
 \subsection{Sound Directions}
 \label{sec:fw:directions}
 
-Proposition~\ref{prop:fw:side-effects} needs the delta of each edit, and a set of edits that allows any content
-has too many deltas to compute one by one, yet an attacker and a defender both need to know what all of them can do.
-This subsection computes, for every feature, the directions in which the edits of such a set can move it, and proves
-that these directions are sound: no edit of the set moves a feature in a direction they exclude.
+Proposition~\ref{prop:fw:side-effects} needs the delta of each edit, and a set of edits that allows
+any content has too many deltas to compute one by one, yet an attacker and a defender both need to
+know what all of them can do. This subsection computes, for every feature, the directions in which
+the edits of such a set can move it, and proves that these directions are sound: no edit of the set
+moves a feature in a direction they exclude.
 
 \definition[Threat models and directions]
 \label{def:fw:directions}
 {
-A \emph{threat model} $\mathcal{M}$ is a set of transformations $T: \mathcal{Z} \to \mathcal{Z}$, each an edit
-the attacker may apply to an input. The transformations $\mathcal{T}$ of \Cref{sec:background} are their finite
-sequences, applied one after another. A \emph{population} is a subset
-$Z \subseteq \mathcal{Z}$ of inputs. The \emph{sign} of the change of a value from $a$ to $a'$ is $+$ if $a' > a$,
-$-$ if $a' < a$, and $0$ if $a' = a$. A \emph{direction} is one of four sets of signs that the change of a value can
-have: $\mathsf{fixed} = \{0\}$, $\mathsf{up} = \{0, +\}$, $\mathsf{down} = \{-, 0\}$, and $\mathsf{both} = \{-, 0,
-+\}$. A \emph{direction table} $D$ assigns each feature $j$ a direction $D_j$. It is \emph{sound} for $\mathcal{M}$
-over $Z$ if, for every transformation in $\mathcal{M}$ and every input of $Z$, the change of every feature $j$ has a
-sign in $D_j$: no transformation changes a fixed feature, lowers an up feature, or raises a down feature.
+A \emph{threat model} $\mathcal{M}$ is a set of transformations $T: \mathcal{Z} \to \mathcal{Z}$,
+each an edit the attacker may apply to an input. The transformations $\mathcal{T}$ of
+\Cref{sec:background} are their finite sequences, applied one after another. A \emph{population} is
+a subset $Z \subseteq \mathcal{Z}$ of inputs. The \emph{sign} of the change of a value from $a$ to
+$a'$ is $+$ if $a' > a$, $-$ if $a' < a$, and $0$ if $a' = a$. A \emph{direction} is one of four
+sets of signs that the change of a value can have: $\mathsf{fixed} = \{0\}$,
+$\mathsf{up} = \{0, +\}$, $\mathsf{down} = \{-, 0\}$, and $\mathsf{both} = \{-, 0, +\}$. A
+\emph{direction table} $D$ assigns each feature $j$ a direction $D_j$. It is \emph{sound} for
+$\mathcal{M}$ over $Z$ if, for every transformation in $\mathcal{M}$ and every input of $Z$, the
+change of every feature $j$ has a sign in $D_j$: no transformation changes a fixed feature, lowers
+an up feature, or raises a down feature.
 }
 
-\noindent A sound table is a feature-space constraint in the sense of \Cref{sec:background}. Such constraints are
-usually written by hand, typically with a domain expert~\cite{dyrmishi2023empirical}, and often say that some features
-may only be added and not removed~\cite{pierazzi2020intriguing}. A sound table states constraints of this form, but
-computes them from the extractor and the threat model; it may allow vectors that no edit produces, never exclude one
-that an edit does.
+\noindent A sound table is a feature-space constraint in the sense of \Cref{sec:background}. Such
+constraints are usually written by hand, typically with a domain
+expert~\cite{dyrmishi2023empirical}, and often say that some features may only be added and not
+removed~\cite{pierazzi2020intriguing}. A sound table states constraints of this form, but computes
+them from the extractor and the threat model; it may allow vectors that no edit produces, never
+exclude one that an edit does.
 
-By Proposition~\ref{prop:fw:side-effects}, an edit changes the sums only through the contributions of the items it
-removes and adds, which depend only on their kinds and contents. Which items of each kind the edits may remove, add, or
-replace is therefore enough to know which way each sum can move, whatever content the edits write.
+By Proposition~\ref{prop:fw:side-effects}, an edit changes the sums only through the contributions
+of the items it removes and adds, which depend only on their kinds and contents. Which items of each
+kind the edits may remove, add, or replace is therefore enough to know which way each sum can move,
+whatever content the edits write.
 
 \definition[Item changes and signatures]
 \label{def:fw:signature}
 {
-An \emph{item change} on the items of kind $\tau$, written
-$c \to c'$, takes an item of kind $\tau$ with content $c$ to one of the same kind with content $c'$, where either
-content may be absent, written $\bot$, but not both: $\bot \to c'$ \emph{adds} an item, $c \to \bot$ \emph{removes}
-one, and $c \to c'$ \emph{replaces} one in place. A delta $(I^-, I^+)$ is \emph{made of} a multiset $C$ of item changes,
-each paired with the kind $\tau$ of its items, if
+An \emph{item change} on the items of kind $\tau$, written $c \to c'$, takes an item of kind $\tau$
+with content $c$ to one of the same kind with content $c'$, where either content may be absent,
+written $\bot$, but not both: $\bot \to c'$ \emph{adds} an item, $c \to \bot$ \emph{removes} one,
+and $c \to c'$ \emph{replaces} one in place. A delta $(I^-, I^+)$ is \emph{made of} a multiset $C$
+of item changes, each paired with the kind $\tau$ of its items, if
 \begin{equation}
   \label{eq:fw:made-of}
   \begin{aligned}
@@ -283,58 +310,62 @@ each paired with the kind $\tau$ of its items, if
     I^+ &= \mset{(\tau, c') : (\tau, c \to c') \in C,\ c' \neq \bot}.
   \end{aligned}
 \end{equation}
-A \emph{signature} $\Delta$ assigns each kind $\tau$ a set $\Delta_\tau$ of item changes on the items of kind $\tau$.
-It \emph{covers} $\mathcal{M}$ over $Z$ if every transformation in $\mathcal{M}$, applied to any input of $Z$, has a
-delta made of item changes in $\Delta$.
+A \emph{signature} $\Delta$ assigns each kind $\tau$ a set $\Delta_\tau$ of item changes on the
+items of kind $\tau$. It \emph{covers} $\mathcal{M}$ over $Z$ if every transformation in
+$\mathcal{M}$, applied to any input of $Z$, has a delta made of item changes in $\Delta$.
 }
 
-\noindent A replacement has the same delta as a removal and an addition of the same kind, but the signature keeps it
-apart: removing some items of a kind and adding others can move their count either way, while replacing them one for
-one leaves it unchanged. $\Delta_\tau$ can also restrict a replacement's new content, for instance to contents that
-extend the old one by appending elements.
+\noindent A replacement has the same delta as a removal and an addition of the same kind, but the
+signature keeps it apart: removing some items of a kind and adding others can move their count
+either way, while replacing them one for one leaves it unchanged. $\Delta_\tau$ can also restrict a
+replacement's new content, for instance to contents that extend the old one by appending elements.
 
-A transformation defined by the items it adds and removes gives these item changes directly. One defined by the
-positions it writes, such as overwriting a range of positions with any content, gets them from the item tables of the
-inputs in $Z$, which record the items each position belongs to; \Cref{sec:instances} computes them for EMBER.
+A transformation defined by the items it adds and removes gives these item changes directly. One
+defined by the positions it writes, such as overwriting a range of positions with any content, gets
+them from the item tables of the inputs in $Z$, which record the items each position belongs to;
+\Cref{sec:instances} computes them for EMBER.
 
 \definition[Directions of sums]
 \label{def:fw:sum-direction}
 {
-Let $\Delta$ be a signature, and let an absent content contribute the neutral element, $\nu_\tau(\bot) = \mathbf{e}$.
-An item change $c \to c'$ on the items of kind $\tau$ \emph{raises} sum $k$ if $\nu_\tau(c')_k > \nu_\tau(c)_k$,
-\emph{lowers} it if $\nu_\tau(c')_k < \nu_\tau(c)_k$, and leaves it unchanged otherwise. The \emph{direction} $d_k$ of
-sum $k$ under $\Delta$ is $\mathsf{fixed}$ if no item change in $\Delta$ raises or lowers $k$, $\mathsf{up}$ if none lowers
+Let $\Delta$ be a signature, and let an absent content contribute the neutral element,
+$\nu_\tau(\bot) = \mathbf{e}$. An item change $c \to c'$ on the items of kind $\tau$ \emph{raises}
+sum $k$ if $\nu_\tau(c')_k > \nu_\tau(c)_k$, \emph{lowers} it if $\nu_\tau(c')_k < \nu_\tau(c)_k$,
+and leaves it unchanged otherwise. The \emph{direction} $d_k$ of sum $k$ under $\Delta$ is
+$\mathsf{fixed}$ if no item change in $\Delta$ raises or lowers $k$, $\mathsf{up}$ if none lowers
 it, $\mathsf{down}$ if none raises it, and $\mathsf{both}$ otherwise.
 }
 
-\noindent The direction of a sum bounds its change under every edit whose delta is made of item changes in $\Delta$,
-provided the sum's monoid is \emph{totally ordered}~\cite{fuchs1963partially}: any two values can be compared, and a
-larger value never makes the result smaller ($a \le b$ implies $a \star_k c \le b \star_k c$).
+\noindent The direction of a sum bounds its change under every edit whose delta is made of item
+changes in $\Delta$, provided the sum's monoid is \emph{totally ordered}~\cite{fuchs1963partially}:
+any two values can be compared, and a larger value never makes the result smaller ($a \le b$ implies
+$a \star_k c \le b \star_k c$).
 
 \lemma[Directions of sums]
 \label{lem:fw:sum-direction}
 {
-Let $\Delta$ be a signature that covers a threat model $\mathcal{M}$ over a population $Z$, and let sum $k$ be totally
-ordered. Then for every $T \in \mathcal{M}$ and every $z \in Z$, the change from $s_k(z)$ to $s_k(T(z))$ has a sign
-in $d_k$.
+Let $\Delta$ be a signature that covers a threat model $\mathcal{M}$ over a population $Z$, and let
+sum $k$ be totally ordered. Then for every $T \in \mathcal{M}$ and every $z \in Z$, the change from
+$s_k(z)$ to $s_k(T(z))$ has a sign in $d_k$.
 }
 
-\noindent The edit replaces the old contribution of each item change by its new one, and if no item change in
-$\Delta$ lowers the sum, no replacement makes the sum smaller. Additive sums and pools are totally ordered, but not
-every monoid is: if a sum were a
-product of signed values, an item change that raised an item's contribution from 1 to 2 would take a total of $-3$ to
-$-6$, and the direction would say up while the sum fell. Appendix~\ref{sec:fw:proofs} gives the proof.
+\noindent The edit replaces the old contribution of each item change by its new one, and if no item
+change in $\Delta$ lowers the sum, no replacement makes the sum smaller. Additive sums and pools are
+totally ordered, but not every monoid is: if a sum were a product of signed values, an item change
+that raised an item's contribution from 1 to 2 would take a total of $-3$ to $-6$, and the direction
+would say up while the sum fell. Appendix~\ref{sec:fw:proofs} gives the proof.
 
-For the count of a key, $d_k$ follows from the form of the contribution: adding an item with that key raises it, and
-removing one lowers it.
+For the count of a key, $d_k$ follows from the form of the contribution: adding an item with that
+key raises it, and removing one lowers it.
 
 \begin{table}[t]
-  \caption{The readout forms of \Cref{sec:fw:model}, with the sums each rises with and falls with; the readout rule
-  \eqref{eq:fw:readout-rule} turns them into the feature's direction. The function $g$ is nondecreasing, as a presence bit $[s_k > 0]$ is.
-  A ratio reads 0 when $b = 0$; it requires $a \ge 0$ and $b \ge 0$, and $a = 0$ whenever $b = 0$. The bins $c_l$ of
-  a histogram are counts. A feature that returns a pool reads a default value when no item touches the pool; it rises with
-the pool only if the default is at most every contribution to a max pool, or at least every contribution to a min
-pool, and takes the last row otherwise.}
+  \caption{The readout forms of \Cref{sec:fw:model}, with the sums each rises with and falls with;
+  the readout rule \eqref{eq:fw:readout-rule} turns them into the feature's direction. The function
+  $g$ is nondecreasing, as a presence bit $[s_k > 0]$ is. A ratio reads 0 when $b = 0$; it requires
+  $a \ge 0$ and $b \ge 0$, and $a = 0$ whenever $b = 0$. The bins $c_l$ of a histogram are counts. A
+  feature that returns a pool reads a default value when no item touches the pool; it rises with the
+  pool only if the default is at most every contribution to a max pool, or at least every
+  contribution to a min pool, and takes the last row otherwise.}
   \label{tab:fw:readouts}
   \small
   \begin{tabular}{@{}llll@{}}
@@ -351,79 +382,83 @@ pool, and takes the last row otherwise.}
   \end{tabular}
 \end{table}
 
-A feature's direction follows from the directions of the sums it reads. A ratio $a / b$ can rise only if $a$ can rise
-or $b$ can fall, so its direction is the direction of $a$ united with the direction of $b$ flipped, where flipping,
-written $-d$, exchanges up and down.
+A feature's direction follows from the directions of the sums it reads. A ratio $a / b$ can rise
+only if $a$ can rise or $b$ can fall, so its direction is the direction of $a$ united with the
+direction of $b$ flipped, where flipping, written $-d$, exchanges up and down.
 
 \definition[Readout rule and derived table]
 \label{def:fw:derived}
 {
-A readout $\rho_j$ \emph{rises with} a set $P_j \subseteq K_j$ of sums and \emph{falls with} a set $N_j \subseteq K_j$
-if its value does not fall whenever the sums in $P_j$ rise or stay, those in $N_j$ fall or stay, and the rest of its
-support, $O_j$, stays. The \emph{derived table} $D_\Delta$ of a signature $\Delta$ gives each feature $j$ a direction
-by the \emph{readout rule}
+A readout $\rho_j$ \emph{rises with} a set $P_j \subseteq K_j$ of sums and \emph{falls with} a set
+$N_j \subseteq K_j$ if its value does not fall whenever the sums in $P_j$ rise or stay, those in
+$N_j$ fall or stay, and the rest of its support, $O_j$, stays. The \emph{derived table} $D_\Delta$
+of a signature $\Delta$ gives each feature $j$ a direction by the \emph{readout rule}
 \begin{equation}
   \label{eq:fw:readout-rule}
   (D_\Delta)_j = \bigcup_{k \in P_j} d_k \;\cup \bigcup_{k \in N_j} (-d_k) \;\cup \bigcup_{k \in O_j} \big(d_k \cup (-d_k)\big).
 \end{equation}
 }
 
-\noindent \Cref{tab:fw:readouts} lists the sums that each readout form of \Cref{sec:fw:model} rises and falls with.
-A readout of any other form has all its sums in $O_j$, so its feature is fixed when they are and can move either way
-otherwise. Appendix~\ref{sec:fw:proofs} proves the following lemma.
+\noindent \Cref{tab:fw:readouts} lists the sums that each readout form of \Cref{sec:fw:model} rises
+and falls with. A readout of any other form has all its sums in $O_j$, so its feature is fixed when
+they are and can move either way otherwise. Appendix~\ref{sec:fw:proofs} proves the following lemma.
 
 \lemma[Readout rule]
 \label{lem:fw:readout}
 {
-Let $\Delta$ be a signature, and let the readout of feature $j$ rise with $P_j$ and fall with $N_j$. If every sum
-$k \in K_j$ changes with a sign in $d_k$, the change of feature $j$ has a sign in $(D_\Delta)_j$. Each readout of
-\Cref{tab:fw:readouts} rises with the sums of its column \emph{Rises with} and falls with those of its column
-\emph{Falls with}.
+Let $\Delta$ be a signature, and let the readout of feature $j$ rise with $P_j$ and fall with $N_j$.
+If every sum $k \in K_j$ changes with a sign in $d_k$, the change of feature $j$ has a sign in
+$(D_\Delta)_j$. Each readout of \Cref{tab:fw:readouts} rises with the sums of its column \emph{Rises
+with} and falls with those of its column \emph{Falls with}.
 }
 
 \theorem[Sound directions]
 \label{thm:fw:directions}
 {
-Let $\varphi$ be a sum-then-readout extractor whose sums are totally ordered, $\mathcal{M}$ a threat model, $Z$ a
-population, and $\Delta$ a signature that covers $\mathcal{M}$ over $Z$. Then the derived table $D_\Delta$ is sound
-for $\mathcal{M}$ over $Z$.
+Let $\varphi$ be a sum-then-readout extractor whose sums are totally ordered, $\mathcal{M}$ a threat
+model, $Z$ a population, and $\Delta$ a signature that covers $\mathcal{M}$ over $Z$. Then the
+derived table $D_\Delta$ is sound for $\mathcal{M}$ over $Z$.
 }
 
-\noindent Lemma~\ref{lem:fw:sum-direction} bounds the change of each sum and Lemma~\ref{lem:fw:readout} turns these
-bounds into a bound on the feature. This is abstract interpretation~\cite{cousot1977abstract}: as in its rule of signs, where the sign of a product
-follows from the signs of its factors without the numbers, a feature's direction follows from the directions of its
-sums, soundly but possibly loosely.
+\noindent Lemma~\ref{lem:fw:sum-direction} bounds the change of each sum and
+Lemma~\ref{lem:fw:readout} turns these bounds into a bound on the feature. This is abstract
+interpretation~\cite{cousot1977abstract}: as in its rule of signs, where the sign of a product
+follows from the signs of its factors without the numbers, a feature's direction follows from the
+directions of its sums, soundly but possibly loosely.
 
-A sound table bounds how the features of an input can move under one edit of a threat model, but an attacker applies a
-sequence of edits. The table applies at every step of the sequence if the population is \emph{closed} under
-$\mathcal{M}$: no transformation in $\mathcal{M}$ takes an input of $Z$ outside $Z$.
+A sound table bounds how the features of an input can move under one edit of a threat model, but an
+attacker applies a sequence of edits. The table applies at every step of the sequence if the
+population is \emph{closed} under $\mathcal{M}$: no transformation in $\mathcal{M}$ takes an input
+of $Z$ outside $Z$.
 
 \proposition[Sequences of edits]
 \label{prop:fw:sequences}
 {
-Let $D$ be sound for $\mathcal{M}$ over a population $Z$ closed under $\mathcal{M}$. Then for every $z \in Z$ and
-every $\mathbf{x}' \in \mathcal{R}(z)$, the change $x'_j - \varphi_j(z)$ of every feature $j$ has a sign in $D_j$.
+Let $D$ be sound for $\mathcal{M}$ over a population $Z$ closed under $\mathcal{M}$. Then for every
+$z \in Z$ and every $\mathbf{x}' \in \mathcal{R}(z)$, the change $x'_j - \varphi_j(z)$ of every
+feature $j$ has a sign in $D_j$.
 }
 
-\noindent A sequence of edits passes through intermediate inputs, and closure keeps each of them in $Z$, so the bound
-holds at every step. It also holds for the sequence as a whole, because each direction is closed under adding
-changes: two rises make a rise. Without closure, an
-intermediate input can leave $Z$, and the table says nothing about the steps after it.
+\noindent A sequence of edits passes through intermediate inputs, and closure keeps each of them in
+$Z$, so the bound holds at every step. It also holds for the sequence as a whole, because each
+direction is closed under adding changes: two rises make a rise. Without closure, an intermediate
+input can leave $Z$, and the table says nothing about the steps after it.
 
-Closure can be checked directly, by applying edits to inputs of the population and testing whether the results remain
-in it, as \Cref{sec:instances:population} does. When the population is defined by bounds on features of the extractor,
-the derived table can prove closure instead.
+Closure can be checked directly, by applying edits to inputs of the population and testing whether
+the results remain in it, as \Cref{sec:instances:population} does. When the population is defined by
+bounds on features of the extractor, the derived table can prove closure instead.
 
 \lemma[Closure]
 \label{lem:fw:closure}
 {
-Let $\varphi$ be a sum-then-readout extractor whose sums are totally ordered, $\mathcal{M}$ a threat model, and $Z$
-the set of inputs $z$ with $\varphi_j(z) \le t_j$ for every feature $j$ in a set $J$, for given values $t_j$. Let
-$\Delta$ be a signature that covers $\mathcal{M}$ over $Z$. If no direction $(D_\Delta)_j$ with $j \in J$ contains
-$+$, then $Z$ is closed under $\mathcal{M}$.
+Let $\varphi$ be a sum-then-readout extractor whose sums are totally ordered, $\mathcal{M}$ a threat
+model, and $Z$ the set of inputs $z$ with $\varphi_j(z) \le t_j$ for every feature $j$ in a set $J$,
+for given values $t_j$. Let $\Delta$ be a signature that covers $\mathcal{M}$ over $Z$. If no
+direction $(D_\Delta)_j$ with $j \in J$ contains $+$, then $Z$ is closed under $\mathcal{M}$.
 }
 
-\noindent By Theorem~\ref{thm:fw:directions}, no edit raises a feature of $J$, so each stays within its bound and the
-edited input stays in $Z$; lower bounds on features that cannot fall work the same way. The inputs that hold no item
-of some unwanted form are such a population: the number of such items is a sum, read by the identity and bounded by 0, that cannot rise if no
-item change in $\Delta$ adds such an item or turns another item into one.
+\noindent By Theorem~\ref{thm:fw:directions}, no edit raises a feature of $J$, so each stays within
+its bound and the edited input stays in $Z$; lower bounds on features that cannot fall work the same
+way. The inputs that hold no item of some unwanted form are such a population: the number of such
+items is a sum, read by the identity and bounded by 0, that cannot rise if no item change in
+$\Delta$ adds such an item or turns another item into one.

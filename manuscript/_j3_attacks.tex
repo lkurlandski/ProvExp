@@ -1,46 +1,51 @@
 % Where every number comes from: docs/number-sources.md.
 
-This appendix gives the details of the attacks and defenses that \Cref{sec:evaluation} runs, in the order of its
-subsections.
+This appendix gives the details of the attacks and defenses that \Cref{sec:evaluation} runs, in the
+order of its subsections.
 
 \subsection{Setup}
 \label{sec:attacks:setup}
 
-\paragraph{The toolkit attacks.} Each runs secml-malware's genetic algorithm at the budget of the GAMMA
-paper~\cite{demetrio2021functionality}: a population of 10 over 51 iterations, with 75 benign donor files. Five of
-them, padding, DOS extension, content shift, format exploit, and header fields, were built for models that read the
-raw bytes, and against our detectors they rarely evade
-(\Cref{tab:ember:per-attack}). Against secml-malware's pretrained MalConv~\cite{raff2018malware}, the model they were
-built for, the same code and budget evade between 5 and 16 of 20 malware files, so neither the code nor the budget is
-why they rarely evade ours. The released GAMMA attacks write their sections and imports through the LIEF library~\cite{lief}, which
-rebuilds the file's layout and moves content that no operation moves. We keep GAMMA's search and write the edits it
-chooses with our own code, growing the headers first where they lack room for the new entries in the section table; where no growth
-makes room, the attack does not apply to the file.
+\paragraph{The toolkit attacks.} Each runs secml-malware's genetic algorithm at the budget of the
+GAMMA paper~\cite{demetrio2021functionality}: a population of 10 over 51 iterations, with 75 benign
+donor files. Five of them, padding, DOS extension, content shift, format exploit, and header fields,
+were built for models that read the raw bytes, and against our detectors they rarely evade
+(\Cref{tab:ember:per-attack}). Against secml-malware's pretrained MalConv~\cite{raff2018malware},
+the model they were built for, the same code and budget evade between 5 and 16 of 20 malware files,
+so neither the code nor the budget is why they rarely evade ours. The released GAMMA attacks write
+their sections and imports through the LIEF library~\cite{lief}, which rebuilds the file's layout
+and moves content that no operation moves. We keep GAMMA's search and write the edits it chooses
+with our own code, growing the headers first where they lack room for the new entries in the section
+table; where no growth makes room, the attack does not apply to the file.
 
-\paragraph{The adaptive attack.} The adaptive attack of \Cref{sec:eval:setup} is a beam search. At each step it applies
-random candidate edits to the three lowest-scoring files found so far, writes each candidate with our own code and
-extracts its features, and keeps the three lowest-scoring files; after three steps without improvement it restarts
-from the original file. The search ends when a file evades the detector or after it has scored 5,000 candidates. When it adds or renames a section, it picks a name whose hash lands in a bucket the detector's
-trees weigh toward benign. When it adds a section or imports and the headers lack room for them, it grows the headers
-first, as the GAMMA attacks do.
+\paragraph{The adaptive attack.} The adaptive attack of \Cref{sec:eval:setup} is a beam search. At
+each step it applies random candidate edits to the three lowest-scoring files found so far, writes
+each candidate with our own code and extracts its features, and keeps the three lowest-scoring
+files; after three steps without improvement it restarts from the original file. The search ends
+when a file evades the detector or after it has scored 5,000 candidates. When it adds or renames a
+section, it picks a name whose hash lands in a bucket the detector's trees weigh toward benign. When
+it adds a section or imports and the headers lack room for them, it grows the headers first, as the
+GAMMA attacks do.
 
-\paragraph{MAB-Malware.} We run the authors' code unchanged except for how it hands files to the detector. Upstream,
-the attack, its minimizer and the detector run as three threads that pass files through folders on disk; we call the
-same steps in the same order from one thread and score each file when it is handed over, and we checked on test files
-that this produces the same actions, outputs and bandit state as the original hand-over. One run attacks all the
-malware a detector detects, so the bandit learns from one detector at a time. Zainab et al.~\cite{zainab2026breaking}
-report that MAB-Malware evades their EMBER~2024 detector on 83\% of the malware, at a 0.1\% false-positive rate. Their
-detector and malware differ from ours. At our 1\% rate, MAB-Malware evades the unconstrained detector of
-\Cref{tab:eval:detectors} on 151 of the 953 malware it detects; at their 0.1\% rate and without a limit on the bytes
-added, it evades the same detector on 455 of the 867 it detects there. The threshold makes the difference: lifting
-the byte limit at our rate adds one evasion.
+\paragraph{MAB-Malware.} We run the authors' code unchanged except for how it hands files to the
+detector. Upstream, the attack, its minimizer and the detector run as three threads that pass files
+through folders on disk; we call the same steps in the same order from one thread and score each
+file when it is handed over, and we checked on test files that this produces the same actions,
+outputs and bandit state as the original hand-over. One run attacks all the malware a detector
+detects, so the bandit learns from one detector at a time. Zainab et al.~\cite{zainab2026breaking}
+report that MAB-Malware evades their EMBER~2024 detector on 83\% of the malware, at a 0.1\%
+false-positive rate. Their detector and malware differ from ours. At our 1\% rate, MAB-Malware
+evades the unconstrained detector of \Cref{tab:eval:detectors} on 151 of the 953 malware it detects;
+at their 0.1\% rate and without a limit on the bytes added, it evades the same detector on 455 of
+the 867 it detects there. The threshold makes the difference: lifting the byte limit at our rate
+adds one evasion.
 
 \paragraph{Each attack separately.} \Cref{tab:ember:per-attack} gives, for every detector of
 \Cref{tab:eval:detectors}, the malware each attack evades.
 
 \begin{table*}[t]
-  \caption{Malware evaded by each attack, per detector, grouped as in \Cref{tab:eval:detectors}. Toolkit attacks as in
-  \Cref{sec:eval:setup}.}
+  \caption{Malware evaded by each attack, per detector, grouped as in \Cref{tab:eval:detectors}.
+  Toolkit attacks as in \Cref{sec:eval:setup}.}
   \label{tab:ember:per-attack}
   \small
   \begin{tabular*}{\textwidth}{@{}l@{\extracolsep{\fill}}rrrrrrrrrrr@{}}
@@ -72,42 +77,45 @@ the byte limit at our rate adds one evasion.
 \subsection{What Observed Edits Miss}
 \label{sec:attacks:observed}
 
-\paragraph{PV.} PV selects among EMBER's features, not the sums. A feature counts as lowered when some output lowers
-it by more than $10^{-6}$, which only guards against rounding; the lowered features are left out of the detector.
-Since a single output that lowers a feature removes it, PV keeps fewer features the more outputs it learns from, and
-we build it from about 70 times as many as Gimenez et al.\ did. To see what that costs, we drew 200 random samples of
-our outputs at each of several sizes and counted the features PV would keep. The count falls slowly: 1,702 features
-from samples the size of Gimenez et al.'s, about 1,033 outputs, and 1,529 from all 73,502. Most of the difference is
-the buckets of exported names, each of which some output lowers once the sample is large enough. PV's selection
-thus changes little with the number of outputs; what lowers its detection is that every feature no
-output moved must be kept monotone (\Cref{sec:eval:observed}).
+\paragraph{PV.} PV selects among EMBER's features, not the sums. A feature counts as lowered when
+some output lowers it by more than $10^{-6}$, which only guards against rounding; the lowered
+features are left out of the detector. Since a single output that lowers a feature removes it, PV
+keeps fewer features the more outputs it learns from, and we build it from about 70 times as many as
+Gimenez et al.\ did. To see what that costs, we drew 200 random samples of our outputs at each of
+several sizes and counted the features PV would keep. The count falls slowly: 1,702 features from
+samples the size of Gimenez et al.'s, about 1,033 outputs, and 1,529 from all 73,502. Most of the
+difference is the buckets of exported names, each of which some output lowers once the sample is
+large enough. PV's selection thus changes little with the number of outputs; what lowers its
+detection is that every feature no output moved must be kept monotone (\Cref{sec:eval:observed}).
 
-\paragraph{ERDALT.} We follow Gimenez et al.'s released code with one change: the output layer's weights are kept
-nonnegative, like those of the layers below it, so that the network is monotone as their Proposition~3 requires; the
-released code leaves the output layer unconstrained. Their code sizes several settings to their data, 24,000 training
-files and 1,033 adversarial feature changes, against our 1.76 million and 73,502. We rescale each so
-that it has the same effect: the penalty on the layer is weighted by 1,033 over the number of changes a model sees,
-so that it weighs as much per step as in their training; the schedule covers their number of training steps, 68 of our
-epochs, with the learning rate's patience shortened in proportion; the features are scaled by their quantiles; and
-their selection criterion, fewer than 5 violated entries over all changes, becomes the same rate per change, fewer than
-356. Their batch size of 16 becomes 256. No epoch meets the rescaled criterion, so we keep the one with the fewest
-violations.
+\paragraph{ERDALT.} We follow Gimenez et al.'s released code with one change: the output layer's
+weights are kept nonnegative, like those of the layers below it, so that the network is monotone as
+their Proposition~3 requires; the released code leaves the output layer unconstrained. Their code
+sizes several settings to their data, 24,000 training files and 1,033 adversarial feature changes,
+against our 1.76 million and 73,502. We rescale each so that it has the same effect: the penalty on
+the layer is weighted by 1,033 over the number of changes a model sees, so that it weighs as much
+per step as in their training; the schedule covers their number of training steps, 68 of our epochs,
+with the learning rate's patience shortened in proportion; the features are scaled by their
+quantiles; and their selection criterion, fewer than 5 violated entries over all changes, becomes
+the same rate per change, fewer than 356. Their batch size of 16 becomes 256. No epoch meets the
+rescaled criterion, so we keep the one with the fewest violations.
 
-\paragraph{Adversarial training.} The adversarially trained detector is the unconstrained detector retrained with the
-outputs of the toolkit attacks added to its malware. Iterated adversarial training starts from it. Each round runs
-the adaptive attack, with every operation except the entry write, on 1,000 training malware not used before, adds the
-evasive outputs to the malware, and retrains; we run two rounds.
+\paragraph{Adversarial training.} The adversarially trained detector is the unconstrained detector
+retrained with the outputs of the toolkit attacks added to its malware. Iterated adversarial
+training starts from it. Each round runs the adaptive attack, with every operation except the entry
+write, on 1,000 training malware not used before, adds the evasive outputs to the malware, and
+retrains; we run two rounds.
 
-\paragraph{Trial.} The trial table learns from the edits of \Cref{sec:eval:hand} on the 2,000 files of
-the audit set and from a second pass over the same files: every section renamed, the section slack, the DOS
-header and stub, and the loader-ignored header fields all overwritten at once, with zeros, random bytes, and printable
-text, and imports added from 100 benign training files.
+\paragraph{Trial.} The trial table learns from the edits of \Cref{sec:eval:hand} on the 2,000 files
+of the audit set and from a second pass over the same files: every section renamed, the section
+slack, the DOS header and stub, and the loader-ignored header fields all overwritten at once, with
+zeros, random bytes, and printable text, and imports added from 100 benign training files.
 
 \paragraph{Leave-one-out.} \Cref{tab:ember:loo} gives the folds of \Cref{sec:eval:observed}.
 
 \begin{table}[t]
-  \caption{Leave-one-out over the toolkit attacks: test malware each fold's detector detects, and how many of them the
-  held-out attack evades.}
+  \caption{Leave-one-out over the toolkit attacks: test malware each fold's detector detects, and
+  how many of them the held-out attack evades.}
   \label{tab:ember:loo}
   \small
   \begin{tabular}{@{}lrrrr@{}}
@@ -134,8 +142,10 @@ text, and imports added from 100 benign training files.
 threat model in turn, the numbers \Cref{sec:eval:detectors} draws on.
 
 \begin{table}[t]
-  \caption{Derived-Sums, and the same detector with one operation at a time left out of its threat model. TPR at each false-positive rate. Leaving out appending, adding a section, the gap before the first section, header
-  growth, or either removal changes no direction of the table, so those rows would equal the full threat model's.}
+  \caption{Derived-Sums, and the same detector with one operation at a time left out of its threat
+  model. TPR at each false-positive rate. Leaving out appending, adding a section, the gap before
+  the first section, header growth, or either removal changes no direction of the table, so those
+  rows would equal the full threat model's.}
   \label{tab:ember:price}
   \small
   \begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}rr@{}}

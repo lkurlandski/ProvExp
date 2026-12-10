@@ -1,8 +1,9 @@
 # Pipeline
 
-The scale-up's experiments, one numbered stage per folder, one step per subfolder. Each step has a `run.sh` with a
-SLURM header: `sbatch pipeline/<stage>/<step>/run.sh` on a cluster, `bash` locally, always from the repository root
-(setup: `SETUP.md`). Outputs go under `artifacts/scaleup/<stage>/`; every step `echo`s what it runs and its log file.
+The scale-up's experiments, one numbered stage per folder, one step per subfolder. Each step has a
+`run.sh` with a SLURM header: `sbatch pipeline/<stage>/<step>/run.sh` on a cluster, `bash` locally,
+always from the repository root (setup: `SETUP.md`). Outputs go under `artifacts/scaleup/<stage>/`;
+every step `echo`s what it runs and its log file.
 
 | Stage | What it computes |
 |---|---|
@@ -14,35 +15,45 @@ SLURM header: `sbatch pipeline/<stage>/<step>/run.sh` on a cluster, `bash` local
 | `5-attacks/` | the attacks on them: the toolkit attacks, the adaptive search (with escapes), MAB-Malware |
 | `6-results/` | the tables from the stored outputs |
 
-Shared conventions (`common.sh`): the system is detected (`pipeline/systems/`); `NUM_WORKERS` defaults to the system's
-cores per node (16 here); `OUT_ROOT` (default `artifacts/scaleup`) moves all outputs; `PYTHONHASHSEED=0`. Detectors and
-attacks have plain names, defined once in `src/provexp/registry.py` (`python -m provexp.registry defenses NAME...`
-prints the arguments). The Python next to each `run.sh` is a thin command line over `src/provexp/`.
+Shared conventions (`common.sh`): the system is detected (`pipeline/systems/`); `NUM_WORKERS`
+defaults to the system's cores per node (16 here); `OUT_ROOT` (default `artifacts/scaleup`) moves
+all outputs; `PYTHONHASHSEED=0`. Detectors and attacks have plain names, defined once in
+`src/provexp/registry.py` (`python -m provexp.registry defenses NAME...` prints the arguments). The
+Python next to each `run.sh` is a thin command line over `src/provexp/`.
 
 ## Status of the steps
 
-Every step has a `run.sh` with the scale-up's defaults (session 68): the evaluation set and donor lists of
-`2-features/files`, the model set `scaleup` (`4-detectors/<name>`), thresholds on the validation split, 5,000
-extraction-scored candidates, one seed. The long steps are SLURM job arrays (`--array` in their header; `bash` runs
-the tasks in turn) and skip what is already done, so resubmitting resumes. The time and memory in the headers are
-estimates until the head-node session. The pilot's commands are in `run/` (a historical record: re-run them at tag
-`pilot-final`).
+Every step has a `run.sh` with the scale-up's defaults (session 68): the evaluation set and donor
+lists of `2-features/files`, the model set `scaleup` (`4-detectors/<name>`), thresholds on the
+validation split, 5,000 extraction-scored candidates, one seed. The long steps are SLURM job arrays
+(`--array` in their header; `bash` runs the tasks in turn) and skip what is already done, so
+resubmitting resumes. The time and memory in the headers are estimates until the head-node session.
+The pilot's commands are in `run/` (a historical record: re-run them at tag `pilot-final`).
 
-**Submitting everything at once:** `bash pipeline/submit.sh` on the cluster's head node submits every step below as
-SLURM jobs chained by dependencies (a job starts only when the jobs it reads from finished without error; a failure
-cancels what depends on it). A gate after `3-directions/derived` (`3-directions/gate`) stops every detector unless the
-derived tables' check is clean (session 70's rule). After a fix, rerun it: finished work is skipped, a job still
-queued is reused (`scancel` it first to rerun it), and `SKIP` leaves out steps or job names (finished steps that
-recompute, such as `3-directions/derived`). `DRY=1` prints the chain. The job IDs go to `logs/submit-<date>.txt`.
+**Submitting everything at once:** `bash pipeline/submit.sh` on the cluster's head node submits
+every step below as SLURM jobs chained by dependencies (a job starts only when the jobs it reads
+from finished without error; a failure cancels what depends on it). A gate after
+`3-directions/derived` (`3-directions/gate`) stops every detector unless the derived tables' check
+is clean (session 70's rule). After a fix, rerun it: finished work is skipped, a job still queued is
+reused (`scancel` it first to rerun it), and `SKIP` leaves out steps or job names (finished steps
+that recompute, such as `3-directions/derived`). `DRY=1` prints the chain. The job IDs go to
+`logs/submit-<date>.txt`.
 
 The order (each step's inputs are the outputs above it):
 
-1. `2-features/featurize` (the stores, full splits), `2-features/files` (done: the lists), `2-features/file-store`
-   (the attacked files' bytes in one SQLite file, `FILE_STORE`; required: the scale-up reads its files only from it);
-2. `3-directions/derived` (from the training list, checked against the evaluation set), `3-directions/gate`; `1-audit/*` (the catalogue check's edits feed the trial); `3-directions/trial`;
-3. `4-detectors/train` (Table 5, the expert set, trial; on request `hand-overlay`, `pv-free`, `trial-toolkit`, session 114);
-4. `4-detectors/adversarial-training` (the material, array; `REPAIR=` mends finished shards from a list of lost tasks), then `4-detectors/learned` (PV, ERDALT, adversarial
-   training, the leave-one-out folds; GPUs), then `4-detectors/iterated`; `4-detectors/monotone-check` any time after `train` and `learned` (not in `submit.sh`: `sbatch pipeline/4-detectors/monotone-check/run.sh`);
+1. `2-features/featurize` (the stores, full splits), `2-features/files` (done: the lists),
+   `2-features/file-store` (the attacked files' bytes in one SQLite file, `FILE_STORE`; required:
+   the scale-up reads its files only from it);
+2. `3-directions/derived` (from the training list, checked against the evaluation set),
+   `3-directions/gate`; `1-audit/*` (the catalogue check's edits feed the trial);
+   `3-directions/trial`;
+3. `4-detectors/train` (Table 5, the expert set, trial; on request `hand-overlay`, `pv-free`,
+   `trial-toolkit`, session 114);
+4. `4-detectors/adversarial-training` (the material, array; `REPAIR=` mends finished shards from a
+   list of lost tasks), then `4-detectors/learned` (PV, ERDALT, adversarial training, the
+   leave-one-out folds; GPUs), then `4-detectors/iterated`; `4-detectors/monotone-check` any time
+   after `train` and `learned` (not in `submit.sh`:
+   `sbatch pipeline/4-detectors/monotone-check/run.sh`);
 5. `5-attacks/toolkit`, `5-attacks/adaptive` (arrays), `5-attacks/mab-malware`;
 6. `6-results`.
 
@@ -75,8 +86,9 @@ The order (each step's inputs are the outputs above it):
 
 ## Where each result of the paper comes from
 
-Every number, table and example the paper reports comes from the scale-up (one protocol, the same files); pilot runs
-are for tests and explorations only. Table numbers are the compiled PDF's (`manuscript/main.aux`).
+Every number, table and example the paper reports comes from the scale-up (one protocol, the same
+files); pilot runs are for tests and explorations only. Table numbers are the compiled PDF's
+(`manuscript/main.aux`).
 
 | Paper | Result | Steps |
 |---|---|---|
