@@ -177,8 +177,9 @@ the bytes the parser reads could miss one of the parser's rules, so that a write
 finds without our knowing; or the sample could lack a kind of item, or a sum that items contribute to, that other files
 have. We therefore test the signature against the extractor itself, on files it was not read from: we apply edits,
 extract the features of the edited files, and compare them with the side effects and directions computed from the
-signature. \Cref{sec:eval:setup} reports this test, and Appendix~\ref{sec:ember:operations} lists each operation's
-declared changes.
+signature. Over 299,350 edits to 2,000 test files, no edit to a file in the population moves a feature in a direction
+the derived table rules out or takes the file out of the population, and every side effect we compute for these files
+matches the extracted one. Appendix~\ref{sec:ember:operations} lists each operation's declared changes.
 
 \subsection{Population}
 \label{sec:instances:population}

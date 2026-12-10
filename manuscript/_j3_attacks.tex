@@ -61,20 +61,20 @@ the byte limit at our rate adds one evasion.
     \midrule
     Unconstrained        & 953 & 1 & 4 & 523 & 31 & 3 & 0 & 37 & 0 & 932 & 151 \\
     \midrule
-    \multicolumn{12}{@{}l}{\emph{Read by hand}} \\
-    Expert set (additions) & 161 & --- & --- & --- & --- & --- & --- & --- & --- & 14 & 137 \\
+    \multicolumn{12}{@{}l}{\emph{Hand analysis}} \\
+    Expert set & 161 & --- & --- & --- & --- & --- & --- & --- & --- & 14 & 137 \\
     \midrule
-    \multicolumn{12}{@{}l}{\emph{Learned from observed edits}} \\
+    \multicolumn{12}{@{}l}{\emph{Observed edits}} \\
     PV                   & 426 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 368 & 194 \\
     ERDALT               & 598 & 0 & 1 & 0 & 0 & 0 & 0 & 2 & 0 & 592 & 426 \\
     Adversarial training & 955 & 1 & 0 & 1 & 5 & 3 & 0 & 0 & 0 & 943 & 155 \\
     Iterated adv.\ training & 957 & 2 & 0 & 0 & 1 & 4 & 0 & 0 & 0 & 930 & 194 \\
     Trial                & 876 & 0 & 0 & 191 & 13 & 0 & 0 & 0 & 0 & 725 & 276 \\
     \midrule
-    \multicolumn{12}{@{}l}{\emph{Derived from the extractor}} \\
-    Sums                 & 817 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
-    Features             & 803 & 0 & 0 & 0 & 1 & 0 & 0 & 0 & 0 & 0 & 0 \\
-    Sums (additions)     & 917 & 0 & 0 & 0 & 0 & 0 & 1 & 131 & 1 & 901 & 6 \\
+    \multicolumn{12}{@{}l}{\emph{Extractor}} \\
+    Derived-Sums         & 817 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+    Derived-Features     & 803 & 0 & 0 & 0 & 1 & 0 & 0 & 0 & 0 & 0 & 0 \\
+    Derived-Additions    & 917 & 0 & 0 & 0 & 0 & 0 & 1 & 131 & 1 & 901 & 6 \\
     \bottomrule
   \end{tabular*}
 \end{table*}
@@ -124,7 +124,7 @@ evasive outputs to the malware, and retrains; we run two rounds.
 % 4-detectors/adversarial-training (material), learned (advtrain), iterated (two rounds; scaleup-protocol.md (7),
 % (11): starting point chosen by Claude, the adversarially trained detector).
 
-\paragraph{Trial.} The trial table learns from the edits of \Cref{sec:eval:setup} on the 2,000 files of
+\paragraph{Trial.} The trial table learns from the edits of \Cref{sec:eval:hand} on the 2,000 files of
 the evaluation set and from a second pass over the same files: every section renamed, the section slack, the DOS
 header and stub, and the loader-ignored header fields all overwritten at once, with zeros, random bytes, and printable
 text, and imports added from 100 benign training files.
@@ -160,12 +160,11 @@ text, and imports added from 100 benign training files.
 \subsection{What the Guarantee Buys and Costs}
 \label{sec:attacks:cost}
 
-\Cref{tab:ember:price} gives the detection of the derived detector with each operation left out of the
+\Cref{tab:ember:price} gives the detection of Derived-Sums with each operation left out of the
 threat model in turn, the numbers \Cref{sec:eval:detectors} draws on.
 
 \begin{table}[t]
-  \caption{The derived detector (on the sums, for the full threat model), and with one operation at a time left out of
-  it. TPR at each false-positive rate. Leaving out appending, adding a section, the gap before the first section, header
+  \caption{Derived-Sums, and the same detector with one operation at a time left out of its threat model. TPR at each false-positive rate. Leaving out appending, adding a section, the gap before the first section, header
   growth, or either removal changes no direction of the table, so those rows would equal the full threat model's.}
   \label{tab:ember:price}
   \small
