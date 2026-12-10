@@ -89,51 +89,13 @@ when that assumption is wrong (\Cref{sec:eval:detectors}).
 % the price is stated (5.5) and in Appendix E (Zainab et al.'s setting); TPR at 0.1% stays in
 % 6-results/tables/detection.csv.
 
-\begin{table}[t]
-  \caption{The detectors, grouped by where their knowledge of the attacker's edits comes from. TPR at a 1\%
-  false-positive rate. Before and after: how many of the same 1,000 malware files each detects before the attacks and
-  after all of them. The expert set and Derived-Additions are built to withstand only additions. $^{*}$The one
-  evasion is on a file outside the population (\Cref{sec:eval:detectors}).}
-  \label{tab:eval:detectors}
-  \small
-  \begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}cccc@{}}
-    \toprule
-    & & & \multicolumn{2}{c}{Detected of 1,000 \up} \\
-    \cmidrule{4-5}
-    Detector & AUC \up & TPR \up & Before & After \\
-    \midrule
-    Unconstrained              & .998 & 97.4 & 953 & 20 \\
-    \midrule
-    \multicolumn{5}{@{}l}{\emph{Hand analysis}} \\
-    Expert set                 & .892 & 35.7 & 161 & 24 \\
-    \midrule
-    \multicolumn{5}{@{}l}{\emph{Observed edits}} \\
-    PV                         & .958 & 59.8 & 426 & 53 \\
-    ERDALT                     & .979 & 72.4 & 598 & 5 \\
-    Adversarial training       & .998 & 97.3 & 955 & 12 \\
-    Iterated adv.\ training    & .998 & 97.3 & 957 & 27 \\
-    Trial                      & .996 & 91.9 & 876 & 143 \\
-    \midrule
-    \multicolumn{5}{@{}l}{\emph{Extractor}} \\
-    Derived-Sums               & .993 & 88.6 & 817 & \textbf{817} \\
-    Derived-Features           & .992 & 87.1 & 803 & \textbf{802}$^{*}$ \\
-    Derived-Additions          & .997 & 95.0 & 917 & 16 \\
-    \bottomrule
-  \end{tabular*}
-\end{table}
-% SCALE-UP (session 114): 6-results/tables/{detection,still_detected}.csv (escape none, attack "any", 1% FPR);
-% iterated is iterated-2. Every row trained on one training set (4-detectors/train, learned, iterated) and attacked
-% with every attack (5-attacks/*). TPR at 0.1% (removed from the body, session 121): unconstrained 91.5, expert 25.2,
-% PV 39.7, ERDALT 28.9, adversarial 91.2, iterated 91.4, trial 78.7, features 68.8, sums 70.6, additions 85.5.
-
 \subsubsection{Attacks}
 To attack the models, we start with the 1,000 malicious files from the audit set.
 Of these, a file that a detector already misses needs no evasion, so we run the attacks only on the
 files it detects. We count an attack as successful if it produces a valid file that scores below the detector's threshold.
 A file is valid if it is at most 4~MB and two parsers, pefile and LIEF, can still read it and find
 every section, library, and imported function of the original. We count a detector as evaded on a file if any attack
-succeeds. \Cref{tab:eval:detectors} gives each detector's detection before and after the attacks, and
-Appendix~\ref{sec:attacks} the results of each attack.
+succeeds. Appendix~\ref{sec:attacks} gives the results of each attack.
 
 We run three kinds of attack. The first is the eight \emph{toolkit} attacks of the secml-malware
 library~\cite{demetrio2021adversarial}. These black-box attacks see only the detector's score, and each tunes the
@@ -460,6 +422,50 @@ the whole threat model.
 
 By Corollary~\ref{cor:fw:robustness}, no edit in the threat model lowers the score of a detector built from the derived
 table on a file of the population. We test this guarantee against every attack, and then measure its price in detection.
+
+\begin{table}[t]
+  \caption{Detection before and after the attacks, at a 1\% false-positive rate. The audit-set columns count how many of
+  its 1,000 malicious files each detector detects.}
+  \label{tab:eval:detectors}
+  \small
+  \begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}cccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{Test set} & \multicolumn{2}{c}{Audit set} \\
+    \cmidrule(lr){2-3} \cmidrule(l){4-5}
+    Detector & AUC \up & TPR (\%) \up & Before \up & After \up \\
+    \midrule
+    Unconstrained              & .998 & 97.4 & 953 & 20 \\
+    \midrule
+    \multicolumn{5}{@{}l}{\emph{Hand analysis}} \\
+    Expert set                 & .892 & 35.7 & 161 & 24 \\
+    \midrule
+    \multicolumn{5}{@{}l}{\emph{Observed edits}} \\
+    PV                         & .958 & 59.8 & 426 & 53 \\
+    ERDALT                     & .979 & 72.4 & 598 & 5 \\
+    Adversarial training       & .998 & 97.3 & 955 & 12 \\
+    Iterated adv.\ training    & .998 & 97.3 & 957 & 27 \\
+    Trial                      & .996 & 91.9 & 876 & 143 \\
+    \midrule
+    \multicolumn{5}{@{}l}{\emph{Extractor}} \\
+    Derived-Sums               & .993 & 88.6 & 817 & \textbf{817} \\
+    Derived-Features           & .992 & 87.1 & 803 & \textbf{802} \\
+    Derived-Additions          & .997 & 95.0 & 917 & 16 \\
+    \bottomrule
+  \end{tabular*}
+\end{table}
+% SCALE-UP (session 114): 6-results/tables/{detection,still_detected}.csv (escape none, attack "any", 1% FPR);
+% iterated is iterated-2. Every row trained on one training set (4-detectors/train, learned, iterated) and attacked
+% with every attack (5-attacks/*). TPR at 0.1% (removed from the body, session 121): unconstrained 91.5, expert 25.2,
+% PV 39.7, ERDALT 28.9, adversarial 91.2, iterated 91.4, trial 78.7, features 68.8, sums 70.6, additions 85.5.
+
+\Cref{tab:eval:detectors} compares all ten detectors. The ones that detect the most malware lose nearly all of it to the
+attacks. The unconstrained detector and the two adversarially trained ones detect over 97\% of the malware in the test
+set, yet once attacked, none of them detects more than 27 of the audit set's 1,000. Of the other detectors that learn
+from hand analysis or observed edits, trial holds up best, and it still loses all but 143 of the 876 malware it detects.
+Only Derived-Sums and Derived-Features keep what they detect, all 817 for the former and 802 of 803 for the latter. In
+return, they detect nine to ten points less of the test set's malware than the unconstrained detector.
+Derived-Additions gives up only two points, but it is built to withstand additions alone and keeps 16 of its 917
+once the attacks make other edits.
 % Session 123: the two-sided features and the sums argument moved to Section 4 (_d2_detectors.tex).
 
 \subsubsection{Robustness}
