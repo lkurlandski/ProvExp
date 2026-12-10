@@ -22,6 +22,8 @@ in the threat model can evade. PE malware with EMBER 2024 is the instance.
   as such.
 - Be harsh about our own novelty: read the closest work on the same task before building anything.
 - Deadlines and conference cycles are not a planning constraint.
+- The user reads and writes in a terminal: keep lines to 100 characters in `.md`, `.tex`, `.py` and
+  `.sh`, except tables, URLs and other lines that can't be broken.
 
 ## Research
 
@@ -56,9 +58,9 @@ in the threat model can evade. PE malware with EMBER 2024 is the instance.
   (`pipeline/setup/identity_check.sh`).
 - Rankings break ties with a seeded permutation, and scores within 1e-9 (relative) count as tied.
 - Style: follow `/home/lk3591/Documents/code/SSViT/exeformer/exeformer.py`. Module docstring, full
-  type hints, Google-style docstrings, one import per line, 80-character `####` banners,
-  120-character lines, double quotes, `ValueError`/`RuntimeError` with f-strings, `# NOTE:` for
-  deliberate compromises, `pytest` classes `TestX`.
+  type hints, Google-style docstrings, one import per line, 80-character `####` banners, double
+  quotes, `ValueError`/`RuntimeError` with f-strings, `# NOTE:` for deliberate compromises,
+  `pytest` classes `TestX`.
 - Before committing code: `env/bin/ruff check src tests pipeline` and
   `env/bin/mypy src tests pipeline`. Tests: `env/bin/pytest -q tests/test_<module>.py`, or
   `env/bin/pytest -n 16 tests` for all (~4 min).
