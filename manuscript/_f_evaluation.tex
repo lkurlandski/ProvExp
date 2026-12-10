@@ -1,10 +1,5 @@
-% Section 5, Evaluation (about 3,200 words; docs/paper-mock.md, Section 5): three findings, one per subsection after
-% the setup (PLAN.md, decision 10). Every number is the scale-up's (sessions 114-115; pipeline/README.md maps each to
-% its step). No timing of the computed side effects against extraction is reported (user, 2026-11-10).
+% Where every number comes from: docs/number-sources.md.
 
-% Session 121 (user's first read; docs/evaluation-note.md, section 7): lead cut to the question and the findings.
-% Session 123 (decision 14): Corollary 1, the construction, the sources' tables and what a wrong table costs moved to
-% their own section (_d2_detectors.tex, between the framework and the instance); the evaluation opens with the Setup.
 To build a robust detector, a defender must know how edits move its features. Prior work determines this by analyzing the
 extractor by hand or by observing edits (\Cref{sec:background}), whereas we derive it from the extractor itself (\Cref{sec:framework}). In this
 section, we build robust detectors (\Cref{sec:detectors}) from all three sources for EMBER classifiers (\Cref{sec:instances}) and
@@ -13,15 +8,9 @@ directions they get wrong and what a wrong direction costs a detector (\Cref{sec
 that learn from observed edits and attack them with edits they did not observe (\Cref{sec:eval:observed}). Finally, we
 test whether the detectors built from the derived table withstand every attack their guarantee covers, and measure how
 much detection they give up for it (\Cref{sec:eval:detectors}).
-% Session 126 (user): lead enumerates the findings; Setup's lead and Our edits deleted (the checks' numbers are in 5.3,
-% the edits' count in 6.2's lead); Detectors by source; Attack procedure split from Attacks and put first; the derived
-% detectors named Derived-Sums, Derived-Features, Derived-Additions; Table 3 counts the same 1,000 malware for every row
-% (still_detected.csv, column still_detected).
 
 \subsection{Experimental Setup}
 \label{sec:eval:setup}
-% Session 108: 5.1 rewritten to the scale-up's protocol (docs/scaleup-protocol.md, items (1)-(8) and (22)); numbers
-% from the scale-up (session 114).
 
 \subsubsection{Dataset}
 We use the PE files from the EMBER~2024~\cite{joyce2025ember} dataset, consisting of 32-bit native,
@@ -31,18 +20,6 @@ samples for each file type and splits the train and test sets temporally. We hol
 weeks of training samples as a separate validation set for early stopping and thresholding. Due to licensing restrictions,
 we use the subset of these files no larger than 4~MB in size (about 85\% of the corpus), leaving us 1.18M malware
 (837K 32-bit, 205K 64-bit, and 141K .NET) and 1.27M goodware (854K, 259K, and 154K).
-% CHECKED (session 125): joyce2025ember Tables 2-3 (Win32:Win64:.NET = 30,000:10,000:5,000 per week; weeks 1-52
-% training, 53-64 test); our splits (EMBER2024_DATA meta): tr 2,069,813 (2023-09-24 to 2024-08-10), vl 269,958
-% (2024-08-11 to 2024-09-21), ts 539,882. Families: scaleup-protocol.md (g)(1), 333 families plus 209 unlabeled.
-% MEASURED (session 46): files below 4,000,000 bytes in our SimpleDB copy, full splits: training 85.3% (benign 85.7%,
-% malware 84.8%); test benign 94.4%, malware 74.0%. "Held in full" means these files (the truncated flag false); it is
-% not section 4.4's "complete" (a file whose headers point within it).
-% PROTOCOL (scaleup-protocol.md (1)-(3)): evaluation set 2-features/files (select_files.py --complete_only, family
-% cap); one training set (~1.76M complete files); thresholds on the validation split's goodware; TPR on the test split
-% (6-results/scaleup_tables.py). MEASURED (session 114): 1,764,552 training files (4-detectors/unconstrained metrics).
-% MEASURED (session 126): feature-store meta joined with the release's file types, all splits, status ok, not truncated:
-% 2,451,581 of 2,879,653 (85.1%); malware 1,184,070, goodware 1,267,511; by type as in the text. Training 1,764,552.
-% Evaluation set: 2-features/files/select_files.py (--threshold 30, --max_per_family 10, seed 0; no detector involved).
 
 Attacking a detector and measuring what edits do to its features both mean editing files and extracting their features
 again, which is too expensive to repeat for every file in the test set. We therefore draw a smaller \emph{audit set} of
@@ -82,12 +59,6 @@ additions threat model, in which the attacker may only add content. Additions mo
 detector more to use, but its guarantee no longer covers the attacks that move, overwrite, or remove content, as most of
 ours do. We include it to measure how much detection a defender gains by assuming a weaker attacker, and what happens
 when that assumption is wrong (\Cref{sec:eval:detectors}).
-% MEASURED (session 114): 4-detectors/monotone-check, 6-results/monotone-check/violations.json: 0 violating leaf pairs
-% in every GBDT of the scale-up set (monotone-features, monotone-sums, additions-only, expert-set, trial, PV and its
-% folds).
-% One operating point (user, session 121: the two thresholds were unintelligible). The 0.1% rate survives only where
-% the price is stated (5.5) and in Appendix E (Zainab et al.'s setting); TPR at 0.1% stays in
-% 6-results/tables/detection.csv.
 
 \subsubsection{Attacks}
 To attack the models, we start with the 1,000 malicious files from the audit set.
@@ -108,24 +79,6 @@ its eighth action, code randomization, which lies outside our threat model (\Cre
 is a custom white-box \emph{adaptive} attack in the spirit of Tramèr et al.~\cite{tramer2020adaptive}.
 It uses the detector's trees, or ERDALT's gradients, to choose its edits and combines
 any operations of the full threat model (\Cref{tab:instances:catalogue}). Appendix~\ref{sec:attacks} gives the attacks' hyperparameters and implementation details.
-% Commented out (user, session 126): With the same seven actions, MAB-Malware evaded a detector on EMBER~2024's
-% features more often than any other published attack in a recent comparison~\cite{zainab2026breaking}.
-% PROTOCOL: validity rule (src/provexp/attacks/validity.py; scaleup-protocol.md (17), (21)): pefile and LIEF both read
-% the output; sections compared by virtual address, DLLs and imported functions as sets. The 4 MB output rule
-% (provexp.detectors.byte_room; item (22)) replaced the byte cap max(5%, 512 KiB).
-% Donors (item (4)): tr-donors-1, 100 training goodware, for every attack on the evaluation set; the toolkit's GAMMA
-% budget (item (22)): population 10, 51 iterations, 75 donors. The adaptive search scores every candidate by
-% extraction (decision 12 (iii), --score real), all fourteen operations with hgr (item (22)); it still aims section
-% names at the buckets the trees weigh toward benign (Appendix E). MAB-Malware (item (8)): our setting for every
-% detector (1% FPR, 60 actions, donor set 1); Zainab et al.'s setting (0.1% FPR, no byte limit) on the unconstrained
-% detector, Appendix E.
-% Zainab et al. (papers/zainab2026breaking.pdf), Table I: MAB-Malware 83.40% on their EMBER-24 GBDT; next best 30.60%.
-% Code randomization needs files randomized with IDA Pro beforehand (song2022mab, Sec. 6).
-% Tramer et al.: papers/tramer2020adaptive.pdf, Section 1: "adaptive attacks, i.e., attacks that were specifically
-% designed to target a given defense".
-% Session 121 (user): "from which Gimenez et al. learn their defense" cut. Session 125 (user): the LIEF footnote back
-% into the prose; Counting evasions folded into Attacks; Zainab et al. ran the same seven actions (their Sec. V).
-% Tables: "evaded" is the union over every attack run on that detector (user, session 49).
 
 \subsection{What Hand Analysis Misses}
 \label{sec:eval:hand}
@@ -135,23 +88,6 @@ edit moves, and one edit moves many. We applied each of the fourteen operations 
 audit set, 299,350 edits in all, and the median edit moves 238 of EMBER's features, across four to eight of its
 feature groups. We compare three hand analyses with the derived table, one we wrote before the derivation existed and
 two published ones, and all three get directions wrong.
-% MEASURED (session 114): 1-audit/catalogue/report.json: 337,108 edits generated, 299,350 applied, 0 violating the
-% derived table (strict or pre); c1 exact 48,144, flagged 133,143, 0 mismatches. CHECKED (session 116): "flagged" is
-% the declined edits; report.json pools the original files (base `orig`: 88,051 applied, 83,108 on population files)
-% with the escaped copies (`far` 82,454, `near` 82,454, `inside` 46,391, all in the population); Table 8 counts `orig`
-% only and matches edits.parquet exactly. Closure: 0 of the 294,407 on population files leave it, copies included.
-% Held-out (session 115, replacing the pilot's "100 files give the same table as 2,000", false at scale): the table
-% checked is 3-directions/loose (from the 20,000 training files, 1-audit/catalogue-checks/run.sh DIRECTIONS);
-% 3-directions/check/loose.json: the 2,000 evaluation files show no cell the training table lacks (cells_table_lacks
-% empty); 265 population cells differ, all moves the training files show and the evaluation files do not.
-% Closure (moved from 4.4, session 116): 1-audit/catalogue/report.json, applied_on_passing 294,407, leaving_population
-% 0 (all fourteen operations, the widened population).
-% Scale-up (session 114): 1-audit/catalogue/edits.parquet, applied edits, median len(moves) over EMBER's names only
-% (body_* and section_split excluded): 238 (239 with them). Pilot: 263. Groups recounted (session 118): median 5 per
-% edit; per-operation medians 4 (hdr, app, chk, ent, rsg, rdb) to 8 (imp).
-% C1 (session 31): catalogue_checks/2000-exact/edits.parquet, column `moves`, the 60,934 applied edits on files in the
-% population, EMBER's 2,568 features only (re-encodings body_*, section_split excluded). Median per operation: chk 10,
-% rdb 11, rsg 16, hdr 25, ren 122, app 362, shf 501, ext 510, imp 539, sec 548; median groups 4-8.
 
 \paragraph{Our hand table}
 We wrote our hand table before the derivation existed. We read the extractor's code and each operation's declared
@@ -186,12 +122,6 @@ free and the derived one allows only to decrease.
     \bottomrule
   \end{tabular*}
 \end{table}
-% SCALE-UP (session 114): 1-audit/hand-table/witness_counts.json (in + outside the population, of the 2,000 files):
-% overlay/sec 692+18, entry/sec 171+3, rich/ext 667+60, rich/hdr 109+17, certificates/app 0+62, relocations/app 0+63,
-% exports/app 0+9, section entropy/hdr 0+5. Row dropped (user, session 115): overlay/app has no witness at scale (0 of
-% 4,092 appends lowered the overlay size, hand-table/overlay/report.json; the pilot's 4/100 predate LIEF's overlay
-% rule, under which an append can only raise the overlay size; the derived table's `both` is conservative there).
-% Table remade in session 43 (old version, with a witness sentence per row, in git history before this commit).
 
 \paragraph{Why it errs}
 None of the errors comes from the content an edit writes. They come from rules by which the parser locates
@@ -209,10 +139,6 @@ table implies, it allows the overlay size only to increase, where Derived-Sums d
 hand detector's score on 56 of the 816 malware it detects, all of them in the population, every time with a single edit
 that adds a section, alone or carrying new imports. On three of them that one edit carries the malware below the
 threshold. The score of Derived-Sums falls on none of them.
-% SCALE-UP (session 114): 4-detectors/hand-overlay (M_full-pre with section:overlay_size nondecreasing instead of
-% dropped), 5-attacks/adaptive/none/shard-*-s114 (1340981): lowered 56/816 (sec 38, imp 18), all start and end in the
-% population, largest drop 0.56 logits; evaded 3 (one `sec` each); monotone-sums lowered 0. MAB-Malware (ours-s114):
-% 0/816. Detection 88.7/70.4 (monotone-sums 88.6/70.6).
 
 \paragraph{Gimenez et al.'s expert set}
 Gimenez et al.~\cite{gimenez2025certifiably} chose the 40 features of their expert set to be hard to lower without
@@ -238,38 +164,9 @@ bucket of a new section's size, entropy, or virtual size, for instance, an attac
 lands in the bucket and sign they want, within about a hundred tries. In Severi et al.'s attack, the error only narrows
 the features the attacker uses. A defender who made the same judgement would trust features an attacker can move, and
 \Cref{sec:eval:observed} shows a defense that does.
-% Gimenez et al. (papers/gimenez2025certifiably.pdf), Table 1: manual features, monotone GBT and monotone network, 100%
-% robustness (robustness = share of 200 detected malware no attack evades, 60 s per attack); Table 2: PV feature
-% selection 100% with all three models. Quotes, Section 5.1: "using the manual features with a monotonic model allows
-% for 100% robustness, although the classification performance is much lower"; "detection performances and robustness
-% are in a trade-off regarding features set". Our toolkit on the expert set: 0/161 (session 127).
-% The detection comparison moved here from 5.4 (session 108, docs/evaluation-note.md decision 3).
-% SCALE-UP (session 114): expert-set TPR 35.7/25.2 (AUC .892), additions-only 95.0/85.5; MAB-Malware (expert setting,
-% 5-attacks/mab-malware/expert) 137/161, minimal actions a single SR on 98; expert_adaptive.py (rename and DOS stub
-% only, up to ~935 queries) 14/161, all by rename. Toolkit 0/161 (session 127,
-% 5-attacks/toolkit/main/expert-set).
-% Expert set: run 120, scripts/a_expert_adaptive.py; the expert extractor is instrumented
-% (provexp.featuresets.ember2024.expert, bit-exact); 11 M_full holes (rows 27, 30-39 of
-% docs/evidence/direction-A-expert-set.md), each witnessed by one of our own edits.
-% Severi et al.: papers/severi2021explanation.pdf, Section 6.1 (quote checked); they use EMBER 1.0 (2,351 features).
-% Derived counts: a_directions_derived_v2/directions.csv, M_add_pre != fixed. The prose counts only the groups both
-% versions hash into the same buckets: size_hash, entropy_hash, vsize_hash (150), library_hash (256), import_hash
-% (1,024), export_hash (128): 1,430 of 1,558 movable. All of EMBER 2024's hashed features: 1,490 of 1,650 (fixed: 128
-% export buckets; 32 Rich header pairs, movable under the full threat model).
-% VERIFIED (session 35, elastic/ember features.py on GitHub; 2,351 = feature version 1 = version 2's 2,381 minus the 30
-% unhashed data-directory features). Hashed into the same buckets in both versions (version 1 gives the library and
-% import buckets alternating signs, 2024 does not): section size/entropy/vsize by name (3 x 50),
-% libraries 256, imports 1,024, exports 128 (1,558 features; 1,430 movable under additions, all but the exports).
-% Different: version 1 hashes the entry name into 50 buckets (2024: 10) and only the entry section's characteristics
-% (2024: name:characteristic of every section, 50), hashes five header fields (machine, COFF and DLL characteristics,
-% subsystem, magic; 10 each), which 2024 one-hot encodes, and has no Rich header (2024: 32 pairs). The section-name
-% argument in the prose holds for both versions.
 
 \subsection{What Observed Edits Miss}
 \label{sec:eval:observed}
-% Restructured in session 108 (docs/evaluation-note.md): knowledge learned from edits someone made, an attacker's
-% (observed attacks) or the defender's own (trial; user, session 63: "§5's lead and §5.3 gain it"). One comparison
-% table replaces the old Tables 4 and 5 (decision 4 of the note): a new defense is a row in its group.
 
 Instead of reading the extractor, a defender can learn what edits do by watching them, in the outputs of the attacks
 at hand or in edits of their own, and either way learns only from the edits that were made.
@@ -280,9 +177,6 @@ at hand or in edits of their own, and either way learns only from the edits that
 We build PV, ERDALT, and the adversarially trained detector from the same outputs, those of the eight toolkit attacks
 run against the unconstrained detector on 10,000 training malware, 73,502 adversarial examples in all. Each defense
 falls to edits that these outputs never showed.
-% PROTOCOL (scaleup-protocol.md (5), (22)): the material, 4-detectors/adversarial-training, at the GAMMA paper's
-% budget, 10,000 training malware (all, detected or not), donor set 0. MEASURED (session 114): 76,049 attempted,
-% 73,502 valid (4-detectors/material/report.json).
 
 \paragraph{What the attacks reveal}
 On the 8,460 training files in the population, the outputs lower 884 of the 1,072 features that the derived table
@@ -290,11 +184,6 @@ says an edit of the full threat model can lower. To a defender who has only the 
 the features no edit can lower. The derived table marks them as features an edit may lower before any attack runs,
 and for 72 of them our own edits of \Cref{sec:eval:hand} show that an edit does, most of them buckets of the
 sections' names, which a rename changes. MAB-Malware renames sections, but none of the toolkit attacks does.
-% SCALE-UP (session 114): 6-results/coverage/{report.json,features.csv}: train_population 8,460 files, 884/1,072
-% lowered (toolkit-operation features 862/982, warnings 20/88); 188 not lowered, 72 of them witnessed by our edits (59
-% section buckets: 48 characteristics-by-name, 10 entry name, num_empty_name; 5 strings, 4 data directories, 2 header
-% fields, 2 warnings); rename witnesses 59.
-
 
 \paragraph{PV's hole}
 PV is monotone in every feature that no output lowered, and so trusts all of them, but the derived table shows before
@@ -308,15 +197,6 @@ the two attacks, the feature whose contribution to the score fell most is one of
 the sections' names, which a new section's name or a rename moves. Adding these edits to the
 attacks PV learns from would close the hole they found, but a defender learns which edits to add only after an
 attacker has used them.
-% SCALE-UP (session 114): toolkit 0/426; adaptive 368/426 (87 by one `sec` alone, 27 by one `ren`; most evasions use
-% `sec`); MAB-Malware 194/426, minimal actions a single SR on 92, SR1 on 31. Hole (4-detectors/logs/pv-selection.log,
-% M_full): 164 features, 19.6% of PV's gain (11.6% of all gain); largest a pefile warning (Suspicious flags set for
-% section, 11.6% of PV's gain, never moved by an attack). CHECKED (session 116): 6-results/trial-audit (job on tigris,
-% DETECTORS=pv SAMPLE=400 MAB_OUT=audit-mab-pv.json): all 368 adaptive searches reproduced; leading feature in the
-% M_full hole (4-detectors/pv-selection/hole.csv) in 368/368 (335 of them with `sec`) and 194/194 MAB-Malware, always
-% lowered; section:characteristics_hash_* 328 + 176, section:entry_name_hash_* 34 + 18, others 6 (checksum 3,
-% relocation warning 2, OS version 1).
-
 
 \paragraph{What PV pays in detection}
 PV pays for the same gap a second time, in detection. It detects 59.8\% of the malware, against 87.1\% for
@@ -329,11 +209,6 @@ features, and from all of them it keeps 1,529 (\Cref{sec:attacks:observed}). Lea
 unconstrained raises PV's detection to 94.0\%, above Derived-Sums and Derived-Features, but such a detector trusts every
 feature the attacks happened to leave alone, the 164 features of PV's hole among them, and the adaptive attack evades it
 on 871 of the 904 malware it detects.
-% SCALE-UP (session 114): PV 59.8, monotone-features 87.1; header:characteristics_DLL 34.8% of the unconstrained
-% detector's gain (pilot 24%); pv-free (4-detectors/pv-free, trained in diag/s114/b: pv-sums.neutralize.txt with
-% pv-free.monotone.tsv, 1,529 - 1,118 = 411 features freed) TPR 94.0 / 84.4 at 1% / 0.1%, AUC .997 (pilot 50.9%).
-% pv-free attacked (TAG=s114, 1340981/1340982): adaptive 871/904, MAB-Malware 49/904 (11 outside the population).
-
 
 \paragraph{ERDALT}
 We train ERDALT with Gimenez et al.'s released code on the same outputs, its settings rescaled to our data
@@ -343,13 +218,6 @@ adaptive attack on 592 and MAB-Malware on 426, the latter after a median of 20 q
 changes it was shown, not the directions in which edits can move the features, and the derived table shows how far apart
 the two are. Of the layer's weight, 72\% lies in entries through which an edit of the threat model lowers the layer's
 output, about half on features that edits move both ways and the rest on features that edits can only raise.
-% SCALE-UP (session 114): toolkit 3/598 (gamma_sections 1, header_fields 2); adaptive 592/598; MAB-Malware 426/598
-% (median 20 queries); 6-results/erdalt/hole.json: weight_share_violating 0.724 (up 0.340, both 0.384). TPR 72.4%
-% at 1% FPR. (R3's margin, 6-results/tables, is not stated for ERDALT: a logit margin is not comparable across model
-% families; session 115.)
-% CHECKED (session 118): "violating" = an entry through which an allowed move lowers an output (negative on an
-% up-only feature, any on a both feature; pipeline/6-results/erdalt_hole.py); no feature is down-only.
-% Donors: the attacks' (donor set 1) and the material's (donor set 0) are disjoint training goodware; R19's control attacks with set 0. 6-results/erdalt_hole.py.
 
 \paragraph{Holding one attack out}
 Gimenez et al.\ test their defenses against the attacks they learned from. A stricter test holds one attack out. We
@@ -358,9 +226,6 @@ with the eighth (\Cref{tab:ember:loo}). No held-out attack evades PV on more tha
 version detects, so PV passes this test, yet the adaptive attack evades it on 368 of 426. ERDALT fails the test. Held
 out, GAMMA imports and header fields evade it on nearly every malware it detects, and three more attacks evade it on 61
 to 133. The test reveals that ERDALT can be evaded, but not through which features.
-% SCALE-UP (session 114): 6-results/tables/still_detected.csv, pv-loo-* and erdalt-loo-* against their held-out attack
-% (Appendix E, tab:ember:loo).
-
 
 \paragraph{Adversarial training}
 Retraining the unconstrained detector with the same outputs added to its malware leaves its detection unchanged. The
@@ -372,11 +237,6 @@ with every operation available to the adaptive attack except the entry write, wh
 attacker finds. The rounds do not protect against the entry write, which neither saw. With the entry write, the adaptive
 attack still evades the detector on 930 of the 957 malware it detects, 899 times with the entry write among its edits,
 and MAB-Malware, which the rounds did not use either, evades it on 194.
-% SCALE-UP (session 114): toolkit union 8/955 (adversarial training), 528/953 (unconstrained); adaptive 943/955 and
-% 932/953; iterated-2 930/957, 899 with `ent`, 198 with `ent` alone; MAB-Malware 194/957.
-% Iterated (scaleup-protocol.md (7); R18 step 3): 4-detectors/iterated, starting from the adversarially trained
-% detector, rounds of 1,000 disjoint training malware, `ent` held out of the rounds; tested with `ent` and MAB-Malware
-% as held-out attacks.
 
 \subsubsection{Trial}
 
@@ -403,22 +263,9 @@ Widening the trial with the toolkit attacks' outputs closes this hole, and MAB-M
 of 100 evasions the feature with the largest drop is a library bucket that the attack's donor imports hash into and
 that no trial donor touched. Trial covers only the edits and contents it tries, the derived table
 the whole threat model.
-% SCALE-UP (session 114): TPR 91.9 (monotone-features 87.1); adaptive 725/876, MAB-Malware 276/876, toolkit 203/876
-% (gamma_api 191, gamma_shift 13). MAB's audit at scale: diag/s114/trial-audit-mab.json (trial_audit.py --mab_rows,
-% session 114): leading feature free in trial's table in 276/276; strings:regex_https:// 177, regex_onlick 73,
-% regex_password 16 (all raised), parser warnings 6 (also regex_hidden 2, regex_base64 1: strings 269, session 118).
-% Warnings: trial drops the 11 its edits moved, 77 free (register 5.6;
-% kept faithful to trial's rule, user, session 115). Adaptive audit (6-results/trial-audit, 1340983; 100 of 725 sampled,
-% all 100 reproduced): leading feature free 100/100, regex_https:// 84. trial-toolkit (3-directions/trial/trial-toolkit.*,
-% 4-detectors/trial-toolkit; TPR 89.7/73.0): adaptive 529/846, MAB-Malware 1/846 (TAG=s114); audit 100 of 529, leading
-% feature free 100/100, imports:library_hash_* 96 (99 raised).
-% R18 (docs/evidence/r18-trial-competitor.md; user, session 63: §5.3 gains it). Trial table: 3-directions/trial
-% (catalogue edits + trial_probe.py; imports from donor set 0).
 
 \subsection{What the Guarantee Buys and Costs}
 \label{sec:eval:detectors}
-% Session 121 (user approved): retitled from *What Robustness Costs*; robustness first (it answers the evasions of
-% 5.3-5.4), then the price. Label kept so cross-references hold.
 
 By Corollary~\ref{cor:fw:robustness}, no edit in the threat model lowers the score of a detector built from the derived
 table on a file of the population. We test this guarantee against every attack, and then measure its price in detection.
@@ -453,10 +300,6 @@ table on a file of the population. We test this guarantee against every attack, 
     \bottomrule
   \end{tabular*}
 \end{table}
-% SCALE-UP (session 114): 6-results/tables/{detection,still_detected}.csv (escape none, attack "any", 1% FPR);
-% iterated is iterated-2. Every row trained on one training set (4-detectors/train, learned, iterated) and attacked
-% with every attack (5-attacks/*). TPR at 0.1% (removed from the body, session 121): unconstrained 91.5, expert 25.2,
-% PV 39.7, ERDALT 28.9, adversarial 91.2, iterated 91.4, trial 78.7, features 68.8, sums 70.6, additions 85.5.
 
 \Cref{tab:eval:detectors} compares all ten detectors. The ones that detect the most malware lose nearly all of it to the
 attacks. The unconstrained detector and the two adversarially trained ones detect over 97\% of the malware in the test
@@ -466,7 +309,6 @@ Only Derived-Sums and Derived-Features keep what they detect, all 817 for the fo
 return, they detect nine to ten points less of the test set's malware than the unconstrained detector.
 Derived-Additions gives up only two points, but it is built to withstand additions alone and keeps 16 of its 917
 once the attacks make other edits.
-% Session 123: the two-sided features and the sums argument moved to Section 4 (_d2_detectors.tex).
 
 \subsubsection{Robustness}
 
@@ -478,12 +320,6 @@ has no such edit, still evades the unconstrained detector on 151. The same attac
 Derived-Features on one file, which lies outside the population. The adaptive attack ran its full budget on every file
 the two detectors detect and lowered neither score by any amount, and MAB-Malware, in about 48,000 actions against each,
 evades neither.
-% SCALE-UP (session 114): price-list/table.json and 6-results: monotone-sums 88.6/70.6, unconstrained 97.4/91.5;
-% unconstrained evaded 933/953 by any attack; adaptive 932, 891 with `ent`, 192 with `ent` alone; MAB-Malware 151/953.
-% Monotone: adaptive 0/803, 0/817, min_delta_logit exactly 0 (escapes included); toolkit 1/803 (gamma_shift, file
-% eb61a5bd..., outside the population: EXPORT and LOAD_CONFIG past the end), 0/817; MAB-Malware 0/803 and 0/817
-% (48,180 and 49,020 pulls). The cost as a limitation: user, session 114 (future work: reduce the gap).
-
 
 \paragraph{Where the guarantee holds}
 The guarantee holds on the population (\Cref{sec:instances:population}), which contains 698 of the 803 malware that
@@ -496,10 +332,6 @@ first two are entry writes, under which the population is closed, so the file st
 attack that follows. The third, which is not one of our operations, does take every file out. After each write, applied
 to every malware file, the adaptive attack and the toolkit attacks evade the two detectors only on that same file, and
 no candidate of the adaptive attack lowers either score.
-% SCALE-UP (session 114): adaptive parquets, start_in_population of the detected malware: 698/803, 715/817; benign
-% test files of the evaluation set in the population 985/1,000 (1-audit/population). Escapes: toolkit evades
-% monotone-features on the same file under each escape (gamma_shift), monotone-sums on none; adaptive min_delta_logit
-% exactly 0 under every escape. With the cert and debug escapes 11 detected files could not take the write.
 
 \paragraph{Beyond the guarantee}
 Real attack tools do not always edit a file the way an operation declares. When MAB-Malware removes the debug or
@@ -509,16 +341,6 @@ a section has no raw data. Such outputs lie outside the threat model, so Corolla
 cover them. On 26 files in the population
 they lower the score of Derived-Sums, by at most 0.21 logits and never below its threshold, and
 they never lower the score of Derived-Features.
-% SCALE-UP (session 114): 5-attacks/mab-malware/results.parquet, p_lowest < p_clean on 26/817 (monotone-sums), all in
-% the population, 0/803 (monotone-features). diag/s114/mab_replay.py, each action alone on the 26: RD lowers 14, RC 6,
-% SP 6 draws of 130 (3 files), others none; 23 of 26 files lowered by a single action. mab_sp.py: SP's room is
-% next section's PointerToRawData - PointerToRawData - VirtualSize (arm.py, get_available_size_safe), so it overwrites
-% past SizeOfRawData (153cf1c5: inter-section bytes, body string counts fall) or from offset 0 when SizeOfRawData is 0
-% (20664f90, 3104fdd0: the headers and imports overwritten).
-% Upstream arm.py: ArmRD zeroes the CodeView data (debug type 2) and the entry, ArmRC zeroes
-% the certificate bytes and the entry.
-% Session 106 (user): GAMMA's LIEF rebuild out of the body; session 107 restored one sentence in 5.1 *Attacks* (77df5b5,
-% why we write the toolkit's edits with our own code), which stands; the full account is in Appendix E.
 
 \subsubsection{Price}
 
@@ -543,15 +365,6 @@ six more, among them adding a section and appending, change no direction of the 
 nothing. Renaming makes the most features two-sided, 301, yet leaving it out recovers only 0.2. Reading the sums instead
 of the features recovers 1.5 points. Each recovery is measured with every other operation kept, so the recoveries do not
 add up to the price.
-% SCALE-UP (session 114): 4-detectors/price-list/table.json, measured on the full threat model (entry write included):
-% unconstrained 97.4/91.5; dropped only 96.2/88.0; M_full 88.6/70.6; no-imp 92.4/79.9; no-ent 92.0/79.9; no-chk 91.3/
-% 76.5; no-hdr 90.1/73.4; no-overwrites (dos, hdr, chk) 92.6/79.6; no-ext 88.8/72.4; no-ren 88.8/69.2; no-slk 88.7/70.8;
-% no-dos 88.7/70.8. variants.json: no-chk regains 1 feature (header:optional_header_CheckSum), no-ren 301, no-slk 256
-% (body histogram). Features detector 87.1. app, sec, shf, hgr, rdb, rsg left out: `derive` writes no variant because
-% the table is identical to M_full's, so their price is exactly 0 (session 114). The debug share: diag/s114/b
-% (free-debug, M_full with the two debug-entry features nondecreasing instead of dropped): 89.1/72.1 against
-% 88.6/70.6, so 0.5 of no-ent's 3.3 (pilot: debug 0.6 of 3.9).
-% Pilot paragraphs "The entry write's share" and "Where the rest lies" replaced (git history).
 
 \paragraph{The width of the threat model}
 The guarantee covers exactly the threat model the table was derived from, and a narrower one costs less. Built for the
@@ -560,8 +373,3 @@ instead of 88.6\%. The edits outside that threat model then evade it. The adapti
 evasion, evades it on 901 of the 917 malware it detects, and the header fields attack, which overwrites fields in place,
 on 131. No edit inside the additions threat model evades the detector on any file. A defender chooses the threat model,
 and with it which edits the detector withstands and what that costs in detection.
-% SCALE-UP (session 114): additions-only 95.0/85.5; adaptive 901/917, every evasion with at least one overwrite (none
-% with additions alone; its "soundness violation" flag ignores the threat model); toolkit 131 header_fields, 1
-% dos_extend, 1 format_exploit; MAB-Malware 6/917.
-% The shifts model (§4.2) is not used here until a shifts detector exists (deferred, user, session 108;
-% docs/evaluation-note.md decision 6).

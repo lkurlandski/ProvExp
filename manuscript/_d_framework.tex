@@ -1,10 +1,3 @@
-% Section 3: the framework. Rewritten 2026-11-04 from docs/archive/framework/framework-spine.md with the user's decisions and comments
-% (theory without domain examples, D2; no tables or figures for now, D3/D4, the tables are backed up in
-% backup/framework-tables-2026-11-04.tex). Source of the math: docs/archive/framework/formalization.md (frozen). Proofs: _j_proofs.tex.
-% 2026-11-05: the toy example and the ties to real feature sets were cut (user); the pre-cut text is in
-% backup/framework-before-cuts-2026-11-05.tex, to refactor into Section 4 where useful. The sign-rule tables moved to
-% the proofs appendix (_j_proofs.tex) the same day, and the prose had a readability pass (math unchanged).
-
 The feature mappings we study find pieces of their input, add up what each piece contributes to a set of running
 totals, and compute each feature by a formula over a few totals. \Cref{sec:fw:model} defines this class of
 \emph{sum-then-readout extractors}. \Cref{sec:fw:side-effects} computes the exact change of every feature under one
@@ -15,8 +8,8 @@ hold the notation, a short introduction to the algebra, and the proofs.
 \subsection{Sum-then-Readout Extractors}
 \label{sec:fw:model}
 
-% Spine: docs/archive/framework/framework-design.md, Section 11 (approved 2026-11-05). Notation: lowercase Greek for the maps of the
-% factorization (pi, sigma, rho, nu); calligraphic for the spaces they connect (Z, V, S, X); tau for kinds.
+% Notation: lowercase Greek for the maps of the factorization (pi, sigma, rho, nu); calligraphic for the spaces they
+% connect (Z, V, S, X); tau for kinds.
 We call the code that computes a feature mapping its \emph{extractor}, the pieces it finds \emph{items}, the running
 totals \emph{sums}, and the formula of each feature its \emph{readout}. Each of the three stages is a map, and the feature mapping is their composition:
 \begin{equation}
@@ -177,8 +170,6 @@ its value, and the rest of this section computes from it.
 \subsection{Edits and Their Side Effects}
 \label{sec:fw:side-effects}
 
-% Spine: docs/archive/framework/framework-design.md, Section 12 (approved 2026-11-05). Revised in the review sprint
-% (docs/archive/framework/sprint-framework-review.md): round 1 2026-11-07, round 2 2026-11-08 from a six-paragraph spine (no example).
 An edit applies a transformation $T$ to an input $z$ and gives $z' = T(z)$. Its side effects are usually found by
 applying the edit and extracting the features of $z'$. This subsection describes an edit instead by its delta, the
 items it removes and adds, and proves that the delta and the item table of $z$ give the features of $z'$ exactly (before the edit is
@@ -248,9 +239,6 @@ rules lack for maxima and minima, the values that remain after a removal.
 \subsection{Sound Directions}
 \label{sec:fw:directions}
 
-% Spine: docs/archive/framework/framework-design.md, Section 14 (2026-11-05). Review sprint (docs/archive/framework/sprint-framework-review.md),
-% 2026-11-08: round 3 from the gated plan; 2026-11-09: round 4 from docs/archive/framework/sound-directions-math.md, in blocks with the
-% user's review after each (block 1: lead, Def 7, Omega).
 Proposition~\ref{prop:fw:side-effects} needs the delta of each edit, and a set of edits that allows any content
 has too many deltas to compute one by one, yet an attacker and a defender both need to know what all of them can do.
 This subsection computes, for every feature, the directions in which the edits of such a set can move it, and proves
@@ -406,9 +394,6 @@ bounds into a bound on the feature. This is abstract interpretation~\cite{cousot
 follows from the signs of its factors without the numbers, a feature's direction follows from the directions of its
 sums, soundly but possibly loosely.
 
-% Session 108 (user): Section 3.4 (Sequences and Robust Detectors) merged into this subsection; the robust detectors
-% (monotone with respect to D, Corollary 1) moved to the lead of Section 5; since session 123 their own section
-% (_d2_detectors.tex).
 A sound table bounds how the features of an input can move under one edit of a threat model, but an attacker applies a
 sequence of edits. The table applies at every step of the sequence if the population is \emph{closed} under
 $\mathcal{M}$: no transformation in $\mathcal{M}$ takes an input of $Z$ outside $Z$.

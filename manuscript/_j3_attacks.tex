@@ -1,7 +1,4 @@
-% Appendix E: the attacks and defenses of Section 5 (split from Appendix D, session 106). Session 108: mirrors §5's
-% subsections (memory: appendix mirrors body); no subsection for 5.2, which needs none. Rule for added defenses
-% (docs/evaluation-note.md, decision 5): a row in the comparison table (tab:eval:detectors) and the per-attack table, a paragraph in E.2 on how it was
-% built and ported.
+% Where every number comes from: docs/number-sources.md.
 
 This appendix gives the details of the attacks and defenses that \Cref{sec:evaluation} runs, in the order of its
 subsections.
@@ -19,7 +16,6 @@ why they rarely evade ours. The released GAMMA attacks write their sections and 
 rebuilds the file's layout and moves content that no operation moves. We keep GAMMA's search and write the edits it
 chooses with our own code, growing the headers first where they lack room for the new entries in the section table; where no growth
 makes room, the attack does not apply to the file.
-% docs/scaleup-protocol.md item (22): diag/s105/malconv_control.py (16, 14, 9, 6, 5 of 20) and toolkit_reach.py.
 
 \paragraph{The adaptive attack.} The adaptive attack of \Cref{sec:eval:setup} is a beam search. At each step it applies
 random candidate edits to the three lowest-scoring files found so far, writes each candidate with our own code and
@@ -27,8 +23,6 @@ extracts its features, and keeps the three lowest-scoring files; after three ste
 from the original file. The search ends when a file evades the detector or after it has scored 5,000 candidates. When it adds or renames a section, it picks a name whose hash lands in a bucket the detector's
 trees weigh toward benign. When it adds a section or imports and the headers lack room for them, it grows the headers
 first, as the GAMMA attacks do.
-% pipeline/5-attacks/adaptive (adaptive.py, --score real at the scale-up; decision 12 (iii)); target_buckets reads the
-% booster; hgr added in session 105 (item (22)).
 
 \paragraph{MAB-Malware.} We run the authors' code unchanged except for how it hands files to the detector. Upstream,
 the attack, its minimizer and the detector run as three threads that pass files through folders on disk; we call the
@@ -40,10 +34,6 @@ detector and malware differ from ours. At our 1\% rate, MAB-Malware evades the u
 \Cref{tab:eval:detectors} on 151 of the 953 malware it detects; at their 0.1\% rate and without a limit on the bytes
 added, it evades the same detector on 455 of the 867 it detects there. The threshold makes the difference: lifting
 the byte limit at our rate adds one evasion.
-% SCALE-UP (session 114): 5-attacks/mab-malware/table.json (unconstrained 151/953; uncapped 152) and zainab/table.json
-% (455/867 at 0.1% FPR, no byte limit).
-% Zainab et al., Table I (MAB-Malware on EMBER-24, 83.40%) and Table IX (EMBER-24 at 0.1% FPR); no byte limit stated.
-% scripts/mab_attack.py (MABChannel, run_sync); tests/test_mab_attack.py; third_party/mab_malware (upstream 91a518a).
 
 \paragraph{Each attack separately.} \Cref{tab:ember:per-attack} gives, for every detector of
 \Cref{tab:eval:detectors}, the malware each attack evades.
@@ -78,10 +68,6 @@ the byte limit at our rate adds one evasion.
     \bottomrule
   \end{tabular*}
 \end{table*}
-% SCALE-UP (session 114): 6-results/tables/still_detected.csv (escape none, 1% FPR, column "evaded"); the expert
-% set's toolkit row: session 127; its adaptive is expert_adaptive.py (rename and DOS stub only). The GAMMA columns count
-% over the files each attack applies to (not-applicable files leave the denominator).
-% Rows grouped as the comparison table (tab:eval:detectors; session 108).
 
 \subsection{What Observed Edits Miss}
 \label{sec:attacks:observed}
@@ -95,12 +81,6 @@ from samples the size of Gimenez et al.'s, about 1,033 outputs, and 1,529 from a
 the buckets of exported names, each of which some output lowers once the sample is large enough. PV's selection
 thus changes little with the number of outputs; what lowers its detection is that every feature no
 output moved must be kept monotone (\Cref{sec:eval:observed}).
-% SCALE-UP (session 115): 6-results/pv-size (pipeline/6-results/run.sh part pv-size), 200 draws per size, valid
-% outputs only (73,502 of 9,987 malware): 1,784 at 10 files, 1,702 at ~1,033 outputs, 1,659 at 3,183, 1,613 at 1,000
-% files, 1,529 at all. Lost from ~1,033 to all (~170): exports 128 (to 0), warnings 34, strings 25, header 19, Rich 18.
-% The retrain at several sizes was not run: no claim here about detection against sample size.
-% a_pv_hole.py rule (kept = min observed delta >= -tol, monotone +1); at the scale-up pv_hole.py --exclude in
-% 4-detectors/learned, selected among EMBER's features (the re-encoded sums dropped).
 
 \paragraph{ERDALT.} We follow Gimenez et al.'s released code with one change: the output layer's weights are kept
 nonnegative, like those of the layers below it, so that the network is monotone as their Proposition~3 requires; the
@@ -112,24 +92,16 @@ epochs, with the learning rate's patience shortened in proportion; the features 
 their selection criterion, fewer than 5 violated entries over all changes, becomes the same rate per change, fewer than
 356. Their batch size of 16 becomes 256. No epoch meets the rescaled criterion, so we keep the one with the fewest
 violations.
-% docs/erdalt-diagnosis-plan.md (sessions 82-100); src/provexp/models/erdalt.py (project_monotone); docs/upstream-
-% issues.md, item 8. Session 100: validation AUC 0.978, test 0.981, 35,594 violations against 381 (pilot
-% material; the scale-up's criterion is < 356, epoch 61 of 68 kept, 4-detectors/logs/train-erdalt.log; their literal w2:
-% 769 violations at 0.914), kept as is (user). The material's count: 73,502 valid outputs (session 114).
 
 \paragraph{Adversarial training.} The adversarially trained detector is the unconstrained detector retrained with the
 outputs of the toolkit attacks added to its malware. Iterated adversarial training starts from it. Each round runs
 the adaptive attack, with every operation except the entry write, on 1,000 training malware not used before, adds the
 evasive outputs to the malware, and retrains; we run two rounds.
-% 4-detectors/adversarial-training (material), learned (advtrain), iterated (two rounds; scaleup-protocol.md (7),
-% (11): starting point chosen by Claude, the adversarially trained detector).
 
 \paragraph{Trial.} The trial table learns from the edits of \Cref{sec:eval:hand} on the 2,000 files of
 the audit set and from a second pass over the same files: every section renamed, the section slack, the DOS
 header and stub, and the loader-ignored header fields all overwritten at once, with zeros, random bytes, and printable
 text, and imports added from 100 benign training files.
-% 3-directions/trial (trial_probe.py, trial_table.py; donor set 0). Trial-toolkit (3-directions/trial-toolkit, session 114): the trial
-% table widened with the toolkit attacks' outputs.
 
 \paragraph{Leave-one-out.} \Cref{tab:ember:loo} gives the folds of \Cref{sec:eval:observed}.
 
@@ -154,8 +126,6 @@ text, and imports added from 100 benign training files.
     \bottomrule
   \end{tabular}
 \end{table}
-% SCALE-UP (session 114): 6-results/tables/still_detected.csv, each fold against its held-out attack (escape none, 1%
-% FPR; detected over the files the attack applies to). Attack names as in Table 2.
 
 \subsection{What the Guarantee Buys and Costs}
 \label{sec:attacks:cost}
@@ -189,6 +159,4 @@ threat model in turn, the numbers \Cref{sec:eval:detectors} draws on.
     \bottomrule
   \end{tabular*}
 \end{table}
-% SCALE-UP (session 114): 4-detectors/price-list/table.json, on the full threat model (entry write included); the
-% three header overwrites = dos, hdr, chk (price_list.py OVERWRITES). Not trained: app, sec, shf, hgr, rdb, rsg (each leaves the table unchanged; caption).
 

@@ -1,9 +1,3 @@
-% Section 2, Background and Motivation: Pierazzi et al.'s problem space, constraints, side effects, and the reachable
-% set; the four lines of work (attacks and defenses, in either space) that need part of the reachable set, and the gap
-% they share. Spine: docs/archive/framework/framework-spine.md (P1-P4), with the user's decisions and comments of 2026-11-04 (no domain
-% examples while the theory is drafted). Revised 2026-11-06 after the user's review: Pierazzi et al.'s ideas stated
-% as fact, the reachable set in its own paragraph, the 2x2 attacks/defenses framing, and a short closing paragraph.
-
 We follow the formalization of problem-space attacks by Pierazzi et al.~\cite{pierazzi2020intriguing}. A classifier
 does not see the objects of its domain, such as programs, documents, or network traffic, but vectors of numbers
 computed from them. The objects form the \emph{problem space} $\mathcal{Z}$, the vectors form the \emph{feature space}
@@ -37,9 +31,6 @@ advance, because the problem-space constraints cannot be expressed analytically 
 form~\cite{pierazzi2020intriguing}. Attacks find them by applying each candidate transformation and extracting the
 features of the result. Yet once a transformation is fully specified, consolidation included, the vector it
 produces is fixed by the feature mapping alone, so computing its side effects is a question about $\varphi$.
-
-% EXAMPLE (removed, D2): appending content to a file changes every feature normalized by the file's size, although
-% the content touches none of the structures those features describe (EMBER: every section's size ratio falls).
 
 Side effects concern the point that one transformation reaches. Whether an attack can succeed, or a defense hold,
 depends on every point the attacker can reach. Let $\mathcal{T}$ be the set of transformations, and of finite sequences

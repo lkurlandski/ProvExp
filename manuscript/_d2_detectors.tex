@@ -1,10 +1,3 @@
-% Section 4, From Directions to Detectors (about 800 words; decision 14, docs/evaluation-note.md, section 8). Session
-% 123 (user): its own section between the framework and the instance, because nearly all of it rests on Sections 2-3
-% alone and Section 4 (the instance) already speaks of robust detectors. Format-free like Section 3: no PE details here;
-% EMBER's three derived detectors are named in the evaluation's Setup. Corollary 1 never goes back into Section 3
-% (decision 13). Paragraphs: bridge from Proposition 2; robustness from a table (Definition, Corollary); building a
-% detector (constraints, features or sums, threat model); where a table comes from; what a wrong table costs.
-
 Proposition~\ref{prop:fw:sequences} guarantees that any sequence of edits moves each feature only in a direction that a
 sound table allows, and monotone detectors turn a bound of this kind into robustness. If the attacker's edits can only raise features, a detector whose score never falls when a feature rises cannot be
 evaded by them~\cite{incer2018adversarially,gimenez2025certifiably}. A direction table carries this argument over to
@@ -43,9 +36,7 @@ Many features are two-sided only because of their readout. A normalized bin fall
 rises (\Cref{tab:fw:readouts}), so an edit that only adds items can lower a bin's share although no count falls. The
 sums of a sum-then-readout extractor have directions of their own (Definition~\ref{def:fw:sum-direction}), and we can
 train the detector on the sums instead of the features, where it keeps the counts whose shares it would drop. The
-% TODO (user, session 123): how to present training on the sums (we do: the "Monotone, sums" rows of the
-% detectors table; 6.4 "Reading the sums instead of the features recovers 1.5 points") is to be decided once the user
-% has seen where it comes up in Section 6. The user prefers this original wording for now.
+% TODO: how to present training on the sums (Derived-Sums is the main detector of the evaluation).
 corollary holds there too, since the sums are the features of an extractor whose readouts are the identity. Both
 kinds of detector depend on the threat model the table is derived for. A narrower threat model leaves more features
 moving one way only, and its detector can use more of them, but edits outside that threat model can evade it.

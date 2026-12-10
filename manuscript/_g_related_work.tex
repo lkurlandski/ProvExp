@@ -1,9 +1,3 @@
-% Section 6, Related work (about 700 words; up to ~1,200 while drafting): problem-space attacks, constraints over
-% features, hardening by retraining, monotone and verified detectors, certified defenses, incremental computation.
-% Cut 30-40% in session 84 (2026-11-17) following docs/related-work-plan.md; abstract interpretation and incremental view
-% maintenance are credited in Sections 3.2-3.3, so the last paragraph keeps only the difference.
-% Spine: docs/writing-spec.md reaction log (2026-11-03).
-
 \paragraph{Problem-space attacks}
 Our work builds on the formalization of problem-space attacks by Pierazzi et al.~\cite{pierazzi2020intriguing}. They
 describe an attack as a sequence of transformations applied to an object under problem-space constraints, and relate the
@@ -19,8 +13,6 @@ sum-then-readout extractors (Definition~\ref{def:fw:extractor}), our work comput
 itself: exactly for a given edit and, for every edit in a declared set, as the direction in which each feature can move,
 including edits no attack has tried.
 
-% Paragraphs 1-4 revised after the user's written review (2026-11-04) and accepted as a draft; the user will fine-tune
-% them by hand.
 \paragraph{Constraints over features}
 A second line of work keeps the attack in feature space, where gradients and search are cheap, and restricts it to
 realizable feature vectors by constraints over features: some features are immutable, and others are tied together, as
@@ -68,8 +60,6 @@ converse, that every robust detector can be written as a monotone classifier ove
 their empirically robust ERDALT from observed attacks. Chen et al.\ specify what an attacker can afford from domain
 knowledge, training tree ensembles against costs that differ across features and between raising and lowering
 one~\cite{chen2021cost}, and classifiers that satisfy monotonicity and other properties~\cite{chen2021learning}.
-% Verified 2026-11-04 against arXiv 2105.11363: Property 1 and Sec. 6.1 ("Monotonic Directions": suspiciousness and
-% economic cost); datasets: cryptojacking, Twitter spam accounts, Twitter spam URLs.
 Their verifiably robust PDF classifiers~\cite{chen2020training} rely instead on the feature set: Hidost's
 features~\cite{srndic2016hidost} are simple enough to show which of them inserting or deleting a subtree of the document
 can change. Wang et al.~\cite{wang2022robust} also guarantee robustness by design, normalizing each input to a canonical

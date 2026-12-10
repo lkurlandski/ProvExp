@@ -1,10 +1,4 @@
-% Section 4, Instantiating the Framework (docs/paper-mock.md, Section 4: about 1,000 words; working note, archived:
-% docs/archive/instances-note.md; PLAN.md decisions 1, 2, 8, and 9). Written in blocks with the user's review after
-% each, 2026-11-09/10; revised after Claude's reviews with the humanistic-paper-review skill in sessions 38 and 40.
-% Session 106 (2026-11-23): restructured with the user around what Section 5 needs (the features, the edits by the
-% names Section 5 uses, what is proven and what is checked, where the guarantee holds); target ~1,500 words. The
-% bookkeeping it sheds (declared changes per operation, the past-the-end exception) is in Appendix D; the toolkit
-% attacks are introduced in Section 5.1. The text of the previous structure is in git history (up to b1a544c).
+% Where every number comes from: docs/number-sources.md.
 
 The results of \Cref{sec:framework,sec:detectors} hold for any sum-then-readout extractor, but each extractor works on inputs of its
 own format, and applying the results means mapping the framework's constructs onto that format. To reason about evasion of a deployed classifier, we must express the
@@ -45,8 +39,6 @@ finds a particular irregularity in the file, and since we do not model which byt
 items, and we drop them. Earlier versions of EMBER did without them~\cite{joyce2025ember}, and a detector trained
 without them detects as well as one trained with them. The other 2,480 features form a sum-then-readout extractor
 (Definition~\ref{def:fw:extractor}), whose readouts give each of them exactly as EMBER computes it.
-% SCALE-UP: warnings dropped, 4-detectors/price-list/table.json (+0.05 points TPR at 1% FPR); readouts exact on all
-% 2,000 evaluation files, 1-audit/item-checks/exact/report.json (g1, g2).
 
 We modify EMBER's extractor so that, along with these features, it records each file's item table and sums. The sums
 are useful as features in their own right, because an edit's effect on a sum is often easier to predict than its effect
@@ -54,7 +46,6 @@ on the feature read from it. Appending bytes, for example, can only raise the nu
 byte histogram, however, gives each value's share of the file, so appending bytes of one value lowers the share of
 every other value, although their counts stay the same.
 
-% NOTE (user, 2026-12-08): this paragraph is a good candidate to move to Appendix D later.
 We also change one rule of pefile~\cite{pefile}, the parser EMBER uses. The PE format does not unambiguously define where
 the overlay begins, so parsers use their own heuristics. Pefile starts the overlay after
 the last section or after any structure that a data directory entry points to, whichever ends later, even when the
@@ -62,7 +53,6 @@ loader ignores the entry, so that editing an unused entry can move the start of 
 heuristic instead, which starts the overlay where the last section ends. Appendix~\ref{sec:ember} lists this change
 and four smaller ones, each a fix of a bug in EMBER or its parser, with their reasons, and gives the items, sums, and
 readouts in full.
-% R7, docs/evidence/r7-overlay-rule.md §5 (user, 2026-11-13): LIEF's rule installed in pefile by features.py (f0d2bb1).
 
 \subsection{Threat Model}
 \label{sec:instances:catalogue}
@@ -84,12 +74,6 @@ come from published attacks, and we add two, each a step that one of the publish
 together with appending, it lets malware carry the certificate of a benign program. EMBER's extractor reads such a
 certificate without checking it, and copied certificates have led numerous anti-virus products to miss known
 malware~\cite{kim2017certified}. \Cref{tab:instances:catalogue} lists all fourteen operations.
-% The extractor's authenticode features (signify) count certificates and read signing times; nothing checks the hash.
-% First proposers (session 113): anderson2017evading's action list (Black Hat white paper; same list in their 2018
-% arXiv paper): add imports, rename, add section, append to section slack, break signature, debug info, break checksum,
-% append to the overlay. Header fields: not in Anderson et al.'s list although demetrio2021adversarial credits them;
-% Demetrio et al. 2021 define the manipulation (secml-malware's header fields attack). Partial DOS: demetrio2019explaining;
-% Extend and Shift: demetrio2021adversarial.
 
 We split the operations into three nested threat models by what the attacker may do to the content already in the
 file, which they may leave alone, move, or change. Under \emph{additions}, the attacker only adds new content, by
@@ -207,7 +191,3 @@ files. Since the population is closed under the threat model, however, our opera
 and a defender can recognize the files outside it from the same parse that extracts the features and examine them by
 other means. A detector still scores them, and \Cref{sec:evaluation} reports its
 results on them separately.
-% SCALE-UP (session 114): 1-audit/population/report.json, the evaluation set (1,000 malware, 1,000 benign, all at
-% most 4 MB): population 1,849 (benign 985, malware 864), incomplete 142 (benign 15, malware 127), unusual layout 9
-% (malware). Closure: reported in 5.1 (session 116). The evaluation set is drawn by family, so its shares differ
-% from the test split's.
