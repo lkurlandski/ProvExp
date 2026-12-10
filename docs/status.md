@@ -13,8 +13,8 @@ abstract, ethics and open science are empty, and come last.
 
 **Theory.** Bounds on size are worked out (`docs/evidence/theory-analysis.md`, part H) and not in the manuscript.
 
-**Cleanup (2026-12-10).** Manuscript comments and docs cleaned up. Waiting on the user: the drafts in
-`docs/cleanup-draft/` of a shorter `CLAUDE.md`, the memories, and the writing guide.
+**Cleanup (2026-12-10).** Done: `CLAUDE.md`, the memories, the docs and the manuscript's comments. Earlier versions are at
+tag `pre-cleanup`.
 
 ## Next
 

@@ -9,8 +9,7 @@ description: >
 
 # Cutting a manuscript section to length
 
-This is a process, not a style guide. What the prose should sound like is the user's taste (`docs/writing-spec.md`,
-the user's accepted text); a cut must still read as they would write it. It was first run on §3 in session 99, after
+This is a process, not a style guide. What the prose should sound like is the user's taste (`docs/writing-guide.md`); a cut must still read as they would write it. It was first run on §3 in session 99, after
 the easy cuts had been made in session 97; the user called it "a very effective session".
 
 ## 1. Read and measure
@@ -18,8 +17,7 @@ the easy cuts had been made in session 97; the user called it "a very effective 
 - Read the whole section once, and the parts of other sections it points to (proofs, back-references).
 - Count words with `texcount -brief -nosub` per subsection (captions count separately). Keep three numbers in view
   throughout: the target range, the current count, what remains.
-- Read the newest entries of `docs/writing-spec.md` and the resume prompt's list of rejected cuts. A cut the user has
-  rejected is not proposed again.
+- Read `docs/writing-guide.md`. A cut the user has rejected is not proposed again (`docs/reviews/evaluation-cuts.md`).
 
 ## 2. Draft the items
 
@@ -57,7 +55,7 @@ effect on three aspects, in this order of importance:
 Where a cut costs (i) or (ii), propose a revision that keeps most of the saving with a few words back (a scope
 clause, a soundness caveat, a term a later section refers back to, the one example a hard definition needs). Check
 especially that no back-reference elsewhere loses its target, and that a cut does not undo a fix the user asked for
-earlier (search `docs/writing-spec.md`).
+earlier.
 
 Present the items **ordered from least to most disruptive**, each with its revised text (if any), its saving
 (original → revised), and the assessment with **each aspect on its own line**, so the user can review quickly:
@@ -79,4 +77,3 @@ that we didn't quite hit 3250"). Offer the cheaper original for items where the 
   what the items did not show in isolation (session 99: a revised sentence that, in place, said the same thing
   twice). Fix such slips directly if they keep the approved meaning, and report them.
 - Commit, and report the counts per subsection before and after.
-- Log the user's reactions raw in `docs/writing-spec.md`; do not turn them into rules here.

@@ -19,5 +19,7 @@ evade. Section 6 reports findings; it does not argue for a defense.
 **Settled:** the detectors are Derived-Sums (the main one), Derived-Features and Derived-Additions, never "the derived
 detector". Detection is at one operating point, a 1% false-positive rate, in the body.
 
+Read `docs/writing-guide.md` before editing prose.
+
 **How the user likes to work:** keep the current sentences and change what each comment names, then show old and new.
 Read the rendered text before showing it. Check with `make` and `make check` in `manuscript/`.

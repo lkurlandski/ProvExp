@@ -23,7 +23,7 @@ A path under `docs/archive/` or another missing document is in git: `git show pr
 | `graveyard.md` | dropped ideas, before proposing one |
 | `domain-selection-brainstorming.md`, `parked/` | other domains and applications, when the user asks |
 | `reviews/` | the simulated review (`2026-11-12-*`), proposed cuts, and how to run another (`reviews/review-prompt.md`) |
-| `writing-spec.md` | the user's reactions to drafts (to be retired) |
+| `writing-guide.md` | drafting or editing the paper's prose |
 | `checkpoint-prompt.md` | the user's end-of-session prompt |
 
 ## Evidence (`evidence/`)
