@@ -47,10 +47,10 @@ another round of feedback in a fresh session." It is applied and committed:
 - **Table 3:** the *Evaded* column (different denominators; the user: "that doesn't seem like a good methodology")
   became *Detected of 1,000, before / after* the attacks; rows and groups renamed.
 
-Open: the toolkit attacks were never run on the expert set at scale (Appendix E's per-attack table shows dashes; its
-adaptive attack uses only renames and the DOS stub, the only edits that can lower its features). The Setup does not
-mention it. The user wants them run: a separate experiments session does it
-(`docs/resume-prompt-experiments.md`).
+The toolkit attacks on the expert set, missing when Setup was revised, were run in session 127: 0 of 161 evaded.
+Appendix E's per-attack table has the row, 6.2 says that our runs confirm Gimenez et al.'s report, and Table 3 is
+unchanged. The expert set now faces the same toolkit and MAB-Malware attacks as every detector; only its adaptive
+attack differs (renames and the DOS stub, the only edits that can lower its features).
 
 ## 3. This session
 
