@@ -11,6 +11,24 @@ The "implied" notes are earlier readings, not instructions; several of them were
 
 ## Reaction log
 
+- **2026-12-10, session 126, §6's lead and Setup, two rounds.** First read (of session 125's text): the lead leans on
+  section references (give them in order, in parentheses); "Stop constantly writing 'Gimenez et al.' everywhere. It's
+  like you have a crush on them"; summaries "not flow smoothly". *Detectors*: "it's not necessary to state that we're
+  training 'with one seed'"; the threshold sentence "a super confusing and indirect way to state something very
+  simple"; "derived" detectors and a "derived detector" "a really, really, stupid naming convention"; "The paragraph
+  has no structure"; still unclear what the ten are. "They are black-box.": "Fragment". Toolkit paragraph's end "50%
+  shorter or cut. I feel like a broken record". *Our edits*: "still a complete and utter mystery as to why this
+  subsubsection exists". Second read (of Claude's new text): "I'm starting to feel hopeless ... Everytime we try to edit
+  this section, it feels like you just make it worse than before. You repeatedly disregard my criticisms and make
+  adjustments I didn't ask for." Lead: "failing to make these sentences feel like a cohesive story rather than an
+  enumeration. If you cannot tie them together properly ... enumerate them explicitly". *Dataset*: "I didn't ask you to
+  completely rewrite the paragraph. You should have simply adjusted the current version ... demonstrably worse.
+  Revert". *Detectors*: "horrible. Five out of six of the paragraphs have three sentences or less." *Attacks*: "very
+  good. Let's put it all into one paragraph". Attack setup: "quite good. Let's name it 'Attack Procedure'". A Setup
+  lead of one sentence: "If this is all we're saying here then we should delete it, obviously." Attacking each
+  detector on a different subset of the malware "doesn't seem like a good methodology" (Table 3 now counts the same
+  1,000). Third version: "Okay, I'm going to accept this for now."
+
 - **2026-12-09, session 125, §6's lead and Setup, first read since the refactor.** Overall: "not terrible", "a lot
   of comments". Mid-read the user asked whether 6.2-6.4 "really ask valuable research questions that security
   practitioners care about"; Claude proposed reframing the headings around practitioners' questions and reordering 6.2,

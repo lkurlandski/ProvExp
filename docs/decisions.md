@@ -291,6 +291,9 @@ one of them; do not read it every session.
     *Session 124 (2026-12-09):* §6 replanned to fit (`docs/evaluation-note.md`, section 9): retitled *What Each Source
     of Directions Misses*; it no longer restates §4; "the derived detector" is the one on the sums for the full threat
     model, compared like for like (a detector on EMBER's features against the derived detector on the features).
+    *Session 126 (2026-12-10):* the three are named **Derived-Sums** (the one above), **Derived-Features** and
+    **Derived-Additions**; "the derived detector" is not used. Table 3 reports, for every detector, how many of the
+    same 1,000 malware it detects before and after the attacks. Setup has no *Our edits* (the checks are in 5.3).
 
 ## Settled decisions (carried over)
 

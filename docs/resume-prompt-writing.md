@@ -1,7 +1,7 @@
-# Resume prompt (writing track): the user's read of §6.2-6.4, then §4's sums TODO
+# Resume prompt (writing track): the user's re-read of §6's lead and Setup, then 6.2-6.4
 
-Written 2026-12-09 (end of session 125; replaces session 124's prompt, archived as
-`docs/archive/resume-prompt-writing-2026-12-09-s124.md`). Self-contained: read `CLAUDE.md` (loaded automatically) and
+Written 2026-12-10 (end of session 126; replaces session 125's prompt, archived as
+`docs/archive/resume-prompt-writing-2026-12-09-s125.md`). Self-contained: read `CLAUDE.md` (loaded automatically) and
 this prompt. Run on Opus. Use no subagents unless the user asks.
 
 ## 1. The project in brief
@@ -17,45 +17,65 @@ EMBER 2024 is the instance. The paper is `manuscript/*.tex` (ACM CCS format; `ma
 The paper reports findings; it is not a defense paper (decision 10 stands; never reopen the paper's direction or §6's
 structure unless the user asks for it outright).
 
-Compiled outline (`main.aux`, end of session 125): 1 Introduction (empty); 2 Background and Motivation; 3 Measuring
-Edits Across Feature Mappings; 4 From Sound Directions to Robust Detectors (`_d2_detectors.tex`; approved, one TODO);
-5 Instantiating the Framework (approved); **6 Attacking Detectors Built from Each Source** (`_f_evaluation.tex`,
-4,523 words: lead; 6.1 Setup with Table 3 *The detectors*, paragraphs *Dataset*, *Detectors*, *Attacks*, *Our edits*;
-6.2 What Hand Analysis Misses with Table 4; 6.3 What Observed Edits Miss (*Observed attacks*, *Trial*); 6.4 What the
-Guarantee Buys and Costs (*Robustness*, *Price*)); 7 Related Work; 8 Discussion (empty); appendices (C proofs, D the
-EMBER details, E Attacks and Defenses). Check `main.aux` before naming any number.
+Compiled outline (end of session 126): 1 Introduction (empty); 2 Background and Motivation; 3 Measuring Edits Across
+Feature Mappings; 4 From Sound Directions to Robust Detectors (`_d2_detectors.tex`; approved, one TODO); 5
+Instantiating the Framework (approved); **6 Attacking Detectors Built from Each Source** (`_f_evaluation.tex`, 4,351
+words: lead; 6.1 Setup, with paragraphs *Dataset*, *Detectors*, *Attack procedure*, *Attacks* and Table 3 *The
+detectors*; 6.2 What Hand Analysis Misses with Table 4; 6.3 What Observed Edits Miss (*Observed attacks*, *Trial*);
+6.4 What the Guarantee Buys and Costs (*Robustness*, *Price*)); 7 Related Work; 8 Discussion (empty); appendices (C
+proofs, D the EMBER details, E Attacks and Defenses). Check `main.aux` before naming any number.
 
-## 2. What happened in session 125
+## 2. What happened in session 126
 
-The user read §6's title, lead and Setup ("not terrible", many comments). All were applied after two old/new rounds
-("Please apply them all. I tire of this."): new title, lead rewritten (Claude's first redraft was "LLM slop"; the
-accepted one is plain and concrete), a Setup lead, *Dataset* with file types and splits, *Detectors* in three
-paragraphs, *Attacks* one paragraph per kind (black- or white-box stated), the evasion rules folded into *Attacks*,
-*Edits* renamed *Our edits* with its purpose first. Mid-read the user wondered whether 6.2-6.4 ask questions
-practitioners care about; Claude proposed a reframing and a 6.2 reorder and was rejected sharply ("more interested in
-jumping around and burning tokens than really making good progress"). Raw reactions: top of `docs/writing-spec.md`.
+The user read §6's lead and Setup again, in two rounds, and was very unhappy: "Everytime we try to edit this section,
+it feels like you just make it worse ... You repeatedly disregard my criticisms and make adjustments I didn't ask for."
+The last version was accepted provisionally: "Okay, I'm going to accept this for now. I will re-read and provide
+another round of feedback in a fresh session." It is applied and committed:
 
-## 3. This session: the user reads 6.2-6.4, then §4's sums TODO
+- **Lead:** what a defender must know, prior work's two ways against ours, the three findings enumerated in one
+  sentence. Prior work by citation number, not by authors' names.
+- **Setup's own lead and *Our edits* are deleted.** The checks' numbers are now in 5.3 (*Signature*), which announced
+  the test; the edits' count opens 6.2's lead; 6.3's trial and Appendix E point to 6.2 for the edits.
+- **Dataset:** session 125's text with file counts by type after the 4 MB rule (1.18M malware, 1.27M goodware, 85% of
+  the corpus), how the evaluation set is drawn (at random, no detector involved, TLSH distance below 30), and that the
+  attacks use its malware only (the benign files only measure what edits do).
+- **Detectors:** grouped by source (hand analysis 1, observed edits 5, extractor 3, plus the unconstrained baseline).
+  **Names: Derived-Sums, Derived-Features, Derived-Additions; never "the derived detector(s)"** (the user could not
+  tell them apart). Renamed throughout §6 and Appendix E. Derived-Sums is what "the derived detector" meant.
+- **Attack procedure** (new, before *Attacks*): the same 1,000 malware for every detector, attacked where it is
+  detected; what counts as success. **Attacks:** one paragraph; toolkit, MAB-Malware, adaptive; Appendix E at the end.
+- **Table 3:** the *Evaded* column (different denominators; the user: "that doesn't seem like a good methodology")
+  became *Detected of 1,000, before / after* the attacks; rows and groups renamed.
 
-Run the revision process: the user reads and comments; answer questions first (briefly, against the source and
-`papers/`), then give old/new text grouped per comment; apply when approved. Keep rounds few: the user tired of
-many. Read the rendered text (`pdftotext manuscript/main.pdf -`) before showing any. Write plainly; avoid tidy
-parallel formulas, tricolons and abstract summaries (they read as "LLM slop").
+Open: the toolkit attacks were never run on the expert set at scale (Appendix E's per-attack table shows dashes; its
+adaptive attack uses only renames and the DOS stub, the only edits that can lower its features). The Setup does not
+mention it. Claude offered to script the missing runs; the user has not answered.
 
-Then settle **§4's sums TODO** (`_d2_detectors.tex`, paragraph "Many features are two-sided only because of their
-readout"): the derived detector in §6 is now the one on the sums (Setup's *Detectors*, Table 3's *Sums* rows,
-6.4's *No edit evades*, *Where the guarantee holds*, *Where the cost lies*), so §4 should present training on the
-sums as part of our construction rather than an aside; propose old/new text keeping the user's original as the base.
+## 3. This session
 
-Points to raise only where the read touches them: *Severi et al.'s hashed features* (6.2) is the weakest fit, a cut
-candidate; a few lines of `_f_evaluation.tex` run past 120 columns, rewrap when editing nearby.
+1. **Wait for the user's comments on the lead and Setup**, and work through them. Do not propose changes first.
+2. Then their read of **6.2-6.4** (not read since the refactor; only names, references and 6.2's lead changed).
+3. Then **§4's sums TODO** (`_d2_detectors.tex`, paragraph "Many features are two-sided only because of their
+   readout"): Derived-Sums is our main detector in §6, so §4 should present training on the sums as part of our
+   construction rather than an aside; propose old/new text with the user's original as the base.
 
-## 4. How the user reacts
+Raise only where the read touches it: *Severi et al.'s hashed features* (6.2) is the weakest fit, a cut candidate.
 
-Read the taste section of `.claude/skills/paper-prose/SKILL.md` and the top entries of `docs/writing-spec.md`.
-Tendencies (not rules): do the task asked, and answer a wondering question in a few sentences rather than proposing a
-restructure; passive and agentless phrasing; unscoped claims; over-crediting; mouthfuls and lists of sentences
-without flow; LLM-flavoured openers; each paragraph needs a point; use the user's exact wording when given.
+## 4. How to handle the comments (what went wrong in session 126)
+
+- **Edit the current text; do not rewrite it.** Claude answered comments on *Dataset* and *Detectors* with new
+  paragraphs and the user rejected both ("I didn't ask you to completely rewrite the paragraph ... demonstrably
+  worse. Revert"). Start from the sentences on the page, change what each comment names, and bold what changed.
+- **Go through every comment and check it is answered**, including those repeated from earlier rounds ("I feel like a
+  broken record"). Where a comment is a question, the text failed there: answer it, and fix the text.
+- Keep the paragraphs full: splitting *Detectors* into six of three sentences or fewer was "horrible". One paragraph
+  per idea, and sentences that carry on from one another; if a lead's points cannot flow, enumerate them explicitly.
+- Check facts (counts, what was run) before drafting; report a gap plainly rather than explain around it in the text.
+- When the user leaves a choice to Claude ("ultimately your call"), choose and say so.
+- Read the rendered text (`pdftotext manuscript/main.pdf -`) before showing any. Few rounds.
+- Standing tendencies: the taste section of `.claude/skills/paper-prose/SKILL.md`, the top entries of
+  `docs/writing-spec.md`. Plain prose, no fragments ("They are black-box."), no obvious statements ("with one seed"),
+  no constant "Gimenez et al.", one name per thing.
 
 ## 5. Open items
 
