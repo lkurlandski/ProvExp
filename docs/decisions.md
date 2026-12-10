@@ -119,7 +119,8 @@ task touches one of them; do not read it every session.
    direction table with that operation, then retraining the detectors if the directions change. Do
    not re-propose it unless the user reopens it or a reviewer raises it.
 
-10. **§5 is restructured as three findings, not by §3's results and not as a defense paper (user,
+10. *("Not a defense paper" and the three findings: superseded by decision 15.)* **§5 is
+    restructured as three findings, not by §3's results and not as a defense paper (user,
     session 30, 2026-11-10).** The plan, one line per paragraph, and the checks before drafting are
     in `docs/paper-mock.md`, §5. The lead and 5.1 (with a two-sentence correctness check; the
     side-effect table moves to Appendix D), then 5.2 *What Hand Analysis Misses* (the hand table,
@@ -345,6 +346,20 @@ task touches one of them; do not read it every session.
     derived detector" is not used. Table 3 reports, for every detector, how many of the same 1,000
     malware it detects before and after the attacks. Setup has no *Our edits* (the checks are in
     5.3).
+
+15. **The paper becomes a defense paper (user, 2026-12-10).** Supersedes decision 10's "not a
+    defense paper" and the three findings of decisions 10 and 13. The experiments are to be
+    redesigned as a direct evaluation of robustness. *Why:* what hand analysis and observed edits
+    miss (6.2, 6.3) is too small a contribution for two pages. A reader already expects the answer,
+    a hand table plus a round of trial comes close to the derived table, and much of 6.3's
+    evidence nearly follows from Theorem 1. *Novelty (user):* how the constraints are derived, not
+    monotone detectors. Showing the derivation work with several kinds of robust classifier is
+    wanted, later. *What changed since decision 10:* it cited a cost well above 1% and fewer than
+    six defenses. Flagging a file when either Derived-Sums or the unconstrained detector does costs
+    0.8 points at a 1% false-positive rate (stored scores, not attacked yet), and Table 4 has six
+    other defenses. Still open from decision 10: one extractor, no code-level edits, and no
+    guarantee outside the population. Planning comes before any run
+    (`docs/resume-prompt-experiments.md`).
 
 ## Settled decisions (carried over)
 

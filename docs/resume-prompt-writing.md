@@ -1,5 +1,9 @@
 # Resume: writing
 
+**On hold since 2026-12-10.** The paper is becoming a defense paper (decision 15), and section 6
+will be rewritten once the experiments are planned (`docs/resume-prompt-experiments.md`). What
+follows describes the section as it stands. Do not polish 6.2-6.4 unless the user asks.
+
 **Task:** work through the user's comments on section 6 (`manuscript/_f_evaluation.tex`), starting
 wherever they point. Wait for the comments. The lead and 6.1 were revised with the user's own edits
 on 2026-12-10; they have not yet read 6.2-6.4 closely. After that: section 4's TODO on training on

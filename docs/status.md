@@ -6,12 +6,12 @@ history).
 ## Where things stand
 
 **Manuscript.** Sections 2-7 and Appendices A-E are drafted, and every number is from the scale-up.
-Sections 3-5 are in good shape with the user. Section 6 is under review: its lead and 6.1 were
-revised with the user's own edits on 2026-12-10, and the detectors' table moved to 6.4. The user has
-not read 6.2-6.4 closely. The introduction, discussion, abstract, ethics and open science are empty,
-and come last.
+Sections 3-5 are in good shape with the user. The paper is becoming a defense paper (decision 15),
+so section 6 will be redesigned and its review is on hold. The introduction, discussion, abstract,
+ethics and open science are empty, and come last.
 
-**Experiments.** Everything the paper reports has been run. Nothing is running.
+**Experiments.** Everything the paper reports today has been run. The redesign is not planned yet.
+Nothing is running.
 
 **Theory.** Bounds on size are worked out (`docs/evidence/theory-analysis.md`, part H) and not in
 the manuscript.
@@ -21,12 +21,11 @@ Earlier versions are at tag `pre-cleanup`.
 
 ## Next
 
-Writing: the user's comments on section 6 (`docs/resume-prompt-writing.md`).
+Plan the redesigned experiments with the user (`docs/resume-prompt-experiments.md`).
 
 ## Waiting on the user
 
-- The next experiment: lowering the price of the guarantee, or the next round of reruns
-  (`docs/resume-prompt-experiments.md`).
+- The plan for the defense paper: its claim, main table, baselines and attacks.
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
 - A second domain (ideas: `docs/domain-selection-brainstorming.md`).
@@ -35,8 +34,6 @@ Writing: the user's comments on section 6 (`docs/resume-prompt-writing.md`).
 
 - Section 4: how to present training on the sums (TODO in `_d2_detectors.tex`).
 - Section 2's closing sentence and the contributions wait for the introduction.
-- Severi et al.'s hashed features (6.2) is the weakest fit, a cut candidate. Other proposed cuts:
-  `docs/reviews/evaluation-cuts.md`.
 - 5.1's overlay paragraph is a candidate for Appendix D (user).
 - Small fixes from the simulated review, R4, R5, R15, R21 (`docs/reviews/2026-11-12-triage.md`). The
   user rejected part of R4 and R5, so check before applying any.
