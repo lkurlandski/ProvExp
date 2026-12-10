@@ -15,7 +15,7 @@ derived table on the files their guarantee covers (\Cref{sec:eval:detectors}).
 % Session 126 (user): lead enumerates the findings; Setup's lead and Our edits deleted (the checks' numbers are in 5.3,
 % the edits' count in 6.2's lead); Detectors by source; Attack procedure split from Attacks and put first; the derived
 % detectors named Derived-Sums, Derived-Features, Derived-Additions; Table 3 counts the same 1,000 malware for every row
-% (still_detected.csv, column still_detected). OPEN: the toolkit attacks were not run on the expert set at the scale-up.
+% (still_detected.csv, column still_detected).
 
 \subsection{Setup}
 \label{sec:eval:setup}
@@ -244,9 +244,9 @@ threshold. The score of Derived-Sums falls on none of them.
 
 \paragraph{Gimenez et al.'s expert set}
 Gimenez et al.~\cite{gimenez2025certifiably} chose the 40 features of their expert set to be hard to lower without
-the malware's source code, and report that none of the eight toolkit attacks evades the expert-set detector. We
-instrumented their extractor and derived its table. Under the full threat model, 11 of the 40 features can be lowered,
-by renaming a section or by rewriting the DOS stub, edits that need no source code. Of the 161 malware the expert-set
+the malware's source code, and report that none of the eight toolkit attacks evades the expert-set detector, which our
+runs confirm. We instrumented their extractor and derived its table. Under the full threat model, 11 of the 40
+features can be lowered, by renaming a section or by rewriting the DOS stub, edits that need no source code. Of the 161 malware the expert-set
 detector detects, MAB-Malware evades 137, most often with a single rename of one section, and the adaptive attack,
 limited to these two edits, evades 14, each time by renaming.
 
@@ -270,11 +270,12 @@ the features the attacker uses. A defender who made the same judgement would tru
 % robustness (robustness = share of 200 detected malware no attack evades, 60 s per attack); Table 2: PV feature
 % selection 100% with all three models. Quotes, Section 5.1: "using the manual features with a monotonic model allows
 % for 100% robustness, although the classification performance is much lower"; "detection performances and robustness
-% are in a trade-off regarding features set". Our toolkit on the expert set: 0/8 (Table 4).
+% are in a trade-off regarding features set". Our toolkit on the expert set: 0/161 (session 127).
 % The detection comparison moved here from 5.4 (session 108, docs/evaluation-note.md decision 3).
 % SCALE-UP (session 114): expert-set TPR 35.7/25.2 (AUC .892), additions-only 95.0/85.5; MAB-Malware (expert setting,
 % 5-attacks/mab-malware/expert) 137/161, minimal actions a single SR on 98; expert_adaptive.py (rename and DOS stub
-% only, up to ~935 queries) 14/161, all by rename. The toolkit was not run on the expert set at the scale-up.
+% only, up to ~935 queries) 14/161, all by rename. Toolkit 0/161 (session 127,
+% 5-attacks/toolkit/main/expert-set).
 % Expert set: run 120, scripts/a_expert_adaptive.py; the expert extractor is instrumented
 % (provexp.featuresets.ember2024.expert, bit-exact); 11 M_full holes (rows 27, 30-39 of
 % docs/evidence/direction-A-expert-set.md), each witnessed by one of our own edits.
