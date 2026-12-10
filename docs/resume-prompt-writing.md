@@ -49,7 +49,8 @@ another round of feedback in a fresh session." It is applied and committed:
 
 Open: the toolkit attacks were never run on the expert set at scale (Appendix E's per-attack table shows dashes; its
 adaptive attack uses only renames and the DOS stub, the only edits that can lower its features). The Setup does not
-mention it. Claude offered to script the missing runs; the user has not answered.
+mention it. The user wants them run: a separate experiments session does it
+(`docs/resume-prompt-experiments.md`).
 
 ## 3. This session
 

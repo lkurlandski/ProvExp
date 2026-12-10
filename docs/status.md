@@ -20,7 +20,7 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
   with **Derived-Sums, Derived-Features, Derived-Additions** replacing "the derived detector(s)" throughout §6 and
   Appendix E; *Attack procedure* split from *Attacks*; Table 3 counts the same 1,000 malware for every detector,
   before and after the attacks. §6: 4,351 words; `make`/`make check` clean. Open: the toolkit attacks were not run on
-  the expert set at scale. Next: the user's comments (`docs/resume-prompt-writing.md`).
+  the expert set at scale (a fresh session runs them: `docs/resume-prompt-experiments.md`). Next: the user's comments (`docs/resume-prompt-writing.md`).
 - **Session 125 (writing, local): the user's read of §6's lead and Setup, revised and applied** (commits 6cf36b0,
   b2e611d). §6 retitled **Attacking Detectors Built from Each Source**; lead rewritten (a missed direction is one an
   attack can use; one sentence per finding; the derived table shows each before any attack). Setup: a two-sentence
