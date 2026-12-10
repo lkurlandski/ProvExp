@@ -12,15 +12,21 @@ in `docs/archive/status-log-2026-11-14-s63.md`, sessions 64-65 in `docs/archive/
 `docs/archive/status-log-2026-11-16-to-19-s77-94.md`, sessions 95-99 in `docs/archive/status-log-2026-11-19-s95-99.md`, sessions 94 and 100-111 in
 `docs/archive/status-log-s94-s100-111.md`, sessions 112-115 in `docs/archive/status-log-s112-115.md`).
 
-## Current state (2026-12-10, through session 126)
+## Current state (2026-12-10, through session 127)
 
+- **Session 127 (experiments, local): the toolkit attacks on the expert set at full scale: 0 of 161 evaded**, as
+  predicted. Run on this server (tigris was going under maintenance) with run.sh's setup, from a 0.9 GB file store of
+  the evaluation malware and donor set 1 (`artifacts/scaleup/diag/s127/files.sqlite`, set by `FILE_STORE`): 1,244 runs
+  in 23 min on 16 workers, clean scores equal to the stored ones. Table 3's 24 left stands (the adaptive search's 14
+  are all among MAB-Malware's 137). Appendix E's row, a clause in 6.2, and comments updated; the tables rebuilt.
+  Not on tigris: `5-attacks/toolkit/main/expert-set`, `6-results/tables`. Next: the user's choice.
 - **Session 126 (writing, local): §6's lead and Setup revised again, two rounds; accepted provisionally** ("for now";
   the user re-reads in a fresh session). Lead enumerates the three findings; Setup's lead and *Our edits* deleted
   (checks' numbers to 5.3, the edits' count to 6.2's lead); *Dataset* with counts by file type; *Detectors* by source,
   with **Derived-Sums, Derived-Features, Derived-Additions** replacing "the derived detector(s)" throughout §6 and
   Appendix E; *Attack procedure* split from *Attacks*; Table 3 counts the same 1,000 malware for every detector,
-  before and after the attacks. §6: 4,351 words; `make`/`make check` clean. Open: the toolkit attacks were not run on
-  the expert set at scale (a fresh session runs them: `docs/resume-prompt-experiments.md`). Next: the user's comments (`docs/resume-prompt-writing.md`).
+  before and after the attacks. §6: 4,351 words; `make`/`make check` clean. The toolkit attacks on
+  the expert set at scale: run in session 127. Next: the user's comments (`docs/resume-prompt-writing.md`).
 - **Session 125 (writing, local): the user's read of §6's lead and Setup, revised and applied** (commits 6cf36b0,
   b2e611d). §6 retitled **Attacking Detectors Built from Each Source**; lead rewritten (a missed direction is one an
   attack can use; one sentence per finding; the derived table shows each before any attack). Setup: a two-sentence
