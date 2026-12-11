@@ -1,0 +1,357 @@
+# Malware defenses: where ours fits
+
+Started 2026-12-11 for the pivot (`docs/resume-prompt-pivot.md`). Read from the PDFs. Order: the
+answers (a proposal, not yet agreed with the user), the three tables, the candidates, then notes per
+paper. Numbers of ours are from section 6 of the paper.
+
+## Answers (proposed 2026-12-11, to settle with the user)
+
+**What kind of defense, and is it certified?** A monotone detector: deterministic, with no limit on
+the size or number of edits, protecting malware only. The literature would call that certified, or
+globally robust. Bostani et al. (2026) list monotone detectors under certified robustness, Herzog et
+al. have a section "Monotone and Certified Detectors", Gimenez et al. call theirs "certifiably
+robust", and the survey of Li et al. (S&P 2023) files Chen et al. (2021), whose properties include
+monotonicity, under robustness to "global evasion attacks". Two qualifications:
+- The common use is per file: a checked radius, reported as *certified accuracy at that radius*. A
+  reader will look for that number. Ours is the share of malware that is detected *and* in the
+  population: **715 of the audit set's 1,000 (71.5%)** for Derived-Sums, against 817 detected. The
+  817 that survive the attacks is *empirical* robustness. The paper gives 715 in a sentence only.
+- The proof has premises that are checked on files (decision 2). So: "certified, given a sound table
+  and a closed population", never "provably unevadable".
+
+**Our claim in one sentence.** From an extractor's code we derive the direction in which any edits
+of a stated kind can move each feature, and so train a detector on EMBER's features that no number
+of those edits can evade.
+
+| Part of the claim | Who could dispute it | Our answer |
+|---|---|---|
+| Derived from the extractor's code | Chen 2020 read an edit's reach off an extractor, by hand, after choosing one simple enough | Ours handles the counts and totals they rejected |
+| Constraints found automatically | Bostani 2025 learns them from data; Gimenez's PV and ERDALT from attacks | Learned ones are only as complete as the sample |
+| Any number of edits | Incer, Gimenez, Wang, Herzog: all have this | Not ours to claim as new |
+| Edits that add, move, overwrite, remove | PAD: monotone stops "feature addition or feature removal ... but not both"; Wang: "limited to ... addition attacks" | True of one direction for all features, not of a table |
+| On EMBER's features | Bostani 2026: monotone detectors exclude "byte histograms" | Derived-Sums keeps byte counts where no edit overwrites |
+| At a usable price | Bostani 2026 accepts any detector; Incer lost 13 points | **Our weakest part:** 8.8 points at 1% FPR, 20.8 at 0.1% |
+
+**"Either flags" needs care.** Its 96.6% is clean detection. Under attack it falls to what the
+monotone half catches, at a *stricter* threshold than Derived-Sums alone, since the two share the
+false-positive budget. Incer et al. report both numbers (73% detected, 56% guaranteed); so must we.
+Both they and PEberus have the idea already.
+
+**Compare with, in experiments.** The six we have (expert set, PV, ERDALT, adversarial training,
+iterated, trial), plus two: *smoothing* (Bostani 2026: same features, so a reader will ask) and
+*stripping* (the simple rival; also as a first step before ours, where Wang's theory puts it:
+normalize reversible edits, constrain one-way ones). **Cite only:** raw-byte certificates (RS-Del,
+DRSM, Gibert), PDF (Chen 2020, Tong, CertRob), Android (MalSets, PAD, RAMDA, Bostani 2025), traffic
+(CertTA, BARS), small-feature global properties (Chen 2021).
+
+**Practices.** We already have: time split, 1% and 0.1% FPR, an adaptive white-box attack, published
+attacks, 1,000 files attacked, realizable edits. Few papers here have all of them. To adopt:
+1. Report certified and empirical detection side by side (Chen 2020's VRA and ERA).
+2. A table of attackers: knowledge, adapted or not, in or out of the threat model (Chen 2020).
+3. Attack *outside* the threat model and say what happens (Chen 2020, Tong). We do this in prose.
+4. Attack the defenses we compare with as hard as our own, adapted to each.
+Where we fall short: validity is two parsers agreeing, where Tong, Chen 2020 and Dyrmishi run files
+in a sandbox; one dataset and one extractor.
+
+## Table 1. What each defense guarantees
+
+| Paper | Domain | Edits covered | Size limit | Proven? | Holds for |
+|---|---|---|---|---|---|
+| **Ours** | PE, EMBER | 14 operations, any order | None | Yes, premises checked | Malware in the population |
+| Incer 2018 | PE, scan reports | One-way feature changes | None | By argument | All malware |
+| Gimenez 2025 | PE, EMBER and own 40 | Expert: hand; ERDALT, PV: seen | None | Expert only | All malware |
+| Herzog 2026 | Android | Additions | None | Yes | All malware |
+| Chen 2021 | URLs, accounts | Global properties | Per property | Yes, solver | All inputs |
+| Wang 2022 | PE imports | Reversible rewrites | None | Yes; additions: no | All inputs |
+| Chen 2020 | PDF | Insert or delete subtrees | k subtrees | Yes, per file | Verified files |
+| Bostani 2026 | PE, EMBER | Slack and overlay bytes | r bytes | 99.9% per file | Certified files |
+| Huang 2023 | PE, raw bytes | Any byte edits | Median 137 bytes | 1 - alpha per file | Certified files |
+| Gibert 2026 | PE, raw bytes | Patches, insertions | Below 50%, 100% of file | Yes, per file | Certified files |
+| RobCert 2026 | PDF | Path edits at one depth | Counts | 99% per file | Certified files |
+| CertTA 2025 | Traffic | Insert, pad, delay packets | Counts, sizes | 1 - alpha per flow | Certified flows |
+| BARS 2023 | Traffic | Feature changes | Per-feature radius | 1 - alpha per flow | Certified flows |
+| PAD 2023 | Android | - | - | No: training converges | - |
+| Tong 2019; Dyrmishi 2023; Bostani 2025, 2024 | PDF; PE; Android | - | - | No | - |
+| Tsingenopoulos 2024 | PE reports | Hand-written edits | - | No: estimated by attack | - |
+| Tian 2025; RAMDA 2021; PEberus 2020 | PE, Android, PDF | - | - | No | - |
+
+## Table 2. What each must know about the edits, and where it comes from
+
+| Source | Papers | What is known |
+|---|---|---|
+| **The extractor's code** | **Ours** | Direction of every feature under each operation |
+| By hand, per feature | Incer; Gimenez (expert); Chen 2021 | Which way, or whether, a feature moves |
+| By hand, from the format | Chen 2020; Bostani 2026; Gibert 2026; RobCert | Which features or bytes an edit reaches |
+| By hand, rewrites | Wang; Tsingenopoulos | Which programs or report entries are equivalent |
+| Assumed | Herzog; RAMDA; PAD | Features are only added (PAD: some hidden) |
+| Observed attacks | Gimenez (PV, ERDALT); Dyrmishi; adversarial training | What the attacks in hand did |
+| By experiment | Tong | Features that break the malware if changed alone |
+| Learned from benign and malicious files | Bostani 2025 | Features that occur together |
+| Nothing | Huang; BARS; Tian | Generic edits, or none |
+
+## Table 3. How they run their experiments
+
+| Paper | Data and split | FPR | Attacks (adapted?) | Files attacked | Main result |
+|---|---|---|---|---|---|
+| **Ours** | 2.4M PE, time | 1%, 0.1% | 8 toolkit, MAB, white-box (yes) | 1,000 | 817 of 817 kept; price 8.8 points |
+| Incer 2018 | 1.1M PE, time | 1% | None | - | TPR 74.6 to 61.9 |
+| Gimenez 2025 | PE, own | AUC | 8 toolkit (no) | 200 | ERDALT 93.0% AUC, 96.0% robust |
+| Herzog 2026 | Android | F1 | White-box and black-box | - | 0% evaded; F1 48.1 to 38.4 |
+| Chen 2021 | 4K-423K, random | Fixed | None; solver | - | Monotone costs 0-0.3 points |
+| Wang 2022 | 38K PE, random | 10-12% | White-box, feature space (yes) | Test set | FNR 5.0 to 5.5% attacked |
+| Chen 2020 | 19K PDF, random | 0.6-1.9% | Seven (two yes) | Test malware | VRA 85-99.7% |
+| Tong 2019 | 20K PDF, fixed | ROC | EvadeML (yes), five more | 100 | 87-100% on EvadeML |
+| Bostani 2026 | 100K PE, random | 1% | MAB, 5 queries (no) | 500 | Evasion 98 to 65% (DNN) |
+| Huang 2023 | Two PE sets | Tuned | Six (white-box yes) | - | Best in four of six |
+| Gibert 2026 | 77K PE, time | Not given | Five and all-in-one | 500 | All-in-one 85%, certified 82% |
+| RobCert 2026 | 20K PDF, random | Accuracy | Three (no) | Test set | Certified 23-88% |
+| CertTA 2025 | Two traffic sets | Accuracy | Three (one yes) | - | Certified 80-99% |
+| PAD 2023 | 48K, 23K Android, random | Up to 8.6% | 11 oblivious, 18 adaptive | Test set | 83-97%; mimicry 54% |
+| Dyrmishi 2023 | PE, two more | Accuracy | AIMED | 1,069 | AIMED 95%, PGD 77%, none 76% |
+| Bostani 2025 | 152K Android, random | 0.4-1.1% | PiAttack (yes) | 1,000 | 83%, 37% without constraints |
+| Tian 2025 | 800K PE, time | F1 | GAMMA, MAB | 1,000 | With PAD, MAB still evades 81% |
+
+**Two findings worth citing.** Hardening on one set of edits fails on others: Bostani 2025 retrain
+on a subset of real edits and get 95.6% against those, 5.0% against all (Table 4); Dyrmishi finds
+feature-space hardening does nothing on PE (76.8 against 76.3%). And PAD's "provable" robustness,
+which is convergence of training, was later broken: Jafari et al. evade it 94.6% of the time.
+
+## Candidates
+
+### To read in full
+
+| Paper | Venue | Cites | Type | Why | Status |
+|---|---|---:|---|---|---|
+| Bostani et al. 2026, `bostani2026towards` | arXiv 2612.08302 | 0 | Certified, smoothing | Same features; bounds the edit's size | Read in full |
+| Herzog et al. 2026 (MalSets), `herzog2026more` | arXiv 2611.28825 | 0 | Monotone | Cheaper monotone detector, additions only, Android | Read, not the appendices |
+| Gimenez et al. 2025, `gimenez2025certifiably` | IFIP SEC | 1 | Monotone | ERDALT, PV, the expert set | Read in October; notes exist |
+| Incer et al. 2018, `incer2018adversarially` | IWSPA | 69 | Monotone | First monotone malware detector | Read |
+| Chen et al. 2020, `chen2020training` | USENIX Security | 92 | Verified training | PDF; bounds the kind of edit through a simple extractor | Read, not the appendices |
+| Chen et al. 2021, `chen2021learning` | CCS | 38 | Verified properties | Monotonicity among several global properties | Read, not the appendices |
+| Tong et al. 2019, `tong2019improving` | USENIX Security | 100 | Adversarial training | PDF; features an attacker cannot change | Read, not the appendix |
+| Wang et al. 2022, `wang2022robust` | NeurIPS | 8 | Normalization | Stripping, generalized | Read, not the appendices |
+| Huang et al. 2023 (RS-Del), `huang2023rs` | NeurIPS | 28 | Certified, smoothing | What Bostani et al. extend | Read, not the appendices |
+| Gibert et al. 2026, `gibert2026certified` | TOPS | 5 | Certified, chunks | Deterministic; covers inserted content | Read, not the appendix |
+| Quiring et al. 2020 (PEberus), `quiring2020against` | arXiv | 14 | Ensemble | Flags if any model does, one of them monotone | Read to section IV |
+| Tsingenopoulos et al. 2024, `tsingenopoulos2024train` | RAID | 12 | Adversarial training | Hand-written edits, RL attacker | Read in session 82 |
+| Bostani et al. 2024 (Rubik), `bostani2024effectiveness` | arXiv | 10 | Evaluation study | Four misconceptions in evaluating hardening | Read, not the appendices |
+| Cullen et al. 2025, `cullen2025position` | ICML | 6 | Position | What a certificate does and does not mean | Read |
+
+### To read beyond the abstract (user, 2026-12-11)
+
+CertTA 2025 (`yan2025certta`), PAD (`li2023pad`), Dyrmishi et al. 2023 (`dyrmishi2023empirical`),
+Bostani et al. 2025 (`bostani2025level`), Tian et al. 2025 (`tian2025density`): method, guarantee
+and experiments, not necessarily in full. Read so far: PAD and Dyrmishi (method and experiments;
+Dyrmishi's discussion in part), Bostani 2025 (to 6.6), Tian (to the PDF experiments), CertTA (method
+to Lemma 2 and setup; its result plots did not survive text extraction, so its numbers come from the
+introduction and figure 1). Looked at: RAMDA (method), BARS (introduction), the SoK (definitions,
+section VII).
+
+### To skim or only cite
+
+| Paper | Venue | Cites | Type | Why |
+|---|---|---:|---|---|
+| Saha et al. 2024 (DRSM) | ICLR | 13 | Certified, chunks | Raw bytes; cited in section 7 |
+| Giri et al. 2026 | arXiv 2604.20495 | 1 | Certified, smoothing | EMBER features; radius in feature space |
+| Robinette et al. 2024 | FormaliSE | 6 | Verification | Networks on PE features; feature-space balls |
+| CertRob 2024; RobCert 2026 | TrustCom; Inf. Sci. | 2; 0 | Certified | PDF; read |
+| Pfrommer et al. 2023 | NeurIPS | 13 | Certified, one-sided | Protects only the malicious class, as we do |
+| Erdemir et al. 2021 | NeurIPS | 38 | Certified training | Per-feature bounds, taken from data |
+| Chen et al. 2021 (cost-aware) | USENIX Security | 27 | Robust trees | Per-feature costs, written by hand |
+| Calzavara et al. 2020 | ESORICS | 12 | Verified trees | Attacker as hand-written feature rules |
+| Li et al. (SoK) | S&P 2023 | 176 | Survey | The standard definitions of certified robustness |
+| CertTA 2025; BARS 2023 | USENIX Sec.; NDSS | 5; 30 | Certified, smoothing | Network traffic; how to certify several edit kinds |
+| Demontis et al. (Sec-SVM) | TDSC 2019 | 321 | Empirical | The usual Android baseline |
+| Li and Li 2020 | TIFS | 176 | Empirical | Adversarial ensemble, Android |
+| Al-Dujaili et al. 2018 | SPW | 218 | Adversarial training | First for PE, import features only |
+| Li et al. 2023 (PAD); Jafari et al. | TDSC; CEE | 47; 11 | Empirical; attack | "Principled" defense, later broken |
+| Lucas et al. 2023, 2024 | USENIX Sec.; CCS | ?; 11 | Adversarial training | Raw bytes |
+| Dyrmishi et al. 2023 | S&P | 29 | Empirical | Realistic against unrealistic hardening |
+| Bostani et al. 2025 | TOPS | 7 | Adversarial training | Constraints learned from data, Android |
+| RAMDA 2021 | WWW | 63 | Empirical | Android; a MalSets baseline |
+| Tian et al. 2025 (Density) | NDSS | 5 | Empirical | PE, Android, PDF |
+| Smutz and Stavrou 2016 | NDSS | 102 | Ensemble | Disagreement as a sign of evasion |
+| Abusnaina et al. 2023 | arXiv | 9 | Preprocessing | Removes padding, strips software |
+| EXE-scanner 2024 | C&S | 11 | Detects attacks | Windows |
+| Zainab et al. 2026; EXE-Bench 2026 | arXiv; TIFS | 3; 2 | Benchmarks | How PE robustness is measured now |
+| Fleshman et al. 2018 | arXiv | 46 | Non-negative weights | Monotone MalConv |
+| Microsoft Defender 2019 | Blog | - | Monotone, deployed | Seen only as a search result |
+
+Searches for work that derives feature directions or constraints from an extractor's code (three,
+two of them extended) found none.
+
+## Read: Bostani et al. 2026
+
+**Guarantee.** At most r bytes inserted, deleted or changed in the last section's slack and the
+overlay, with probability 99.9% per file (alpha = 0.001). Any detector, both classes.
+
+**Knowledge of the edits.** The editable region is written by hand from the PE format.
+
+**Experiments.** 100,000 PE files, 2009-2026, random 80/10/10 split; 500 test files. DNN, SVM and
+soft decision tree on EMBER 2024's features, not LightGBM. The unsmoothed detectors are set to a 1%
+false-positive rate, the soft-voting ones to the ROC point nearest (0, 1). Attack: MAB-Malware at 5
+queries, not adapted. Success falls from 98.3 to 64.8% (DNN), 81.0 to 39.8% (SVM), and 29.7 to
+14.3% (tree). Smoothing 500 files takes 6-22 hours.
+
+**What to hold against it.**
+- *The hard-voting radius is set by the sampling, not the detector.* With 500 samples the largest
+  radius the formula can give is 6, 66, 132, 665 and 6,660 at deletion rates 0.9, 0.99, 0.995,
+  0.999 and 0.9999 (our calculation). Table 1 reports exactly these medians for all three detectors.
+- *Stripping is the limit of the method.* It has no size limit, and accuracy 94.8, 85.4 and 89.8%
+  against 96.0, 91.8 and 90.0% unmodified. It was tried only at test time, without retraining.
+- *The false-positive rate is coarse.* At 0.8%, where smoothing is compared with stripping, 500
+  files that look evenly split (uniform deletion scores exactly 50%) leave about two benign files.
+- *Edits are assumed, not shown, to keep a file working.* 75-78% of their edited files run in
+  Cuckoo without crashing; the rate for unedited files is not given.
+- *Monotone detectors* are dismissed in one sentence (section 2) and not compared with.
+
+**Stripping in our threat model (reasoning, not tested).** The defender can discard what the
+attacker may rewrite: the overlay, slack, DOS stub, ignored header fields, checksum, section names,
+and the debug and certificate entries. They cannot discard an added section or import without
+knowing which ones the attacker added, and moved content needs a canonical layout. So stripping
+leaves additions, which is what monotonicity handles. It may not save much detection: much of our
+price comes from constraints it does not lift (import addition alone, 3.8 points).
+
+## Read: Herzog et al. 2026 (MalSets)
+
+**Guarantee.** The score never falls when features are added, any number of them. Android (Drebin)
+only, additions only. Deterministic, by construction: each feature string is encoded on its own, the
+encodings are max-pooled, and the final layer has non-negative weights.
+
+**Knowledge of the edits.** Assumed: additions only. Removal and obfuscation are "out of scope".
+
+**Price.** F1 48.1 without the monotone head, 38.4 with it (Table 2), still above ten of their
+twelve baselines. Monotone LightGBM loses 37.2% of LightGBM's F1.
+
+**What it leaves to us.** On Windows features such as byte histograms and header values: "Our work
+applies to the set-shaped part. Hence, an evaluation in these domains would also need to account
+for the interplay with remaining features and for non-additive modifications" (section 2.1).
+
+**For later.** A way to use item content in a monotone detector; perhaps an input to "which robust
+classifiers can use the derivation".
+
+**Limits (section 6).** It resists removal of benign
+features, "whereas the removal of malware features in the problem-space, without breaking malicious
+functionality, remains an open problem". If all of a malware file's strings were moved into a benign
+app, the detector would flag the app as hard as the malware: that caps the price of any monotone
+detector, and it holds for 32% of their malware with a 10,000-string vocabulary and 3% with all.
+
+## Read: Incer et al. 2018
+
+**Guarantee.** Any number of "admissible" edits, full knowledge of the detector, malware only,
+deterministic, on every input. Never attacked: the guarantee is argued, and no attack is run.
+
+**Knowledge of the edits.** By hand, per feature group: each boolean feature is unchangeable, one
+way, or free; free ones are dropped (8 of 13 groups kept, about 100,000 features left). Assumptions,
+not derivations: imports "not trivial" to remove, a packer flag that can only be turned on. Dynamic
+(sandbox) features are in.
+
+**Experiments.** 1.1M files, 2011-2014, five time splits, 1% FPR. Detection 74.6 to 61.9%. "Either
+flags", each half at 0.5% FPR: 73% at 1%, 56% of it guaranteed (their section 6.3). This is our
+combination, with the guaranteed part counted as we would count it.
+
+## Read: Chen et al. 2020 (PDF, verified training)
+
+**Guarantee.** Local: for a given test file, inserting or deleting up to k whole subtrees under the
+root, whatever is in them. Checked per file by interval analysis over the network and reported as
+verified robust accuracy (VRA). Malicious files only. Deterministic.
+
+**Knowledge of the edits.** By hand from the PDF tree. They chose an extractor (Hidost, binary path
+features) because an edit's effect can be read off: one subtree is one range of feature indices.
+They rejected PDFrate's counts and totals: "If a bounded manipulation in the PDF cannot tightly
+bound the feature input to the classifier, these features are not suitable for verifiably robust
+training" (section 2.2.1). Sum-then-readout features are the case they set aside.
+
+**Experiments.** Contagio: 13,000 training and 6,000 test PDFs, random split; 12 baselines, seven
+attacks, two of them adapted. Their model: 99.74% accuracy, 0.56% FPR, VRA 99.7 (delete one), 91.9
+(insert one), 85.3 (delete two), 0 for unbounded insertion unless trained for it (then 1.9% FPR).
+
+**What it says about monotone detectors.** 99% insertion VRA but 1.8% FPR, and an adapted attack
+outside the threat model (move the exploit, then delete) evades all of them within 10 features.
+
+## Read: Chen et al. 2021 (CCS, global properties)
+
+**Guarantee.** Global: "a universally quantified statement over one or more inputs"; "Since global
+robustness holds for all inputs, it is strictly stronger than local robustness, and it ensures
+robustness even under distribution shift" (section 1). Monotonicity is their Property 1. Others:
+stability, high confidence, redundancy, small neighborhood. Verified by integer programming.
+
+**Knowledge of the edits.** By hand: "suspiciousness and economic cost", feature plots, forum
+prices for Twitter accounts. Not from an extractor, and there is no list of edits.
+
+**Experiments.** Cryptojacking, Twitter spam accounts, spam URLs (4,000 to 423,000 samples), random
+splits, at most 25 features, up to ten trees. No attack. Monotone XGBoost costs 0.3 points of
+detection on accounts and none on URLs. No malware files.
+
+## Read: Tong et al. 2019 (PDF, conserved features)
+
+**Guarantee.** None. Adversarial retraining with conserved features held fixed.
+
+**Knowledge of the edits.** Found automatically but by experiment: features that cannot be changed
+alone without a sandbox seeing the malicious behavior stop. 4 to 8 features per detector.
+
+**Experiments.** Contagio, 100 malicious seeds, SVMs, EvadeML re-run against each retrained model
+(so adapted), then five other attacks. Robustness 87-100% against EvadeML. Retraining on one real
+attack fails against another (RAR at 0% against MalGAN); retraining in feature space generalizes.
+Their custom attack exploits an extractor bug.
+
+## Read: Wang et al. 2022 (normalization)
+
+**Guarantee.** "Relational adversary": any number of edits from a relation R, composed in any order.
+Predictions are identical for all inputs sharing a normal form. Deterministic, no size limit, both
+classes. Exact only where the normalizer is.
+
+**Knowledge of the edits.** "We assume R to be accessible to both the learner and the adversary"
+(section 3). By hand: about 2,000 groups of equivalent APIs.
+
+**The result that matters to us.** Normalizing costs no robust accuracy when edits go both ways (x
+to z and z to x; Theorem 1). For one-way edits such as additions it can, and they fall back on
+adversarial training, without a guarantee. Reversible edits should be normalized, one-way edits
+need something else: monotonicity is the something else, if only malware is protected.
+
+**Experiments.** Sleipnir (38,000 files, random split, imports only) and code authorship. Malware:
+FNR 5.0 to 5.5% under attack, FPR 11.9%; undefended 6.2 to 100%, FPR 10.0%.
+
+## Read: Huang et al. 2023 (RS-Del), main text
+
+**Guarantee.** Edit distance in bytes (insert, delete, change), 1 - alpha per file, both classes.
+Median radius 137 bytes on Sleipnir2 (0.06% of the file), up to 582 for malware only by moving the
+threshold. Any attack a user would run is "well outside" it for four of their six attacks.
+
+**Experiments.** MalConv; Sleipnir2 and VTFeed; six published attacks, the white-box ones adapted to
+smoothing; success as the share of files flipped. Best in four of six.
+
+## Read: Gibert et al. 2026 (TOPS), main text
+
+**Guarantee.** Deterministic. Patches and insertions of a stated total size p, anywhere, for a file
+whose vote margin over its chunks is large enough. Cannot pass 50% of the file for patches or 100%
+for insertions. Raw-byte detectors only.
+
+**Experiments.** BODMAS, time split, files under 1 MB; 500 malware files for attacks; GAMMA, shift,
+code caves, padding, and an "all-in-one" attack built for the paper. Certified accuracy 88-95% for
+patches of 10% of the file; 81.6% on all-in-one (MalConv, z = 512). No false-positive rate is given.
+
+**What to hold against it.** Its chunks are aligned from the file's own section table, which the
+attacker writes; the theorem does not count that (our reading, not tested).
+
+## Read: Gao et al., CertRob 2024 and RobCert 2026 (PDF, smoothing)
+
+They bound a count of path insertions and deletions, not a kind of edit, so they are no rival.
+CertRob certifies with 100 samples at alpha = 0.5. RobCert certifies only "a subset" of its own
+attack space (edits at a single tree depth) and calls that conservative; its cascade factors are
+averages over the data. At most five insertions; certified accuracy on malware 23 to 88%.
+
+## Read: Bostani et al. 2024 (Rubik), main text
+
+Adversarial training on Android, 1,000 models. Its four evaluation misconceptions: robust accuracy
+without the undefended model's baseline; perfect-knowledge attacks as the worst case (EvadeDroid,
+zero-knowledge, beats PK-Greedy because its edits differ); repeats as a guarantee of reliability;
+functionality preserved as enough for realism (edits must also survive preprocessing). Realizable
+attacks used in training mostly protect against the same attack.
+
+## Read: Cullen et al. 2025 (ICML position)
+
+A certificate says the prediction will not change, not that it is right; its family of edits may not
+be the attacker's; "certified" invites over-trust. Ours meets the first point head on (we count only
+detected malware, at a false-positive rate) and is exposed to the second: the threat model excludes
+packing and code edits.
