@@ -46,6 +46,8 @@ DESCRIPTIONS: dict[str, str] = {
     "trial": "GBDT monotone in directions learned by trying the operations",
     "iterated-1": "adversarial-training retrained on the adaptive search's outputs, one round (`ent` held out)",
     "iterated-2": "the same, two rounds (Table 4's iterated adversarial training)",
+    "smoothing": "unconstrained, smoothed by deletion in the slack and overlay (Bostani et al.)",
+    "either": "flags when unconstrained or monotone-sums does, equal shares of FPR (Incer et al.)",
     # Tong et al.'s adversarial retraining (4-detectors/iterated with its defaults; the evaluation plan).
     **{f"retraining-{k}": f"adversarial-training retrained on the adaptive search's outputs, all"
        f" fourteen operations, round {k}" for k in range(1, 11)},

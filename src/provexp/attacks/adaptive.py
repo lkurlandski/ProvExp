@@ -33,15 +33,22 @@ from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import field_range
 from provexp.featuresets.ember2024.features import fix_quirks
 from provexp.featuresets.ember2024.population import has_overrun_section
+from provexp.featuresets.ember2024.smoothing import SmoothingConfig
+from provexp.featuresets.ember2024.smoothing import load_config
+from provexp.featuresets.ember2024.smoothing import smoothed_probability
+from provexp.featuresets.ember2024.smoothing import smoothed_vectors
 from provexp.featuresets.ember2024.sums import SumsFeatureExtractor
 from provexp.items import ItemTable
+from provexp.models.either import is_either
+from provexp.models.either import load_either
 from provexp.models.erdalt import ERDALTDetector
 from provexp.models.erdalt import is_erdalt
 from provexp.reach import ByteEdit
 from provexp.reach import Prediction
 from provexp.reach import predict
 
-__all__ = ["Donors", "Engine", "HDR_FIELDS", "Operation", "RealEngine", "THREAT", "add_imports", "add_section",
+__all__ = ["Donors", "Engine", "HDR_FIELDS", "Operation", "RealEngine", "SmoothedBooster",
+           "SmoothedEngine", "THREAT", "add_imports", "add_section",
            "beam_search", "bucket_names", "engine_predictors", "full_menu", "greedy_search", "lief_preserves", "menu",
            "padded_booster", "prepare_files", "rename_section", "section_bucket", "set_header_fields",
            "target_buckets", "zero_directory_entry"]
@@ -508,6 +515,45 @@ class RealEngine(Engine):
             raise RuntimeError("no edits")
         new = _apply(z, edits)
         return self.score(new), new, max(0, len(new) - len(z))
+
+
+class SmoothedEngine(RealEngine):
+    """
+    A `RealEngine` for a smoothed detector (provexp.featuresets.ember2024.smoothing): `score` returns
+    the vectors of `copies` smoothing copies of the file, concatenated into one row, which
+    `SmoothedBooster` splits and averages. The copies are drawn with the attack's own seed, so the
+    attacker compares candidates under common noise; the defender's copies are drawn with its own.
+    """
+
+    # NOTE: the copies travel as one concatenated row so that the searches, which score a candidate
+    # as `booster.predict(engine.score(z).reshape(1, -1))`, need no change for smoothing.
+
+    def __init__(self, extractor: PEFeatureExtractor, vector: PEFeatureExtractor, copies: int,
+                 p: float, seed: int) -> None:
+        super().__init__(extractor, vector)
+        self.smoothing = SmoothingConfig(copies, p, seed)
+
+    def score(self, z: bytes) -> np.ndarray:
+        """The vectors of the file's smoothing copies, concatenated."""
+        s = self.smoothing
+        return smoothed_vectors(self.vector, z, s.copies, s.p, s.seed).ravel()
+
+
+class SmoothedBooster:
+    """A base detector scored on `SmoothedEngine` rows: the mean probability over the copies."""
+
+    def __init__(self, booster: Any, copies: int, dim: int) -> None:
+        self.booster = booster
+        self.copies = copies
+        self.dim = dim
+
+    def predict(self, data: Any, *args: Any, **kwargs: Any) -> Any:
+        """The smoothed probability of each row (copies x dim values)."""
+        x = np.asarray(data, dtype=np.float64)
+        if x.shape[1] != self.copies * self.dim:
+            raise ValueError(f"Expected rows of {self.copies} x {self.dim} values, got {x.shape[1]}.")
+        p = np.asarray(self.booster.predict(x.reshape(-1, self.dim), *args, **kwargs))
+        return p.reshape(x.shape[0], self.copies).mean(axis=1)
 
 
 def _sec_candidate(engine: Engine, name: str, content: bytes) -> Candidate:
@@ -1073,7 +1119,17 @@ def _attack_file(task: tuple[str, str, float, list[tuple[int, int]], str, bytes,
     cfg, engine = _W["config"], _W["engine"]
     if mdir not in _W["boosters"]:
         _W["boosters"][mdir] = padded_booster(Path(mdir), engine.dim, engine.feature_names)
-    booster = _W["boosters"][mdir]
+    base = _W["boosters"][mdir]
+    booster: Any = base
+    smoothing = load_config(Path(mdir))
+    if smoothing is not None:
+        # A smoothed detector: the search scores candidates on `smooth_copies` copies of its own;
+        # an evasion counts only if the detector's own copies (smoothing.json) agree.
+        if not isinstance(engine, RealEngine) or cfg.get("save_rows"):
+            raise ValueError(f"{mdir}: a smoothed detector needs --score real and no --save_rows.")
+        engine = SmoothedEngine(engine.ext, engine.vector, cfg["smooth_copies"], smoothing.p,
+                                cfg["seed"])
+        booster = SmoothedBooster(base, cfg["smooth_copies"], engine.vector.dim)
 
     def make_menu(rng: np.random.Generator) -> list[Candidate]:
         return full_menu(engine, _W["donors"], rng, targets, _W["names"], cfg["ops"])
@@ -1098,6 +1154,13 @@ def _attack_file(task: tuple[str, str, float, list[tuple[int, int]], str, bytes,
         original, why = structure(data)
         invalid = (output_invalid(original, best_file) or "") if original is not None else f"start file: {why}"
     r.update(valid=not invalid, invalid_reason=invalid, header_growth=_headers_grew(data, best_file))
+    if smoothing is not None:
+        assert isinstance(engine, SmoothedEngine)
+        p_final = smoothed_probability(base, engine.vector, best_file, smoothing)
+        confirmed = p_final <= tau
+        r.update(p_smoothed=p_final, evaded=r["evaded"] and confirmed,
+                 evaded_real=r["evaded_real"] and confirmed,
+                 **{k: v and confirmed for k, v in r.items() if k.startswith("evaded_at_")})
     if cfg.get("save_rows"):
         # The best file's re-extracted feature row, in the store's layout (`--score real`), for adversarial training.
         r["phi"] = engine.score(best_file).astype(np.float32).tolist()
@@ -1142,6 +1205,8 @@ def padded_booster(mdir: Path, dim: int, feature_names: Optional[Sequence[str]] 
     real`, the sums extractor's 3,655 columns) it selects its columns by name, so `feature_names` (the layout of the
     vectors it will score) is required whenever `dim` differs from the model's width.
     """
+    if is_either(mdir):
+        return load_either(mdir, lambda m: padded_booster(m, dim, feature_names))
     if is_erdalt(mdir):
         detector = ERDALTDetector(mdir, feature_names)
         if detector.num_feature() != dim:

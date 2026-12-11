@@ -449,6 +449,15 @@ def load_erdalt(mdir: Path, feature_names: Optional[Sequence[str]] = None) -> ER
 
 def load_detector(mdir: Path, feature_names: Optional[Sequence[str]] = None) -> Any:
     """A model directory's detector with LightGBM's `predict`: ERDALT if it has erdalt.json, else `model.txt`."""
+    from provexp.models.either import is_either
+    from provexp.models.either import load_either
+
+    if (Path(mdir) / "smoothing.json").exists():
+        # NOTE: a smoothed detector scores files, not feature vectors; only the adaptive search
+        # (provexp.attacks.adaptive) attacks it. Refuse rather than score its base unsmoothed.
+        raise ValueError(f"{Path(mdir).as_posix()} is smoothed; its scores need the files.")
+    if is_either(mdir):
+        return load_either(Path(mdir), lambda m: load_detector(m, feature_names))
     if is_erdalt(mdir):
         return ERDALTDetector(mdir, feature_names)
     import lightgbm

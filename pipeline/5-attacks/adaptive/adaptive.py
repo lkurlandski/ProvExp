@@ -68,6 +68,7 @@ from provexp.featuresets.ember2024 import catalogue
 from provexp.featuresets.ember2024.escapes import WRITES as ESCAPES
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import fix_quirks
+from provexp.featuresets.ember2024.smoothing import load_config
 from provexp.featuresets.ember2024.sums import SumsFeatureExtractor
 from provexp.models.erdalt import ERDALTDetector
 from provexp.parallel import map_watchdog
@@ -186,6 +187,9 @@ def main() -> None:
                         "written and extracted with the sums extractor, none declined (RealEngine; needs a sums store).")
     parser.add_argument("--escape", choices=["none", *ESCAPES], default="none", help="A field write applied to every "
                         "malware before the attack, taking it out of the population (pipeline/1-audit/escapes/escape_audit.py; R7).")
+    parser.add_argument("--smooth_copies", type=int, default=10, help="Against a smoothed detector "
+                        "(smoothing.json in its directory): the copies the search scores each "
+                        "candidate on; an evasion counts only if the detector's own copies agree.")
     parser.add_argument("--save_rows", action="store_true", help="Save the best file's feature row per (defense, file) "
                         "as {outdir}/rows/{defense}/X.npy + files.parquet, the layout train_classic.py --augment "
                         "reads (iterated adversarial training; R18). Needs --score real.")
@@ -245,7 +249,7 @@ def main() -> None:
               "queries": args.queries, "seed": args.seed, "max_size": args.max_size,
               "beam": args.beam, "draws": args.draws, "patience": args.patience,
               "checkpoints": tuple(args.checkpoints), "score": args.score, "save_rows": args.save_rows,
-              "protocol": args.protocol, "donors": args.donors}
+              "protocol": args.protocol, "donors": args.donors, "smooth_copies": args.smooth_copies}
     tasks: list[tuple[str, str, float, list[tuple[int, int]], str, bytes, float, bool, bool]] = []
     for d, mdir in defenses.items():
         booster = padded_booster(mdir, vector.dim, vector.feature_names)
@@ -254,8 +258,18 @@ def main() -> None:
         targets = [(b, sign) for b in target_buckets(booster, extractor.feature_names, args.target_buckets, Xp)
                    for sign in (-1, 1)]
         detected = 0
+        smoothed: dict[str, float] = {}
+        if load_config(mdir) is not None:
+            # A smoothed detector's score on the originals is its stored one (4-detectors/smoothing).
+            if args.score != "real" or args.save_rows:
+                raise ValueError(f"{d} is smoothed: it needs --score real and no --save_rows.")
+            stored = pl.read_parquet(mdir / "ts_predictions.parquet")
+            smoothed = dict(zip(stored["name"].to_list(), stored["prob"].to_list()))
         for name, start, original, v_orig, _, in_pop, start_in_pop in attacks:
-            p_orig = float(booster.predict(v_orig.reshape(1, -1))[0])
+            if smoothed and name not in smoothed:
+                raise RuntimeError(f"{d}: no stored smoothed score for {name}.")
+            p_orig = (smoothed[name] if smoothed
+                      else float(booster.predict(v_orig.reshape(1, -1))[0]))
             if p_orig > tau and name in unread:
                 not_applicable[d] += 1
             elif p_orig > tau:  # attack only what this defense detects on the unescaped original
