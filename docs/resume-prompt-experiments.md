@@ -1,6 +1,7 @@
 # Resume: experiments
 
-**Not yet:** the literature review comes first (`docs/resume-prompt-pivot.md`).
+**Start from `docs/resume-prompt-pivot.md`**, which holds the agreed plan and supersedes the list
+"To settle" below where they differ. This file keeps the background and how to run things.
 
 **Task:** plan the experiments of the defense paper with the user (decision 15, 2026-12-10), as a
 direct evaluation of robustness. Plan before running, coding or editing the manuscript. Nothing is

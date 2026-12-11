@@ -361,6 +361,14 @@ task touches one of them; do not read it every session.
     guarantee outside the population. Order (user, 2026-12-11): literature review and
     conceptualization (`docs/resume-prompt-pivot.md`), then planning the experiments.
 
+16. **How the defense is presented and evaluated (user, 2026-12-11).** (a) It is called certified,
+    and the certified count (detected and in the population) is reported beside the count after
+    attacks. (b) The claim stresses that the constraints are derived automatically; "any number of
+    edits" is made but is not new. (c) The audit set's file selection stays: the same 1,000 malware
+    for every detector, attacks on those it detects, results out of 1,000 (robust accuracy). (d)
+    Defenses from stronger venues are added, starting with adversarial retraining (Tong et al.) and
+    smoothing (RS-Del, Bostani et al.). Details: `docs/resume-prompt-pivot.md`.
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as

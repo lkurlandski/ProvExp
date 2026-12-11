@@ -37,6 +37,9 @@ monotone half catches, at a *stricter* threshold than Derived-Sums alone, since 
 false-positive budget. Incer et al. report both numbers (73% detected, 56% guaranteed); so must we.
 Both they and PEberus have the idea already.
 
+**Settled 2026-12-11** (decision 16): "certified", the claim's emphasis, and which defenses come
+first. Where the paragraph below differs, the decision holds.
+
 **Compare with, in experiments.** The six we have (expert set, PV, ERDALT, adversarial training,
 iterated, trial), plus two: *smoothing* (Bostani 2026: same features, so a reader will ask) and
 *stripping* (the simple rival; also as a first step before ours, where Wang's theory puts it:

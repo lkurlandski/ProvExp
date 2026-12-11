@@ -7,11 +7,11 @@ history).
 
 **Manuscript.** Sections 2-7 and Appendices A-E are drafted, and every number is from the scale-up.
 Sections 3-5 are in good shape with the user. The paper is becoming a defense paper (decision 15),
-so section 6 will be redesigned and its review is on hold. The introduction, discussion, abstract,
+so section 6 will be redesigned (decision 16) and its review is on hold. The introduction, discussion, abstract,
 ethics and open science are empty, and come last.
 
-**Experiments.** Everything the paper reports today has been run. The redesign is not planned yet.
-Nothing is running.
+**Experiments.** Everything the paper reports today has been run. The redesign's outline is
+agreed and its one-page plan is not written. Nothing is running.
 
 **Theory.** Bounds on size are worked out (`docs/evidence/theory-analysis.md`, part H) and not in
 the manuscript.
@@ -19,14 +19,16 @@ the manuscript.
 **Cleanup (2026-12-10).** Done: `CLAUDE.md`, the memories, the docs and the manuscript's comments.
 Earlier versions are at tag `pre-cleanup`.
 
+**Literature review (2026-12-11).** Done: `docs/literature-defenses.md`.
+
 ## Next
 
-A literature review of malware defenses and where ours fits (`docs/resume-prompt-pivot.md`). Then
-plan the experiments (`docs/resume-prompt-experiments.md`).
+Write the one-page evaluation plan, get the user's approval, then smoke-test adversarial retraining
+(`docs/resume-prompt-pivot.md`).
 
 ## Waiting on the user
 
-- The plan for the defense paper: its claim, main table, baselines and attacks.
+- Approval of the evaluation plan, once written.
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
 - A second domain (ideas: `docs/domain-selection-brainstorming.md`).

@@ -1,69 +1,72 @@
-# Resume: the pivot to a defense paper
+# Resume: the defense paper's evaluation
 
-**Task:** a literature review of malware defenses, then work out with the user where our work fits
-among them. Stop there: no experiment plans, code or manuscript edits. Planning comes afterwards,
-from `docs/resume-prompt-experiments.md`.
+**Task:** write a one-page plan of the new evaluation, `docs/evaluation-plan.md`, and have the user
+approve it. Then smoke-test adversarial retraining. The literature review is done: its note is
+`docs/literature-defenses.md` (three tables and a section per paper).
 
-## Why
+## Order of work (agreed 2026-12-11)
 
-The paper is becoming a defense paper (decision 15, at the end of the list in `docs/decisions.md`).
-Sections 6.2 and 6.3, on what other ways of finding the constraints miss, were too small a
-contribution. Our novelty is deriving a detector's constraints from its feature extractor. Monotone
-malware detectors already exist (Incer et al. 2018, Gimenez et al. 2025). Before redesigning the
-experiments, the user wants to know:
+1. **The plan:** the claim, the empty main table, each attack and its budget, how each rival is
+   trained, and what result would count against us. Approved before any code. It is a starting
+   point: the user expects to adjust the evaluation as results come in.
+2. **Smoke-test retraining** on a small slice, for the code and the run time only. The result
+   depends on training-set size, so a pilot cannot say who wins.
+3. **Run retraining at full scale.** It decides the section's message.
+4. **The same for smoothing.** Draft the setup subsection meanwhile: it needs no results.
+5. **Write the results** once both are in.
 
-1. How do our ideas stack up against the state of the art?
-2. What kind of defense is ours? Is it a *certified* defense?
-3. How do the best papers of this type run their experiments?
+## Agreed with the user (2026-12-11)
 
-## Start here
+- **We call the defense certified,** and report the certified number (715 of the audit set's 1,000
+  for Derived-Sums: detected and in the population) beside the 817 still detected after attacks.
+- **The claim stresses that the constraints are derived automatically.** "Any number of edits" is
+  true but not new: make it, and give the derivation at least equal weight. Wording proposed:
+  "We derive a detector's robustness constraints automatically from its feature extractor's code.
+  The resulting detector is certified against any number of edits of the kinds we model, a
+  guarantee earlier monotone detectors get from hand-written constraints." Its limit: we
+  instrument the extractor and describe each operation by hand; the directions are automatic.
+- **File selection stays.** The same 1,000 malware for every detector; attacks run only on those it
+  detects, and results count out of 1,000. This is robust accuracy (RobustBench): a file missed
+  unedited is already lost. Cortellazzi et al. and MAB-Malware attack detected files too.
+- **More and better-known defenses,** chosen by domain, venue, citations, authors and date. Start
+  with two: adversarial retraining (Tong et al., USENIX Security 2019), then smoothing (RS-Del,
+  NeurIPS 2023, through Bostani et al.'s 2026 port to EMBER 2024). Next: Tian et al. (NDSS 2025;
+  code listed at github.com/IanWE/Density-Boosts-Robustness-Code, not opened). Later: Erdemir et
+  al., Chen et al. 2021 (cost-aware trees), Wang et al. (normalization, the basis for stripping).
+- **Gimenez et al. are not an authority.** Never cite their practice as a reason for ours.
 
-Bostani et al., *Towards Certified Robustness of Feature-Engineered Malware Detectors via
-Randomized Smoothing*, arXiv 2612.08302, 4 December 2026 (`papers/bostani2026towards.pdf`). It is
-our closest competitor so far. It has only been skimmed, so read it in full.
+## The main table, as proposed
 
-- **Same features and goal.** It uses EMBER 2024's 2,568 features, and its guarantee is for edits to
-  real files.
-- **Its method.** It deletes random bytes from a file many times and averages the detector's
-  scores. The guarantee holds with high probability, for any feature-based detector.
-- **Its guarantee is narrower than ours in two ways.** It covers edits only in the last section's
-  slack and the overlay, and only up to a number of bytes (a median of at most 9,054). Ours covers
-  fourteen operations at any size, but needs a monotone detector and covers only files in the
-  population.
-- **What it says of monotone detectors** (section 2, under certified robustness): they "require
-  monotonic features and classifiers, excluding common features such as byte histograms and often
-  reducing accuracy". This is close to the gap our derivation fills. It also claims to be the first
-  to certify feature-based Windows detectors "against realizable problem-space modifications
-  without constraints on the features or the model".
-- **A simple alternative it reports:** stripping the bytes an attacker can edit before extracting
-  features. Within its threat model that gives a guarantee of unlimited size. Ask how far the same
-  idea would go in ours.
+The user accepted the plan in general but has not discussed the columns one by one.
 
-## The review
+| Detector | TPR at 1% / 0.1% FPR | Caught, no attack | After additions | After all 14 operations | After other edits | Certified |
+|---|---|---|---|---|---|---|
+| Unconstrained | 97.4 / 91.5 | 953 | ? | 20* | ? | 0 |
+| Adversarial retraining | ? | ? | ? | ? | ? | 0 |
+| Smoothing | ? | ? | ? | ? | ? | 0 for our edits |
+| Derived-Sums | 88.6 / 70.6 | 817 | 817 | 817* | ? | 715 |
+| Either flags | 96.6 / 89.9 | ? | ? | ? | ? | ? |
 
-1. **Collect.** Malware defenses from top venues (S&P, USENIX Security, CCS, NDSS; NeurIPS, ICML,
-   ICLR) or highly cited on Google Scholar, plus recent preprints as close as the one above. Cover
-   Windows, Android and PDF. Follow references in both directions, starting from its section 2.
-2. **Show the user the list before reading deeply:** one line per paper with venue, citations, type
-   of defense and why it matters to us.
-3. **Read the chosen papers from their PDFs.** Say which were read in full, and check every quote.
-   For each, record:
-   - what it guarantees, if anything: against which edits, of what size, proven or tested;
-   - what it needs to know about the attacker's edits, and where that comes from;
-   - its experiments: data and split, detectors, baselines, false-positive rate, robustness metric,
-     attacks and their budgets, whether an attack was adapted to it, and the main results.
-4. **Keep one note,** `docs/literature-defenses.md`, with a table for each of the three questions.
+\* Today's attacks, including MAB-Malware's few edits outside our threat model ("other edits").
 
-We already hold notes and many of the PDFs: `docs/evidence/literature-adversarial-malware.md`
-(section 2 is defenses), `docs/evidence/r6-prior-work.md`, `docs/evidence/related-work-sources.md`,
-and section 7 of the paper. Build on them.
+- **Attacks.** Each defense gets its own adaptive attack at the same query budget. Doubling the
+  budget checks that the attack has converged (Carlini et al. 2019).
+- **Counts against us:** retraining, trained on every operation, keeps more than 817 files. We
+  would then have only the proof.
+- **"Either flags"** (unconstrained or Derived-Sums) must be attacked, and reported with what its
+  monotone half alone guarantees, as Incer et al. do.
 
-## The conceptualization, with the user
+## Know before starting
 
-- **What "certified" means** in this literature, and which of our claims meet it. Points to weigh:
-  our guarantee bounds the kind of edit rather than its size; it is deterministic; it protects only
-  malware from being missed; and it holds on the population. Some of its premises on EMBER are
-  checked on files rather than proven (decision 2).
-- **Our claim in one sentence,** with the closest paper that could dispute each part of it.
-- **Which defenses we must compare with** in experiments, and which we only cite.
-- **The practices to adopt** for our own evaluation, and any we fall short of.
+- **Today's iterated retraining is an unfair baseline.** Its rounds leave out the entry write
+  (`ent`), and 899 of the adaptive attack's 930 evasions of it use that edit. Tong et al.'s version
+  should train on every operation and run more rounds.
+- **Smoothing is slow.** Bostani et al. report 6-22 hours for 500 files. Attack the unsmoothed
+  detector and score the results on the smoothed one, and say that this attack is weaker.
+- **The audit set is harder than the test set:** Derived-Sums detects 81.7% against 88.6%,
+  unconstrained 95.3% against 97.4%. The cap of ten files per family is the likely reason, not
+  checked. Certified detection on the whole test set needs no attack, so report it as well.
+- **MAB-Malware's bandit learns across files,** so a detector that catches more files meets a
+  better-trained attacker. Expected to be small; not tested.
+
+Where and how to run, and the known loose ends: `docs/resume-prompt-experiments.md`.
