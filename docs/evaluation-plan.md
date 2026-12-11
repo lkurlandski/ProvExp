@@ -1,0 +1,77 @@
+# Evaluation plan
+
+Approved by the user 2026-12-11. A starting point, to be adjusted as results come in.
+
+## The claim
+
+We derive a detector's robustness constraints automatically from its feature extractor's code. The
+resulting detector is certified against any number of edits of the kinds we model, a guarantee
+earlier monotone detectors get from hand-written constraints.
+
+## The main table
+
+Counts are out of the audit set's 1,000 malware, at a 1% false-positive rate. Each attack column
+includes the one before it, so a row can only fall from left to right.
+
+| Detector | TPR at 1% / 0.1% FPR | No attack | Additions | All 14 operations | Other edits too | Certified |
+|---|---|---:|---:|---:|---:|---:|
+| Unconstrained | 97.4 / 91.5 | 953 | ? | 20 | at most 19 | 0 |
+| Adversarial retraining | ? | ? | ? | ? | ? | 0 |
+| Smoothing | ? | ? | ? | ? | ? | 0 for our edits |
+| Derived-Sums | 88.6 / 70.6 | 817 | ? | 817 | 817 | 715 |
+| Derived-Additions | 95.0 / 85.5 | 917 | ? | 16 | ? | 801, additions only |
+| Either flags | 96.6 / 89.9 | 948 | ? | ? | ? | 674 |
+
+- *Either flags*: the unconstrained detector or Derived-Sums, each given half the false positives.
+- *Certified*: detected and in the population. We also report it for the whole test set.
+- Derived-Additions is new here. It shows what the defender gains by assuming a weaker attacker.
+- The other detectors of today's Table 4 move to the appendix, with no new attacks.
+
+## The attacks
+
+| Column | Attacks |
+|---|---|
+| Additions | The adaptive attack with the three adding operations; padding, GAMMA sections and imports |
+| All 14 operations | The adaptive attack with every operation; all eight toolkit attacks |
+| Other edits too | MAB-Malware; the column before, rerun after raising the header's image size |
+
+- **Budget:** the adaptive attack scores 5,000 candidate files per malware, for every detector.
+- **Is it enough?** We double it on retraining and on Derived-Sums. If that evades more than ten
+  further files, every row gets the larger budget.
+- **Either flags:** the attack lowers whichever of the two scores is further above its threshold.
+- **Smoothing:** we attack the unsmoothed detector and score the results on the smoothed one. That
+  is weaker, so if many files survive, we attack the smoothed detector directly.
+
+## How each rival is trained
+
+**Adversarial retraining** (Tong et al.). Start from the detector already trained on the toolkit's
+outputs. Each round attacks 1,000 new training malware, adds the results as malware, and retrains.
+Today's version is unfair to the rival in three ways, all fixed here:
+
+| | Tong et al. | Ours today | Plan |
+|---|---|---|---|
+| Operations the attack may use | All | 13 of 14 | All 14 |
+| Rounds | 10 | 2 | 10, more if evasion is still falling |
+| Added per round, as a share of the training malware | 0.7% | 0.1% | 0.7%, by repeating each row six times |
+
+**Smoothing** (Bostani et al.). Score 100 copies of a file, each with a random 99% of the bytes in
+its overlay and its last section's slack deleted, and average. It is not retrained, as in their
+paper. Its threshold comes from 10,000 benign validation files. It leaves headers and imports
+alone, so we expect it to lose nearly everything: it is there because a reader will ask.
+
+## What would count against us
+
+- **Retraining keeps more than 817 files after all 14 operations.** It would then be better in
+  detection and in measured robustness, and we would have only the proof.
+- **Any certified file is evaded.** The guarantee is wrong, and everything stops until we know why.
+- **Either flags keeps far fewer than 771**, the files its Derived-Sums half detects. The files
+  outside the population would then be easy to evade.
+- **Already against us:** Derived-Sums detects 8.8 points less than the unconstrained detector, and
+  the combination trades robustness for it (674 certified, against 715).
+
+## Cost and order
+
+1. Smoke test of retraining, locally: 20 malware, two rounds, a slice of the training set.
+2. Retraining on tigris: 40-100 CPU-hours a round, so ten rounds take about a day on one node.
+3. The attacks on it, up to 100 CPU-hours, or 200 at the doubled budget.
+4. The same for smoothing, then *Either flags*, then the additions column.
