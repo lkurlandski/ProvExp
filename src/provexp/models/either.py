@@ -69,6 +69,13 @@ class EitherDetector:
         """The sigmoid of the largest margin: above one half where some member flags."""
         return _sigmoid(self.margins(X).max(axis=1))
 
+    def num_feature(self) -> int:
+        """The row width `predict` accepts, which every member shares (LightGBM's name)."""
+        widths = {int(m.num_feature()) for m in self.members}
+        if len(widths) != 1:
+            raise RuntimeError(f"The members read rows of different widths: {sorted(widths)}.")
+        return widths.pop()
+
     def feature_importance(self, importance_type: str = "gain") -> np.ndarray:
         """The members' importances, each normalized to sum to one, added (for attacks that aim
         at the features a detector weighs most)."""

@@ -48,6 +48,19 @@ class TestEitherDetector:
         with pytest.raises(ValueError):
             EitherDetector([_Column(0), _Column(1)], [0.0])
 
+    def test_num_feature_is_the_members_width(self) -> None:
+        class _Wide(_Column):
+            def __init__(self, j: int, width: int) -> None:
+                super().__init__(j)
+                self.width = width
+
+            def num_feature(self) -> int:
+                return self.width
+
+        assert EitherDetector([_Wide(0, 3), _Wide(1, 3)], [0.0, 0.0]).num_feature() == 3
+        with pytest.raises(RuntimeError):
+            EitherDetector([_Wide(0, 3), _Wide(1, 4)], [0.0, 0.0]).num_feature()
+
 
 class TestEqualShare:
 
