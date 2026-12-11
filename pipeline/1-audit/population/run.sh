@@ -15,6 +15,12 @@
 # Output: $OUT_ROOT/1-audit/population/ (files.parquet with `in_population`, report.json).
 # Knobs: FILES (the audit's file list, a parquet with name, label, truncated; default: the evaluation set of
 # 2-features/files, 1,000 malware and 1,000 benign files), DB (the SimpleDB split, default the test split).
+# DETECTOR (e.g. monotone-sums): certified detection on the whole test set (docs/evaluation-plan.md).
+# The list is the test malware the detector detects at FPR (default 0.01; detected.py), and the
+# output goes to $OUT_ROOT/1-audit/population/detected-<DETECTOR>/ (files.parquet is the list,
+# clauses/ the check). NUM_FILES: the first N of that list in the binaries' order (smoke tests).
+# Cost (DETECTOR=monotone-sums, 177,159 files in 528 shards): a shard of ~250 listed files took
+# 27 s in the smoke test (session 129), so ~5 CPU-h, a few minutes on 36 cores.
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh
@@ -22,6 +28,23 @@ source pipeline/common.sh
 FILES="${FILES:-$OUT_ROOT/2-features/files/ts.parquet}"
 DB="${DB:-$EMBER2024_DATA/ts}"
 OUT=$OUT_ROOT/1-audit/population
+DETECTOR="${DETECTOR:-}"
+if [[ -n $DETECTOR ]]; then
+  LIST=$OUT/detected-$DETECTOR
+  mkdir -p "$LIST/logs"
+  NUM=()
+  if [[ -n "${NUM_FILES:-}" ]]; then NUM=(--num_files "$NUM_FILES"); fi
+  echo "The test malware $DETECTOR detects. Log: $LIST/logs/detected.log"
+  python pipeline/1-audit/population/detected.py \
+    --model_dir "$OUT_ROOT/4-detectors/$DETECTOR" \
+    --meta "$OUT_ROOT/2-features/sums/ts/meta.parquet" \
+    --fpr "${FPR:-0.01}" \
+    "${NUM[@]}" \
+    --out "$LIST/files.parquet" \
+    &> "$LIST/logs/detected.log"
+  FILES=$LIST/files.parquet
+  OUT=$LIST/clauses
+fi
 mkdir -p "$OUT/logs"
 
 echo "Population clauses on $FILES. Log: $OUT/logs/population.log"
