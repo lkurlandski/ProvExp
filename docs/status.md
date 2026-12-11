@@ -7,7 +7,8 @@ history).
 
 **Manuscript.** Sections 2-7 and Appendices A-E are drafted, and every number is from the scale-up.
 Sections 3-5 are in good shape with the user. The paper is becoming a defense paper (decision 15),
-so section 6 will be redesigned (decision 16) and its review is on hold. The introduction, discussion, abstract,
+so section 6 will be redesigned (decision 16) and its review is on hold.
+The introduction, discussion, abstract,
 ethics and open science are empty, and come last.
 
 **Experiments.** Everything the paper reports today has been run. The redesign's outline is
