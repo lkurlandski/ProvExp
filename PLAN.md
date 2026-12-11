@@ -16,8 +16,9 @@ later, and the paper's structure must accommodate them.
 
 ## Next steps
 
-1. **Plan the defense paper** (decision 15; `docs/resume-prompt-experiments.md`): redesign the
-   experiments as a direct evaluation of robustness. Section 6 is rewritten after that.
+1. **The defense paper** (decision 15): a literature review and where our work fits
+   (`docs/resume-prompt-pivot.md`), then the experiments redesigned as a direct evaluation of
+   robustness (`docs/resume-prompt-experiments.md`). Section 6 is rewritten after that.
 2. **Other experiments to fold in.** Candidates: reducing the price of the guarantee, 8.8
    points of detection at a 1% false-positive rate (`docs/experiments-to-reconsider.md`, 5.4), and
    the next round of reruns (the list at the end of `docs/scaleup-protocol.md`), held so that one

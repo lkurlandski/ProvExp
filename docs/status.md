@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-10. At most 500 words. Rewrite it each session; do not append a log (git has the
+Updated 2026-12-11. At most 500 words. Rewrite it each session; do not append a log (git has the
 history).
 
 ## Where things stand
@@ -21,7 +21,8 @@ Earlier versions are at tag `pre-cleanup`.
 
 ## Next
 
-Plan the redesigned experiments with the user (`docs/resume-prompt-experiments.md`).
+A literature review of malware defenses and where ours fits (`docs/resume-prompt-pivot.md`). Then
+plan the experiments (`docs/resume-prompt-experiments.md`).
 
 ## Waiting on the user
 

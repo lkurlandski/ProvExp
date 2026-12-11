@@ -1,8 +1,10 @@
 # Resume: experiments
 
-**Task:** plan the pivot to a defense paper with the user (decision 15, 2026-12-10). The
-experiments are to be redesigned as a direct evaluation of robustness. Plan before running, coding
-or editing the manuscript. Nothing is running.
+**Not yet:** the literature review comes first (`docs/resume-prompt-pivot.md`).
+
+**Task:** plan the experiments of the defense paper with the user (decision 15, 2026-12-10), as a
+direct evaluation of robustness. Plan before running, coding or editing the manuscript. Nothing is
+running.
 
 ## The pivot
 
@@ -38,7 +40,7 @@ not disappear: it moves from ordinary malware to malware under attack.
 1. **The claim**, in a sentence, and what result would count against it.
 2. **The main table**, mocked before any run: rows, metrics, operating points. Robustness as the
    share of all malware still detected after attack is one candidate.
-3. **The defenses to compare with.** Read the closest work first. Three of the current six come
+3. **The defenses to compare with,** from the review's note. Three of the current six come
    from Gimenez et al. What would a reviewer expect, and what did those papers report?
 4. **The attacks.** The adaptive attack already evades most detectors without the guarantee, so
    what would make a robustness result convincing? It has to be aimed at the combination too.

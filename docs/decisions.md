@@ -358,8 +358,8 @@ task touches one of them; do not read it every session.
     six defenses. Flagging a file when either Derived-Sums or the unconstrained detector does costs
     0.8 points at a 1% false-positive rate (stored scores, not attacked yet), and Table 4 has six
     other defenses. Still open from decision 10: one extractor, no code-level edits, and no
-    guarantee outside the population. Planning comes before any run
-    (`docs/resume-prompt-experiments.md`).
+    guarantee outside the population. Order (user, 2026-12-11): literature review and
+    conceptualization (`docs/resume-prompt-pivot.md`), then planning the experiments.
 
 ## Settled decisions (carried over)
 
