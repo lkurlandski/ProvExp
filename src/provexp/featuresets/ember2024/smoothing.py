@@ -17,6 +17,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
+from typing import Callable
+from typing import Iterable
 
 import numpy as np
 import pefile
@@ -127,7 +129,8 @@ def load_config(model_dir: Path) -> SmoothingConfig | None:
 
 
 def smoothed_vectors(extractor: PEFeatureExtractor, data: bytes, copies: int, p: float,
-                     seed: int) -> np.ndarray:
+                     seed: int,
+                     vectors: Callable[[list[bytes]], Iterable[Any]] | None = None) -> np.ndarray:
     """
     The feature vectors of `copies` smoothing copies of a file.
 
@@ -141,6 +144,8 @@ def smoothed_vectors(extractor: PEFeatureExtractor, data: bytes, copies: int, p:
         copies: The number of copies.
         p: The deletion probability.
         seed: Seeds the deletions.
+        vectors: Extracts a list of copies (e.g. over a pool of processes; by default, here, one
+            after another with `extractor`).
 
     Returns:
         The vectors, shape (copies, extractor.dim).
@@ -150,15 +155,17 @@ def smoothed_vectors(extractor: PEFeatureExtractor, data: bytes, copies: int, p:
         x = np.asarray(extractor.feature_vector(data))  # type: ignore[no-untyped-call]
         return np.tile(x, (copies, 1))
     rng = np.random.default_rng(seed)
-    out = []
-    for _ in range(copies):
-        copy = delete_suffix(data, start, p, rng)
-        out.append(np.asarray(extractor.feature_vector(copy)))  # type: ignore[no-untyped-call]
-    return np.stack(out)
+    blobs = [delete_suffix(data, start, p, rng) for _ in range(copies)]
+    if vectors is None:
+        out = [extractor.feature_vector(b) for b in blobs]  # type: ignore[no-untyped-call]
+    else:
+        out = list(vectors(blobs))
+    return np.stack([np.asarray(v) for v in out])
 
 
 def smoothed_probability(booster: Any, extractor: PEFeatureExtractor, data: bytes,
-                         config: SmoothingConfig) -> float:
+                         config: SmoothingConfig,
+                         vectors: Callable[[list[bytes]], Iterable[Any]] | None = None) -> float:
     """
     The smoothed detector's score: the base detector's malware probability averaged over copies.
 
@@ -167,9 +174,10 @@ def smoothed_probability(booster: Any, extractor: PEFeatureExtractor, data: byte
         extractor: Its extractor.
         data: The file's bytes.
         config: The smoothing.
+        vectors: As in `smoothed_vectors`.
 
     Returns:
         The mean probability.
     """
-    X = smoothed_vectors(extractor, data, config.copies, config.p, config.seed)
+    X = smoothed_vectors(extractor, data, config.copies, config.p, config.seed, vectors)
     return float(np.mean(booster.predict(X)))

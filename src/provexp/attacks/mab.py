@@ -28,6 +28,8 @@ from provexp.data.paths import ROOT
 from provexp.detectors import byte_room
 from provexp.detectors import make_extractor
 from provexp.detectors import precondition_holds
+from provexp.featuresets.ember2024.smoothing import load_config
+from provexp.featuresets.ember2024.smoothing import smoothed_probability
 from provexp.models.erdalt import load_detector
 
 __all__ = ["ATTACK", "MABChannel", "MAB_DIR", "checked_os", "checked_system", "donor_contents", "final_file",
@@ -333,14 +335,34 @@ def _run_defense(task: dict[str, Any]) -> list[dict[str, Any]]:
     """Attack every file a defense detects with one MAB-Malware run, and score each output by re-extraction."""
     lief.logging.disable()
     defense = task["defense"]
+    smoothing = load_config(Path(task["model"]))
+    copy_pool = None
+    if smoothing is not None and int(task.get("copy_workers", 1)) > 1:
+        # The copies of each query are extracted over a pool, started before _prepare changes the
+        # working directory (spawned workers re-import the main module by its path).
+        from multiprocessing import get_context
+
+        copy_pool = get_context("spawn").Pool(int(task["copy_workers"]), initializer=_init_copies,
+                                              initargs=(task["features"],))
     originals = _prepare(task)
     extractor = make_extractor(Path(task["features"]))
-    detector = load_detector(Path(task["model"]), extractor.feature_names)
     tau = float(task["tau"])
+    if smoothing is not None:
+        # A smoothed detector: the black-box attack queries the detector itself, its own copies.
+        import lightgbm
 
-    def score(data: bytes) -> float:
-        v = np.asarray(extractor.feature_vector(data), dtype=np.float64)  # type: ignore[no-untyped-call]
-        return float(detector.predict(v.reshape(1, -1))[0])
+        base = lightgbm.Booster(model_file=str(Path(task["model"]) / "model.txt"))
+        vectors = None if copy_pool is None else (
+            lambda blobs: copy_pool.map(_copy_vector, blobs, chunksize=1))
+
+        def score(data: bytes) -> float:
+            return smoothed_probability(base, extractor, data, smoothing, vectors)
+    else:
+        detector = load_detector(Path(task["model"]), extractor.feature_names)
+
+        def score(data: bytes) -> float:
+            v = np.asarray(extractor.feature_vector(data), dtype=np.float64)  # type: ignore[no-untyped-call]
+            return float(detector.predict(v.reshape(1, -1))[0])
 
     upstream = import_upstream()
     channel = MABChannel(upstream, score, tau)
@@ -380,8 +402,24 @@ def _run_defense(task: dict[str, Any]) -> list[dict[str, Any]]:
             "applied": ",".join(a.action for a in s.list_applied_arm),
             "minimal": ",".join(a.action for a in s.list_minimal_arm),
             "minimizer_stuck": bool(getattr(s, "minimizer_stuck", False))})
+    if copy_pool is not None:
+        copy_pool.close()
+        copy_pool.join()
     print(f"  {defense}: {sum(r['evaded'] for r in rows)}/{len(rows)} evaded in {seconds:.0f}s", flush=True)
     return rows
+
+
+_C: dict[str, Any] = {}
+
+
+def _init_copies(features: str) -> None:
+    """A copy-extraction worker: the store's extractor, once."""
+    _C["extractor"] = make_extractor(Path(features))
+
+
+def _copy_vector(data: bytes) -> Any:
+    """One smoothing copy's feature vector."""
+    return _C["extractor"].feature_vector(data)
 
 
 def hash_evasive(data: bytes, modulus: int) -> bool:
