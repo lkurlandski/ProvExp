@@ -11,8 +11,9 @@ so section 6 will be redesigned (decision 16) and its review is on hold.
 The introduction, discussion, abstract,
 ethics and open science are empty, and come last.
 
-**Experiments.** Everything the paper reports today has been run. The redesign's outline is
-agreed and its one-page plan is not written. Nothing is running.
+**Experiments.** The evaluation plan (`docs/evaluation-plan.md`) is approved. Retraining,
+smoothing, Either flags and the additions column are built and smoke-tested locally; certified
+detection on the whole test set and the batch's submission script are left. Nothing is running.
 
 **Theory.** Bounds on size are worked out (`docs/evidence/theory-analysis.md`, part H) and not in
 the manuscript.
@@ -24,12 +25,11 @@ Earlier versions are at tag `pre-cleanup`.
 
 ## Next
 
-Write the one-page evaluation plan, get the user's approval, then smoke-test adversarial retraining
-(`docs/resume-prompt-pivot.md`).
+Finish the batch and ask to push and submit it to tigris (`docs/resume-prompt-pivot.md`).
 
 ## Waiting on the user
 
-- Approval of the evaluation plan, once written.
+- The push and the submission of the batch, once it is complete.
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
 - A second domain (ideas: `docs/domain-selection-brainstorming.md`).

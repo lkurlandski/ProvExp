@@ -1,72 +1,64 @@
 # Resume: the defense paper's evaluation
 
-**Task:** write a one-page plan of the new evaluation, `docs/evaluation-plan.md`, and have the user
-approve it. Then smoke-test adversarial retraining. The literature review is done: its note is
-`docs/literature-defenses.md` (three tables and a section per paper).
+**Task:** finish the batch of experiments for `docs/evaluation-plan.md` (approved 2026-12-11),
+then ask the user to push and submit it to tigris. Two pieces are left to build:
 
-## Order of work (agreed 2026-12-11)
+1. **Certified detection on the whole test set.** Run the population check
+   (`pipeline/1-audit/population`, `FILES` required) on the test malware Derived-Sums
+   (`monotone-sums`) detects at 1% FPR, about 177,000 files, about 5 CPU-hours. Build the list from
+   its `ts_predictions.parquet` and the threshold on `vl` (`provexp.detectors.model_threshold`).
+   Smoke-test on a few hundred files here.
+2. **One script that submits the batch in order** (`sbatch --dependency=afterok`, as
+   `pipeline/submit.sh` does). The jobs and their order:
+   - `4-detectors/iterated` with its defaults (retraining, ten rounds), then the attacks on
+     `retraining-10`: adaptive (M_full), toolkit, MAB-Malware, the `image_size` escape;
+   - `4-detectors/smoothing`, then adaptive (M_full, `--smooth_copies 10`) and MAB-Malware on
+     `smoothing` (no toolkit: the cell stays empty, user's decision);
+   - `4-detectors/either`, then adaptive, toolkit, MAB-Malware, `image_size` on `either`;
+   - the additions column: `THREAT_MODEL=M_add` adaptive on unconstrained, retraining-10,
+     smoothing, monotone-sums, additions-only, either;
+   - the doubled budget: `QUERIES=10000` adaptive on retraining-10 and monotone-sums, in its own
+     output folder (use `TAG` or a new knob; check how `6-results` reads tagged shards).
 
-1. **The plan:** the claim, the empty main table, each attack and its budget, how each rival is
-   trained, and what result would count against us. Approved before any code. It is a starting
-   point: the user expects to adjust the evaluation as results come in.
-2. **Smoke-test retraining** on a small slice, for the code and the run time only. The result
-   depends on training-set size, so a pilot cannot say who wins.
-3. **Run retraining at full scale.** It decides the section's message.
-4. **The same for smoothing.** Draft the setup subsection meanwhile: it needs no results.
-5. **Write the results** once both are in.
+   Work out cores, memory and time for each job before writing it (CLAUDE.md), and print them.
+   Then tell the user the batch is ready; do not push or submit without asking.
 
-## Agreed with the user (2026-12-11)
+## How the user wants this run
 
-- **We call the defense certified,** and report the certified number (715 of the audit set's 1,000
-  for Derived-Sums: detected and in the population) beside the 817 still detected after attacks.
-- **The claim stresses that the constraints are derived automatically.** "Any number of edits" is
-  true but not new: make it, and give the derivation at least equal weight. Wording proposed:
-  "We derive a detector's robustness constraints automatically from its feature extractor's code.
-  The resulting detector is certified against any number of edits of the kinds we model, a
-  guarantee earlier monotone detectors get from hand-written constraints." Its limit: we
-  instrument the extractor and describe each operation by hand; the directions are automatic.
-- **File selection stays.** The same 1,000 malware for every detector; attacks run only on those it
-  detects, and results count out of 1,000. This is robust accuracy (RobustBench): a file missed
-  unedited is already lost. Cortellazzi et al. and MAB-Malware attack detected files too.
-- **More and better-known defenses,** chosen by domain, venue, citations, authors and date. Start
-  with two: adversarial retraining (Tong et al., USENIX Security 2019), then smoothing (RS-Del,
-  NeurIPS 2023, through Bostani et al.'s 2026 port to EMBER 2024). Next: Tian et al. (NDSS 2025;
-  code listed at github.com/IanWE/Density-Boosts-Robustness-Code, not opened). Later: Erdemir et
-  al., Chen et al. 2021 (cost-aware trees), Wang et al. (normalization, the basis for stripping).
-- **Gimenez et al. are not an authority.** Never cite their practice as a reason for ours.
+- **Batch the cluster work** (memory `batch-cluster-runs`): implement and smoke-test locally,
+  then one push and one submission. Locally: at most 16 CPUs and one GPU.
+- A pilot cannot say who wins; smoke tests are for code and run time only.
 
-## The main table, as proposed
+## What exists (all smoke-tested, committed)
 
-The user accepted the plan in general but has not discussed the columns one by one.
+| Piece | Where | Smoke test (`artifacts/scaleup/diag/`) |
+|---|---|---|
+| Retraining (Tong et al.): all 14 operations, 10 rounds, each round's rows repeated 6 times | `pipeline/4-detectors/iterated/run.sh` (defaults; `NAME=iterated ROUNDS=2 REPEAT=1` and 13 operations reproduce the old detector) | `s128-retraining/`: 2 rounds of 20 files, rows saved and repeated |
+| Smoothing (Bostani et al.): 100 copies, 99% of the last section's slack and the overlay deleted, mean probability; not retrained | `featuresets/ember2024/smoothing.py`, `pipeline/4-detectors/smoothing/` | `s128-smoothing/`: 1,699 files at 20 copies, 1.4 s per file |
+| Attack on smoothing: adaptive search scores 10 copies of its own; an evasion counts if the detector's 100 agree | `attacks/adaptive.py` (`SmoothedEngine`) | 4 of 7 evaded; most evasions empty the region |
+| MAB-Malware on smoothing: queries the detector's own copies, extracted over a pool | `attacks/mab.py` | 1 of 7; parallel equals serial |
+| Either flags (Incer et al.): equal FPR shares | `models/either.py`, `pipeline/4-detectors/either/` | `s128-either/`: reproduces 96.6/89.9% and 948; evaded only on files its monotone half misses |
+| Additions column | `THREAT_MODEL=M_add` in `pipeline/5-attacks/adaptive/run.sh` | none needed |
 
-| Detector | TPR at 1% / 0.1% FPR | Caught, no attack | After additions | After all 14 operations | After other edits | Certified |
-|---|---|---|---|---|---|---|
-| Unconstrained | 97.4 / 91.5 | 953 | ? | 20* | ? | 0 |
-| Adversarial retraining | ? | ? | ? | ? | ? | 0 |
-| Smoothing | ? | ? | ? | ? | ? | 0 for our edits |
-| Derived-Sums | 88.6 / 70.6 | 817 | 817 | 817* | ? | 715 |
-| Either flags | 96.6 / 89.9 | ? | ? | ? | ? | ? |
+`load_detector` refuses a smoothed directory, so no feature-vector attack scores its base
+unsmoothed.
 
-\* Today's attacks, including MAB-Malware's few edits outside our threat model ("other edits").
+## Cost (CPU-hours, upper bounds)
 
-- **Attacks.** Each defense gets its own adaptive attack at the same query budget. Doubling the
-  budget checks that the attack has converged (Carlini et al. 2019).
-- **Counts against us:** retraining, trained on every operation, keeps more than 817 files. We
-  would then have only the proof.
-- **"Either flags"** (unconstrained or Derived-Sums) must be attacked, and reported with what its
-  monotone half alone guarantees, as Incer et al. do.
+Retraining 400-1,000; attack on smoothing 200-1,500 (1,500 only if smoothing holds every file at
+the full budget; approved); doubled budget ~400; additions ~300; smoothing's scoring ~60; the rest
+under 200. About 1,500-3,500 in all, one to three node-days.
 
-## Know before starting
+## After the batch
 
-- **Today's iterated retraining is an unfair baseline.** Its rounds leave out the entry write
-  (`ent`), and 899 of the adaptive attack's 930 evasions of it use that edit. Tong et al.'s version
-  should train on every operation and run more rounds.
-- **Smoothing is slow.** Bostani et al. report 6-22 hours for 500 files. Attack the unsmoothed
-  detector and score the results on the smoothed one, and say that this attack is weaker.
-- **The audit set is harder than the test set:** Derived-Sums detects 81.7% against 88.6%,
-  unconstrained 95.3% against 97.4%. The cap of ten files per family is the likely reason, not
-  checked. Certified detection on the whole test set needs no attack, so report it as well.
-- **MAB-Malware's bandit learns across files,** so a detector that catches more files meets a
-  better-trained attacker. Expected to be small; not tested.
+Rebuild the tables (`6-results/scaleup_tables.py` reads new detectors through the registry; the
+M_add outputs, the doubled budget and smoothing's empty toolkit cell need handling), fill the main
+table of the plan, and draft the setup subsection meanwhile (order of work in the plan).
 
-Where and how to run, and the known loose ends: `docs/resume-prompt-experiments.md`.
+## Known loose ends
+
+- Appendix E says today's iterated retraining adds only evasive outputs; the code added every
+  valid output (962 rows, 725 evasive, in round 1). Fix when the section is rewritten.
+- tigris's checkout is at d36e7e9 and lacks session 127's outputs
+  (`5-attacks/toolkit/main/expert-set`, `6-results/tables`); copy them before rebuilding tables.
+- Where and how to run: `docs/resume-prompt-experiments.md`.
