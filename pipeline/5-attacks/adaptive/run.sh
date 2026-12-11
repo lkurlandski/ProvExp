@@ -52,7 +52,11 @@ CHECKPOINTS="${CHECKPOINTS:-200 1000 2000 5000}"
 # TAG: a run of some detectors apart from the rest (e.g. TAG=erdalt DETECTORS=erdalt ESCAPES=none EXPERT=0, session
 # 82) writes shard-<k>-<TAG>/, which 6-results reads beside shard-<k>/ (a (defense, file) found twice is an error).
 TAG="${TAG:-}"
+# THREAT_MODEL: M_full (the default), or M_add for the additions column of the evaluation plan
+# (the three adding operations only), whose outputs go under adaptive/M_add/ with the same layout.
+THREAT_MODEL="${THREAT_MODEL:-M_full}"
 OUT=$OUT_ROOT/5-attacks/adaptive
+if [[ $THREAT_MODEL != M_full ]]; then OUT=$OUT/$THREAT_MODEL; fi
 mkdir -p "$OUT/logs"
 PROTO=()  # the files, donors and thresholds (both searches)
 PROTOCOL="${PROTOCOL:-scaleup}"
@@ -116,7 +120,7 @@ for t in $(tasks "${#JOBS[@]}"); do
     --draws 2 \
     --patience 3 \
     --seed 0 \
-    --threat_model M_full \
+    --threat_model "$THREAT_MODEL" \
     --features "$(python -m provexp.registry features --set "$MODELS" $detectors)" \
     "${DEFENSES[@]}" \
     --sound "${SOUND[@]}" \
