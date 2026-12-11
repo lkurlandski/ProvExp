@@ -27,7 +27,7 @@
 # skipped. 0.1% FPR is read from the same runs in 6-results (the attacks minimize the score; a file evaded at 1% FPR is
 # evaded at 0.1%).
 # Output: $OUT_ROOT/5-attacks/toolkit/<job>/ (results.parquet, table.json); logs in $OUT_ROOT/5-attacks/toolkit/logs/.
-# Knobs: BUDGET (literature or low), DETECTORS, ESCAPES, ESCAPE_DETECTORS, PARTS (default "main escape loo donors"), LOO (the leave-one-out
+# Knobs: BUDGET (literature or low), DETECTORS, TAG, ESCAPES, ESCAPE_DETECTORS, PARTS (default "main escape loo donors"), LOO (the leave-one-out
 # families, default "pv erdalt"), MODELS (registry set, default scaleup), FILES, NUM_MALWARE (smoke tests). Cost (pilot, run 133: ~1,500 runs in ~40 min at 16 workers): ~900
 # detected malware x 8 attacks per detector, a few hours per job on 36 cores. Scale-up (job 1046138, session 85): the
 # slowest task 4 h 44 min (the debug-entry escape), at most 44 GiB, ~90% of the cores on the main and escape rows;
@@ -45,6 +45,9 @@ PARTS="${PARTS:-main escape loo donors}"
 BUDGET="${BUDGET:-literature}"
 LOO="${LOO:-pv erdalt}"
 MODELS="${MODELS:-scaleup}"
+# TAG: escape jobs against detectors run apart from the rest (e.g. TAG=either ESCAPE_DETECTORS=either)
+# write escape/<escape>-<TAG>/, since escape/<escape>/ holds the earlier detectors' run.
+TAG="${TAG:-}"
 ATTACKS="gamma_sections gamma_api gamma_shift content_shift dos_extend header_fields padding format_exploit"
 LISTS=$OUT_ROOT/2-features/files
 FILES="${FILES:-$LISTS/ts.parquet}"
@@ -58,7 +61,7 @@ JOBS=()
 for part in $PARTS; do
   case $part in
     main) for d in $DETECTORS; do JOBS+=("main/$d"); done ;;
-    escape) for e in $ESCAPES; do JOBS+=("escape/$e"); done ;;
+    escape) for e in $ESCAPES; do JOBS+=("escape/$e${TAG:+-$TAG}"); done ;;
     loo) for fam in $LOO; do for h in $ATTACKS; do JOBS+=("loo/$fam-$h"); done; done ;;
     donors) JOBS+=("donors-0/erdalt") ;;
     *) echo "Unknown part $part (main escape loo donors)." >&2; exit 1 ;;
@@ -100,8 +103,9 @@ for k in $(tasks "${#JOBS[@]}"); do
   job=${JOBS[$k]}
   case $job in
     main/*) attack "$job" "$LISTS/tr-donors-1.parquet" "$ATTACKS" "$ATTACKS" "${job#main/}" ;;
-    escape/*) attack "$job" "$LISTS/tr-donors-1.parquet" "$ATTACKS" "$ATTACKS" "$ESCAPE_DETECTORS" \
-      --escape "${job#escape/}" ;;
+    escape/*)
+      e=${job#escape/}; e=${e%"${TAG:+-$TAG}"}
+      attack "$job" "$LISTS/tr-donors-1.parquet" "$ATTACKS" "$ATTACKS" "$ESCAPE_DETECTORS" --escape "$e" ;;
     loo/*)
       fam=${job#loo/}; fam=${fam%%-*}; h=${job#loo/"$fam"-}
       attack "$job" "$LISTS/tr-donors-1.parquet" "$h" "$(others "$h")" "$fam-loo-$h" ;;

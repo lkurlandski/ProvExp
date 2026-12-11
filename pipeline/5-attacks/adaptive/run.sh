@@ -55,7 +55,10 @@ TAG="${TAG:-}"
 # THREAT_MODEL: M_full (the default), or M_add for the additions column of the evaluation plan
 # (the three adding operations only), whose outputs go under adaptive/M_add/ with the same layout.
 THREAT_MODEL="${THREAT_MODEL:-M_full}"
+# A budget other than 5,000 candidates (QUERIES; the doubled budget of the evaluation plan) writes
+# under adaptive/queries-<QUERIES>/ with the same layout, which 6-results does not read with the rest.
 OUT=$OUT_ROOT/5-attacks/adaptive
+if [[ $QUERIES != 5000 ]]; then OUT=$OUT/queries-$QUERIES; fi
 if [[ $THREAT_MODEL != M_full ]]; then OUT=$OUT/$THREAT_MODEL; fi
 mkdir -p "$OUT/logs"
 PROTO=()  # the files, donors and thresholds (both searches)
