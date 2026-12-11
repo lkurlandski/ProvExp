@@ -46,6 +46,9 @@ DESCRIPTIONS: dict[str, str] = {
     "trial": "GBDT monotone in directions learned by trying the operations",
     "iterated-1": "adversarial-training retrained on the adaptive search's outputs, one round (`ent` held out)",
     "iterated-2": "the same, two rounds (Table 4's iterated adversarial training)",
+    # Tong et al.'s adversarial retraining (4-detectors/iterated with its defaults; the evaluation plan).
+    **{f"retraining-{k}": f"adversarial-training retrained on the adaptive search's outputs, all"
+       f" fourteen operations, round {k}" for k in range(1, 11)},
     "hand-overlay": "monotone-sums with the hand table's overlay rule (the overlay size nondecreasing; §5.2)",
     "pv-free": "PV with the features no toolkit attack moved left free (§5.3)",
     "trial-toolkit": "trial widened with the toolkit attacks' outputs on training malware (§5.3)",
