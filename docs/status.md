@@ -11,9 +11,9 @@ so section 6 will be redesigned (decision 16) and its review is on hold.
 The introduction, discussion, abstract,
 ethics and open science are empty, and come last.
 
-**Experiments.** The evaluation plan (`docs/evaluation-plan.md`) is approved. Retraining,
-smoothing, Either flags and the additions column are built and smoke-tested locally; certified
-detection on the whole test set and the batch's submission script are left. Nothing is running.
+**Experiments.** The evaluation plan (`docs/evaluation-plan.md`) is approved. Its whole batch is
+built and rehearsed locally (`pipeline/submit-evaluation.sh`, 18 jobs). Nothing is pushed,
+submitted or running.
 
 **Theory.** Bounds on size are worked out (`docs/evidence/theory-analysis.md`, part H) and not in
 the manuscript.
@@ -25,11 +25,11 @@ Earlier versions are at tag `pre-cleanup`.
 
 ## Next
 
-Finish the batch and ask to push and submit it to tigris (`docs/resume-prompt-pivot.md`).
+Push and submit the batch to tigris with the user (`docs/resume-prompt-pivot.md`).
 
 ## Waiting on the user
 
-- The push and the submission of the batch, once it is complete.
+- The push and the submission of the batch (planned for 2026-12-12).
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
 - A second domain (ideas: `docs/domain-selection-brainstorming.md`).
