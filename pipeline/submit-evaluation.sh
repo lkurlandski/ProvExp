@@ -67,9 +67,11 @@ submit() {  # job name, step, "deps" (job IDs, may be empty), then sbatch's argu
 #   retraining      48 x 1,   256G, 4 d    400-1,000 CPU-h; ~45% of cores busy (long tails), so up
 #                                          to ~46 h; 282 GiB at 72 cores in session 85, so 256G at
 #                                          48; a resubmission resumes at the unfinished round
-#   adaptive, one   8 x 10,   32G,  6 h    up to ~100 CPU-h per detector and escape (~370 s per
-#     GBDT detector                        file at the full budget), ~10 CPU-h per shard; 63 GiB at
-#                                          36 workers in session 85, so 32G at 8
+#   adaptive, one   8 x 10,   32G,  12 h   up to ~100 CPU-h per detector and escape (~370 s per
+#     GBDT detector                        file at the full budget), ~10 CPU-h per shard; a search
+#                                          costs what its file costs: 30-140 s for most held files,
+#                                          ~1,350 s for a slow one (session 129's rehearsal), so the
+#                                          walltime allows ~4x; 9.6 GiB at 8 workers
 #   adaptive,       16 x 20,  48G,  10 h   ~0.4 CPU-s per candidate at 10 copies (session 128): up
 #     smoothing                            to ~0.6 CPU-h per file that holds, 200-1,500 CPU-h
 #   toolkit         36 x 2,   96G,  12 h   the header's: one detector's main job, one escape job
@@ -78,9 +80,10 @@ submit() {  # job name, step, "deps" (job IDs, may be empty), then sbatch's argu
 #     smoothing                            file at ~7 CPU-s each: ~110 CPU-h, ~4-7 h
 #   smoothing       48 x 1,   96G,  8 h    the header's: 30-70 CPU-h
 #   either          1 x 1,    8G,   20 min the header's: seconds
-#   M_add, three    16 x 20,  48G,  4 h    as the scale-up's plain search with three detectors
-#   doubled budget  8 x 10,   32G,  8 h    ~230 CPU-h per detector that holds every file
-ONE=(--cpus-per-task=8 --mem=32G --time=0-06:00:00)
+#   M_add, three    16 x 20,  48G,  8 h    as the scale-up's plain search with three detectors
+#   doubled budget  8 x 10,   32G,  8 h    ~200 CPU-h per detector that holds every file, ~2.5 h
+#                                          per shard plus the slowest search (~2,500 s here)
+ONE=(--cpus-per-task=8 --mem=32G --time=0-12:00:00)
 SMOOTH=(--cpus-per-task=16 --mem=48G --time=0-10:00:00)
 MAB=(--array=0 --cpus-per-task=2 --mem=24G --time=1-00:00:00)
 
@@ -119,7 +122,7 @@ M_E=$(SETTINGS=ours DETECTORS=either TAG=either submit mab-either 5-attacks/mab-
 ADD=$(ESCAPES=none EXPERT=0 THREAT_MODEL=M_add \
   DETECTORS="unconstrained monotone-sums additions-only" SHARDS=20 \
   submit additions 5-attacks/adaptive "" --array=0-19 --cpus-per-task=16 --mem=48G \
-  --time=0-04:00:00)
+  --time=0-08:00:00)
 ADD_RT=$(ESCAPES=none EXPERT=0 THREAT_MODEL=M_add DETECTORS=$D SHARDS=10 TAG=$D \
   submit additions-$D 5-attacks/adaptive "$RT" --array=0-9 "${ONE[@]}")
 ADD_SM=$(ESCAPES=none EXPERT=0 THREAT_MODEL=M_add DETECTORS=smoothing SHARDS=20 TAG=smoothing \
