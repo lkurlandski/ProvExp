@@ -49,28 +49,29 @@ queued are reused by name).
 
 - **Smoothing** (1412799): done in 68 min, 52 CPU-h, peak 96.5 GiB of 96G (header now 128G).
   TPR 91.6% / 82.5% at 1% / 0.1% FPR (AUC .9945); detects 868 of the audit malware at 1%.
-- **Main table at 15:00** (scratch rebuild; still detected at 1% FPR; 0.1% in brackets):
+- **Main table at 16:00** (scratch rebuild; still detected at 1% FPR; 0.1% in brackets):
 
   | Detector | No attack | Additions | All 14 ops | Other edits |
   |---|---:|---:|---:|---:|
   | Unconstrained | 953 (867) | 349 (224) | 20 (1) | 19 (1) |
-  | Smoothing | 868 (744) | 553 (384)* | 46 (7) | 46 (7)* |
+  | Smoothing | 868 (744) | 475 (282) | 46 (7) | 46 (7)* |
   | Derived-Sums | 817 (567) | 817 | 817 | 817 |
   | Derived-Additions | 917 (778) | 917 | 16 (5) | 16 (5) |
   | Either flags | 948 (848) | 834 (532) | 771 (453) | 771 (453) |
 
-  *4 smoothing M_add shards and MAB on smoothing were still running. Retraining's row waits for
-  retraining. Smoothing falls to the adaptive search fast (820 of 867 evaded, median 420
-  candidates; 69 CPU-h, not the 200-1,500 planned).
+  *MAB on smoothing (1412801) was still running (3 h in at 16:00; Either's took 2.4 h).
+  Smoothing's additions cell discards 5 lost runs (under the ~10/1,000 threshold). Retraining's
+  row waits for retraining. Smoothing falls to the adaptive search fast (820 of 867 evaded,
+  median 420 candidates; 69 CPU-h, not the 200-1,500 planned).
 - **Soundness, all M_add shards and the doubled budget:** neither monotone detector is evaded,
   and no score fell on a file in the population (Derived-Additions' 15 drops are all outside it;
   the log's "C4 SOUNDNESS VIOLATION" flag ignores the population).
 - **Either's guarantee:** its 177 evaded files (every attack and setting) all have a
   monotone-sums score below its threshold inside Either (0.878; its own 1% one is 0.807).
-- **Retraining at 15:00:** 3 rounds in 3.3 h; the round's search evades 962/968 training
-  malware against adversarial-training, 903/972 against retraining-1, 718/965 against
-  retraining-2 (held files cost the full budget, so later rounds slow down). Test AUC flat
-  (.9984).
+- **Retraining at 16:00:** 3 rounds done in 3.5 h, round 4 started 15:55. The round's search
+  evades 962/968 training malware against adversarial-training, 903/972 against retraining-1,
+  718/965 against retraining-2 (held files cost the full budget, so later rounds slow down).
+  Test AUC flat (.9984).
 - **Doubled budget on Derived-Sums:** 0 evaded at 5,000 and at 10,000 candidates.
 - Resources of every finished job are in `submit-evaluation.sh`'s resource lines.
 

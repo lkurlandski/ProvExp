@@ -87,7 +87,7 @@ submit() {  # job name, step, "deps" (job IDs, may be empty), then sbatch's argu
 #   either          1 x 1,    8G,   20 min the header's: seconds
 #   M_add, three    16 x 20,  48G,  8 h    as the scale-up's plain search with three detectors.
 #                                          Session 130: 250 CPU-h, at most 2.4 h and 25.0 GiB a
-#                                          shard; on smoothing 156 CPU-h, 2.1 h, 22.1 GiB; on
+#                                          shard; on smoothing 208 CPU-h, 2.6 h, 22.7 GiB; on
 #                                          Either 85 CPU-h, 1.6 h, 13.1 GiB
 #   doubled budget  8 x 10,   32G,  8 h    ~200 CPU-h per detector that holds every file, ~2.5 h
 #                                          per shard plus the slowest search (~2,500 s here).
