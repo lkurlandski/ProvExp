@@ -8,7 +8,7 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=48
 #SBATCH --time=0-08:00:00
-#SBATCH --mem=96G
+#SBATCH --mem=128G
 #
 # The smoothed detector (Bostani et al., 2026; docs/evaluation-plan.md): the unconstrained detector,
 # not retrained, scored as the mean of its probabilities over COPIES copies of each file with a

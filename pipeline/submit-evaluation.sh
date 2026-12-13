@@ -78,7 +78,7 @@ submit() {  # job name, step, "deps" (job IDs, may be empty), then sbatch's argu
 #   MAB-Malware     2 x 1,    24G,  1 d    one single-threaded run (session 85: 2 h 10 min, 12 GiB)
 #   MAB-Malware,    32 x 1,   64G,  1 d    each query's 100 copies over the pool; ~60 queries per
 #     smoothing                            file at ~7 CPU-s each: ~110 CPU-h, ~4-7 h
-#   smoothing       48 x 1,   96G,  8 h    the header's: 30-70 CPU-h
+#   smoothing       48 x 1,   128G, 8 h    the header's: 52 CPU-h in 68 min, peak 96.5 GiB (s130)
 #   either          1 x 1,    8G,   20 min the header's: seconds
 #   M_add, three    16 x 20,  48G,  8 h    as the scale-up's plain search with three detectors
 #   doubled budget  8 x 10,   32G,  8 h    ~200 CPU-h per detector that holds every file, ~2.5 h

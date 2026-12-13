@@ -47,12 +47,17 @@ queued are reused by name).
   159,003 are in the population: 79.5% of the test malware, 89.8% of the detected (audit set:
   715/1,000, 715/817). Outside: 16,789 incomplete, 1,367 unusual layout.
 
-- **Additions (M_add), shard 3 of 20:** evaded unconstrained 25/49, monotone-sums 0/42,
-  additions-only 0/47; 43 min, 21.7 GB of 48G. The log flags a "C4 SOUNDNESS VIOLATION" for
-  additions-only (min_delta_logit -0.35): both files whose score fell are outside the population
-  (`overrun_section`), which the flag ignores; in the population no score fell. Check this for
-  every finished shard (rows with `min_delta_logit < -1e-6` and `start_in_population`, for
-  monotone-sums and additions-only).
+- **Smoothing** (1412799): done in 68 min, 52 CPU-h, peak 96.5 GiB of 96G (header now 128G).
+  TPR 91.6% / 82.5% at 1% / 0.1% FPR (AUC .9945); detects 868 of the audit malware at 1%.
+- **Additions (M_add), 10 of 20 shards at 12:50:** evaded unconstrained 153/381, monotone-sums
+  0/327, additions-only 0/363; ~45 min a shard, 21.7 GB of 48G. The log flags a "C4 SOUNDNESS
+  VIOLATION" for additions-only: its 15 files whose score fell are all outside the population
+  (e.g. `overrun_section`), which the flag ignores; in the population no score fell for either
+  monotone detector. Recheck when all shards are in (rows with `min_delta_logit < -1e-6` and
+  `start_in_population`).
+- **Either flags, 3 of 20 adaptive shards:** 53 of 278 attacked files evaded. Every one has a
+  monotone-sums score below its threshold inside Either (0.878; its own 1% threshold is 0.807),
+  so the guarantee holds: Either is evaded only where its unconstrained member alone flags.
 
 ## Analysis of partial results
 
