@@ -28,9 +28,25 @@ Per detector of the registry's `scaleup` set whose model exists:
                       for the adaptive search and the toolkit attacks after the escape write.
     fixed-feature gain (R15)   for the monotone detectors, the share of the model's split gain on features no edit of
                       the threat model moves (the derived table's free features)
+    settings          the adaptive search's other runs, each reported apart (`setting`): M_add (the additions
+                      column's threat model) and queries-10000 (the doubled budget); a TAG run's outputs
+                      (shard-<k>-<TAG>/, toolkit/escape/<escape>-<TAG>/, mab-malware/ours-<TAG>/) are read beside
+                      the first run's
+    main table        the evaluation plan's: per detector and threshold, the malware still detected after the
+                      Additions column (adaptive M_add; padding, GAMMA sections and imports), all 14 operations
+                      (adaptive; the eight toolkit attacks) and other edits too (MAB-Malware; the adaptive search
+                      and the toolkit after the image_size escape), each column including the ones before it and
+                      counting the attacks run against the detector (`ran`)
+    doubled budget    the adaptive search's evaded files at 5,000 and 10,000 candidates, and those only the
+                      larger budget evades
+    certified, test set   the test malware a detector detects that are in the population (1-audit/population/
+                      detected-<detector>/)
+A smoothed detector scores files, not feature vectors: its scores of the evaluation malware are read from its test
+predictions (4-detectors/smoothing/smooth.py scores the audit malware).
 
-Outputs, in `{outdir}/`: report.json, detection.csv, still_detected.csv (detector, escape, fpr, attack, malware,
-not_applicable, discarded, detected, attacked, evaded, still_detected, share).
+Outputs, in `{outdir}/`: report.json (with doubled_budget and certified_test_set), detection.csv,
+still_detected.csv (detector, setting, escape, fpr, attack, malware, not_applicable, discarded, detected, attacked,
+evaded, still_detected, share), main_table.csv (detector, fpr, column, ran, and the same counts).
 
 Usage:
     python pipeline/6-results/scaleup_tables.py --root artifacts/scaleup --outdir artifacts/scaleup/6-results/tables
@@ -57,11 +73,24 @@ from provexp.detectors import detection_at
 from provexp.detectors import model_threshold
 from provexp.models.erdalt import load_detector
 from provexp.registry import ESCAPES
+from provexp.registry import TOOLKIT_ATTACKS
 from provexp.registry import scaleup_models
 
-__all__ = ["attack_outputs", "fixed_gain_share", "lost_runs", "not_applicable", "still_detected"]
+__all__ = ["attack_outputs", "certified_test_set", "doubled_budget", "fixed_gain_share", "lost_runs", "main_table",
+           "not_applicable", "still_detected"]
 
 FPRS = (0.01, 0.001)
+
+# The adaptive search's runs (pipeline/5-attacks/adaptive/run.sh): main (adaptive/<escape>/, beside every other
+# attack), the additions column's threat model (adaptive/M_add/<escape>/), the doubled budget
+# (adaptive/queries-10000/<escape>/).
+SETTINGS = ("main", "M_add", "queries-10000")
+
+# The toolkit attacks the main table's Additions column counts (docs/evaluation-plan.md): they only add.
+ADDITIONS = ("padding", "gamma_sections", "gamma_api")
+
+# The escape the main table's last column reruns the attacks after (the header's image size raised).
+OTHER_ESCAPE = "image_size"
 
 # The direction table each monotone detector was trained on (4-detectors/train/run.sh): its free features are those
 # no edit of the threat model moves.
@@ -78,27 +107,42 @@ def _read(paths: list[Path]) -> pl.DataFrame | None:
     return pl.concat(frames, how="diagonal_relaxed") if frames else None
 
 
-def attack_outputs(root: Path, escape: str = "none") -> pl.DataFrame:
+def _toolkit_dirs(att: Path, escape: str, setting: str = "main") -> list[Path]:
+    """The toolkit's job directories of a setting and escape (none outside the main setting)."""
+    if setting != "main":
+        return []
+    if escape == "none":
+        # The detectors' jobs and the leave-one-out folds (their defenses have names of their own); R19's donor
+        # control (toolkit/donors-0) reuses the name `erdalt` and is read apart.
+        return [*sorted((att / "toolkit" / "main").glob("*")), *sorted((att / "toolkit" / "loo").glob("*"))]
+    # A TAG run of some detectors writes escape/<escape>-<TAG>/ beside the first run's escape/<escape>/.
+    esc = att / "toolkit" / "escape"
+    return [esc / escape, *sorted(esc.glob(f"{escape}-*"))]
+
+
+def _adaptive_dir(att: Path, escape: str, setting: str = "main") -> Path:
+    """The adaptive search's directory of a setting and escape (pipeline/5-attacks/adaptive/run.sh)."""
+    return att / "adaptive" / escape if setting == "main" else att / "adaptive" / setting / escape
+
+
+def attack_outputs(root: Path, escape: str = "none", setting: str = "main") -> pl.DataFrame:
     """Every stored attack output as (defense, attack, name, p_adv, usable): usable means valid and within budget.
 
     Args:
         root: The scale-up's output root.
         escape: `none` for the plain attacks, or an escape write (the adaptive search and the toolkit after it).
+        setting: `main`, or one of the adaptive search's other runs (SETTINGS), which read no other attack.
 
     Returns:
         One row per (defense, attack, file); `p_adv` is the score of the attack's end file (NaN when it has none).
     """
     att = root / "5-attacks"
     parts: list[pl.DataFrame] = []
-    # The detectors' jobs and the leave-one-out folds (their defenses have names of their own); R19's donor control
-    # (toolkit/donors-0) reuses the name `erdalt` and is read apart.
-    tk_dirs = ([*sorted((att / "toolkit" / "main").glob("*")), *sorted((att / "toolkit" / "loo").glob("*"))]
-               if escape == "none" else [att / "toolkit" / "escape" / escape])
-    tk = _read([d / "results.parquet" for d in tk_dirs])
+    tk = _read([d / "results.parquet" for d in _toolkit_dirs(att, escape, setting)])
     if tk is not None:
         parts.append(tk.select("defense", "attack", "name", pl.col("p_adv").cast(pl.Float64),
                                (pl.col("ok") & pl.col("valid") & ~pl.col("over_budget")).alias("usable")))
-    ad_dir = att / "adaptive" / escape
+    ad_dir = _adaptive_dir(att, escape, setting)
     ad = _read([ad_dir / "adaptive.parquet", *sorted(ad_dir.glob("shard-*/adaptive.parquet"))])
     if ad is not None:
         # The search keeps only candidates within the byte budget; its end file is extracted (--score real).
@@ -106,7 +150,7 @@ def attack_outputs(root: Path, escape: str = "none") -> pl.DataFrame:
         usable = pl.col("valid") if "valid" in ad.columns else pl.lit(True)
         parts.append(ad.select("defense", pl.lit("adaptive").alias("attack"), "name",
                                pl.col("p_adv_real").cast(pl.Float64).alias("p_adv"), usable.alias("usable")))
-    if escape == "none":
+    if escape == "none" and setting == "main":
         mab = _read([att / "mab-malware" / "results.parquet", att / "mab-malware" / "expert" / "results.parquet",
                      *sorted((att / "mab-malware").glob("ours-*/results.parquet"))])
         if mab is not None:
@@ -126,7 +170,7 @@ def attack_outputs(root: Path, escape: str = "none") -> pl.DataFrame:
     return out
 
 
-def not_applicable(root: Path, escape: str = "none") -> pl.DataFrame:
+def not_applicable(root: Path, escape: str = "none", setting: str = "main") -> pl.DataFrame:
     """The (defense, attack, name) triples the toolkit did not run because the attack is not applicable to the file.
 
     The two GAMMA attacks are not applicable to the start files whose headers cannot hold their new section headers even
@@ -139,15 +183,14 @@ def not_applicable(root: Path, escape: str = "none") -> pl.DataFrame:
     Args:
         root: The scale-up's output root.
         escape: `none` for the plain attacks, or an escape write.
+        setting: `main`, or one of the adaptive search's other runs (SETTINGS).
 
     Returns:
         One row per (defense, attack, file) not run; empty when no job recorded any.
     """
     att = root / "5-attacks" / "toolkit"
-    dirs = ([*sorted((att / "main").glob("*")), *sorted((att / "loo").glob("*"))]
-            if escape == "none" else [att / "escape" / escape])
     parts: list[pl.DataFrame] = []
-    for d in dirs:
+    for d in _toolkit_dirs(att.parent, escape, setting):
         if not (d / "results.parquet").exists():
             continue
         results = pl.read_parquet(d / "results.parquet", columns=["defense", "attack"]).unique()
@@ -162,9 +205,9 @@ def not_applicable(root: Path, escape: str = "none") -> pl.DataFrame:
                          .select("defense", "attack", "name"))
     # The adaptive search and MAB-Malware leave out the start files the parsers do not read (unreadable.parquet beside
     # their results); each such file is not applicable to that attack for every defense of the run.
-    runs = [(d / "adaptive.parquet", d, "adaptive") for d in
-            [att.parent / "adaptive" / escape, *sorted((att.parent / "adaptive" / escape).glob("shard-*"))]]
-    if escape == "none":
+    ad_dir = _adaptive_dir(att.parent, escape, setting)
+    runs = [(d / "adaptive.parquet", d, "adaptive") for d in [ad_dir, *sorted(ad_dir.glob("shard-*"))]]
+    if escape == "none" and setting == "main":
         mab = att.parent / "mab-malware"
         runs += [(d / "results.parquet", d, "mab-malware") for d in [mab, mab / "expert", *sorted(mab.glob("ours-*"))]]
     for results_file, d, attack in runs:
@@ -178,24 +221,23 @@ def not_applicable(root: Path, escape: str = "none") -> pl.DataFrame:
     return pl.concat(parts).unique()
 
 
-def lost_runs(root: Path, escape: str = "none") -> pl.DataFrame:
+def lost_runs(root: Path, escape: str = "none", setting: str = "main") -> pl.DataFrame:
     """The (defense, attack, name) runs the watchdog gave up: the toolkit's `LostTask` rows, the adaptive search's lost.
 
     Args:
         root: The scale-up's output root.
         escape: `none` for the plain attacks, or an escape write.
+        setting: `main`, or one of the adaptive search's other runs (SETTINGS).
 
     Returns:
         One row per lost run; empty when none was lost.
     """
     att = root / "5-attacks"
-    tk_dirs = ([*sorted((att / "toolkit" / "main").glob("*")), *sorted((att / "toolkit" / "loo").glob("*"))]
-               if escape == "none" else [att / "toolkit" / "escape" / escape])
     parts: list[pl.DataFrame] = []
-    tk = _read([d / "results.parquet" for d in tk_dirs])
+    tk = _read([d / "results.parquet" for d in _toolkit_dirs(att, escape, setting)])
     if tk is not None and "error" in tk.columns:
         parts.append(tk.filter(pl.col("error").str.starts_with("LostTask")).select("defense", "attack", "name"))
-    ad_dir = att / "adaptive" / escape
+    ad_dir = _adaptive_dir(att, escape, setting)
     ad = _read([ad_dir / "lost.parquet", *sorted(ad_dir.glob("shard-*/lost.parquet"))])
     if ad is not None:
         parts.append(ad.select("defense", pl.lit("adaptive").alias("attack"), "name"))
@@ -233,6 +275,115 @@ def still_detected(p_orig: dict[str, float], tau: float, outputs: pl.DataFrame, 
     return {"not_applicable": len(skipped), "discarded": len(dropped), "detected": len(detected),
             "attacked": outputs["name"].n_unique(),
             "evaded": len(evaded), "still_detected": still, "share": still / denominator if denominator else None}
+
+
+################################################################################
+# The main table (docs/evaluation-plan.md)
+################################################################################
+
+def _columns() -> dict[str, list[str]]:
+    """Each attack column's (setting/escape/attack) labels; each column includes the one before it."""
+    additions = ["M_add/none/adaptive", *(f"main/none/{a}" for a in ADDITIONS)]
+    full = [*additions, "main/none/adaptive", *(f"main/none/{a}" for a in TOOLKIT_ATTACKS)]
+    other = [*full, "main/none/mab-malware", f"main/{OTHER_ESCAPE}/adaptive",
+             *(f"main/{OTHER_ESCAPE}/{a}" for a in TOOLKIT_ATTACKS)]
+    return {"additions": additions, "all_operations": list(dict.fromkeys(full)),
+            "other_edits": list(dict.fromkeys(other))}
+
+
+def main_table(detector: str, fpr: float, p_orig: dict[str, float], tau: float, mine: dict[str, pl.DataFrame],
+               num_malware: int) -> list[dict[str, Any]]:
+    """The main table's row of one detector at one threshold: the malware still detected after each column's attacks.
+
+    A column counts the attacks of its own and of the columns before it that were run against the detector (`ran`
+    lists them: smoothing has no toolkit attack, for instance). As after any attack in still_detected.csv, a file
+    leaves the count only if no attack of the column applies to it, and a lost run only if no counted output evades
+    its file.
+
+    Args:
+        detector: The detector's name.
+        fpr: The false-positive rate of the threshold.
+        p_orig: The detector's score of each evaluation malware.
+        tau: The threshold.
+        mine: The detector's labelled `outputs`, `skipped` (not applicable) and `lost` runs; `attack` is the
+            setting/escape/attack label.
+        num_malware: The evaluation set's malware.
+
+    Returns:
+        One row per column, `none` (no attack) first.
+    """
+    detected = sum(p > tau for p in p_orig.values())
+    rows = [{"detector": detector, "fpr": fpr, "column": "none", "ran": "", "not_applicable": 0, "discarded": 0,
+             "detected": detected, "attacked": 0, "evaded": 0, "still_detected": detected,
+             "share": detected / num_malware}]
+    present = set(mine["outputs"]["attack"].unique().to_list())
+    for column, labels in _columns().items():
+        ran = [a for a in labels if a in present]
+        excluded = frozenset(mine["skipped"].filter(pl.col("attack").is_in(ran)).group_by("name").len()
+                             .filter(pl.col("len") >= len(ran))["name"].to_list()) if ran else frozenset()
+        discarded = frozenset(mine["lost"].filter(pl.col("attack").is_in(ran))["name"].to_list())
+        outputs = mine["outputs"].filter(pl.col("attack").is_in(ran))
+        rows.append({"detector": detector, "fpr": fpr, "column": column, "ran": " ".join(ran),
+                     **still_detected(p_orig, tau, outputs, num_malware, excluded, discarded)})
+    return rows
+
+
+def doubled_budget(p_orig: dict[str, float], tau: float, plain: pl.DataFrame,
+                   doubled: pl.DataFrame) -> dict[str, Any] | None:
+    """The adaptive search at 5,000 and at 10,000 candidates: the detected malware each evades, and those only the
+    larger budget evades (the plan doubles every row's budget if more than ten).
+
+    Args:
+        p_orig: The detector's score of each evaluation malware.
+        tau: The threshold.
+        plain: The detector's outputs of the main setting (the adaptive search's are used).
+        doubled: Its outputs of the doubled budget's run (queries-10000).
+
+    Returns:
+        detected, evaded at each budget, evaded only at the larger and only at the smaller; None if no doubled run.
+    """
+    if doubled.height == 0:
+        return None
+    detected = {n for n, p in p_orig.items() if p > tau}
+
+    def evaded(x: pl.DataFrame) -> set[str]:
+        return set(x.filter((pl.col("attack") == "adaptive") & pl.col("usable") & (pl.col("p_adv") <= tau))
+                   ["name"].to_list()) & detected
+
+    small, large = evaded(plain), evaded(doubled)
+    return {"detected": len(detected), "attacked_5000": plain.filter(pl.col("attack") == "adaptive").height,
+            "attacked_10000": doubled.height, "evaded_5000": len(small), "evaded_10000": len(large),
+            "only_10000": len(large - small), "only_5000": len(small - large)}
+
+
+def certified_test_set(root: Path) -> dict[str, Any]:
+    """Certified detection on the whole test set: the test malware a detector detects that are in the population.
+
+    Reads 1-audit/population/detected-<detector>/ (pipeline/1-audit/population/run.sh with DETECTOR): files.json
+    (the test malware and those detected) and clauses/files.parquet (the population check of each detected file).
+
+    Args:
+        root: The scale-up's output root.
+
+    Returns:
+        Per detector with a finished check: the threshold, the test malware, the detected, those in the population, and
+        the shares of the test malware and of the detected.
+    """
+    out: dict[str, Any] = {}
+    for d in sorted((root / "1-audit" / "population").glob("detected-*")):
+        if not (d / "clauses" / "files.parquet").exists():
+            continue
+        listing = json.loads((d / "files.json").read_text())
+        check = pl.read_parquet(d / "clauses" / "files.parquet", columns=["name", "in_population"])
+        if check.height != listing["listed"]:
+            raise RuntimeError(f"{d.as_posix()}: {check.height} files checked, {listing['listed']} listed.")
+        certified = int(check["in_population"].sum())
+        out[d.name.removeprefix("detected-")] = {
+            "fpr": listing["fpr"], "tau": listing["tau"], "test_malware": listing["test_malware"],
+            "detected": listing["detected"], "listed": listing["listed"], "certified": certified,
+            "share_of_test_malware": certified / listing["test_malware"],
+            "share_of_detected": certified / listing["detected"]}
+    return out
 
 
 ################################################################################
@@ -288,21 +439,37 @@ def main() -> None:
         stores[store] = (np.asarray(X[[row[n] for n in malware]], dtype=np.float32),
                          list(load_manifest(Path(store))["feature_names"]))
 
-    outputs = {e: attack_outputs(args.root, e) for e in ("none", *ESCAPES)}
-    skipped = {e: not_applicable(args.root, e) for e in ("none", *ESCAPES)}
-    lost = {e: lost_runs(args.root, e) for e in ("none", *ESCAPES)}
-    for e, x in lost.items():
+    keys = [(s, e) for s in SETTINGS for e in ("none", *ESCAPES)]
+    outputs = {k: attack_outputs(args.root, k[1], k[0]) for k in keys}
+    skipped = {k: not_applicable(args.root, k[1], k[0]) for k in keys}
+    lost = {k: lost_runs(args.root, k[1], k[0]) for k in keys}
+    for (s, e), x in lost.items():
         if x.height:
-            print(f"  escape {e}: {x.height} runs given up (discarded): {x.group_by('defense', 'attack').len().rows()}",
-                  flush=True)
+            print(f"  {s}, escape {e}: {x.height} runs given up (discarded): "
+                  f"{x.group_by('defense', 'attack').len().rows()}", flush=True)
+    # Every (setting, escape, attack) labelled, for the main table's columns.
+    labelled = {kind: pl.concat([x.with_columns(attack=pl.lit(f"{s}/{e}/") + pl.col("attack"))
+                                 for (s, e), x in frames.items()])
+                for kind, frames in (("outputs", outputs), ("skipped", skipped), ("lost", lost))}
     report: dict[str, Any] = {"files": files.as_posix(), "malware": len(malware), "max_drop": args.max_drop,
-                              "detectors": {}}
+                              "detectors": {}, "doubled_budget": {},
+                              "certified_test_set": certified_test_set(args.root)}
     detection_rows: list[dict[str, Any]] = []
     still_rows: list[dict[str, Any]] = []
+    table_rows: list[dict[str, Any]] = []
     for name, det in models.items():
         mdir = Path(det.model)
         X, names = stores[det.features]
-        p = np.asarray(load_detector(mdir, names).predict(X), dtype=np.float64)
+        if (mdir / "smoothing.json").exists():
+            # A smoothed detector scores files: its scores of the audit malware are in its test predictions.
+            smoothed = pl.read_parquet(mdir / "ts_predictions.parquet")
+            score = dict(zip(smoothed["name"].to_list(), smoothed["prob"].to_list()))
+            missing = [n for n in malware if n not in score]
+            if missing:
+                raise RuntimeError(f"{len(missing)} evaluation malware are not scored in {mdir.as_posix()}.")
+            p = np.array([score[n] for n in malware], dtype=np.float64)
+        else:
+            p = np.asarray(load_detector(mdir, names).predict(X), dtype=np.float64)
         p_orig = dict(zip(malware, p.tolist()))
         pred = pl.read_parquet(mdir / "ts_predictions.parquet")
         entry: dict[str, Any] = {"auc": float(roc_auc_score(pred["label"].to_numpy(), pred["prob"].to_numpy()))}
@@ -317,12 +484,12 @@ def main() -> None:
                    "eval_margin_median": float(np.median(margin[det_mask])) if det_mask.any() else None}
             detection_rows.append(row)
             entry[str(fpr)] = row
-            for escape, out in outputs.items():
+            for (setting, escape), out in outputs.items():
                 mine = out.filter(pl.col("defense") == name)
-                if escape != "none" and mine.height == 0:
+                if (setting, escape) != ("main", "none") and mine.height == 0:
                     continue
-                na = skipped[escape].filter(pl.col("defense") == name)
-                gone = lost[escape].filter(pl.col("defense") == name)
+                na = skipped[setting, escape].filter(pl.col("defense") == name)
+                gone = lost[setting, escape].filter(pl.col("defense") == name)
                 groups = {a: mine.filter(pl.col("attack") == a) for a in sorted(set(mine["attack"].to_list()))}
                 groups["any"] = mine
                 for attack, rows in groups.items():
@@ -337,10 +504,16 @@ def main() -> None:
                     # A lost run leaves the count unless another counted output evades the file (also after any).
                     discarded = frozenset((gone if attack == "any" else gone.filter(pl.col("attack") == attack))
                                           ["name"].to_list())
-                    still_rows.append({"detector": name, "escape": escape, "fpr": fpr, "attack": attack,
-                                       "malware": len(malware),
+                    still_rows.append({"detector": name, "setting": setting, "escape": escape, "fpr": fpr,
+                                       "attack": attack, "malware": len(malware),
                                        **still_detected(p_orig, tau, rows, len(malware), excluded, discarded)})
-        mine = outputs["none"].filter(pl.col("defense") == name)
+            mine_all = {kind: x.filter(pl.col("defense") == name) for kind, x in labelled.items()}
+            table_rows += main_table(name, fpr, p_orig, tau, mine_all, len(malware))
+            doubled = doubled_budget(p_orig, tau, outputs["main", "none"].filter(pl.col("defense") == name),
+                                     outputs["queries-10000", "none"].filter(pl.col("defense") == name))
+            if doubled is not None:
+                report["doubled_budget"].setdefault(name, {})[str(fpr)] = doubled
+        mine = outputs["main", "none"].filter(pl.col("defense") == name)
         # A check, not a result: the toolkit's own clean scores (from the bytes, at attack time) against the store's.
         # They differ only if the store was built by another extractor than the attacks used.
         tk = _read([args.root / "5-attacks" / "toolkit" / "main" / name / "results.parquet"])
@@ -360,12 +533,15 @@ def main() -> None:
     pl.DataFrame(detection_rows).write_csv(args.outdir / "detection.csv")
     still = pl.DataFrame(still_rows) if still_rows else pl.DataFrame()
     still.write_csv(args.outdir / "still_detected.csv")
+    pl.DataFrame(table_rows).write_csv(args.outdir / "main_table.csv")
     if still.height:
-        report["still_detected_after_any"] = (still.filter((pl.col("attack") == "any") & (pl.col("escape") == "none"))
+        report["still_detected_after_any"] = (still.filter((pl.col("attack") == "any") & (pl.col("escape") == "none")
+                                                           & (pl.col("setting") == "main"))
                                               .select("detector", "fpr", "detected", "evaded", "still_detected",
                                                       "share").to_dicts())
     (args.outdir / "report.json").write_text(json.dumps(report, indent=2))
-    print(f"Wrote {args.outdir.as_posix()}/{{report.json,detection.csv,still_detected.csv}}", flush=True)
+    print(f"Wrote {args.outdir.as_posix()}/{{report.json,detection.csv,still_detected.csv,main_table.csv}}",
+          flush=True)
 
 
 if __name__ == "__main__":
