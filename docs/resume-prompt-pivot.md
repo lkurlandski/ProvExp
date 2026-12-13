@@ -49,15 +49,26 @@ queued are reused by name).
 
 - **Smoothing** (1412799): done in 68 min, 52 CPU-h, peak 96.5 GiB of 96G (header now 128G).
   TPR 91.6% / 82.5% at 1% / 0.1% FPR (AUC .9945); detects 868 of the audit malware at 1%.
-- **Additions (M_add), 10 of 20 shards at 12:50:** evaded unconstrained 153/381, monotone-sums
-  0/327, additions-only 0/363; ~45 min a shard, 21.7 GB of 48G. The log flags a "C4 SOUNDNESS
-  VIOLATION" for additions-only: its 15 files whose score fell are all outside the population
-  (e.g. `overrun_section`), which the flag ignores; in the population no score fell for either
-  monotone detector. Recheck when all shards are in (rows with `min_delta_logit < -1e-6` and
-  `start_in_population`).
-- **Either flags, 3 of 20 adaptive shards:** 53 of 278 attacked files evaded. Every one has a
-  monotone-sums score below its threshold inside Either (0.878; its own 1% threshold is 0.807),
-  so the guarantee holds: Either is evaded only where its unconstrained member alone flags.
+- **Main table at 15:00** (scratch rebuild; still detected at 1% FPR; 0.1% in brackets):
+
+  | Detector | No attack | Additions | All 14 ops | Other edits |
+  |---|---:|---:|---:|---:|
+  | Unconstrained | 953 (867) | 349 (224) | 20 (1) | 19 (1) |
+  | Smoothing | 868 (744) | 553 (384)* | 46 (7) | 46 (7)* |
+  | Derived-Sums | 817 (567) | 817 | 817 | 817 |
+  | Derived-Additions | 917 (778) | 917 | 16 (5) | 16 (5) |
+  | Either flags | 948 (848) | 834 (532) | 771 (453) | 771 (453) |
+
+  *4 smoothing M_add shards and MAB on smoothing were still running. Retraining's row waits for
+  retraining. Smoothing falls to the adaptive search fast (820 of 867 evaded, median 420
+  candidates; 69 CPU-h, not the 200-1,500 planned).
+- **Soundness, all M_add shards and the doubled budget:** neither monotone detector is evaded,
+  and no score fell on a file in the population (Derived-Additions' 15 drops are all outside it;
+  the log's "C4 SOUNDNESS VIOLATION" flag ignores the population).
+- **Either's guarantee:** its 177 evaded files (every attack and setting) all have a
+  monotone-sums score below its threshold inside Either (0.878; its own 1% one is 0.807).
+- **Doubled budget on Derived-Sums:** 0 evaded at 5,000 and at 10,000 candidates.
+- Resources of every finished job are in `submit-evaluation.sh`'s resource lines.
 
 ## Analysis of partial results
 
@@ -73,6 +84,14 @@ Rebuild `6-results/tables`, fill the main table of the plan, record sources in
 `submit-evaluation.sh` (memory `right-size-while-fresh`).
 
 ## Known loose ends
+
+- Either at 0.1% FPR: the tables threshold Either's combined score (built at 1%) higher, which
+  tightens both members by the same logit; Either built at 0.1% gives each member an equal
+  share of false positives (4-detectors/either/report.json: TPR 89.9%, the plan's figure; the
+  tables' detection.csv says 90.5%). The main table is at 1%, so unaffected; decide whether the
+  0.1% counts need Either's own thresholds.
+- Smoothing evasions in the tables now use the detector's own 100 copies (`p_smoothed`,
+  551a86d); before, 5 (M_full) and 8 (M_add) 10-copy evasions were counted that it rejects.
 
 - tigris's checkout is separate from the workstation's. Session 130's commits are only on tigris
   and not pushed (GitHub was unreachable from the compute node): push from tigris's head node,

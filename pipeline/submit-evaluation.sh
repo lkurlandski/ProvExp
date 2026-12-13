@@ -71,18 +71,27 @@ submit() {  # job name, step, "deps" (job IDs, may be empty), then sbatch's argu
 #     GBDT detector                        file at the full budget), ~10 CPU-h per shard; a search
 #                                          costs what its file costs: 30-140 s for most held files,
 #                                          ~1,350 s for a slow one (session 129's rehearsal), so the
-#                                          walltime allows ~4x; 9.6 GiB at 8 workers
+#                                          walltime allows ~4x; 9.6 GiB at 8 workers. Session 130,
+#                                          Either: 181 CPU-h, at most 1.7 h and 16.2 GiB a shard
 #   adaptive,       16 x 20,  48G,  10 h   ~0.4 CPU-s per candidate at 10 copies (session 128): up
-#     smoothing                            to ~0.6 CPU-h per file that holds, 200-1,500 CPU-h
-#   toolkit         36 x 2,   96G,  12 h   the header's: one detector's main job, one escape job
-#   MAB-Malware     2 x 1,    24G,  1 d    one single-threaded run (session 85: 2 h 10 min, 12 GiB)
+#     smoothing                            to ~0.6 CPU-h per file that holds, 200-1,500 CPU-h.
+#                                          Session 130: 69 CPU-h (it held 47 files), at most 1.6 h
+#                                          and 24.2 GiB a shard
+#   toolkit         36 x 2,   96G,  12 h   the header's: one detector's main job, one escape job.
+#                                          Session 130, Either: 1.9 h, 63.5 GiB, 113 CPU-h for both
+#   MAB-Malware     2 x 1,    24G,  1 d    one single-threaded run (session 85: 2 h 10 min, 12 GiB;
+#                                          session 130, Either: 2 h 24 min, 11.2 GiB)
 #   MAB-Malware,    32 x 1,   64G,  1 d    each query's 100 copies over the pool; ~60 queries per
 #     smoothing                            file at ~7 CPU-s each: ~110 CPU-h, ~4-7 h
 #   smoothing       48 x 1,   128G, 8 h    the header's: 52 CPU-h in 68 min, peak 96.5 GiB (s130)
 #   either          1 x 1,    8G,   20 min the header's: seconds
-#   M_add, three    16 x 20,  48G,  8 h    as the scale-up's plain search with three detectors
+#   M_add, three    16 x 20,  48G,  8 h    as the scale-up's plain search with three detectors.
+#                                          Session 130: 250 CPU-h, at most 2.4 h and 25.0 GiB a
+#                                          shard; on smoothing 156 CPU-h, 2.1 h, 22.1 GiB; on
+#                                          Either 85 CPU-h, 1.6 h, 13.1 GiB
 #   doubled budget  8 x 10,   32G,  8 h    ~200 CPU-h per detector that holds every file, ~2.5 h
-#                                          per shard plus the slowest search (~2,500 s here)
+#                                          per shard plus the slowest search (~2,500 s here).
+#                                          Session 130: 176 CPU-h, at most 3.2 h, 16.5 GiB a shard
 ONE=(--cpus-per-task=8 --mem=32G --time=0-12:00:00)
 SMOOTH=(--cpus-per-task=16 --mem=48G --time=0-10:00:00)
 MAB=(--array=0 --cpus-per-task=2 --mem=24G --time=1-00:00:00)
