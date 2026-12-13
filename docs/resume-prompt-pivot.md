@@ -67,6 +67,10 @@ queued are reused by name).
   the log's "C4 SOUNDNESS VIOLATION" flag ignores the population).
 - **Either's guarantee:** its 177 evaded files (every attack and setting) all have a
   monotone-sums score below its threshold inside Either (0.878; its own 1% one is 0.807).
+- **Retraining at 15:00:** 3 rounds in 3.3 h; the round's search evades 962/968 training
+  malware against adversarial-training, 903/972 against retraining-1, 718/965 against
+  retraining-2 (held files cost the full budget, so later rounds slow down). Test AUC flat
+  (.9984).
 - **Doubled budget on Derived-Sums:** 0 evaded at 5,000 and at 10,000 candidates.
 - Resources of every finished job are in `submit-evaluation.sh`'s resource lines.
 
