@@ -47,6 +47,13 @@ queued are reused by name).
   159,003 are in the population: 79.5% of the test malware, 89.8% of the detected (audit set:
   715/1,000, 715/817). Outside: 16,789 incomplete, 1,367 unusual layout.
 
+- **Additions (M_add), shard 3 of 20:** evaded unconstrained 25/49, monotone-sums 0/42,
+  additions-only 0/47; 43 min, 21.7 GB of 48G. The log flags a "C4 SOUNDNESS VIOLATION" for
+  additions-only (min_delta_logit -0.35): both files whose score fell are outside the population
+  (`overrun_section`), which the flag ignores; in the population no score fell. Check this for
+  every finished shard (rows with `min_delta_logit < -1e-6` and `start_in_population`, for
+  monotone-sums and additions-only).
+
 ## Analysis of partial results
 
 Shards write their parquets only at the end (logs show progress counts, not per-file outcomes).
