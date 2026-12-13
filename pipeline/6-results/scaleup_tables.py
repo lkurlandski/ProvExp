@@ -148,8 +148,13 @@ def attack_outputs(root: Path, escape: str = "none", setting: str = "main") -> p
         # The search keeps only candidates within the byte budget; its end file is extracted (--score real).
         # Its end file counts only if it passes the validity rule (`valid`; outputs before session 85 lack it).
         usable = pl.col("valid") if "valid" in ad.columns else pl.lit(True)
-        parts.append(ad.select("defense", pl.lit("adaptive").alias("attack"), "name",
-                               pl.col("p_adv_real").cast(pl.Float64).alias("p_adv"), usable.alias("usable")))
+        # Against a smoothed detector the search scores its own few copies; the end file's score is the
+        # detector's, on its own copies (`p_smoothed`).
+        p_adv = pl.col("p_adv_real").cast(pl.Float64)
+        if "p_smoothed" in ad.columns:
+            p_adv = pl.coalesce(pl.col("p_smoothed").cast(pl.Float64), p_adv)
+        parts.append(ad.select("defense", pl.lit("adaptive").alias("attack"), "name", p_adv.alias("p_adv"),
+                               usable.alias("usable")))
     if escape == "none" and setting == "main":
         mab = _read([att / "mab-malware" / "results.parquet", att / "mab-malware" / "expert" / "results.parquet",
                      *sorted((att / "mab-malware").glob("ours-*/results.parquet"))])
