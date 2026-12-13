@@ -72,10 +72,16 @@ def main() -> None:
 
     files = pl.read_parquet(args.files).select("name", "label", "truncated")
     db = SimpleDB(args.db, check=False)
-    index = db.get_name_to_idx_map()
+    # Each shard's size table read once (a lookup per name rereads them: ~9 h for 177,159 names).
+    wanted = set(files["name"].to_list())
     by_shard: dict[int, list[str]] = defaultdict(list)
-    for name in files["name"].to_list():
-        by_shard[db.get_shardix_from_idx(index[name])].append(name)
+    for shard in range(db.num_shards):
+        for name in db.get_size_df(shard)["name"].tolist():
+            if name in wanted:
+                by_shard[shard].append(name)
+    found = sum(len(v) for v in by_shard.values())
+    if found != len(wanted):
+        raise RuntimeError(f"{len(wanted) - found} of {len(wanted)} listed files are not in {args.db}.")
     print(f"{files.height} files in {len(by_shard)} shards, {args.workers} workers", flush=True)
 
     rows: list[dict[str, Any]] = []
