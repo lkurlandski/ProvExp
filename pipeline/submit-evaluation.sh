@@ -63,7 +63,7 @@ submit() {  # job name, step, "deps" (job IDs, may be empty), then sbatch's argu
 
 # The resources (cores per task x tasks, memory per task, walltime), from the smoke tests and the
 # scale-up's measurements (each run.sh's header has the details):
-#   certified       36 x 1,   100G, 1 h    5 CPU-h (session 129: 27 s per shard of ~335 files)
+#   certified       36 x 1,   128G, 1 h    5 CPU-h; ran in 10 min, peak 100.5 GiB (session 130)
 #   retraining      48 x 1,   256G, 4 d    400-1,000 CPU-h; ~45% of cores busy (long tails), so up
 #                                          to ~46 h; 282 GiB at 72 cores in session 85, so 256G at
 #                                          48; a resubmission resumes at the unfinished round
@@ -90,7 +90,7 @@ MAB=(--array=0 --cpus-per-task=2 --mem=24G --time=1-00:00:00)
 echo "Submitting the evaluation batch (record: $RECORD)."
 
 C=$(DETECTOR=monotone-sums submit certified 1-audit/population "" \
-  --cpus-per-task=36 --mem=100G --time=0-01:00:00)
+  --cpus-per-task=36 --mem=128G --time=0-01:00:00)
 
 # Retraining and its attacks.
 RT=$(submit retraining 4-detectors/iterated "" --mem=256G --time=4-00:00:00)
