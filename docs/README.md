@@ -9,7 +9,7 @@ A path under `docs/archive/` or another missing document is in git: `git show pr
 | Document | Open it for |
 |---|---|
 | `status.md` | where things stand, what waits on the user |
-| `resume-prompt-{pivot,writing,experiments,theory}.md` | starting a session on that track |
+| `resume-prompt-{pivot,writing,experiments,theory,limits}.md` | starting a session on that track |
 | `../PLAN.md` | the thesis, the next steps |
 | `decisions.md` | a standing decision ("decision N") and its reasons |
 | `evaluation-note.md` | why section 6 is organized as it is; adding a defense |

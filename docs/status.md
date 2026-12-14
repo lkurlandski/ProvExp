@@ -26,7 +26,8 @@ the 5,000-candidate table; a larger-budget rerun may come later.
 **Next round.** Being planned with the user (`docs/resume-prompt-pivot.md`). In order:
 1. PE first.
 2. A dedicated analysis of the price (8.8 points at 1% FPR, 20.8 at 0.1%).
-3. The population hole: 10% of the detected test malware is outside the population.
+3. The population hole: 10% of the detected test malware is outside the population. Restarted
+   from scratch in `docs/resume-prompt-limits.md`.
 4. Table 3's expansion, gated on the price work.
 5. A literature count of sandbox use.
 
