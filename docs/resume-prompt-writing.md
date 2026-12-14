@@ -11,7 +11,7 @@ its feature extractor's code; the resulting detector is certified against any nu
 the kinds we model, a guarantee earlier monotone detectors get from hand-written constraints. The
 novelty is the derivation, not monotone detectors (decision 15).
 
-## The main table (final except retraining)
+## The main table (at the 5,000-candidate budget)
 
 Still detected out of the audit set's 1,000 malware at a 1% false-positive rate (0.1% in brackets);
 each attack column includes the ones before it. Source: a scratch rebuild of
@@ -20,16 +20,15 @@ each attack column includes the ones before it. Source: a scratch rebuild of
 | Detector | TPR 1% / 0.1% | No attack | Additions | All 14 ops | Other edits too | Certified |
 |---|---|---:|---:|---:|---:|---:|
 | Unconstrained | 97.4 / 91.5 | 953 (867) | 349 (224) | 20 (1) | 19 (1) | 0 |
-| Adversarial retraining | see below | 954 (867) | pending | pending | pending | 0 |
+| Adversarial retraining | 97.3 / 91.2 | 954 (867) | 840 (553) | 387 (82) | 382 (79) | 0 |
 | Smoothing | 91.6 / 82.5 | 868 (744) | 475 (282) | 46 (7) | 45 (7) | 0 for our edits |
 | Derived-Sums | 88.6 / 70.6 | 817 (567) | 817 | 817 | 817 | 715 |
 | Derived-Additions | 95.0 / 85.5 | 917 (778) | 917 | 16 (5) | 16 (5) | 801, additions only |
 | Either flags | 96.6 / 89.9 | 948 (848) | 834 (532) | 771 (453) | 771 (453) | 674 |
 
-- **Retraining** (10 rounds of Tong et al.): its attacks were still running on 2026-12-14
-  (`docs/resume-prompt-pivot.md` has the jobs). Partial: the 14-operation search evaded 435 of the
-  759 files attacked so far, so at most 519 held. Use `\synthetic{...}` until the final rebuild.
-  Over the rounds, the search evaded 962, 903, 718, 590, 530, 469, 443, 379, 329, 309 of ~965
+- **Retraining** (10 rounds of Tong et al.) keeps 387 after all 14 operations: far more than
+  the unconstrained detector, far fewer than Derived-Sums' 817, and with no guarantee. Over the
+  rounds, the search evaded 962, 903, 718, 590, 530, 469, 443, 379, 329, 309 of ~965
   training malware; test AUC stayed .9984.
 - **Certified on the test set:** 159,003 of 199,892 test malware (79.5%; 89.8% of the 177,159
   Derived-Sums detects). Outside the population: 16,789 incomplete, 1,367 unusual layout.
@@ -42,13 +41,18 @@ each attack column includes the ones before it. Source: a scratch rebuild of
   candidates).
 - The plan's three ways to be wrong ("What would count against us") have not happened: retraining
   holds far fewer than 817, no certified file was evaded, Either keeps 771.
+- **Doubled budget:** at 10,000 candidates retraining loses 24 more files (581 evaded, against 557
+  in the same run at 5,000); Derived-Sums loses none. That is over the plan's threshold of 10, so
+  the plan says every row gets the larger budget: pending the user's decision (below).
 
 ## Before the numbers are final
 
-- Rebuild `6-results/tables` once retraining's attacks finish, and record every number's source in
-  `docs/number-sources.md` (the pivot prompt's "After the batch").
-- **Doubled-budget rule:** if retraining loses more than 10 further files at 10,000 candidates,
-  every row is attacked at the doubled budget (more jobs; ask the user).
+- **Doubled-budget rule triggered** (user's call): rerun the adaptive attack at 10,000 candidates
+  on every row (jobs on tigris, `docs/resume-prompt-pivot.md`), or report retraining at both
+  budgets. Until then the table's cells are at 5,000; write them as `\synthetic{...}` if they may
+  change. Derived-Sums' cells cannot change (0 evaded at 10,000).
+- Rebuild `6-results/tables` and record every number's source in `docs/number-sources.md` (the
+  pivot prompt's "After the batch").
 - **Either at 0.1%** (user's call): the tables tighten Either's 1% threshold instead of using its
   own 0.1% thresholds (TPR 90.5% against its 89.9%). Matters only if the 0.1% cells are reported.
 
