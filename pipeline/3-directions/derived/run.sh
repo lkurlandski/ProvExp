@@ -20,7 +20,8 @@
 # the check's tables $OUT_ROOT/3-directions/check/{strict,loose}/ and its reports check/{strict,loose}.json.
 # Knobs: FILES and CHECK_FILES (the corpus and the check's; CHECK_FILES="" skips it), DB and CHECK_DB (a SimpleDB to
 # read them from instead of the file store, which holds both lists since session 102), LIMIT (only the first N files
-# of each list; smoke tests).
+# of each list; smoke tests), VARIANTS (default "strict loose"; `fill`: the loose tables over the fill population,
+# incomplete files included, catalogue.FILL_PAST_END).
 # Cost (job 1011166, 2026-11-16): 54 min on 72 cores, 38 CPU-h, peak 200.5 GiB (memory: the vocabularies); job
 # 1243542 (2026-11-20, with hgr, from the SimpleDB): 55 min, 38 CPU-h, peak 240.5 GiB.
 set -euo pipefail
@@ -39,6 +40,7 @@ mkdir -p "$OUT/logs"
 derive() {  # variant, file list, database (empty: the file store), output directory, log
   LOOSE=()
   if [[ $1 == loose ]]; then LOOSE=(--loose); fi
+  if [[ $1 == fill ]]; then LOOSE=(--loose --fill); fi
   READ=()
   if [[ -n $3 ]]; then READ=(--db "$3"); fi
   python pipeline/3-directions/derived/directions.py \
@@ -52,7 +54,7 @@ derive() {  # variant, file list, database (empty: the file store), output direc
     &> "$5"
 }
 
-for variant in strict loose; do
+for variant in ${VARIANTS:-strict loose}; do
   echo "Direction table ($variant) from $FILES. Log: $OUT/logs/directions-$variant.log"
   derive "$variant" "$FILES" "$DB" "$OUT/$variant" "$OUT/logs/directions-$variant.log"
   if [[ -n $CHECK_FILES ]]; then

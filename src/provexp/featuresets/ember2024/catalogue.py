@@ -60,6 +60,8 @@ __all__ = [
     "REGION_OPS",
     "LOOSE_ENTRIES",
     "LOOSE_PAST_END_KINDS",
+    "FILL_PAST_END",
+    "FILL_APPEAR",
     "regions",
     "file_region_changes",
     "declared_changes",
@@ -254,6 +256,23 @@ LOOSE_ENTRIES = (4, 6)  # SECURITY_ENTRY, DEBUG_ENTRY
 # them; the overlay and file kinds are kept as a sound superset (more flags, never a wrong direction).
 LOOSE_PAST_END_KINDS = (("authenticode", "certificate_table"), ("section", "overlay"), ("section", "file"))
 
+# The fill model (the population hole, 2026-12-14): on an incomplete file, the bytes an operation that lengthens the
+# file brings fill content that lies past the old end. Strict C4 flags every past-end kind (any item added or removed,
+# with any content); here each kind changes only as filling can change it: a structure cut by the end grows, and a
+# structure that lay wholly past the end appears. Kinds not listed (header and directory fields, a partial import or
+# export) keep the file out of the fill population: filling can rewrite what the parser read from them (a name cut by
+# the end). NOTE: the per-kind changes are checked by experiment (closure and soundness on incomplete files), not
+# proven: decision 2.
+FILL_PAST_END: dict[tuple[str, str], tuple[ChangeHow, ...]] = {
+    ("section", "section"): ("grow",), ("section", "file"): ("grow",), ("section", "overlay"): ("add", "grow"),
+    ("section", "entry"): ("grow",), ("section_split", "section"): ("grow",),
+    ("body_histogram", "body_bytes"): ("add", "grow"), ("body_byteentropy", "body_window"): ("add", "grow"),
+    ("body_strings", "body_string"): ("add", "grow"),
+    ("datadirectories", "relocs"): ("add", "grow"),
+}
+# The kinds whose directories may lie wholly past the end in the fill population: filling can only make them appear.
+FILL_APPEAR = (("imports", "import"), ("imports", "library"), ("exports", "export"))
+
 
 # The kinds whose bytes the loader reads wherever they lie (import, export, and relocation data, the signature).
 LOADED_KINDS = ("import", "library", "export", "relocs", "certificate_table")
@@ -349,7 +368,7 @@ def _fields(profiles: Mapping[tuple[str, str], KindProfile], group: str, names: 
 
 
 def declared_changes(profiles: Mapping[tuple[str, str], KindProfile], regex_monotone: Sequence[bool], strict: bool,
-                     loose: bool = False) -> dict[str, list[Change]]:
+                     loose: bool = False, fill: bool = False) -> dict[str, list[Change]]:
     """
     The declared operations (append, add a section, add imports, the three insertions) as item changes.
 
@@ -360,6 +379,9 @@ def declared_changes(profiles: Mapping[tuple[str, str], KindProfile], regex_mono
         strict: Whether lengthening the file (appending, adding a section or imports, inserting a gap) may complete
             structures past its end (strict C4); without, the precondition row's files, where no locating range lies
             past the end.
+        loose: The widened population (R7): the certificate and debug data may lie past the end.
+        fill: The fill population (`precondition(..., fill=True)`): lengthening the file fills content past its old
+            end, changing each kind as `FILL_PAST_END` and `FILL_APPEAR` say. Not with `strict`.
 
     Returns:
         The changes per operation.
@@ -382,8 +404,14 @@ def declared_changes(profiles: Mapping[tuple[str, str], KindProfile], regex_mono
     # The certificate table's offset is a file offset: content inserted before it raises it.
     security_up = Change("modify", "field", group="datadirectories", families=frozenset(), entries=_fields(profiles, "datadirectories", ["IMAGE_DIRECTORY_ENTRY_SECURITY.VirtualAddress"], UP))
     # Every operation that lengthens the file can complete a structure located past its old end (strict only; G7).
+    if strict and fill:
+        raise ValueError("The fill model refines the precondition row's tables, not strict C4's.")
     kinds = PAST_END_KINDS if strict else LOOSE_PAST_END_KINDS if loose else ()
     past_end = [Change("flag", kind, group=group) for group, kind in kinds if group in groups]
+    if fill:
+        past_end += [Change(how, kind, group=group) for (group, kind), hows in FILL_PAST_END.items() if group in groups
+                     for how in hows]
+        past_end += [Change("add", kind, group=group) for group, kind in FILL_APPEAR if group in groups]
     insertion = content + in_place + past_end + [
         # The gap's content joins the file; every window after it is re-tiled, and strings can merge across it.
         Change("flag", "window"),
@@ -482,7 +510,7 @@ def plain_layout(pe: pefile.PE) -> bool:
     return True
 
 
-def precondition(pe: pefile.PE, table: ItemTable, loose: bool = False) -> bool:
+def precondition(pe: pefile.PE, table: ItemTable, loose: bool = False, fill: bool = False) -> bool:
     """
     The precondition row's check, made at inference: nothing the parse is located through lies past the end of the
     file, so appending cannot complete any structure. No item has a locating range past the end, and no data directory
@@ -491,9 +519,16 @@ def precondition(pe: pefile.PE, table: ItemTable, loose: bool = False) -> bool:
 
     With `loose` (the widened population, R7), the certificate and debug entries are exempt: their data, and the
     signature located through the certificate entry, may lie past the end (`LOOSE_ENTRIES`).
+
+    With `fill` (the fill population; implies `loose`), the file may be incomplete: only items of the kinds outside
+    `FILL_PAST_END` (and the loose exemptions) may not be located past the end; data directories and sections may.
     """
     if not plain_layout(pe):
         return False
+    if fill:
+        allowed = set(FILL_PAST_END) | set(LOOSE_PAST_END_KINDS)
+        return not any(hi > len(pe.__data__) for item in table.items if (item.group, item.kind) not in allowed
+                       for _, hi in item.locating)
     n = len(pe.__data__)
     exempt = {k for _, k in LOOSE_PAST_END_KINDS} if loose else set()
     if any(hi > n for item in table.items if item.kind not in exempt for _, hi in item.locating):
@@ -508,13 +543,13 @@ def precondition(pe: pefile.PE, table: ItemTable, loose: bool = False) -> bool:
     return all(s.PointerToRawData + s.SizeOfRawData <= n for s in pe.sections)
 
 
-def passes_precondition(extractor: PEFeatureExtractor, z: bytes, loose: bool = False) -> bool:
+def passes_precondition(extractor: PEFeatureExtractor, z: bytes, loose: bool = False, fill: bool = False) -> bool:
     """`precondition` from the bytes: False for a file that does not parse as a PE (it has no guarantee either)."""
     try:
         pe = pefile.PE(data=z)
     except (pefile.PEFormatError, AttributeError):
         return False
-    return precondition(pe, extractor.item_table(z), loose=loose)
+    return precondition(pe, extractor.item_table(z), loose=loose, fill=fill)
 
 
 ################################################################################

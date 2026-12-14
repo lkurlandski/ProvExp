@@ -254,19 +254,21 @@ def feature_rule(group: str, name: str, regexes: dict[str, str]) -> Rule:
 
 _READ: Optional[Callable[[str], bytes]] = None
 _LOOSE = False
+_FILL = False
 # The merged variant is the sums extractor: its features start with the merged extractor's, in the same layout.
 _EXTRACTORS: dict[str, PEFeatureExtractor] = {"original": PEFeatureExtractor(), "merged": SumsFeatureExtractor()}
 
 
-def _init(db: Optional[str], loose: bool = False) -> None:
+def _init(db: Optional[str], loose: bool = False, fill: bool = False) -> None:
     """One worker's reader: the file store (`db` None), or a SimpleDB (slow to read by name: one shard per file)."""
-    global _READ, _LOOSE
+    global _READ, _LOOSE, _FILL
     if db is None:
         _READ = FileReader().get
     else:
         reader = SimpleDBReader(SimpleDB(Path(db), check=False))
         _READ = lambda name: bytes(reader.get(name).data)  # noqa: E731
     _LOOSE = loose
+    _FILL = fill
 
 
 def _past_end(table: Any) -> list[tuple[str, str]]:
@@ -290,7 +292,7 @@ def collect(name: str) -> dict[str, Any]:
         v.add(table)
         out[variant] = {"vocabulary": v, "changes": file_region_changes(pe, bytez, table) if pe is not None else {}}
         out["past_end"] = _past_end(table)
-        out["precondition"] = pe is not None and precondition(pe, table, loose=_LOOSE)
+        out["precondition"] = pe is not None and precondition(pe, table, loose=_LOOSE, fill=_FILL)
     return out
 
 
@@ -360,7 +362,7 @@ def main_derive(args: Any) -> None:
     failing: list[dict[str, Any]] = []
     if args.db is None:
         FileReader().check(names)
-    with Pool(args.workers, initializer=_init, initargs=(None if args.db is None else str(args.db), args.loose)) as pool:
+    with Pool(args.workers, initializer=_init, initargs=(None if args.db is None else str(args.db), args.loose, args.fill)) as pool:
         for i, rec in enumerate(pool.imap_unordered(collect, names, chunksize=1)):
             num_pe += rec["is_pe"]
             pre = rec["precondition"]
@@ -385,7 +387,7 @@ def main_derive(args: Any) -> None:
         profiles, sizes = vocab[variant].finish()
         for pre in (False, True):
             ops = {op: sorted(cs, key=repr) if args.loose or op != "ent" else [] for op, cs in changes[(variant, pre)].items()}
-            ops.update(declared_changes(profiles, monotone, strict=not pre, loose=args.loose))
+            ops.update(declared_changes(profiles, monotone, strict=not pre, loose=args.loose, fill=pre and args.fill))
             derived[(variant, pre)] = derive_directions(extractor.readouts, ops, profiles, sizes)
 
     # The features of the sums extractor (the merged variant), by (group, name).
@@ -527,9 +529,13 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=0, help="derive: only the first N files (0: all).")
     parser.add_argument("--loose", action="store_true", help="derive: the widened population and threat model (R7): the "
                         "certificate and debug entries set to any value (`ent`), their data allowed past the end.")
+    parser.add_argument("--fill", action="store_true", help="derive, with --loose: the precondition row's tables over "
+                        "the fill population (incomplete files included; catalogue.FILL_PAST_END).")
     args = parser.parse_args()
     if args.hand and args.derive:
         raise ValueError("Pass at most one of --hand and --derive.")
+    if args.fill and not args.loose:
+        raise ValueError("--fill refines the widened population: pass --loose too.")
     if args.outdir is None:
         args.outdir = Path("artifacts/experiments/a_directions" if args.hand else "artifacts/experiments/a_directions_derived")
     if not args.hand:
