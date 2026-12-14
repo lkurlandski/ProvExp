@@ -108,3 +108,27 @@ as `train/run.sh`.
 Derived-Sums and the unconstrained detector) are attacked again, and adversarial retraining reruns
 from the chosen unconstrained setting. The price list (`tab:ember:price`) is retrained with
 Derived-Sums' chosen setting.
+
+### The population hole (approved by the user, 2026-12-14)
+
+**Approach.** Leaving the population takes an edit outside the threat model (closure), and what it
+gains is the undeclared changes our operations make on files outside it, chiefly appended bytes
+filling content that incomplete files lack. So both parts of the hole reduce to the incomplete
+files. No argument from the Windows loader. The steps, each gated on the one before:
+1. *Done.* Count the population with the paper's loose check (`population.clauses`, `*_loose`).
+   Audit set: 989 benign, 879 malware (112 incomplete, 9 unusual). Detected test malware: 160,223
+   of 177,159 (15,546 incomplete, 1,390 unusual). §5.4 and §6.3 corrected.
+2. *Started.* Model an append on an incomplete file precisely. The old strict table's `flag` lets it
+   add and remove items of 14 kinds, an upper bound by construction. Scratch check: the 123
+   incomplete audit files filled (half or all of the missing range; zeros, random, benign bytes; 738
+   fills) moved no feature against the population's M_full table, but built no import or export
+   table. Past the end in the 112 malware: section data 98, import 79, resources 84, exports 6.
+   Expected: the precise model frees only export, header and data-directory features (fixed on the
+   population, so unconstrained in the detector), not the strict table's 2,559.
+3. A soundness check that builds valid structures (imports, exports) in the gaps.
+4. If 2 and 3 hold: the population widened to incomplete files, the detectors retrained, Table 3's
+   Derived-Sums and Either flags rows rerun (cluster; ideally with A1's retraining). Otherwise a
+   fill attack on the detected malware outside the population, reported as measured there.
+
+**Counts against us.** A precise table nearly as wide as the strict one; any feature moving against
+it in step 3; an evasion by the fill attack.
