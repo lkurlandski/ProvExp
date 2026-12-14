@@ -1,6 +1,8 @@
 # Evaluation plan
 
-Approved by the user 2026-12-11. A starting point, to be adjusted as results come in.
+Approved by the user 2026-12-11. A starting point, to be adjusted as results come in. Run, and
+written up as section 6, on 2026-12-14 (decision 17); the next round is being planned in
+`docs/resume-prompt-pivot.md` and goes in a new section here.
 
 ## The claim
 

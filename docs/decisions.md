@@ -369,6 +369,19 @@ task touches one of them; do not read it every session.
     Defenses from stronger venues are added, starting with adversarial retraining (Tong et al.) and
     smoothing (RS-Del, Bostani et al.). Details: `docs/resume-prompt-pivot.md`.
 
+17. **Section 6 as drafted, and the next round (user, 2026-12-14).** (a) Section 6 is the evaluation
+    of a defense: 6.1 Setup, 6.2 Robustness Against Attack (Table 3, six detectors, attack columns
+    by the threat model the attacks stay within: Additions, Full, Beyond), 6.3 The Certificate
+    Holds, 6.4 What the Guarantee Costs. A new defense is a row; a new attack joins its column; a
+    new threat model is a column. The user found the draft strong. (b) The hand analysis (the hand
+    table, the overlay error's cost, the expert set) moves to Appendix E.2 (user); 6.3 keeps a
+    three-sentence pointer. Observed edits, trial and the old Table 4 are in Appendix E.4. (c) The
+    results are not yet enough for a top-tier venue (user). Next round, PE only, in order: a
+    dedicated analysis of the price; the population hole (show it does not matter, or shrink it);
+    Table 3's expansion, gated on the price work; a literature count of sandbox use, not sandbox
+    runs. A second extractor or domain comes after the PE work. Agenda and facts:
+    `docs/resume-prompt-pivot.md`.
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as
