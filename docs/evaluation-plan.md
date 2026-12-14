@@ -163,5 +163,20 @@ the section's end, or cut inside), compared with the fill table's append column.
   widen the model so a partial table may change under a later fill (costs constraints); or a
   composition argument (only appends make partial tables, and appends compose into one append,
   which the check covers), to be checked operation by operation first.
+
+*The composition premise (`1-audit/catalogue-checks`, `FILL=1`, the same 123 files, 2026-12-14):*
+every operation of the catalogue on the fill population, against the fill table, plus adversarial
+added sections whose content puts a valid import or export structure where the headers locate the
+past-end directory, whole and cut inside its last string (`fill_whole`, `fill_cut`).
+- The premise fails: an added section writes its content past the old end, so it fills as an append
+  does. On the 68 passing files with a past-end import or export directory a section can reach,
+  `fill_cut` leaves the population in 70 of 70 cases (63 imports, 7 exports; 4 import directories
+  had no aligned cut) and `fill_whole` in 59 of 74 (extent only, as with appends; 16 directories
+  lay before the section's aligned offset or over 64 MiB past it). `imp` adds a section too; its
+  content is fixed, and none of its 556 edits left.
+- No other operation leaves: 0 of 4,325 non-fill edits on the 114 passing originals (and none on
+  the escaped copies). Soundness holds for every edit, the section fills included (0 violations).
+- So composition must cover every operation that lengthens the file with content the attacker
+  chooses past the old end (`app`, `sec`; `imp` only through its fixed table), not appends alone.
 *Framing, later (user):* the fill population might become another tier a practitioner can choose,
 beside the threat models. Not decided; the core work comes first.
