@@ -275,6 +275,17 @@ header_fields, 1 dos_extend, 1 format_exploit; MAB-Malware 6/917. The shifts mod
 used here until a shifts detector exists (deferred, user, session 108; docs/evaluation-note.md
 decision 6).
 
+**The rewrite of 2026-12-14 (Table 3, sections 6.2-6.5)**
+
+SCALE-UP: the main table is a scratch rebuild of 6-results/scaleup_tables.py (main_table.csv,
+report.json's certified_test_set and doubled_budget), 2026-12-14, before retraining's attacks
+finished; its retraining cells and the "4 further files" are \synthetic until the final rebuild.
+MEASURED: retraining's TPR, provexp.detectors.detection_at on 4-detectors/retraining-10 (97.32% at
+1%, 91.23% at 0.1%; thresholds on vl). Retraining's rounds (962 ... 309), smoothing's 820 of 867
+and median 420, Either's 177, test-set certified counts: docs/resume-prompt-pivot.md, "Results so
+far". Unconstrained's entry-write and MAB counts (933, 192, 151) and Derived-Sums' 26 MAB drops are
+the earlier protocol's, unchanged (same detector, same attacks).
+
 ## _g_related_work.tex
 
 **Monotone and verified detectors**
