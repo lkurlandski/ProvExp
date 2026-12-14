@@ -7,7 +7,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=72
-#SBATCH --time=0-08:00:00
+#SBATCH --time=0-03:00:00
 #SBATCH --mem=128G
 #SBATCH --array=0-7
 #

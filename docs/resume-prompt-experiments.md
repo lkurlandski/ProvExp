@@ -35,7 +35,7 @@ models.
      pipeline/4-detectors/sweep/run.sh
    ```
    The select job overrides the script's `--array=0-7` with a single task (the select step ignores
-   the task ID). Each training task asks for 72 cores, 128 GB and 8 hours (about 2 hours expected
+   the task ID). Each training task asks for 72 cores, 128 GB and 3 hours (about 2 hours expected
    at worst); check the settings `common.sh` prints at the top of the first task's log. Tell the
    user both job IDs. Check the queue once, not repeatedly.
 4. When done: `cat $OUT_ROOT/4-detectors/sweep/table.json` (the select log prints the table), and
