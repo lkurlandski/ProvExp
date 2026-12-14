@@ -132,3 +132,9 @@ files. No argument from the Windows loader. The steps, each gated on the one bef
 
 **Counts against us.** A precise table nearly as wide as the strict one; any feature moving against
 it in step 3; an evasion by the fill attack.
+
+*Pilot slice of step 2 (640 training files, 2026-12-14):* the fill model takes the population from
+592 to 634 of 638 files and makes 132 more features two-sided (129 exports, `has_relocs`,
+`has_dynamic_relocs`, `max_vsize_ratio`). The full derivation (`VARIANTS=fill`) is the user's run.
+*Framing, later (user):* the fill population might become another tier a practitioner can choose,
+beside the threat models. Not decided; the core work comes first.
