@@ -27,17 +27,17 @@ models.
    jid=$(sbatch --parsable pipeline/4-detectors/sweep/run.sh)
    sbatch --dependency=afterok:$jid \
      --job-name=sweep-select \
-     --array= \
+     --array=0 \
      --cpus-per-task=4 \
      --mem=16G \
      --time=0-00:20:00 \
      --export=ALL,STEP=select \
      pipeline/4-detectors/sweep/run.sh
    ```
-   Before submitting, read the settings `common.sh` prints in a dry look at the script header: 72
-   cores and 128 GB per task, 8 hours (worst case expected about 2 hours per task). If `--array=`
-   is rejected as empty, submit the select job with `--array=0` instead (the select step ignores
-   the task ID). Tell the user both job IDs. Check the queue once, not repeatedly.
+   The select job overrides the script's `--array=0-7` with a single task (the select step ignores
+   the task ID). Each training task asks for 72 cores, 128 GB and 8 hours (about 2 hours expected
+   at worst); check the settings `common.sh` prints at the top of the first task's log. Tell the
+   user both job IDs. Check the queue once, not repeatedly.
 4. When done: `cat $OUT_ROOT/4-detectors/sweep/table.json` (the select log prints the table), and
    `sacct -j <jid> --format=JobID,Elapsed,MaxRSS,TotalCPU` for the resource lines of
    `sweep/run.sh` and of `submit-evaluation.sh`'s (decision 17's bookkeeping).
