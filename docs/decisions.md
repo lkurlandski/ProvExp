@@ -385,6 +385,24 @@ task touches one of them; do not read it every session.
     threshold of 10). The user keeps the 5,000-candidate table, since no core finding can change; a
     larger-budget rerun may come later.
 
+18. **The price, first steps (user, 2026-12-14).** (a) *Model selection for the LightGBM detectors
+    (A1), on tigris.* EMBER's settings cap training at 500 trees, and every detector was still
+    improving there. Each detector now trains up to 10,000 trees, stopping after 200 without a
+    gain in validation AUC. The monotone detectors also try LightGBM's intermediate and advanced
+    methods, which need feature fractions of 1 (LightGBM silently falls back to basic otherwise).
+    The unconstrained detector gets the same fraction option, so that no row is tuned more than
+    another. One configuration per detector is chosen by validation TPR at 1% FPR. This is
+    hyperparameter tuning: the paper presents one LightGBM per detector, not several sets of
+    results. If the choice changes a detector, every Table 3 row built from it is rerun, and
+    adversarial retraining starts from the chosen unconstrained setting. (b) *Other learners (A2)*:
+    monotone networks or linear models, later, to widen the learners. The user expects GBDTs to do
+    better, so they are not the fix for the price. (c) *Not pursued*: a floor on any monotone
+    detector's price from dominating benign files, attacks on the recovered files of the price
+    list, and finer constraints (the user: hacky or a dead end). Derived-Shifts stays gated with
+    Table 3's expansion. (d) *Kept in mind, low priority:* every detector, baseline and defended,
+    on the natural test malware and on our adversarial examples, broken down by stratum (file type
+    first). (e) The next items are the larger ones, starting with the population hole.
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as
