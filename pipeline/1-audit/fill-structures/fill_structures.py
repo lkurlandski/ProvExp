@@ -46,8 +46,7 @@ from tqdm import tqdm
 
 from provexp.data.simpledb import SimpleDB
 from provexp.data.simpledb import SimpleDBReader
-from provexp.featuresets.ember2024.catalogue import FILL_PAST_END
-from provexp.featuresets.ember2024.catalogue import LOOSE_PAST_END_KINDS
+from provexp.featuresets.ember2024.catalogue import outside_fill
 from provexp.featuresets.ember2024.catalogue import passes_precondition
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import fix_quirks
@@ -203,14 +202,6 @@ def violations(moves: dict[int, str], allowed: list[str]) -> list[tuple[int, str
 _W: dict[str, Any] = {}
 
 
-def outside_kinds(merged: PEFeatureExtractor, z: bytes) -> list[str]:
-    """The (group, kind) of the items that keep `z` out of the fill population (located past its end)."""
-    allowed = set(FILL_PAST_END) | set(LOOSE_PAST_END_KINDS)
-    return sorted({f"{item.group}:{item.kind}" for item in merged.item_table(z).items
-                   if (item.group, item.kind) not in allowed
-                   and any(hi > len(z) for _, hi in item.locating)})
-
-
 def second_append(filled: bytes, spec: dict[str, Any], rng: np.random.Generator) -> dict[str, Any]:
     """
     For a fill that ends at its structures (`end`): append random bytes up to the end of the last
@@ -282,7 +273,7 @@ def _check(task: tuple[str, int, int]) -> list[dict[str, Any]]:
         row = {"name": name, "label": label, "fill_population": True, **spec,
                "parses": q is not None, **{f"found_{k}": v for k, v in found(q).items()},
                "population_after": passes_precondition(merged, filled, fill=True),
-               "outside_kinds": outside_kinds(merged, filled),
+               "outside_kinds": outside_fill(merged.item_table(filled), len(filled)),
                "changed": len(moves),
                "moves": [f"{names[i]} {s}" for i, s in sorted(moves.items())]}
         for table in ("fill", "loose"):

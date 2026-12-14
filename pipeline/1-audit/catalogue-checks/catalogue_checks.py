@@ -19,6 +19,12 @@ extents back inside), and, on files with an overlay, a third with the debug exte
 (`inside`). The escaped copies are in the widened population; closure is checked on them as on the originals. Under
 pefile's own overlay rule closure failed (run 141); under LIEF's, installed by `features`, it is checked by run 142.
 
+With `--fill` (the fill population, docs/evaluation-plan.md, The population hole; implies `--loose`): the
+precondition is `precondition(..., fill=True)`, which admits incomplete files, and the directions are the fill table's.
+On an incomplete file an added section's content lies past the old end, where the headers may locate an import or
+export directory; `fill_instances` adds sections whose content puts a valid structure exactly there, whole and cut
+mid-name (a partial table). An edit that takes a file out of the fill population records the kinds that keep it out.
+
 The edits do exactly the declared operation and nothing else, unlike LIEF's writer, which relays out the file
 (assumption A4, pipeline/5-attacks/adaptive/adaptive.py): an added section's header goes into zero bytes after the section table, its
 data at the end of the file or before the overlay (the attacker's choice; both layouts are tried on files with an
@@ -72,9 +78,12 @@ from tqdm import tqdm
 from provexp.attacks.validity import output_invalid
 from provexp.attacks.validity import structure
 from provexp.data.files import FileReader
+from provexp.data.simpledb import SimpleDB
+from provexp.data.simpledb import SimpleDBReader
 from provexp.featuresets.ember2024.catalogue import DEBUG_ENTRY
 from provexp.featuresets.ember2024.catalogue import HDR_FIELDS
 from provexp.featuresets.ember2024.catalogue import LOOSE_ENTRIES
+from provexp.featuresets.ember2024.catalogue import outside_fill
 from provexp.featuresets.ember2024.catalogue import SECURITY_ENTRY
 from provexp.featuresets.ember2024.catalogue import passes_precondition
 from provexp.featuresets.ember2024.catalogue import predict_add_imports
@@ -84,6 +93,7 @@ from provexp.featuresets.ember2024.catalogue import predict_insert_gap
 from provexp.featuresets.ember2024.catalogue import predict_rename
 from provexp.featuresets.ember2024.catalogue import predict_zero_entry
 from provexp.featuresets.ember2024.catalogue import regions
+from provexp.featuresets.ember2024.catalogue import write_section
 from provexp.featuresets.ember2024.edits import CODE_CHARACTERISTICS
 from provexp.featuresets.ember2024.edits import DATA_CHARACTERISTICS
 from provexp.featuresets.ember2024.edits import add_imports
@@ -95,6 +105,11 @@ from provexp.featuresets.ember2024.edits import insert_gap
 from provexp.featuresets.ember2024.edits import into_overlay as _into_overlay
 from provexp.featuresets.ember2024.edits import past_end as _past_end
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
+from provexp.featuresets.ember2024.fill import EXPORT_ENTRY
+from provexp.featuresets.ember2024.fill import IMPORT_ENTRY
+from provexp.featuresets.ember2024.fill import export_blob
+from provexp.featuresets.ember2024.fill import import_blob
+from provexp.featuresets.ember2024.fill import past_end_slots
 from provexp.featuresets.ember2024.features import field_range
 from provexp.featuresets.ember2024.features import fix_quirks
 from provexp.featuresets.ember2024.sums import SumsFeatureExtractor
@@ -305,6 +320,66 @@ def ent_instances(z: bytes, pe: pefile.PE, rng: np.random.Generator) -> list[Ins
     return out
 
 
+# NOTE: a section fill adds at most this many bytes (headers can locate a directory gigabytes past the end).
+MAX_FILL = 64 << 20
+
+
+def _cut_structure(build: Callable[[int, int], tuple[bytes, bytes]], lead: int, fa: int) -> Optional[tuple[bytes, int]]:
+    """
+    A structure whose last string crosses a FileAlignment boundary, and the cut there: `build(l1, l2)` gives the
+    structure with filler names of lengths l1 and l2 before its last string, and that string. The cut leaves at least
+    one character of the string on each side. None if no filler lengths (1 to 250) place a boundary inside it.
+    """
+    for l2 in (1, 125, 250):
+        for l1 in range(1, 251):
+            blob, last = build(l1, l2)
+            start = len(blob) - len(last) - 1
+            cut = (lead + len(blob) - 2) // fa * fa - lead
+            if cut > start:
+                return blob, cut
+    return None
+
+
+def fill_instances(z: bytes, pe: pefile.PE) -> list[Instance]:
+    """
+    `sec` on an incomplete file (`--fill`): per import or export directory that lies wholly past the end, an added data
+    section whose content puts a valid structure exactly where the headers locate the directory, whole (`fill_whole`)
+    and cut inside its last string where the section's raw data, and so the file, ends (`fill_cut`, a partial table:
+    filler names place the string across a FileAlignment boundary, so the section's zero pad cannot end it). A directory
+    that starts in the zeros before the new section's aligned offset, or more than `MAX_FILL` bytes past it, cannot be
+    reached; one where no filler places a boundary inside the string gets no cut. Both are recorded.
+    """
+    out: list[Instance] = []
+    fa = pe.OPTIONAL_HEADER.FileAlignment or 0x200
+    probe = write_section(z, b".pvf", b"\x00", DATA_CHARACTERISTICS, False)
+    thunk = "<Q" if pe.PE_TYPE == pefile.OPTIONAL_HEADER_MAGIC_PE_PLUS else "<I"
+    target = pe.sections[0].VirtualAddress if pe.sections else 0x1000
+    for slot in past_end_slots(pe, len(z), (EXPORT_ENTRY, IMPORT_ENTRY)):
+        name = "imports" if slot.entry == IMPORT_ENTRY else "exports"
+        lead = -1 if probe is None else slot.offset - probe.layout["offset"]
+        if lead < 0 or lead > MAX_FILL:
+            out.append(("sec", f"fill_unreachable_{name}", None, None, None))
+            continue
+
+        def build(l1: int, l2: int, slot_rva: int = slot.rva, entry: int = slot.entry) -> tuple[bytes, bytes]:
+            if entry == IMPORT_ENTRY:  # the library name is the table's last string
+                functions: list[bytes | int] = [b"GetProcAddress", b"A" * l1, b"B" * l2]
+                return import_blob(slot_rva, [(b"kernel32.dll", functions)], thunk), b"kernel32.dll"
+            # the last name in sorted order is the directory's last string
+            return export_blob(slot_rva, b"module.dll", [b"A" * l1, b"B" * l2, b"Zlast"], [], target), b"Zlast"
+
+        cutting = _cut_structure(build, lead, fa)
+        todo = [("fill_whole", build(1, 1)[0])]
+        if cutting is None:
+            out.append(("sec", f"fill_cut_none_{name}", None, None, None))
+        else:
+            todo.append(("fill_cut", cutting[0][: cutting[1]]))
+        for label, content in todo:
+            r = add_section(z, b".pvf", b"\x00" * lead + content, DATA_CHARACTERISTICS, False)
+            out.append(("sec", f"{label}_{name}", r[0] if r else None, None, None))
+    return out
+
+
 ################################################################################
 # The comparison
 ################################################################################
@@ -326,15 +401,20 @@ def _violations(moves: dict[int, str], allowed: list[str]) -> list[tuple[int, st
 _STATE: dict[str, Any] = {}
 
 
-def _init_worker(directions: Path, loose: bool) -> None:
+def _init_worker(directions: Path, loose: bool, fill: bool = False, db: Optional[Path] = None) -> None:
     warnings.filterwarnings("ignore")
     sums = SumsFeatureExtractor()
     d = pl.read_csv(directions, infer_schema=False).sort(pl.col("index").cast(pl.Int64))
     if d["name"].to_list() != [n.split(":", 1)[1] for n in sums.feature_names]:
         raise RuntimeError(f"{directions} does not list the sums extractor's features in order.")
     ops = LOOSE_OPS if loose else OPS
+    if db is None:
+        read: Callable[[str], bytes] = FileReader().get  # the scale-up's files come from the file store (FILE_STORE)
+    else:
+        db_reader = SimpleDBReader(SimpleDB(db, check=False))
+        read = lambda name: bytes(db_reader.get(name).data)  # noqa: E731
     _STATE.update(
-        reader=FileReader(), sums=sums,  # the scale-up's files come from the file store (FILE_STORE)
+        read=read, sums=sums, fill=fill,
         merged=fix_quirks(PEFeatureExtractor()),
         strict={op: [s or "" for s in d[f"op_{op}"].to_list()] for op in ops},
         pre={op: [s or "" for s in d[f"op_{op}_pre"].to_list()] for op in ops},
@@ -384,12 +464,12 @@ def _check_file(task: tuple[str, int]) -> list[dict[str, Any]]:
     name, seed = task
     merged: PEFeatureExtractor = _STATE["merged"]
     loose: bool = _STATE["loose"]
-    z = _STATE["reader"].get(name)
+    z = _STATE["read"](name)
     pe = _parse(z)
     if pe is None:
         return []
     rows = _check_base(name, "orig", z, pe, seed)
-    if loose and passes_precondition(merged, z, loose=True):
+    if loose and passes_precondition(merged, z, loose=True, fill=_STATE["fill"]):
         for base, e in escaped(z, pe):
             q = _parse(e)
             if q is not None:
@@ -404,7 +484,8 @@ def _check_base(name: str, base: str, z: bytes, pe: pefile.PE, seed: int) -> lis
     loose: bool = _STATE["loose"]
     names = sums.feature_names
     table = merged.item_table(z)
-    pre = passes_precondition(merged, z, loose=loose)
+    fill: bool = _STATE["fill"]
+    pre = passes_precondition(merged, z, loose=loose, fill=fill)
     before = np.asarray(sums.feature_vector(z))  # type: ignore[no-untyped-call]
     rows: list[dict[str, Any]] = []
     modeled = ~np.array([n.startswith("pefilewarnings:") for n in merged.feature_names])
@@ -413,18 +494,21 @@ def _check_base(name: str, base: str, z: bytes, pe: pefile.PE, seed: int) -> lis
     # move (`valid`; the trial table, coverage). The soundness check counts every edit, valid or not.
     original, _ = structure(z)
     todo = instances(z, pe, table, rng) + (ent_instances(z, pe, rng) if loose else [])
+    todo += fill_instances(z, pe) if fill else []
     for op, label, edited, edits, declared in todo:
         row: dict[str, Any] = {"name": name, "base": base, "op": op, "instance": label, "applies": edited is not None,
                                "precondition": pre, "parses": False, "valid": False, "changed": 0, "violations_strict": [],
                                "violations_pre": [], "c1": "", "c1_mismatches": 0, "precondition_after": None,
                                "declared": "", "declared_detail": [], "declared_seconds": 0.0, "extract_seconds": 0.0,
-                               "seconds": 0.0}
+                               "seconds": 0.0, "outside_kinds": []}
         if edited is not None:
             t0 = time.perf_counter()
             row["parses"] = _parse(edited) is not None
             row["valid"] = original is not None and output_invalid(original, edited) is None
             # P1, closure: the edited file passes the precondition whenever the original did.
-            row["precondition_after"] = passes_precondition(merged, edited, loose=loose) if pre else None
+            row["precondition_after"] = passes_precondition(merged, edited, loose=loose, fill=fill) if pre else None
+            if fill and row["precondition_after"] is False:
+                row["outside_kinds"] = outside_fill(merged.item_table(edited), len(edited))
             moves = observed_signs(before, np.asarray(sums.feature_vector(edited)))  # type: ignore[no-untyped-call]
             row["changed"] = len(moves)
             row["moves"] = [f"{names[i]} {s}" for i, s in sorted(moves.items())]
@@ -470,11 +554,11 @@ def _check_chain(task: tuple[str, int]) -> list[dict[str, Any]]:
     """
     name, seed = task
     merged: PEFeatureExtractor = _STATE["merged"]
-    z = _STATE["reader"].get(name)
+    z = _STATE["read"](name)
     pe = _parse(z)
     if pe is None:
         return []
-    pre = passes_precondition(merged, z, loose=_STATE["loose"])
+    pre = passes_precondition(merged, z, loose=_STATE["loose"], fill=_STATE["fill"])
     modeled = ~np.array([n.startswith("pefilewarnings:") for n in merged.feature_names])
     names = merged.feature_names
     rng = np.random.default_rng([seed, int(name[:8], 16), 1])
@@ -501,7 +585,8 @@ def _check_chain(task: tuple[str, int]) -> list[dict[str, Any]]:
         bad = modeled & ~((x == y) | (np.isnan(x) & np.isnan(y)))
         row["result"] = "exact" if not bad.any() else "mismatch"
         row["detail"] = [f"{names[i]} {x[i]} != {y[i]}" for i in np.where(bad)[0]][:20]
-        row["precondition_after"] = passes_precondition(merged, p.new, loose=_STATE["loose"]) if pre else None
+        row["precondition_after"] = (passes_precondition(merged, p.new, loose=_STATE["loose"], fill=_STATE["fill"])
+                                     if pre else None)
         old, table = p.new, p.table
     return rows
 
@@ -539,15 +624,24 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=16)
     parser.add_argument("--loose", action="store_true",
                         help="The widened population (R7): loose precondition, `ent`, escaped copies of each file.")
+    parser.add_argument("--fill", action="store_true",
+                        help="The fill population (implies --loose): incomplete files admitted, section fills added.")
+    parser.add_argument("--db", type=Path, default=None,
+                        help="Read the files from this SimpleDB instead of the file store.")
+    parser.add_argument("--category", default="",
+                        help="Only the files of this `category_loose` (the audit's population check), e.g. incomplete.")
     parser.add_argument("--chained", action="store_true",
                         help="Only the chained edits (three added sections, then an append; the item table carried "
                              "forward): chains.parquet and chains.json.")
     args = parser.parse_args()
+    args.loose = args.loose or args.fill
     ops = LOOSE_OPS if args.loose else OPS
 
     df = pl.read_parquet(args.files)
     if "status" in df.columns:
         df = df.filter(pl.col("status") == "ok")
+    if args.category:
+        df = df.filter(pl.col("category_loose") == args.category)
     files = sorted(df["name"].to_list())
     if args.num_files:
         files = files[: args.num_files]
@@ -556,7 +650,7 @@ def main() -> None:
     if args.chained:
         t0 = time.perf_counter()
         chains: list[dict[str, Any]] = []
-        with get_context("forkserver").Pool(args.workers, initializer=_init_worker, initargs=(args.directions, args.loose)) as pool:
+        with get_context("forkserver").Pool(args.workers, initializer=_init_worker, initargs=(args.directions, args.loose, args.fill, args.db)) as pool:
             for r in tqdm(pool.imap_unordered(_check_chain, [(f, args.seed) for f in files]), total=len(files),
                           mininterval=30, file=sys.stdout):
                 chains += r
@@ -573,7 +667,7 @@ def main() -> None:
 
     rows: list[dict[str, Any]] = []
     t0 = time.perf_counter()
-    with get_context("forkserver").Pool(args.workers, initializer=_init_worker, initargs=(args.directions, args.loose)) as pool:
+    with get_context("forkserver").Pool(args.workers, initializer=_init_worker, initargs=(args.directions, args.loose, args.fill, args.db)) as pool:
         tasks = [(f, args.seed) for f in files]
         for r in tqdm(pool.imap_unordered(_check_file, tasks), total=len(files), mininterval=30, file=sys.stdout):
             rows += r
@@ -612,6 +706,7 @@ def main() -> None:
             "applied_on_passing": len(passing),
             "leaving_population": sum(r["precondition_after"] is False for r in done),
             "leaving_population_instances": Counter(f"{r['base']}/{r['instance']}" for r in done if r["precondition_after"] is False).most_common(),
+            "leaving_population_kinds": Counter(k for r in done if r["precondition_after"] is False for k in r["outside_kinds"]).most_common(),
             "observed_cells": len(cells),
         }
     report["pass"] = all(report[op]["edits_violating_strict"] == 0 and report[op]["edits_violating_pre"] == 0 for op in ops)

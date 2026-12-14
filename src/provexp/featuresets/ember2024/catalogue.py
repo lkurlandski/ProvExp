@@ -70,6 +70,7 @@ __all__ = [
     "plain_layout",
     "precondition",
     "passes_precondition",
+    "outside_fill",
     "Written",
     "new_section_slot",
     "write_section",
@@ -560,6 +561,17 @@ def passes_precondition(extractor: PEFeatureExtractor, z: bytes, loose: bool = F
     except (pefile.PEFormatError, AttributeError):
         return False
     return precondition(pe, extractor.item_table(z), loose=loose, fill=fill)
+
+
+def outside_fill(table: ItemTable, n: int) -> list[str]:
+    """
+    The kinds of the items that keep a file of length `n` out of the fill population: those located past its end and
+    outside `FILL_PAST_END` and the loose exemptions, as "group:kind" (empty for a file whose layout is plain and that
+    `precondition(..., fill=True)` passes).
+    """
+    allowed = set(FILL_PAST_END) | set(LOOSE_PAST_END_KINDS)
+    return sorted({f"{item.group}:{item.kind}" for item in table.items
+                   if (item.group, item.kind) not in allowed and any(hi > n for _, hi in item.locating)})
 
 
 ################################################################################

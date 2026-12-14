@@ -18,9 +18,30 @@
 # carried forward one edit at a time (Appendix D's combined edits). Output: $OUT_ROOT/1-audit/catalogue/chains.json.
 # Knobs: FILES (default: the evaluation set of 2-features/files), NUM_FILES (first N files; 0, the default: all),
 # DIRECTIONS, CHAINED (0 skips the chains).
+# FILL=1 runs instead the check on the fill population (docs/evaluation-plan.md, The population hole): the incomplete
+# files of the audit's population check, read from the SimpleDB (DB), against the fill table, with the section fills.
+# Output: $OUT_ROOT/1-audit/catalogue-fill/. Cost (2026-12-14): 123 files in about a minute on 16 workers.
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh
+
+if [[ "${FILL:-0}" == "1" ]]; then
+  OUT=$OUT_ROOT/1-audit/catalogue-fill
+  mkdir -p "$OUT/logs"
+  echo "Catalogue check, fill population (incomplete audit files). Log: $OUT/logs/catalogue.log"
+  python pipeline/1-audit/catalogue-checks/catalogue_checks.py \
+    --fill \
+    --db "${DB:-$EMBER2024_DATA/ts}" \
+    --category incomplete \
+    --directions "$OUT_ROOT/3-directions/fill/directions_sums.csv" \
+    --files "$OUT_ROOT/1-audit/population/files.parquet" \
+    --num_files "${NUM_FILES:-0}" \
+    --outdir "$OUT" \
+    --workers "$NUM_WORKERS" \
+    &> "$OUT/logs/catalogue.log"
+  echo "Done. Report: $OUT/report.json"
+  exit 0
+fi
 
 DIRECTIONS="${DIRECTIONS:-$OUT_ROOT/3-directions/loose/directions_sums.csv}"
 OUT=$OUT_ROOT/1-audit/catalogue
