@@ -64,6 +64,7 @@ The order (each step's inputs are the outputs above it):
 | `1-audit/catalogue-checks` | `catalogue_checks.py` (with `--chained`) | yes | runs 103-107, 117, 141-142 |
 | `1-audit/population` | `population_clauses.py` | yes (`FILES` required) | run 136 |
 | `1-audit/escapes` | `escape_audit.py` | yes | run 137 |
+| `1-audit/fill-structures` | `fill_structures.py` | yes | 2026-12-14 (the fill model's soundness check) |
 | `1-audit/deviations` | `deviations.py` | yes (`FILES` required) | session 65 (2,000 test files) |
 | `1-audit/hand-table` | `structure_witness.py`, `overlay_witness.py`, `signature_witness.py`, `witness_counts.py` (`hand_table.py`: the old Table A0, not in the paper) | yes (`FILES` required) | runs 88, 92, 98, 101 |
 | `2-features/featurize` | `featurize.py`, `check_features.py`, `refeaturize_nonpe.py` | yes | runs 01-02, 94, 102 |
