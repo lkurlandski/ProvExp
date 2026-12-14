@@ -16,6 +16,8 @@ from provexp.data.files import FileReader
 from provexp.data.simpledb import SimpleDB
 from provexp.data.simpledb import SimpleDBReader
 from provexp.featuresets.ember2024.catalogue import DOS_HEADER_SIZE
+from provexp.featuresets.ember2024.catalogue import LOOSE_ENTRIES
+from provexp.featuresets.ember2024.catalogue import LOOSE_PAST_END_KINDS
 from provexp.featuresets.ember2024.catalogue import SECURITY_ENTRY
 from provexp.featuresets.ember2024.catalogue import passes_precondition
 from provexp.featuresets.ember2024.catalogue import precondition
@@ -51,12 +53,15 @@ def clauses(z: bytes, extractor: PEFeatureExtractor) -> dict[str, Any]:
         extractor: The instrumented extractor (for the item table's locating ranges).
 
     Returns:
-        One row: a bool per clause (True: the clause fails), context, and the category.
+        One row: a bool per clause (True: the clause fails), context, and the category; also the population check and
+        the category under the widened population (`precondition(..., loose=True)`: the certificate and debug data may
+        lie past the end), which is the paper's.
     """
     try:
         pe = pefile.PE(data=z)
     except (pefile.PEFormatError, AttributeError) as e:
-        return {"parses": False, "error": repr(e), "category": "not parsing", "in_population": False}
+        return {"parses": False, "error": repr(e), "category": "not parsing", "in_population": False,
+                "in_population_loose": False, "category_loose": "not parsing"}
     table = extractor.item_table(z)
     oh = pe.OPTIONAL_HEADER
     sa = oh.SectionAlignment or 0x1000
@@ -95,6 +100,20 @@ def clauses(z: bytes, extractor: PEFeatureExtractor) -> dict[str, Any]:
     if row["in_population"] == (incomplete or unusual):
         raise RuntimeError(f"The clauses disagree with catalogue.precondition ({row}).")
     row["category"] = "population" if row["in_population"] else "incomplete" if incomplete else "unusual layout"
+    # The widened population exempts the certificate and debug entries from the past-the-end clauses only.
+    row["in_population_loose"] = precondition(pe, table, loose=True)
+    if row["in_population"] and not row["in_population_loose"]:
+        raise RuntimeError(f"A file in the population is outside the widened one ({row}).")
+    exempt = {k for _, k in LOOSE_PAST_END_KINDS}
+    loose_directories = [
+        d for i, d in enumerate(oh.DATA_DIRECTORY) if i not in LOOSE_ENTRIES
+        and str(d.name).replace("IMAGE_DIRECTORY_ENTRY_", "") in directories]
+    incomplete_loose = (any(hi > n for item in table.items if item.kind not in exempt for _, hi in item.locating)
+                        or bool(loose_directories) or row["section_past_end"])
+    if row["in_population_loose"] == (incomplete_loose or unusual):
+        raise RuntimeError(f"The clauses disagree with catalogue.precondition(..., loose=True) ({row}).")
+    row["category_loose"] = ("population" if row["in_population_loose"] else "incomplete" if incomplete_loose
+                             else "unusual layout")
     return row
 
 

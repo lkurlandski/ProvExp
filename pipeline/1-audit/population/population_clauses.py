@@ -11,7 +11,8 @@ A file can fail both; it counts as incomplete then. Files are read one shard at 
 
 Outputs, in `{outdir}/`:
     files.parquet   one row per file: each clause, the item groups and data directories located past the end, the
-                    file's length and the furthest section end, the population check, the category
+                    file's length and the furthest section end, the population check, the category, and both under
+                    the widened population (`*_loose`, the paper's)
     report.json     the categories by truncation (our copy's 4,000,000-byte cut) and label
 
 Usage:
@@ -96,9 +97,11 @@ def main() -> None:
     args.outdir.mkdir(parents=True, exist_ok=True)
     out.write_parquet(args.outdir / "files.parquet")
     counts = out.group_by("truncated", "label", "category").len().sort("truncated", "label", "category")
+    loose = out.group_by("truncated", "label", "category_loose").len().sort("truncated", "label", "category_loose")
     report = {
         "files": out.height,
         "counts": counts.to_dicts(),
+        "counts_loose": loose.to_dicts(),
         "below_4mb": {
             "files": int((~out["truncated"]).sum()),
             "by_category": dict(out.filter(~pl.col("truncated"))["category"].value_counts().iter_rows()),
