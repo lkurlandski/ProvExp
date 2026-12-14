@@ -1,8 +1,10 @@
 # Resume: the defense paper's evaluation
 
-**Task:** see the batch of `docs/evaluation-plan.md` through on tigris: watch the jobs, fix what
-breaks, analyze partial results as shards finish, then rebuild the tables. Writing waits for a
-later session (user, session 130): experiments, fixes and preliminary analysis only.
+**Task:** finish the batch of `docs/evaluation-plan.md` on tigris: when the attacks on
+retraining-10 are done, apply the doubled-budget rule, rebuild the tables and hand the numbers to
+the writing track (`docs/resume-prompt-writing.md`), which runs in parallel on the workstation.
+Check the jobs with `sacct -M tigris -j 1412796,1412797,1412798,1412807,1412811 -X -o
+JobName%24,State`.
 
 ## The batch (submitted 2026-12-13, session 130)
 
@@ -93,9 +95,10 @@ Rebuild `6-results/tables`, fill the main table of the plan, record sources in
   0.1% counts need Either's own thresholds.
 - Smoothing evasions in the tables now use the detector's own 100 copies (`p_smoothed`,
   551a86d); before, 5 (M_full) and 8 (M_add) 10-copy evasions were counted that it rejects.
-- tigris's checkout is separate from the workstation's. Session 130's commits are only on tigris
-  and not pushed (GitHub was unreachable from the compute node): push from tigris's head node,
-  then pull on the workstation, before changing code there.
+- tigris's checkout is separate from the workstation's; GitHub is unreachable from compute nodes
+  (`git fetch` hangs), so push and pull on the head node. Results reach the workstation by rsync
+  (exclude `work/`, `material/`, `*.sqlite`, `2-features/`, `diag/`, `superseded-*`, and
+  `6-results/tables/`; with `--update`): rerun it after retraining's attacks finish.
 - tigris lacks session 127's outputs (`5-attacks/toolkit/main/expert-set`, and its
   `6-results/tables`): copy them from the workstation before the final table rebuild.
 - Appendix E says iterated retraining adds only evasive outputs; the code added every valid output

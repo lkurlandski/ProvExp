@@ -15,8 +15,8 @@ ethics and open science are empty, and come last.
 tigris on 2026-12-13. Everything but the attacks on retraining-10 is done (no failures); those
 started 2026-12-14 07:40 and take up to a day. Certified detection on the test set is done: 159,003
 of 199,892 test malware (79.5%; 89.8% of those Derived-Sums detects). `6-results/scaleup_tables.py`
-reads every new output and writes the plan's main table. Session 130's commits are on tigris only,
-not pushed.
+reads every new output and writes the plan's main table, which is final except retraining's row
+(`docs/resume-prompt-writing.md`).
 
 **Theory.** Bounds on size are worked out (`docs/evidence/theory-analysis.md`, part H) and not in
 the manuscript.
@@ -28,12 +28,13 @@ Earlier versions are at tag `pre-cleanup`.
 
 ## Next
 
-Watch the batch, fix what breaks, analyze partial results; writing waits (user)
-(`docs/resume-prompt-pivot.md`).
+Rewrite section 6 as the evaluation of a defense, starting from an outline for the user
+(`docs/resume-prompt-writing.md`, on the workstation). In parallel, finish the batch: retraining's
+attacks, the final tables, the doubled-budget check (`docs/resume-prompt-pivot.md`).
 
 ## Waiting on the user
 
-- The push of session 130's commits from tigris.
+- Whether the 0.1% FPR cells are reported (if so, Either needs its own 0.1% thresholds).
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
 - A second domain (ideas: `docs/domain-selection-brainstorming.md`).
