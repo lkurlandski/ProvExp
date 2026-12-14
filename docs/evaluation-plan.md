@@ -125,7 +125,9 @@ files. No argument from the Windows loader. The steps, each gated on the one bef
    table. Past the end in the 112 malware: section data 98, import 79, resources 84, exports 6.
    Expected: the precise model frees only export, header and data-directory features (fixed on the
    population, so unconstrained in the detector), not the strict table's 2,559.
-3. *Done, closure open.* A soundness check that builds valid structures in the gaps.
+3. *Done, closure fails.* A soundness check that builds valid structures in the gaps. The user
+   decides between option (c), the guarantee for the net change from the original, and doing
+   nothing (`docs/evidence/closure-options.md`).
 4. If 2 and 3 hold: the population widened to incomplete files, the detectors retrained, Table 3's
    Derived-Sums and Either flags rows rerun (cluster; ideally with A1's retraining). Otherwise a
    fill attack on the detected malware outside the population, reported as measured there.
@@ -158,11 +160,8 @@ the section's end, or cut inside), compared with the fill table's append column.
   fills never moved an import or export feature (832 second appends; 18 moves, all on files still
   inside and allowed). 50 are real partial tables (a cut inside, or a section too small to hold the
   table): pefile reads bytes past the end.
-- Options (not decided, the user's): (a) exempt the declared extent of import and export
-  directories in the fill check (an addition in `catalogue.precondition`; fixes the 244 only);
-  widen the model so a partial table may change under a later fill (costs constraints); or a
-  composition argument (only appends make partial tables, and appends compose into one append,
-  which the check covers), to be checked operation by operation first.
+- Options: first (a) exempting the declared extent, widening the model, or composition of appends.
+  Superseded by the measurements below; the analysis is `docs/evidence/closure-options.md`.
 
 *The composition premise (`1-audit/catalogue-checks`, `FILL=1`, the same 123 files, 2026-12-14):*
 every operation of the catalogue on the fill population, against the fill table, plus adversarial

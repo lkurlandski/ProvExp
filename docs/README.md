@@ -36,6 +36,7 @@ A path under `docs/archive/` or another missing document is in git: `git show pr
 | `code-audit-sound-directions.md` | the direction engine checked against the paper |
 | `extractor-audit.md`, `r7-overlay-rule.md` | our deviations from EMBER; the overlay rule |
 | `direction-A-threat-model.md`, `r7-population-escape.md` | the threat models; the population and why it exists |
+| `closure-options.md`, `closure-options/` | the fill population's closure: option (c) or nothing, with the scripts |
 | `direction-A-A1-design.md`, `direction-A-mock.md`, `direction-A-expert-set.md` | the detectors' comparison; Gimenez et al.'s expert set |
 | `section-5.3-design.md`, `held-out-attacks-perspectives.md`, `r18-trial-competitor.md` | the defenses learned from observed edits (now 6.3) |
 | `erdalt-diagnosis.md`, `gamma-lief-relayout.md` | porting ERDALT; GAMMA and LIEF's rebuild |
