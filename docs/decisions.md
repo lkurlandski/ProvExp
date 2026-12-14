@@ -403,6 +403,19 @@ task touches one of them; do not read it every session.
     on the natural test malware and on our adversarial examples, broken down by stratum (file type
     first). (e) The next items are the larger ones, starting with the population hole.
 
+19. **The population hole: shrink it through the incomplete files (user, 2026-12-14).** Leaving the
+    population takes an edit outside the threat model (closure), and what it gains is the undeclared
+    changes our operations make on files outside it, chiefly appended bytes filling content that
+    incomplete files lack. So both parts of the hole (escaping, starting outside) are worked through
+    the incomplete files, without any argument from the Windows loader. The strict table's 2,559
+    lowerable features came from `flag` (any item of 14 kinds added or removed), an upper bound by
+    construction, not a finding; a precise model (`catalogue.FILL_PAST_END`) is derived, checked on
+    files that build real structures in the gaps, and only then, if it holds, considered for the
+    population and Table 3. Also: the population counts in §5.4 and §6.3 now use the paper's loose
+    check (they had used the strict one). Plan and results: `docs/evaluation-plan.md`, *The
+    population hole*. *Not decided:* whether the fill population becomes a separate tier a
+    practitioner can choose (user: framing, after the core work).
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as

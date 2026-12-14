@@ -14,20 +14,18 @@ discussion, abstract, ethics and open science are empty, and come last.
 
 **Experiments.** The first round's batch (`docs/evaluation-plan.md`) is finished and its tables are
 rebuilt.
-- No certified file was evaded.
-- Derived-Sums keeps all 817 of its detected malware under every attack.
-- Either flags keeps 771 of 948.
-- Adversarial retraining keeps 387 of 954.
-- Smoothing keeps 46 of 868.
+No certified file was evaded. Kept under every attack: Derived-Sums 817 of 817, Either flags 771
+of 948, adversarial retraining 387 of 954, smoothing 46 of 868.
 
-The doubled-budget rule fired on retraining (24 more evaded at 10,000 candidates). The user keeps
-the 5,000-candidate table; a larger-budget rerun may come later.
+The user keeps the 5,000-candidate table (decision 17 (d)).
 
 **Next round.** Being planned with the user (`docs/resume-prompt-pivot.md`). In order:
 1. PE first.
 2. A dedicated analysis of the price (8.8 points at 1% FPR, 20.8 at 0.1%).
-3. The population hole: 10% of the detected test malware is outside the population. Restarted
-   from scratch in `docs/resume-prompt-limits.md`.
+3. The population hole (decision 19), in progress: a precise model of appends on incomplete files,
+   so that they can join the population. Pilot slice: 592 -> 634 of 638 training files, 132 more
+   two-sided features (mostly exports). The full derivation is running (the user). Resume prompt:
+   `docs/resume-prompt-limits.md`.
 4. Table 3's expansion, gated on the price work.
 5. A literature count of sandbox use.
 
@@ -36,7 +34,8 @@ the manuscript.
 
 ## Next
 
-Brainstorm and plan the next round with the user (`docs/resume-prompt-pivot.md`).
+The population hole: read the full fill derivation, then the soundness check with valid structures
+built in the gaps. Certified test malware: 80.2% (§5.4, §6.3 corrected).
 
 ## Waiting on the user
 
