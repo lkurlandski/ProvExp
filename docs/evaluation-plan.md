@@ -178,5 +178,21 @@ past-end directory, whole and cut inside its last string (`fill_whole`, `fill_cu
   the escaped copies). Soundness holds for every edit, the section fills included (0 violations).
 - So composition must cover every operation that lengthens the file with content the attacker
   chooses past the old end (`app`, `sec`; `imp` only through its fixed table), not appends alone.
+
+*The two options, measured (exploratory scripts, not yet pipeline steps; 2026-12-14):*
+- Populations on the 15,546 incomplete detected test malware (certified today 160,223, 80.2% of the
+  test malware): the fill population admits 14,449 (87.4%); exempting the import and export
+  declared extents (a) adds 40; 9,556 of the 14,449 have the import directory wholly past the end
+  and 400 the export directory. Keeping per-step closure needs those out (no directory past the end
+  for a fill to build a partial table in): 4,800 admitted (82.6%), 40 of them through (a).
+- (c) on sequences (`seq.parquet`): from 81 incomplete fill-population audit files, 248 first steps
+  (appends of a table cut in its last string or whole, sections holding a cut table; 228 leave the
+  population), then every operation and an append completing the cut table: 10,607 second steps.
+  Per step against the second operation's column: 973 violate it (all import hash counts, `up` at
+  the threat-model level: a completed name leaves one bucket for another; extent-only intermediates
+  never). Net, from the original, against the union of both columns: 0.
+- Cost in the current Derived-Sums model: the 129 export features that `FILL_APPEAR` makes
+  two-sided carry 3.3% of the gain and 10.6% of the splits (all used); the 100
+  `section_split:entropy` features are unused.
 *Framing, later (user):* the fill population might become another tier a practitioner can choose,
 beside the threat models. Not decided; the core work comes first.
