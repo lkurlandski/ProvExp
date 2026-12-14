@@ -12,11 +12,10 @@ The introduction, discussion, abstract,
 ethics and open science are empty, and come last.
 
 **Experiments.** The evaluation plan's batch (`docs/evaluation-plan.md`, 18 jobs) was submitted to
-tigris on 2026-12-13. Everything but the attacks on retraining-10 is done (no failures); those
-started 2026-12-14 07:40 and take up to a day. Certified detection on the test set is done: 159,003
-of 199,892 test malware (79.5%; 89.8% of those Derived-Sums detects). `6-results/scaleup_tables.py`
-reads every new output and writes the plan's main table, which is final except retraining's row
-(`docs/resume-prompt-writing.md`).
+tigris on 2026-12-13. Every job finished by 2026-12-14 (no failures). Certified detection on the
+test set is done: 159,003 of 199,892 test malware (79.5%; 89.8% of those Derived-Sums detects).
+`6-results/scaleup_tables.py` reads every new output and writes the plan's main table, complete at
+5,000 candidates per file (`docs/resume-prompt-writing.md`).
 
 **Theory.** Bounds on size are worked out (`docs/evidence/theory-analysis.md`, part H) and not in
 the manuscript.
@@ -29,11 +28,13 @@ Earlier versions are at tag `pre-cleanup`.
 ## Next
 
 Rewrite section 6 as the evaluation of a defense, starting from an outline for the user
-(`docs/resume-prompt-writing.md`, on the workstation). In parallel, finish the batch: retraining's
-attacks, the final tables, the doubled-budget check (`docs/resume-prompt-pivot.md`).
+(`docs/resume-prompt-writing.md`, on the workstation). In parallel, settle the doubled budget and
+rebuild the final tables (`docs/resume-prompt-pivot.md`).
 
 ## Waiting on the user
 
+- Whether every row is attacked at 10,000 candidates: the plan's rule triggered (retraining loses
+  24 more files there).
 - Whether the 0.1% FPR cells are reported (if so, Either needs its own 0.1% thresholds).
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
