@@ -144,6 +144,8 @@ def main() -> None:
     parser.add_argument("--neutralize", type=Path, default=None, help="A file of feature names, one per line, to set to zero in every split.")
     parser.add_argument("--monotone", type=Path, default=None, help="GBDT only. A file of `name<TAB>sign` lines (sign +1 or -1): monotone constraints.")
     parser.add_argument("--suffix", type=str, default=None, help="The output directory's suffix (default: the poison's name).")
+    parser.add_argument("--lgb_params", type=str, default=None,
+                        help="GBDT only. A JSON object of LightGBM parameters that override EMBER's (the sweep).")
     parser.add_argument("--model_dir", type=Path, default=None, help="The output directory itself, instead of "
                         "{outdir}/{learner}/seed-{seed}{suffix} (the scale-up: 4-detectors/<registry name>).")
     args = parser.parse_args()
@@ -210,13 +212,18 @@ def main() -> None:
 
     if args.learner == "gbdt":
         extra: dict[str, Any] = {"monotone_constraints": constraints} if constraints else {}
+        overrides: dict[str, Any] = json.loads(args.lgb_params) if args.lgb_params else {}
+        if not isinstance(overrides, dict):
+            raise ValueError(f"--lgb_params must be a JSON object, got {args.lgb_params!r}.")
+        extra |= overrides
         booster = train_gbdt(X_tr, y_tr, X_vl, y_vl, seed=args.seed, num_threads=args.num_threads, categorical=args.categorical, **extra)
         booster.save_model(outdir / "model.txt", num_iteration=booster.best_iteration)
         probs = np.asarray(booster.predict(X_ts, num_iteration=booster.best_iteration))
         probs_vl = np.asarray(booster.predict(X_vl, num_iteration=booster.best_iteration))
         config = {"best_iteration": booster.best_iteration, "categorical": args.categorical,
                   "monotone": args.monotone.resolve().as_posix() if args.monotone else None,
-                  "num_monotone": sum(1 for c in constraints if c != 0)}
+                  "num_monotone": sum(1 for c in constraints if c != 0),
+                  "lgb_params": overrides or None}
     else:
         device = torch.device(args.device)
         model = train_mlp(X_tr, y_tr, X_vl, y_vl, seed=args.seed, device=device)

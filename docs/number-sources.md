@@ -275,6 +275,21 @@ header_fields, 1 dos_extend, 1 format_exploit; MAB-Malware 6/917. The shifts mod
 used here until a shifts detector exists (deferred, user, session 108; docs/evaluation-note.md
 decision 6).
 
+**The rewrite of 2026-12-14 (Table 3, sections 6.2-6.5)**
+
+SCALE-UP: the main table is 6-results/tables (scaleup_tables.py, final rebuild 2026-12-14 after
+every attack finished): main_table.csv (columns none, additions, all_operations, other_edits),
+report.json's certified_test_set and doubled_budget (retraining-10: 557 evaded at 5,000, 581 at
+10,000, 24 only at 10,000; monotone-sums 0 and 0). Per-attack counts (Appendix E's table):
+still_detected.csv, setting main, escape none, fpr 0.01. Retraining's toolkit evasions: content
+shift 3, padding 1, all also evaded by the adaptive attack ("any" = 557). Smoothing's additions
+cell discards 5 lost runs (863 attacked, 475 still detected).
+MEASURED: retraining's TPR, provexp.detectors.detection_at on 4-detectors/retraining-10 (97.32% at
+1%, 91.23% at 0.1%; thresholds on vl). Retraining's rounds (962 ... 309), smoothing's 820 of 867
+and median 420, Either's 177, test-set certified counts: docs/resume-prompt-pivot.md, "Results so
+far". Unconstrained's entry-write and MAB counts (933, 192, 151) and Derived-Sums' 26 MAB drops are
+the earlier protocol's, unchanged (same detector, same attacks).
+
 ## _g_related_work.tex
 
 **Monotone and verified detectors**

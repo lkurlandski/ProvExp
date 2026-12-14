@@ -1,5 +1,63 @@
 # Resume: experiments
 
+## Now (2026-12-14): submit the A1 sweep on tigris
+
+**Task for a session on tigris's head node:** submit the model-selection sweep for the LightGBM
+detectors (decision 18; plan in `docs/evaluation-plan.md`, section "Next round"), and, once it has
+run, read the table with the user. The rest of this file is background.
+
+**What it is.** `pipeline/4-detectors/sweep/run.sh`, an array of eight training tasks: the
+unconstrained detector, Derived-Sums (`monotone-sums`) and Derived-Additions (`additions-only`),
+each with up to 10,000 trees and early stopping (patience 200 on validation AUC), and LightGBM's
+basic, intermediate and advanced monotone methods. Then `STEP=select` chooses one configuration per
+detector by validation TPR at 1% FPR, with today's 500-tree models as candidates. Smoke-tested on
+the workstation (20,000 files per split, 300 trees): it reproduced Table 3's TPRs for today's
+models.
+
+**Steps.**
+1. `git pull` on the head node (compute nodes cannot reach GitHub). The commit to expect is
+   `bca12e8` or later.
+2. Check the inputs exist under `OUT_ROOT` (`artifacts/scaleup` -> `/shared/rc/admalware/provexp/
+   scaleup`): `2-features/sums/{tr,vl,ts}`, `3-directions/loose/{reencoded,M_full-pre,M_add-pre}.*`,
+   and `4-detectors/{unconstrained,monotone-sums,additions-only}/vl_predictions.parquet` (the
+   select step reads them). `4-detectors/sweep/` should not exist yet; if it does, ask the user.
+3. From the repository root, submit the array and the selection behind it:
+   ```bash
+   mkdir -p logs
+   jid=$(sbatch --parsable pipeline/4-detectors/sweep/run.sh)
+   sbatch --dependency=afterok:$jid \
+     --job-name=sweep-select \
+     --array=0 \
+     --cpus-per-task=4 \
+     --mem=16G \
+     --time=0-00:20:00 \
+     --export=ALL,STEP=select \
+     pipeline/4-detectors/sweep/run.sh
+   ```
+   The select job overrides the script's `--array=0-7` with a single task (the select step ignores
+   the task ID). Each training task asks for 72 cores, 128 GB and 8 hours (about 2 hours expected
+   at worst); check the settings `common.sh` prints at the top of the first task's log. Tell the
+   user both job IDs. Check the queue once, not repeatedly.
+4. When done: `cat $OUT_ROOT/4-detectors/sweep/table.json` (the select log prints the table), and
+   `sacct -j <jid> --format=JobID,Elapsed,MaxRSS,TotalCPU` for the resource lines of
+   `sweep/run.sh` and of `submit-evaluation.sh`'s (decision 17's bookkeeping).
+5. Check every training log for LightGBM's fallback warning, which would mean a method silently
+   ran as basic: `grep -l "auto set monotone" $OUT_ROOT/4-detectors/sweep/logs/*.log` must print
+   nothing.
+
+**Expectation, before reading.** Derived-Sums gains 1-3 points of TPR at 1% FPR and more at 0.1%;
+the unconstrained detector under 0.5. Against us: the unconstrained detector gains as much, so the
+price stays and belongs to the table, not the learner. Report test TPRs only beside the validation
+numbers that chose them.
+
+**What follows (with the user, not alone).** If a detector's chosen configuration differs from
+today's, its Table 3 rows and Either flags are attacked again, adversarial retraining reruns from
+the chosen unconstrained setting, and the price list is retrained (`docs/evaluation-plan.md`). Do
+not start any of these before the user decides. Transfer `sweep/table.json` and the logs back to
+the workstation (`artifacts/scaleup/4-detectors/sweep/`).
+
+## Background
+
 **Start from `docs/resume-prompt-pivot.md`**, which holds the agreed plan and supersedes the list
 "To settle" below where they differ. This file keeps the background and how to run things.
 

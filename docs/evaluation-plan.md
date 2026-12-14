@@ -1,6 +1,8 @@
 # Evaluation plan
 
-Approved by the user 2026-12-11. A starting point, to be adjusted as results come in.
+Approved by the user 2026-12-11. A starting point, to be adjusted as results come in. Run, and
+written up as section 6, on 2026-12-14 (decision 17); the next round is being planned in
+`docs/resume-prompt-pivot.md` and goes in a new section here.
 
 ## The claim
 
@@ -75,3 +77,34 @@ alone, so we expect it to lose nearly everything: it is there because a reader w
 2. Retraining on tigris: 40-100 CPU-hours a round, so ten rounds take about a day on one node.
 3. The attacks on it, up to 100 CPU-hours, or 200 at the doubled budget.
 4. The same for smoothing, then *Either flags*, then the additions column.
+
+## Next round (planned 2026-12-14; decision 18)
+
+### A1: model selection for the LightGBM detectors
+
+Step `pipeline/4-detectors/sweep/` (an array of eight tasks on tigris, then `STEP=select`). Up to
+10,000 trees, stopping after 200 without a gain in validation AUC; the configuration with the best
+validation TPR at 1% FPR is chosen for each detector, with today's 500-tree model as a candidate.
+
+| Detector | Configurations |
+|---|---|
+| Unconstrained | EMBER's feature fractions (0.9); fractions 1 |
+| Derived-Sums | basic; intermediate and advanced (fractions 1) |
+| Derived-Additions | the same three |
+
+**What I expect.** Derived-Sums recovers 1-3 points at 1% FPR and more at 0.1%; the unconstrained
+detector gains under 0.5. **Against us:** the unconstrained detector gains as much, so the price
+stays, and it belongs to the table rather than to the learner.
+
+**Smoke test (local, 20,000 files per split, 300 trees).** All eight configurations train, early
+stopping fires, and the methods give different models once the fractions are 1. The selection step
+reproduces Table 3's TPRs for today's models (88.6 / 70.6, 95.0 / 85.5, 97.4 / 91.5).
+
+**Cost.** Today's models took 1.5-6 minutes for 500 trees, loading included; at worst 10,000 trees
+and advanced at twice basic's cost per tree, about 2 hours per task. 72 cores and 128 GB per task,
+as `train/run.sh`.
+
+**What follows.** If a detector's choice changes, its Table 3 rows (and Either flags, from
+Derived-Sums and the unconstrained detector) are attacked again, and adversarial retraining reruns
+from the chosen unconstrained setting. The price list (`tab:ember:price`) is retrained with
+Derived-Sums' chosen setting.

@@ -14,5 +14,8 @@ Plain names in `src/provexp/registry.py`: `unconstrained`, `monotone-features`, 
   Paper: §5.3, Table 4; Appendix D, Table 10.
 - `iterated/`: iterated adversarial training, two rounds of the adaptive search (`ent` held out) on
   training malware (`adaptive.py --save_rows`), each followed by retraining. Paper: Table 4.
+- `sweep/`: model selection for the LightGBM detectors (unconstrained, Derived-Sums,
+  Derived-Additions): tree budget with early stopping, and LightGBM's monotone methods; one
+  configuration per detector chosen on validation (decision 18).
 - `price-list/`: detectors with one operation's declaration left out: the price of soundness per
   operation. Paper: §5.4.

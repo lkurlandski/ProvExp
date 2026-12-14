@@ -1,104 +1,86 @@
-# Resume: the defense paper's evaluation
+# Resume: planning the next round of experiments
 
-**Task:** finish the batch of `docs/evaluation-plan.md` on tigris. Every job is done (2026-12-14
-10:37, no failures). The doubled-budget rule triggered: at 10,000 candidates retraining-10 loses
-24 more files (581 against 557). Ask the user whether every row gets the doubled budget (QUERIES=
-10000 on unconstrained, smoothing, additions-only and Either; ~100-200 CPU-h each, cheaper where
-few files hold) or retraining is reported at both budgets. Then rebuild the tables and hand the
-numbers to the writing track (`docs/resume-prompt-writing.md`).
+**Task:** brainstorm and plan, with the user, the next round of experiments on PE files. Section 6
+is drafted around the first round (`manuscript/_f_evaluation.tex`; decision 17), and the user judges
+that its results are not yet enough for a top-tier venue. Start with the agenda below, in its order;
+for each item, read the closest work first (CLAUDE.md), sketch the table it would fill and what
+result would count against us (memory `mock-the-result-first`), then propose. Record what is decided
+in `docs/decisions.md` and the plan in a new section of `docs/evaluation-plan.md`, not a new
+document. Nothing is run before the user agrees.
 
-## The batch (submitted 2026-12-13, session 130)
+## The user's priorities (2026-12-14)
 
-`pipeline/submit-evaluation.sh`, 18 jobs chained with `afterok`; IDs in
-`logs/submit-evaluation-20261213-114347.txt`. Watch with
-`sacct -M tigris -S 2026-12-13T11:40 -X -o JobID%20,JobName%24,State,Elapsed -n`.
+1. **PE first.** Polish and finish the PE work before a second extractor or domain. The second
+   domain stays open (`docs/domain-selection-brainstorming.md`), not now.
+2. **The price, in a careful and dedicated analysis.** Derived-Sums costs 8.8 points of TPR at a 1%
+   false-positive rate and 20.8 at 0.1% (Table 3; `tab:ember:price` has the per-operation
+   breakdown). Either flags recovers clean detection, not detection under attack. Ideas so far:
+   other monotone learners (monotone networks, lattices; decision 15 wants several kinds of robust
+   classifier), a Derived-Shifts detector (the missing middle threat model), the cost by file type,
+   and which constraints (import buckets, the entry write, the checksum) could be relaxed or
+   modelled more finely without losing soundness.
+3. **The population hole (the user's new item).** The guarantee covers only the population (complete
+   files with a plain layout, section 5.4). See the facts below. At the least, design experiments
+   that show whether the hole matters in practice. Better, shrink it.
+4. **Expanding Table 3 is gated on item 2.** Weigh it before scheduling. New *rows* that do not
+   depend on the derived detectors (feature-space adversarial training; a raw-byte certified
+   detector such as DRSM or RS-Del; stripping) do not need rerunning if the price work changes
+   Derived-Sums. Either flags does, since it contains Derived-Sums. New *columns* (more attacks,
+   e.g. MAB-Malware's code randomization or packing in "Beyond") must run on every row, including
+   any new derived detector, and attacks on a detector that holds cost the full budget on every
+   file. Claude's view: start independent rows if the cluster is idle; defer new columns and any
+   change to the base learner, features or attacks until the price work settles which rows exist.
+5. **Sandboxes: a small literature count only.** The user is not worried about validity being two
+   parsers agreeing. Count how many comparable papers (`docs/literature-defenses.md`'s list) run
+   their adversarial files in a sandbox, for one sentence in the paper. Sandboxing matters even less
+   across domains.
+6. **Low priority, appendix at most:** certified coverage over time and the derivation's cost
+   against a hand analysis.
 
-| Job | ID | Notes |
-|---|---|---|
-| certified | 1412937 | done; the first try (1412794) was cancelled, see fixes |
-| retraining | 1412795 | done 2026-12-14 07:40 (19.9 h, 625 CPU-h, peak 141 GiB) |
-| smoothing, either and their attacks | 1412799-1412810 | all done |
-| attacks on retraining-10 | 1412796-98, 1412807, 1412811 | done 2026-12-14 10:37 |
+## Facts for the population hole
 
-tigris is down for maintenance 2026-12-17 08:00-20:00.
+- Audit set: the population holds 98.5% of the benign files and 86% of the malware. Derived-Sums
+  detects 817 of the 1,000 malware, and 715 of them are in the population (certified).
+- Test set: Derived-Sums detects 177,159 of 199,892 malware, and 159,003 are in the population
+  (79.5% of the test malware, 89.8% of the detected). The 18,156 detected files outside: 16,789
+  incomplete, 1,367 with an unusual layout.
+- Incomplete means the headers locate content past the file's end. Our 4 MB cut is no longer a
+  cause, since every split uses only files held in full (decision 1(iv)). On the pilot's 2,000
+  files, 87 were incomplete in the dataset itself, and 63 lacked more than 4 KB of their sections.
+- Tried before: extending the signatures to incomplete files gives a strict table, with 2,559 of
+  2,568 features lowerable, which leaves a monotone detector nothing to use (decision 1(iv)).
+- Empirically the hole has not been used. No attack evaded Derived-Sums on any of the 102 detected
+  audit malware outside the population, nor on any other file. The "Beyond" column reruns every full
+  attack after raising the image size, a single write that takes every file out of the population
+  (not one of our operations), and evades nothing.
+- **Open questions:**
+  - Is the image-size write a hole in the threat model, since any attacker can leave the population
+    with it, rather than only in the population?
+  - Can a per-file table for an incomplete file (its missing content is known from the parse) be
+    tighter than the strict table?
+  - Can a defender route the files outside the population elsewhere? 1.5% of benign files are
+    outside it, more than the whole 1% false-positive budget.
+  - Would an attack built to exploit incompleteness (appending supplies missing content) evade
+    where ours did not?
 
-## Fixes made during the run
+## The first round is finished (2026-12-14)
 
-- `population_clauses.py` looked each name up by a binary search that reread shard tables
-  (~9 h for 177,159 names); it now reads each table once (07e862b; the audit set's output is
-  identical).
-- The certified job peaked at 100.5 GiB of 100G; the script now asks 128G.
-- `6-results/scaleup_tables.py` (868893d) reads every new output: tagged toolkit escapes,
-  `adaptive/M_add/` and `adaptive/queries-10000/` (column `setting`), smoothing's scores from its
-  `ts_predictions.parquet` (`load_detector` refuses a smoothed detector). New outputs:
-  `main_table.csv` (each column of the plan's table, cumulative, `ran` = attacks counted),
-  `report.json`'s `doubled_budget` (`only_10000`: the plan doubles every row's budget if > 10)
-  and `certified_test_set`. Rebuilt on today's outputs, the 466 old rows are unchanged and the
-  table matches the plan's known cells (953/20/19; 817 throughout; 917/16).
+Every job is done and transferred. `6-results/tables` is rebuilt, and Table 3 has no synthetic
+cells. Adversarial retraining keeps 840 / 387 / 382 (Add. / Full / Beyond) of 954. Its toolkit
+evasions are at most 4, and MAB-Malware evades 43.
 
-## Results so far
+**Doubled budget: settled (user, 2026-12-14).** At 10,000 candidates the adaptive attack evades
+24 more of retraining's files (581 against 557), above the plan's threshold of 10. The user keeps
+the 5,000-candidate table: no core finding can change. A rerun at a larger budget may come later,
+for example with the next round's attacks. The paper states the 24 in 6.1.3 and 6.2.
 
-- **Certified on the test set:** Derived-Sums detects 177,159 of 199,892 test malware at 1% FPR;
-  159,003 are in the population: 79.5% of the test malware, 89.8% of the detected (audit set:
-  715/1,000, 715/817). Outside: 16,789 incomplete, 1,367 unusual layout.
+Remaining bookkeeping: write the sacct figures into `submit-evaluation.sh`'s resource lines.
+Where and how to run: `docs/resume-prompt-experiments.md`.
 
-- **Smoothing** (1412799): done in 68 min, 52 CPU-h, peak 96.5 GiB of 96G (header now 128G).
-  TPR 91.6% / 82.5% at 1% / 0.1% FPR (AUC .9945); detects 868 of the audit malware at 1%.
-- **Main table, final at 5,000 candidates** (scratch rebuild, 12-14 10:40; still detected at 1%
-  FPR; 0.1% in brackets):
+## Loose ends
 
-  | Detector | No attack | Additions | All 14 ops | Other edits |
-  |---|---:|---:|---:|---:|
-  | Unconstrained | 953 (867) | 349 (224) | 20 (1) | 19 (1) |
-  | Smoothing | 868 (744) | 475 (282) | 46 (7) | 45 (7) |
-  | Derived-Sums | 817 (567) | 817 | 817 | 817 |
-  | Derived-Additions | 917 (778) | 917 | 16 (5) | 16 (5) |
-  | Either flags | 948 (848) | 834 (532) | 771 (453) | 771 (453) |
-  | Retraining-10 | 954 (867) | 840 (553) | 387 (82) | 382 (79) |
-
-  Retraining's additions cell discards 1 lost run, smoothing's 5 (under the ~10/1,000 threshold).
-  Smoothing falls to the adaptive search fast (820 of 867 evaded, median 420 candidates; 69 CPU-h,
-  not the 200-1,500 planned).
-- **Soundness, all M_add shards and the doubled budget:** neither monotone detector is evaded,
-  and no score fell on a file in the population (Derived-Additions' 15 drops are all outside it;
-  the log's "C4 SOUNDNESS VIOLATION" flag ignores the population).
-- **Either's guarantee:** its 177 evaded files (every attack and setting) all have a
-  monotone-sums score below its threshold inside Either (0.878; its own 1% one is 0.807).
-- **Retraining's rounds:** the round's search evades, of ~965 training malware, 962 against
-  adversarial-training, then 903, 718, 590, 530, 469, 443, 379, 329, 309 against retraining-1..9.
-  Test AUC flat (.9984). On the audit malware the 14-operation search still evades ~57% of the
-  files it attacks (partial), against ~98% on the unconstrained detector.
-- **Doubled budget on Derived-Sums:** 0 evaded at 5,000 and at 10,000 candidates.
-- Resources of every finished job are in `submit-evaluation.sh`'s resource lines.
-
-## Analysis of partial results
-
-Shards write their parquets only at the end (logs show progress counts, not per-file outcomes).
-Rebuild into the scratchpad, not `6-results/tables`, until the batch is done:
-`env/bin/python pipeline/6-results/scaleup_tables.py --root artifacts/scaleup --outdir <scratch>`
-(~70 s). A partial cell is a lower bound on evasion; check `ran` before reading a cell.
-
-## After the batch
-
-Rebuild `6-results/tables`, fill the main table of the plan, record sources in
-`docs/number-sources.md`, and write the sacct figures into each job's resource line in
-`submit-evaluation.sh` (memory `right-size-while-fresh`).
-
-## Known loose ends
-
-- Either at 0.1% FPR: the tables threshold Either's combined score (built at 1%) higher, which
-  tightens both members by the same logit; Either built at 0.1% gives each member an equal
-  share of false positives (4-detectors/either/report.json: TPR 89.9%, the plan's figure; the
-  tables' detection.csv says 90.5%). The main table is at 1%, so unaffected; decide whether the
-  0.1% counts need Either's own thresholds.
-- Smoothing evasions in the tables now use the detector's own 100 copies (`p_smoothed`,
-  551a86d); before, 5 (M_full) and 8 (M_add) 10-copy evasions were counted that it rejects.
-- tigris's checkout is separate from the workstation's; GitHub is unreachable from compute nodes
-  (`git fetch` hangs), so push and pull on the head node. Results reach the workstation by rsync
-  (exclude `work/`, `material/`, `*.sqlite`, `2-features/`, `diag/`, `superseded-*`, and
-  `6-results/tables/`; with `--update`): rerun it after retraining's attacks finish.
-- tigris lacks session 127's outputs (`5-attacks/toolkit/main/expert-set`, and its
-  `6-results/tables`): copy them from the workstation before the final table rebuild.
-- Appendix E says iterated retraining adds only evasive outputs; the code added every valid output
-  (962 rows, 725 evasive, in round 1). Fix when the section is rewritten.
-- Where and how to run: `docs/resume-prompt-experiments.md`.
+- Either at 0.1% FPR: the tables tighten Either's 1% threshold (90.5%), while Either built at 0.1%
+  gives each half an equal share (89.9%, the figure section 6 uses). This matters only if the 0.1%
+  counts are reported.
+- tigris's checkout is separate from the workstation's. GitHub is unreachable from compute nodes, so
+  push and pull on the head node.

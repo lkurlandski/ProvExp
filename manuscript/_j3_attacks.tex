@@ -1,7 +1,7 @@
 % Where every number comes from: docs/number-sources.md.
 
 This appendix gives the details of the attacks and defenses that \Cref{sec:evaluation} runs, in the
-order of its subsections.
+order of its subsections, and evaluates the defenses of prior work that the section leaves out.
 
 \subsection{Setup}
 \label{sec:attacks:setup}
@@ -35,17 +35,36 @@ outputs and bandit state as the original hand-over. One run attacks all the malw
 detects, so the bandit learns from one detector at a time. Zainab et al.~\cite{zainab2026breaking}
 report that MAB-Malware evades their EMBER~2024 detector on 83\% of the malware, at a 0.1\%
 false-positive rate. Their detector and malware differ from ours. At our 1\% rate, MAB-Malware
-evades the unconstrained detector of \Cref{tab:eval:detectors} on 151 of the 953 malware it detects;
+evades the unconstrained detector on 151 of the 953 malware it detects;
 at their 0.1\% rate and without a limit on the bytes added, it evades the same detector on 455 of
 the 867 it detects there. The threshold makes the difference: lifting the byte limit at our rate
 adds one evasion.
 
-\paragraph{Each attack separately.} \Cref{tab:ember:per-attack} gives, for every detector of
-\Cref{tab:eval:detectors}, the malware each attack evades.
+\paragraph{Adversarial retraining.} Each round saves, for every training malware the adaptive attack
+scores, the lowest-scoring valid file it found, evasive or not, as Tong et al.\ add every output of
+their attack. A round yields about 965 such files, and we add each round's files six times, so that
+they make up about 0.7\% of the 877,832 training malware, as Tong et al.'s 40 seeds make up 0.7\% of
+their 5,586 malicious files. The detector of each round is trained from scratch, with the setup of
+the unconstrained detector, on the training set, the toolkit's outputs, and the files of every round
+so far.
+
+\paragraph{Smoothing.} The smoothed detector is not retrained, as in Bostani et al.'s experiments,
+and it averages the probabilities of the 100 copies. Since each file costs 100 extractions,
+we set its thresholds on a random sample of 10,000 benign validation files and measure its TPR on
+10,000 test malware and as many test goodware.
+
+\paragraph{Either flags.} Both halves are set to the same false-positive rate, the largest at which
+together they flag at most 1\% of the benign validation files. The detector's score is the larger of
+the two halves' margins, in logits, above their thresholds, so that it can be attacked as a single
+detector.
+
+\paragraph{Each attack separately.} \Cref{tab:ember:per-attack} gives, for every detector, the
+malware each attack evades.
 
 \begin{table*}[t]
-  \caption{Malware evaded by each attack, per detector, grouped as in \Cref{tab:eval:detectors}.
-  Toolkit attacks as in \Cref{sec:eval:setup}.}
+  \caption{Malware evaded by each attack, per detector: those of \Cref{tab:eval:main}, then the
+  others of \Cref{tab:ember:others}. The adaptive attack uses every operation; toolkit attacks as in
+  \Cref{sec:eval:setup}, not run on smoothing.}
   \label{tab:ember:per-attack}
   \small
   \begin{tabular*}{\textwidth}{@{}l@{\extracolsep{\fill}}rrrrrrrrrrr@{}}
@@ -54,92 +73,122 @@ adds one evasion.
       & MAB- \\
     & & & sections & imports & shift & shift & ext. & fields & exploit & & Malware \\
     \midrule
+    \multicolumn{12}{@{}l}{\emph{\Cref{tab:eval:main}}} \\
     Unconstrained        & 953 & 1 & 4 & 523 & 31 & 3 & 0 & 37 & 0 & 932 & 151 \\
+    Adv.\ retraining     & 954 & 1 & 0 & 0 & 0 & 3 & 0 & 0 & 0 & 557 & 43 \\
+    Smoothing            & 868 & -- & -- & -- & -- & -- & -- & -- & -- & 820 & 78 \\
+    Derived-Sums         & 817 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+    Derived-Additions    & 917 & 0 & 0 & 0 & 0 & 0 & 1 & 131 & 1 & 901 & 6 \\
+    Either flags         & 948 & 3 & 0 & 58 & 18 & 7 & 0 & 42 & 0 & 177 & 55 \\
     \midrule
-    \multicolumn{12}{@{}l}{\emph{Hand analysis}} \\
+    \multicolumn{12}{@{}l}{\emph{Other defenses}} \\
     Expert set & 161 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 14 & 137 \\
-    \midrule
-    \multicolumn{12}{@{}l}{\emph{Observed edits}} \\
     PV                   & 426 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 368 & 194 \\
     ERDALT               & 598 & 0 & 1 & 0 & 0 & 0 & 0 & 2 & 0 & 592 & 426 \\
     Adversarial training & 955 & 1 & 0 & 1 & 5 & 3 & 0 & 0 & 0 & 943 & 155 \\
     Iterated adv.\ training & 957 & 2 & 0 & 0 & 1 & 4 & 0 & 0 & 0 & 930 & 194 \\
     Trial                & 876 & 0 & 0 & 191 & 13 & 0 & 0 & 0 & 0 & 725 & 276 \\
-    \midrule
-    \multicolumn{12}{@{}l}{\emph{Extractor}} \\
-    Derived-Sums         & 817 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
     Derived-Features     & 803 & 0 & 0 & 0 & 1 & 0 & 0 & 0 & 0 & 0 & 0 \\
-    Derived-Additions    & 917 & 0 & 0 & 0 & 0 & 0 & 1 & 131 & 1 & 901 & 6 \\
     \bottomrule
   \end{tabular*}
 \end{table*}
 
-\subsection{What Observed Edits Miss}
-\label{sec:attacks:observed}
+\subsection{Constraints Written by Hand}
+\label{sec:attacks:hand}
 
-\paragraph{PV.} PV selects among EMBER's features, not the sums. A feature counts as lowered when
-some output lowers it by more than $10^{-6}$, which only guards against rounding; the lowered
-features are left out of the detector. Since a single output that lowers a feature removes it, PV
-keeps fewer features the more outputs it learns from, and we build it from about 70 times as many as
-Gimenez et al.\ did. To see what that costs, we drew 200 random samples of our outputs at each of
-several sizes and counted the features PV would keep. The count falls slowly: 1,702 features from
-samples the size of Gimenez et al.'s, about 1,033 outputs, and 1,529 from all 73,502. Most of the
-difference is the buckets of exported names, each of which some output lowers once the sample is
-large enough. PV's selection thus changes little with the number of outputs; what lowers its
-detection is that every feature no output moved must be kept monotone (\Cref{sec:eval:observed}).
+Earlier monotone detectors take their constraints from a hand analysis of the
+extractor~\cite{incer2018adversarially,gimenez2025certifiably}. Such an analysis must anticipate
+every feature an edit moves, and one edit moves many. We applied each of the fourteen operations
+several times to every file of the audit set, 299,350 edits in all, and the median edit moves 238 of
+EMBER's features, across four to eight of its feature groups. We compare two hand analyses with the
+derived table, one we wrote before the derivation existed and one published, and both get
+directions wrong.
 
-\paragraph{ERDALT.} We follow Gimenez et al.'s released code with one change: the output layer's
-weights are kept nonnegative, like those of the layers below it, so that the network is monotone as
-their Proposition~3 requires; the released code leaves the output layer unconstrained. Their code
-sizes several settings to their data, 24,000 training files and 1,033 adversarial feature changes,
-against our 1.76 million and 73,502. We rescale each so that it has the same effect: the penalty on
-the layer is weighted by 1,033 over the number of changes a model sees, so that it weighs as much
-per step as in their training; the schedule covers their number of training steps, 68 of our epochs,
-with the learning rate's patience shortened in proportion; the features are scaled by their
-quantiles; and their selection criterion, fewer than 5 violated entries over all changes, becomes
-the same rate per change, fewer than 356. Their batch size of 16 becomes 256. No epoch meets the
-rescaled criterion, so we keep the one with the fewest violations.
-
-\paragraph{Adversarial training.} The adversarially trained detector is the unconstrained detector
-retrained with the outputs of the toolkit attacks added to its malware. Iterated adversarial
-training starts from it. Each round runs the adaptive attack, with every operation except the entry
-write, on 1,000 training malware not used before, adds the evasive outputs to the malware, and
-retrains; we run two rounds.
-
-\paragraph{Trial.} The trial table learns from the edits of \Cref{sec:eval:hand} on the 2,000 files
-of the audit set and from a second pass over the same files: every section renamed, the section
-slack, the DOS header and stub, and the loader-ignored header fields all overwritten at once, with
-zeros, random bytes, and printable text, and imports added from 100 benign training files.
-
-\paragraph{Leave-one-out.} \Cref{tab:ember:loo} gives the folds of \Cref{sec:eval:observed}.
+\paragraph{Our hand table.} We wrote our hand table before the derivation existed. We read the
+extractor's code and each operation's declared changes, and recorded which way each of the fourteen
+operations could move each of EMBER's feature groups. We knew the extractor well and had its source
+open, the realistic setting for such an analysis. The hand table contains seven errors
+(\Cref{tab:eval:directions}). In each, a real edit, extracted again, moves a feature in a direction
+the hand table excludes. Four of the errors occur in the population the detectors are built for. The
+other three occur outside it, where the hand table silently stops being sound, while the derived
+table, which guarantees nothing there, still allows these moves.
 
 \begin{table}[t]
-  \caption{Leave-one-out over the toolkit attacks: test malware each fold's detector detects, and
-  how many of them the held-out attack evades.}
-  \label{tab:ember:loo}
+  \caption{The seven errors of the hand-written table: the direction each allows and the derived
+  one, and the files of the 2,000 in the audit set on which a real edit moves the feature the
+  excluded way.}
+  \label{tab:eval:directions}
   \small
-  \begin{tabular}{@{}lrrrr@{}}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular*}{\linewidth}{@{}ll@{\extracolsep{\fill}}ccr@{}}
     \toprule
-    Held-out attack & \multicolumn{2}{c}{PV} & \multicolumn{2}{c}{ERDALT} \\
-    & detected & evaded & detected & evaded \\
+    Feature & Operation & Hand & Derived & Files \\
     \midrule
-    GAMMA sections & 387 & 5 & 476 & 67 \\
-    GAMMA imports & 388 & 0 & 542 & 526 \\
-    GAMMA shift & 420 & 0 & 601 & 61 \\
-    content shift & 426 & 0 & 676 & 1 \\
-    DOS extension & 417 & 0 & 600 & 12 \\
-    header fields & 440 & 0 & 586 & 585 \\
-    padding & 426 & 0 & 669 & 133 \\
-    format exploit & 421 & 0 & 595 & 0 \\
+    \multicolumn{5}{@{}l}{\emph{In the population}} \\
+    Overlay size     & Add a section        & fixed & down & 710 \\
+    Entry section    & Add a section        & fixed & both & 174 \\
+    Rich header      & Gap before the PE header & fixed & both & 727 \\
+    Rich header      & Overwrite header fields & fixed & both & 126 \\
+    \midrule
+    \multicolumn{5}{@{}l}{\emph{Outside the population}} \\
+    Certificates     & Append bytes         & down  & both & 62 \\
+    Relocs., exports & Append bytes         & fixed & both & 63, 9 \\
+    Section entropy  & Overwrite header fields & fixed & both & 5 \\
     \bottomrule
-  \end{tabular}
+  \end{tabular*}
 \end{table}
 
-\subsection{What the Guarantee Buys and Costs}
+\paragraph{Why it errs.} None of the errors comes from the content an edit writes. They come from
+rules by which the parser locates structures, and only its code shows these rules. The overlay, the
+data after a file's last section, gives the clearest case. The parser takes the overlay to start
+where the last section ends, so a section added after the overlay takes the overlay as its raw data,
+and the overlay's size falls, a move the hand table excludes. The other errors come from four more
+such rules: how the parser picks the entry section, where it searches for the Rich header, that it
+ignores structures lying past the end of the file, and that it reads a section's raw data wherever
+the section table points, even over the headers. The derivation needs none of these rules, because
+the instrumented extractor records every byte the parser reads to find items, and an edit that
+writes such a byte may move those items' features either way.
+
+\paragraph{What the error costs.} The overlay error alone is enough to evade a detector. We trained
+one identical to Derived-Sums except that, as the hand table implies, it allows the overlay size
+only to increase, where Derived-Sums drops it. The adaptive attack lowers the hand detector's score
+on 56 of the 816 malware it detects, all of them in the population, every time with a single edit
+that adds a section, alone or carrying new imports. On three of them that one edit carries the
+malware below the threshold. The score of Derived-Sums falls on none of them.
+
+\paragraph{Gimenez et al.'s expert set.} Gimenez et al.~\cite{gimenez2025certifiably} chose the 40
+features of their expert set to be hard to lower without the malware's source code, and report that
+none of the eight toolkit attacks evades the expert-set detector, which our runs confirm. We
+instrumented their extractor and derived its table. Under the full threat model, 11 of the 40
+features can be lowered, by renaming a section or by rewriting the DOS stub, edits that need no
+source code. Of the 161 malware the expert-set detector detects, MAB-Malware evades 137, most often
+with a single rename of one section, and the adaptive attack, limited to these two edits, evades 14,
+each time by renaming.
+
+\paragraph{The expert set.} The expert set is sound for the additions threat model, but there it
+errs the other way, setting aside features that additions can only raise. Gimenez et al.\ find that
+the expert-set detector detects much less than one on all features, and see detection and robustness
+as a trade-off in the choice of features. It detects 35.7\% of the malware, against 95.0\% for
+Derived-Additions (\Cref{tab:ember:others}). The trade-off comes from choosing the features by hand,
+since the derived table gives up only the features that additions move both ways.
+
+\paragraph{Severi et al.'s hashed features.} A hand analysis can also judge a feature out of an
+attacker's reach when an edit can move it. Severi et al.~\cite{severi2021explanation} needed
+features an attacker controls in order to plant a backdoor, and set aside all of EMBER's hashed
+features because, given the hash function's preimage resistance, ``directly manipulating these
+features by tampering with the binary would be extremely difficult''. Of the 1,558 hashed features
+their version of EMBER shares with EMBER 2024, edits under the additions threat model alone can move
+1,430, all but the exports' buckets. To set the bucket of a new section's size, entropy, or virtual
+size, for instance, an attacker tries section names until the hash lands in the bucket and sign they
+want, within about a hundred tries. In Severi et al.'s attack, the error only narrows the features
+the attacker uses. A defender who made the same judgement would trust features an attacker can move,
+and PV, in \Cref{sec:attacks:others}, is a defense that does.
+
+\subsection{What the Guarantee Costs}
 \label{sec:attacks:cost}
 
 \Cref{tab:ember:price} gives the detection of Derived-Sums with each operation left out of the
-threat model in turn, the numbers \Cref{sec:eval:detectors} draws on.
+threat model in turn, the numbers \Cref{sec:eval:price} draws on.
 
 \begin{table}[t]
   \caption{Derived-Sums, and the same detector with one operation at a time left out of its threat
@@ -170,3 +219,198 @@ threat model in turn, the numbers \Cref{sec:eval:detectors} draws on.
   \end{tabular*}
 \end{table}
 
+\subsection{Defenses That Learn from Edits}
+\label{sec:attacks:others}
+
+\begin{table}[t]
+  \caption{The defenses that learn from hand analysis or observed edits, beside the unconstrained
+  detector and Derived-Features, at a 1\% false-positive rate. The audit-set columns count how many
+  of its 1,000 malicious files each detector detects before and after all of the attacks of
+  \Cref{tab:ember:per-attack}.}
+  \label{tab:ember:others}
+  \small
+  \begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}cccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{Test set} & \multicolumn{2}{c}{Audit set} \\
+    \cmidrule(lr){2-3} \cmidrule(l){4-5}
+    Detector & AUC \up & TPR (\%) \up & Before \up & After \up \\
+    \midrule
+    Unconstrained              & .998 & 97.4 & 953 & 20 \\
+    \midrule
+    \multicolumn{5}{@{}l}{\emph{Hand analysis}} \\
+    Expert set                 & .892 & 35.7 & 161 & 24 \\
+    \midrule
+    \multicolumn{5}{@{}l}{\emph{Observed edits}} \\
+    PV                         & .958 & 59.8 & 426 & 53 \\
+    ERDALT                     & .979 & 72.4 & 598 & 5 \\
+    Adversarial training       & .998 & 97.3 & 955 & 12 \\
+    Iterated adv.\ training    & .998 & 97.3 & 957 & 27 \\
+    Trial                      & .996 & 91.9 & 876 & 143 \\
+    \midrule
+    \multicolumn{5}{@{}l}{\emph{Extractor}} \\
+    Derived-Sums               & .993 & 88.6 & 817 & \textbf{817} \\
+    Derived-Features           & .992 & 87.1 & 803 & \textbf{802} \\
+    Derived-Additions          & .997 & 95.0 & 917 & 16 \\
+    \bottomrule
+  \end{tabular*}
+\end{table}
+
+Instead of reading the extractor, a defender can learn what edits do by watching them, in the
+outputs of the attacks at hand or in edits of their own, and either way learns only from the edits
+that were made.
+
+\paragraph{The material.} We build PV, ERDALT, and the adversarially trained detector from the same
+outputs, those of the eight toolkit attacks run against the unconstrained detector on 10,000
+training malware, 73,502 adversarial examples in all. Each defense falls to edits that these outputs
+never showed.
+
+\paragraph{What the attacks reveal.} On the 8,460 training files in the population, the outputs
+lower 884 of the 1,072 features that the derived table says an edit of the full threat model can
+lower. To a defender who has only the outputs, the other 188 look the same as the features no edit
+can lower. The derived table marks them as features an edit may lower before any attack runs, and
+for 72 of them our own edits of \Cref{sec:attacks:hand} show that an edit does, most of them buckets
+of the sections' names, which a rename changes. MAB-Malware renames sections, but none of the
+toolkit attacks does.
+
+\paragraph{PV's hole.} PV is monotone in every feature that no output lowered, and so trusts all of
+them, but the derived table shows before any attack runs that 164 of these features can be lowered
+by an edit of the threat model. They carry 19.6\% of the split gain of PV's trees. Gimenez et
+al.\ report that none of the toolkit attacks, from which PV learns, evades it, and PV built from our
+outputs holds against them too, on all 426 test malware it detects. The adaptive attack, which PV
+did not learn from, evades it on 368, most often by adding sections, which GAMMA sections does as
+well, but with names the attack chooses against PV's trees. MAB-Malware evades it on 194, most often
+with a single rename and no other action. Every evasion goes through the 164 features. In each of
+the 562 evasions by the two attacks, the feature whose contribution to the score fell most is one of
+them, and in 556 it is a bucket of the sections' names, which a new section's name or a rename
+moves. Adding these edits to the attacks PV learns from would close the hole they found, but a
+defender learns which edits to add only after an attacker has used them.
+
+\paragraph{What PV pays in detection.} PV pays for the same gap a second time, in detection. It
+detects 59.8\% of the malware, against 87.1\% for Derived-Features, trained on the same features. A
+feature no attack moved may be one an attacker can lower or one no edit can change, and PV has to
+constrain both. The most important of the features PV constrains needlessly records whether the file
+is a DLL. It carries 35\% of the unconstrained detector's split gain, no edit of the threat model
+changes it, and the derived table leaves it free where PV forces it to be monotone. The cost does
+not come from building PV from many more outputs than Gimenez et al.\ did. From a sample of our
+outputs as large as theirs, PV would keep 1,702 features, and from all of them it keeps 1,529
+(below). Leaving the 411 features no attack moved unconstrained raises PV's
+detection to 94.0\%, above Derived-Sums and Derived-Features, but such a detector trusts every
+feature the attacks happened to leave alone, the 164 features of PV's hole among them, and the
+adaptive attack evades it on 871 of the 904 malware it detects.
+
+\paragraph{ERDALT.} We train ERDALT with Gimenez et al.'s released code on the same outputs, its
+settings rescaled to our data (Appendix~\ref{sec:attacks}). It holds against the attacks it was
+trained on, as Gimenez et al.\ report, and the toolkit attacks evade it on only 3 of the 598 test
+malware it detects. Attacks it did not learn from evade it almost always, the adaptive attack on 592
+and MAB-Malware on 426, the latter after a median of 20 queries. The layer constrains the feature
+changes it was shown, not the directions in which edits can move the features, and the derived table
+shows how far apart the two are. Of the layer's weight, 72\% lies in entries through which an edit
+of the threat model lowers the layer's output, about half on features that edits move both ways and
+the rest on features that edits can only raise.
+
+\paragraph{Holding one attack out.} Gimenez et al.\ test their defenses against the attacks they
+learned from. A stricter test holds one attack out. We built PV and ERDALT eight more times, each
+from the outputs of seven of the toolkit attacks, and attacked each version with the eighth
+(\Cref{tab:ember:loo}). No held-out attack evades PV on more than 5 of the 387 to 440 test malware a
+version detects, so PV passes this test, yet the adaptive attack evades it on 368 of 426. ERDALT
+fails the test. Held out, GAMMA imports and header fields evade it on nearly every malware it
+detects, and three more attacks evade it on 61 to 133. The test reveals that ERDALT can be evaded,
+but not through which features.
+
+\paragraph{Adversarial training.} Retraining the unconstrained detector with the same outputs added
+to its malware leaves its detection unchanged. The toolkit attacks evade the retrained detector on 8
+of the 955 malware it detects, against 528 of 953 before retraining, yet the adaptive attack, which
+combines operations and uses operations no toolkit attack has, evades it as often as before (943 of
+955, against 932 of 953). A defender can widen what they learn from by attacking their own detector
+with the adaptive attack and retraining on what evades it. We ran two such rounds, each on 1,000
+further training malware, with every operation available to the adaptive attack except the entry
+write, which stands for the next operation an attacker finds. The rounds do not protect against the
+entry write, which neither saw. With the entry write, the adaptive attack still evades the detector
+on 930 of the 957 malware it detects, 899 times with the entry write among its edits, and
+MAB-Malware, which the rounds did not use either, evades it on 194.
+
+\paragraph{Trial.} Trial is exact for the edits it tries, and a defender can try many, so we gave
+our trial every advantage. It makes the edits of \Cref{sec:attacks:hand}, every operation of the
+threat model on the 2,000 files of the audit set themselves, overwrites every in-place region at
+once with zeros, random bytes, and printable text, and adds imports from benign training files. From
+the extracted features, a feature some edit lowered is dropped, one that some edit raised and none
+lowered is constrained to be nondecreasing, and one that no edit moved is left free. This trial
+detector detects more than Derived-Features, 91.9\% of the malware against 87.1\%, since it
+constrains no feature that edits leave alone. It also leaves free features that edits of the threat
+model can move either way, which Derived-Features drops whether or not any edit has been seen to
+move them: counts of strings of kinds that trial's contents never form, and 77 of EMBER's 88 parser
+warnings.
+
+The adaptive attack evades the trial detector on 725 of the 876 malware it detects, MAB-Malware on
+276, and GAMMA imports on 191, and the evasions go through the features that trial leaves free. In
+each of MAB-Malware's 276 evasions, the feature that carries the largest drop in the detector's
+score is one that no tried edit moved, and in 269 it is one of these string counts, most often web
+addresses (177), script event handlers (73), and the word password (16). A warning carries the
+largest drop in only 6 of these evasions. The adaptive attack's evasions go through the same counts.
+In each of a sample of 100, the feature with the largest drop is one that trial left free, and in 84
+it is the count of web addresses.
+
+Widening the trial with the toolkit attacks' outputs closes this hole, and MAB-Malware then evades
+only one of the 846 malware this detector detects, but the adaptive attack finds the next hole. It
+evades 529, and in 96 of a sample of 100 evasions the feature with the largest drop is a library
+bucket that the attack's donor imports hash into and that no trial donor touched. Trial covers only
+the edits and contents it tries, the derived table the whole threat model.
+
+\paragraph{PV.} PV selects among EMBER's features, not the sums. A feature counts as lowered when
+some output lowers it by more than $10^{-6}$, which only guards against rounding; the lowered
+features are left out of the detector. Since a single output that lowers a feature removes it, PV
+keeps fewer features the more outputs it learns from, and we build it from about 70 times as many as
+Gimenez et al.\ did. To see what that costs, we drew 200 random samples of our outputs at each of
+several sizes and counted the features PV would keep. The count falls slowly: 1,702 features from
+samples the size of Gimenez et al.'s, about 1,033 outputs, and 1,529 from all 73,502. Most of the
+difference is the buckets of exported names, each of which some output lowers once the sample is
+large enough. PV's selection thus changes little with the number of outputs; what lowers its
+detection is that every feature no output moved must be kept monotone (above).
+
+\paragraph{ERDALT.} We follow Gimenez et al.'s released code with one change: the output layer's
+weights are kept nonnegative, like those of the layers below it, so that the network is monotone as
+their Proposition~3 requires; the released code leaves the output layer unconstrained. Their code
+sizes several settings to their data, 24,000 training files and 1,033 adversarial feature changes,
+against our 1.76 million and 73,502. We rescale each so that it has the same effect: the penalty on
+the layer is weighted by 1,033 over the number of changes a model sees, so that it weighs as much
+per step as in their training; the schedule covers their number of training steps, 68 of our epochs,
+with the learning rate's patience shortened in proportion; the features are scaled by their
+quantiles; and their selection criterion, fewer than 5 violated entries over all changes, becomes
+the same rate per change, fewer than 356. Their batch size of 16 becomes 256. No epoch meets the
+rescaled criterion, so we keep the one with the fewest violations.
+
+\paragraph{Adversarial training.} The adversarially trained detector is the unconstrained detector
+retrained with the outputs of the toolkit attacks added to its malware. Iterated adversarial
+training starts from it. Each round runs the adaptive attack, with every operation except the entry
+write, on 1,000 training malware not used before, adds every valid output to the malware, evasive or
+not, and retrains; we run two rounds.
+
+\paragraph{Trial.} The trial table learns from the edits of \Cref{sec:attacks:hand} on the 2,000
+files of the audit set and from a second pass over the same files: every section renamed, the
+section slack, the DOS header and stub, and the loader-ignored header fields all overwritten at
+once, with zeros, random bytes, and printable text, and imports added from 100 benign training
+files.
+
+\paragraph{Leave-one-out.} \Cref{tab:ember:loo} gives the folds of the leave-one-out test above.
+
+\begin{table}[t]
+  \caption{Leave-one-out over the toolkit attacks: test malware each fold's detector detects, and
+  how many of them the held-out attack evades.}
+  \label{tab:ember:loo}
+  \small
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    Held-out attack & \multicolumn{2}{c}{PV} & \multicolumn{2}{c}{ERDALT} \\
+    & detected & evaded & detected & evaded \\
+    \midrule
+    GAMMA sections & 387 & 5 & 476 & 67 \\
+    GAMMA imports & 388 & 0 & 542 & 526 \\
+    GAMMA shift & 420 & 0 & 601 & 61 \\
+    content shift & 426 & 0 & 676 & 1 \\
+    DOS extension & 417 & 0 & 600 & 12 \\
+    header fields & 440 & 0 & 586 & 585 \\
+    padding & 426 & 0 & 669 & 133 \\
+    format exploit & 421 & 0 & 595 & 0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

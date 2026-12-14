@@ -369,6 +369,40 @@ task touches one of them; do not read it every session.
     Defenses from stronger venues are added, starting with adversarial retraining (Tong et al.) and
     smoothing (RS-Del, Bostani et al.). Details: `docs/resume-prompt-pivot.md`.
 
+17. **Section 6 as drafted, and the next round (user, 2026-12-14).** (a) Section 6 is the evaluation
+    of a defense: 6.1 Setup, 6.2 Robustness Against Attack (Table 3, six detectors, attack columns
+    by the threat model the attacks stay within: Additions, Full, Beyond), 6.3 The Certificate
+    Holds, 6.4 What the Guarantee Costs. A new defense is a row; a new attack joins its column; a
+    new threat model is a column. The user found the draft strong. (b) The hand analysis (the hand
+    table, the overlay error's cost, the expert set) moves to Appendix E.2 (user); 6.3 keeps a
+    three-sentence pointer. Observed edits, trial and the old Table 4 are in Appendix E.4. (c) The
+    results are not yet enough for a top-tier venue (user). Next round, PE only, in order: a
+    dedicated analysis of the price; the population hole (show it does not matter, or shrink it);
+    Table 3's expansion, gated on the price work; a literature count of sandbox use, not sandbox
+    runs. A second extractor or domain comes after the PE work. Agenda and facts:
+    `docs/resume-prompt-pivot.md`.
+    (d) The doubled-budget rule fired on retraining (24 more evaded at 10,000 candidates, against a
+    threshold of 10). The user keeps the 5,000-candidate table, since no core finding can change; a
+    larger-budget rerun may come later.
+
+18. **The price, first steps (user, 2026-12-14).** (a) *Model selection for the LightGBM detectors
+    (A1), on tigris.* EMBER's settings cap training at 500 trees, and every detector was still
+    improving there. Each detector now trains up to 10,000 trees, stopping after 200 without a
+    gain in validation AUC. The monotone detectors also try LightGBM's intermediate and advanced
+    methods, which need feature fractions of 1 (LightGBM silently falls back to basic otherwise).
+    The unconstrained detector gets the same fraction option, so that no row is tuned more than
+    another. One configuration per detector is chosen by validation TPR at 1% FPR. This is
+    hyperparameter tuning: the paper presents one LightGBM per detector, not several sets of
+    results. If the choice changes a detector, every Table 3 row built from it is rerun, and
+    adversarial retraining starts from the chosen unconstrained setting. (b) *Other learners (A2)*:
+    monotone networks or linear models, later, to widen the learners. The user expects GBDTs to do
+    better, so they are not the fix for the price. (c) *Not pursued*: a floor on any monotone
+    detector's price from dominating benign files, attacks on the recovered files of the price
+    list, and finer constraints (the user: hacky or a dead end). Derived-Shifts stays gated with
+    Table 3's expansion. (d) *Kept in mind, low priority:* every detector, baseline and defended,
+    on the natural test malware and on our adversarial examples, broken down by stratum (file type
+    first). (e) The next items are the larger ones, starting with the population hole.
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as
