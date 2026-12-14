@@ -5,20 +5,23 @@ history).
 
 ## Where things stand
 
-**Manuscript.** Sections 2-7 and Appendices A-E are drafted, and every number is from the scale-up
-except the `\synthetic{}` cells of retraining. Section 6 is rewritten as the evaluation of a defense
-(decision 17) around Table 3: six detectors (unconstrained, adversarial retraining, smoothing,
-Derived-Sums, Derived-Additions, Either flags), with attack columns by threat model. The user found
-it strong. The hand analysis and the defenses that learn from edits are in Appendix E. The
-introduction, discussion, abstract, ethics and open science are empty, and come last.
+**Manuscript.** Sections 2-7 and Appendices A-E are drafted, and every number is from the scale-up.
+Section 6 is rewritten as the evaluation of a defense (decision 17) around Table 3: six detectors
+(unconstrained, adversarial retraining, smoothing, Derived-Sums, Derived-Additions, Either flags),
+with attack columns by threat model. The user found it strong, and every number in it is final. The
+hand analysis and the defenses that learn from edits are in Appendix E. The introduction,
+discussion, abstract, ethics and open science are empty, and come last.
 
-**Experiments.** The first round's batch (`docs/evaluation-plan.md`) is done except the attacks on
-retraining-10, running on tigris since 2026-12-14 07:40. Results so far:
+**Experiments.** The first round's batch (`docs/evaluation-plan.md`) is finished and its tables are
+rebuilt.
 - No certified file was evaded.
 - Derived-Sums keeps all 817 of its detected malware under every attack.
 - Either flags keeps 771 of 948.
+- Adversarial retraining keeps 387 of 954.
 - Smoothing keeps 46 of 868.
-- Retraining keeps at most ~519 of 954 (partial).
+
+The doubled-budget rule fired on retraining (24 more evaded at 10,000 candidates). Whether to rerun
+the other rows is the user's call.
 
 **Next round.** Being planned with the user (`docs/resume-prompt-pivot.md`). In order:
 1. PE first.
@@ -32,12 +35,12 @@ the manuscript.
 
 ## Next
 
-Brainstorm and plan the next round with the user (`docs/resume-prompt-pivot.md`). In parallel,
-finish the batch and rebuild the tables, then fill the synthetic cells
-(`docs/resume-prompt-writing.md`).
+Decide the doubled-budget rerun, then brainstorm and plan the next round with the user
+(`docs/resume-prompt-pivot.md`).
 
 ## Waiting on the user
 
+- The doubled-budget rerun (options in `docs/resume-prompt-pivot.md`).
 - The next round's plan (above).
 - Whether the 0.1% FPR cells stay in Table 3 (if so, Either may need its own 0.1% thresholds).
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
@@ -45,7 +48,7 @@ finish the batch and rebuild the tables, then fill the synthetic cells
 
 ## Open items in the manuscript
 
-- Appendix E's moved text needs its own pass. The per-attack table lacks the new detectors.
+- Appendix E's moved text needs its own pass.
 - Section 4: how to present training on the sums (TODO in `_d2_detectors.tex`), and its last
   sentence about section 6.
 - Section 2's closing sentence and the contributions wait for the introduction.
@@ -56,8 +59,6 @@ finish the batch and rebuild the tables, then fill the synthetic cells
 
 ## Open items elsewhere
 
-- Session 127's outputs (`5-attacks/toolkit/main/expert-set`, `6-results/tables`) are not on tigris
-  yet.
 - Lemma 1 on EMBER: until the population's clauses are written as counts over items, closure is
   checked, not proven.
 - Appendix E.2 says the hand table covers all fourteen operations. Session 106 noted two as missing

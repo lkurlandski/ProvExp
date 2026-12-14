@@ -20,8 +20,8 @@ document. Nothing is run before the user agrees.
    and which constraints (import buckets, the entry write, the checksum) could be relaxed or
    modelled more finely without losing soundness.
 3. **The population hole (the user's new item).** The guarantee covers only the population (complete
-   files with a plain layout, section 5.4). See the facts below. At the least, design experiments that
-   show whether the hole matters in practice. Better, shrink it.
+   files with a plain layout, section 5.4). See the facts below. At the least, design experiments
+   that show whether the hole matters in practice. Better, shrink it.
 4. **Expanding Table 3 is gated on item 2.** Weigh it before scheduling. New *rows* that do not
    depend on the derived detectors (feature-space adversarial training; a raw-byte certified
    detector such as DRSM or RS-Del; stripping) do not need rerunning if the price work changes
@@ -41,18 +41,18 @@ document. Nothing is run before the user agrees.
 
 - Audit set: the population holds 98.5% of the benign files and 86% of the malware. Derived-Sums
   detects 817 of the 1,000 malware, and 715 of them are in the population (certified).
-- Test set: Derived-Sums detects 177,159 of 199,892 malware, and 159,003 are in the population (79.5% of
-  the test malware, 89.8% of the detected). The 18,156 detected files outside: 16,789 incomplete,
-  1,367 with an unusual layout.
+- Test set: Derived-Sums detects 177,159 of 199,892 malware, and 159,003 are in the population
+  (79.5% of the test malware, 89.8% of the detected). The 18,156 detected files outside: 16,789
+  incomplete, 1,367 with an unusual layout.
 - Incomplete means the headers locate content past the file's end. Our 4 MB cut is no longer a
-  cause, since every split uses only files held in full (decision 1(iv)). On the pilot's 2,000 files, 87
-  were incomplete in the dataset itself, and 63 lacked more than 4 KB of their sections.
+  cause, since every split uses only files held in full (decision 1(iv)). On the pilot's 2,000
+  files, 87 were incomplete in the dataset itself, and 63 lacked more than 4 KB of their sections.
 - Tried before: extending the signatures to incomplete files gives a strict table, with 2,559 of
   2,568 features lowerable, which leaves a monotone detector nothing to use (decision 1(iv)).
 - Empirically the hole has not been used. No attack evaded Derived-Sums on any of the 102 detected
-  audit malware outside the population. The "Beyond" column reruns every full attack after raising
-  the image size, a single write that takes every file out of the population (not one of our
-  operations), and evades nothing.
+  audit malware outside the population, nor on any other file. The "Beyond" column reruns every full
+  attack after raising the image size, a single write that takes every file out of the population
+  (not one of our operations), and evades nothing.
 - **Open questions:**
   - Is the image-size write a hole in the threat model, since any attacker can leave the population
     with it, rather than only in the population?
@@ -63,23 +63,35 @@ document. Nothing is run before the user agrees.
   - Would an attack built to exploit incompleteness (appending supplies missing content) evade
     where ours did not?
 
-## Finishing the first round (in parallel, on tigris)
+## The first round is finished (2026-12-14)
 
-The attacks on retraining-10 (jobs 1412796-98, 1412807, 1412811, started 2026-12-14 07:40) fill the
-last row of Table 3. Check them with
-`sacct -M tigris -j 1412796,1412797,1412798,1412807,1412811 -X -o JobName%24,State`. When they are
-done:
-- Apply the doubled-budget rule. If retraining loses more than 10 further files at 10,000
-  candidates, every row is attacked at the doubled budget (ask the user first).
-- Rsync to the workstation, excluding `work/`, `material/`, `*.sqlite`, `2-features/`, `diag/`,
-  `superseded-*` and `6-results/tables/`, with `--update`.
-- Copy session 127's outputs to tigris (`5-attacks/toolkit/main/expert-set` and its
-  `6-results/tables`).
-- Rebuild `6-results/tables` with `pipeline/6-results/scaleup_tables.py`, record the sources in
-  `docs/number-sources.md`, and write the sacct figures into `submit-evaluation.sh`'s resource
-  lines.
+Every job is done and transferred. `6-results/tables` is rebuilt, and Table 3 has no synthetic
+cells. Adversarial retraining keeps 840 / 387 / 382 (Add. / Full / Beyond) of 954. Its toolkit
+evasions are at most 4, and MAB-Malware evades 43.
 
-Then the writing track replaces the `\synthetic{}` cells (`docs/resume-prompt-writing.md`).
+**Decide first (the user's call): the doubled-budget rule fired.** At 10,000 candidates, the
+adaptive attack evades 24 more of retraining's files than at 5,000 (581 against 557), above the
+plan's threshold of 10. The plan then attacks every row at the doubled budget. The paper reports the
+5,000-candidate table and says so in 6.1.3 and 6.2.
+
+Doubling can change only these rows:
+- the unconstrained detector (20 left);
+- smoothing (46 left);
+- Derived-Additions under the full threat model (16, outside its guarantee);
+- retraining itself, where Table 3's 387 would fall by at most 24.
+
+It cannot change the rest:
+- Derived-Sums: 0 evaded at both budgets.
+- Either flags: its 771 are the files its Derived-Sums half detects.
+
+So the runs are small: the files that hold cost the full budget, about 80 of them. Options:
+- (a) Rerun those rows at 10,000 and report one budget.
+- (b) Report retraining at 10,000 alongside 5,000 for the rest, saying why.
+- (c) Keep it as is.
+
+Claude's view: (a), for one protocol (memory `simple-consistent-experiments`).
+
+Remaining bookkeeping: write the sacct figures into `submit-evaluation.sh`'s resource lines.
 Where and how to run: `docs/resume-prompt-experiments.md`.
 
 ## Loose ends

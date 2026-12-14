@@ -3,19 +3,17 @@
 **State:** section 6 (`manuscript/_f_evaluation.tex`, ~3,000 words) is rewritten as the evaluation
 of a defense (decisions 15-17), and the user found it strong ("doesn't really even need to be
 edited"). Its subsections: 6.1 Setup, 6.2 Robustness Against Attack (Table 3, the main table), 6.3
-The Certificate Holds, and 6.4 What the Guarantee Costs. The hand-analysis material now sits in Appendix
-E.2 (*Constraints Written by Hand*). The next round of experiments is being planned
+The Certificate Holds, and 6.4 What the Guarantee Costs. The hand-analysis material now sits in
+Appendix E.2 (*Constraints Written by Hand*). The next round of experiments is being planned
 (`docs/resume-prompt-pivot.md`) and will add to section 6, so do not polish it further now.
 
 **Next writing tasks, in order:**
-1. When retraining's attacks finish and `6-results/tables` is rebuilt, replace the `\synthetic{}`
-   values: retraining's Add., Full and Beyond cells in Table 3, the 468 evaded in 6.2, and the "4
-   further files" at the doubled budget in 6.1.3. Retraining's TPR (97.3 / 91.2) is already real.
-   Record each number's source in `docs/number-sources.md`.
+1. Table 3 is final (no synthetic cells, 2026-12-14). If the user chooses to rerun rows at the
+   doubled budget (`docs/resume-prompt-pivot.md`), update 6.1.3's last sentence, the retraining
+   paragraph of 6.2, and the cells that change.
 2. Appendix E needs its own pass. E.2 (hand analysis) and E.4 (*Defenses That Learn from Edits*,
    with Table 8, the former Table 4) were moved there mechanically from the old section 6. The
-   per-attack table (`tab:ember:per-attack`) has no rows yet for retraining, smoothing or Either
-   flags; they come with the rebuild.
+   per-attack table now has Table 3's detectors first.
 3. Section 4's TODO on training on the sums (`_d2_detectors.tex`). Section 4's last paragraph still
    says section 6 measures "both costs for each source", which no longer describes section 6.
 4. The introduction, discussion and abstract come last.
