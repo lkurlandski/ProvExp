@@ -69,27 +69,10 @@ Every job is done and transferred. `6-results/tables` is rebuilt, and Table 3 ha
 cells. Adversarial retraining keeps 840 / 387 / 382 (Add. / Full / Beyond) of 954. Its toolkit
 evasions are at most 4, and MAB-Malware evades 43.
 
-**Decide first (the user's call): the doubled-budget rule fired.** At 10,000 candidates, the
-adaptive attack evades 24 more of retraining's files than at 5,000 (581 against 557), above the
-plan's threshold of 10. The plan then attacks every row at the doubled budget. The paper reports the
-5,000-candidate table and says so in 6.1.3 and 6.2.
-
-Doubling can change only these rows:
-- the unconstrained detector (20 left);
-- smoothing (46 left);
-- Derived-Additions under the full threat model (16, outside its guarantee);
-- retraining itself, where Table 3's 387 would fall by at most 24.
-
-It cannot change the rest:
-- Derived-Sums: 0 evaded at both budgets.
-- Either flags: its 771 are the files its Derived-Sums half detects.
-
-So the runs are small: the files that hold cost the full budget, about 80 of them. Options:
-- (a) Rerun those rows at 10,000 and report one budget.
-- (b) Report retraining at 10,000 alongside 5,000 for the rest, saying why.
-- (c) Keep it as is.
-
-Claude's view: (a), for one protocol (memory `simple-consistent-experiments`).
+**Doubled budget: settled (user, 2026-12-14).** At 10,000 candidates the adaptive attack evades
+24 more of retraining's files (581 against 557), above the plan's threshold of 10. The user keeps
+the 5,000-candidate table: no core finding can change. A rerun at a larger budget may come later,
+for example with the next round's attacks. The paper states the 24 in 6.1.3 and 6.2.
 
 Remaining bookkeeping: write the sacct figures into `submit-evaluation.sh`'s resource lines.
 Where and how to run: `docs/resume-prompt-experiments.md`.

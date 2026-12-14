@@ -20,8 +20,8 @@ rebuilt.
 - Adversarial retraining keeps 387 of 954.
 - Smoothing keeps 46 of 868.
 
-The doubled-budget rule fired on retraining (24 more evaded at 10,000 candidates). Whether to rerun
-the other rows is the user's call.
+The doubled-budget rule fired on retraining (24 more evaded at 10,000 candidates). The user keeps
+the 5,000-candidate table; a larger-budget rerun may come later.
 
 **Next round.** Being planned with the user (`docs/resume-prompt-pivot.md`). In order:
 1. PE first.
@@ -35,12 +35,10 @@ the manuscript.
 
 ## Next
 
-Decide the doubled-budget rerun, then brainstorm and plan the next round with the user
-(`docs/resume-prompt-pivot.md`).
+Brainstorm and plan the next round with the user (`docs/resume-prompt-pivot.md`).
 
 ## Waiting on the user
 
-- The doubled-budget rerun (options in `docs/resume-prompt-pivot.md`).
 - The next round's plan (above).
 - Whether the 0.1% FPR cells stay in Table 3 (if so, Either may need its own 0.1% thresholds).
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1

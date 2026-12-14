@@ -381,6 +381,9 @@ task touches one of them; do not read it every session.
     Table 3's expansion, gated on the price work; a literature count of sandbox use, not sandbox
     runs. A second extractor or domain comes after the PE work. Agenda and facts:
     `docs/resume-prompt-pivot.md`.
+    (d) The doubled-budget rule fired on retraining (24 more evaded at 10,000 candidates, against a
+    threshold of 10). The user keeps the 5,000-candidate table, since no core finding can change; a
+    larger-budget rerun may come later.
 
 ## Settled decisions (carried over)
 

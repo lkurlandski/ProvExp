@@ -8,9 +8,9 @@ Appendix E.2 (*Constraints Written by Hand*). The next round of experiments is b
 (`docs/resume-prompt-pivot.md`) and will add to section 6, so do not polish it further now.
 
 **Next writing tasks, in order:**
-1. Table 3 is final (no synthetic cells, 2026-12-14). If the user chooses to rerun rows at the
-   doubled budget (`docs/resume-prompt-pivot.md`), update 6.1.3's last sentence, the retraining
-   paragraph of 6.2, and the cells that change.
+1. Table 3 is final (no synthetic cells, 2026-12-14), at 5,000 candidates. The user kept that
+   budget although the doubled-budget rule fired on retraining (24 more evaded); 6.1.3 and 6.2 say
+   so.
 2. Appendix E needs its own pass. E.2 (hand analysis) and E.4 (*Defenses That Learn from Edits*,
    with Table 8, the former Table 4) were moved there mechanically from the old section 6. The
    per-attack table now has Table 3's detectors first.
