@@ -3,70 +3,90 @@
 **Task.** Shrink the population hole through the incomplete files (decision 19). The guarantee
 (Corollary 1) covers only the population: complete files with a plain layout. We are testing a
 precise model of what our operations do to *incomplete* files (the headers locate content past the
-end), so that those files can join the population with a proof. Discuss with the user before any run
+end), so that those files can join the population with a proof. Soundness now holds; **closure
+fails**, and the next task is to decide how to restore it. Discuss with the user before any run
 longer than a few minutes, and before proposing a change to the population, the threat model or the
-paper. Plan and results so far: `docs/evaluation-plan.md`, *The population hole*.
+paper. Plan and results: `docs/evaluation-plan.md`, *The population hole*.
 
 ## Constraints from the user (2026-12-14)
 
 - No position that rests on the files running, and no argument from assumed knowledge of Windows
-  loaders. No parser or loader is the gold standard.
+  loaders. No parser or loader is the gold standard. *Softened later the same day:* for a small set
+  of extremely malformed files (well under 10,000, likely about 1,000 or fewer), the user may test
+  on Windows whether they execute. An option, not a decision; raise it only with the file count.
 - No large modifications to the dataset.
 - Prefer the model to a hand-written rule (no "flag every unusual file").
 - PE only for now. Mock the table and what would count against us before any run.
 - Framing (a separate "tier" for practitioners?) waits until the core work is done.
+- Resources: 16 workers by default (`NUM_WORKERS`); 32 when nothing else runs; 8 beside the user's
+  jobs.
 
 ## The reasoning (decision 19)
 
 - Leaving the population takes an edit outside the threat model: closure holds, 0 of 294,407 edits.
-  An escape write followed by our operations is itself an edit outside the threat model.
-- What an escape through a clause gains is the undeclared changes that clause excludes. For an image
-  that is too large, an added section lowers SizeOfImage, never below the original ("Beyond" column:
-  no evasion). For incompleteness, appended bytes fill the missing content. That is the same
-  mechanism as files that start outside, so both parts are worked through the incomplete files.
+- What an escape through a clause gains is the undeclared changes that clause excludes; for
+  incompleteness, appended bytes fill the missing content. So both parts of the hole are worked
+  through the incomplete files.
 - The old strict table (2,559 of 2,568 features lowerable) modelled an append on an incomplete file
-  with `flag`: any item of 14 kinds added *or removed*. That is an upper bound, not a finding.
+  with `flag`, an upper bound by construction, not a finding.
 
 ## Where things stand
 
-1. **Done: counts.** `population.clauses` reports the loose check (`*_loose`, the paper's
-   population) beside the strict one. Audit set: 989 benign and 879 malware in the population.
-   Detected test malware: 160,223 of 177,159 (15,546 incomplete, 1,390 unusual), so 80.2% of the
-   test malware is certified. §5.4 and §6.3 are corrected.
-2. **Done: fills with plain content.** The 123 still-incomplete audit files were filled to half or
-   all of their missing range with zeros, random bytes or a benign file's bytes (738 fills). No
-   feature moved against the population's M_full table, but no fill built an import or export
-   table.
-3. **Done: the precise model**, `catalogue.FILL_PAST_END` and `FILL_APPEAR`, with `--fill` in
-   `directions.py` and `VARIANTS=fill` in `run.sh`. Structures cut by the end grow; structures
-   wholly past the end appear. Files with a partial import, export or field past the end stay out.
-   Pilot slice (640 training files): population 592 -> 634 of 638, and 132 more features become
-   two-sided (129 exports, `has_relocs`, `has_dynamic_relocs`, `section:max_vsize_ratio`).
-4. **Running (the user, this machine): the full fill derivation**, about 70-80 minutes:
-   `DB=/shared/datasets/EMBER-2024/data/tr CHECK_DB=/shared/datasets/EMBER-2024/data/ts
-   VARIANTS=fill NUM_WORKERS=32 bash pipeline/3-directions/derived/run.sh`. Outputs:
-   `artifacts/scaleup/3-directions/fill/` and `check/fill/`; logs `3-directions/logs/*-fill.log`.
+1. **Counts (done).** Detected test malware: 160,223 of 177,159 certified (80.2%; 15,546
+   incomplete, 1,390 unusual). §5.4 and §6.3 corrected.
+2. **The fill model (done)**: `catalogue.FILL_PAST_END`, `FILL_APPEAR`, and `FILL_GROW_FAMILIES`
+   (a grown section's entropy moves either way; found by step 3). `--fill` in `directions.py`,
+   `VARIANTS=fill` in `pipeline/3-directions/derived/run.sh`. Full table:
+   `artifacts/scaleup/3-directions/fill/` (training files only, rebuilt after the entropy fix; the
+   evaluation-set check, `check/fill.json`, predates the fix and found no cell the table lacks).
+   Fill population 19,711 of 19,983 training PE files (loose: 18,450). Against `loose/`, 232
+   features become two-sided under M_add and M_shift (129 exports, 100 `section_split:entropy`, 3
+   others), 130 under M_full.
+3. **Step 3, soundness and closure (done, closure fails).** `pipeline/1-audit/fill-structures/`
+   (`fill_structures.py`, package `featuresets/ember2024/fill.py`, tests `test_ember2024_fill.py`),
+   output `artifacts/scaleup/1-audit/fill-structures/` (`report.json`, `fills.parquet`), 2 min on
+   16 workers. Appends write valid import tables, export tables and relocation blocks where the
+   headers put them, on the 114 fill-population files among the 123 incomplete audit files.
+   - Sound: 0 of 2,492 fills move a feature against the fill table's append column (the loose
+     table is violated by all 2,492, so the check has power).
+   - Closure fails in 294 fills, all import or export items, never relocations:
+     - 244 *extent-only*: the table is complete, but the directory's declared extent (RVA + Size;
+       `features.directory_locating` records it as locating) runs past the end. pefile reads
+       import descriptors to the first zero one and uses the export Size only to classify
+       forwarders; a second append after such fills never moved an import or export feature.
+     - 50 *real partial tables*: a cut inside the table, or a section too small to hold it, leaves
+       bytes pefile reads past the end. A later append can then change an import (a name
+       completed), which the fill table does not allow.
 
-## Next
+## Next: restore closure (the user decides; explain each option plainly)
 
-1. Read the full derivation: features newly two-sided against `loose/` (expected: about the
-   pilot's 132), the population share, and the evaluation-set check (any move the tables lack
-   counts against us).
-2. Step 3, the soundness check: fill the incomplete audit files with *valid structures* (an import
-   table, an export table, relocation blocks) at the offsets their headers give, extract the files,
-   and compare them with the fill tables. Also closure: our operations on files of the fill
-   population must keep them in it. Any feature moving against the table counts against the model.
-3. If the model holds: propose to the user widening the population, retraining Derived-Sums
-   (ideally with the A1 sweep's retraining), and rerunning Table 3's Derived-Sums and Either flags
-   rows. If it fails: a fill attack on the detected malware outside the population, reported as
-   measured there.
+1. Check the premise of the composition argument: can any operation other than an append (add a
+   section, add imports, the three insertions, the in-place writes) create or extend a partial
+   import or export table on a fill-population file? Measure it with `catalogue_checks.py` on the
+   fill population (it needs a `--fill` flag and `--db`, small additions).
+2. Then put the options to the user, with that evidence:
+   - (a) exempt the declared extent of the import and export directories in the fill check (an
+     addition in `catalogue.precondition`, not a pefile patch); fixes the 244 only.
+   - Widen the model: a partial import or export table may change under a later fill. Costs
+     monotone constraints on imports and exports.
+   - Composition: appends compose into one append, which step 3 covers; closure would be needed
+     only up to a run of appends. Viable only if step 1 finds no other operation makes partial
+     tables.
+3. Once closure holds: closure of the other operations on the fill population (`catalogue_checks`
+   with `--fill`), then propose widening the population, retraining Derived-Sums (ideally with the
+   A1 sweep's retraining), and rerunning Table 3's Derived-Sums and Either flags rows. The cost to
+   weigh: 100 `section_split:entropy` constraints lost under M_add and M_shift. If closure cannot be
+   restored: a fill attack on the detected malware outside the population, reported as measured
+   there.
 4. In the paper, later: drop §5.4's "examine them by other means" (a hand rule), and state escapes
    without loader arguments (§6.3 still says "a single write the loader ignores").
 
 ## Pointers
 
-- Code: `src/provexp/featuresets/ember2024/{catalogue,population}.py`,
-  `pipeline/3-directions/derived/`, `pipeline/1-audit/population/`.
+- Code: `src/provexp/featuresets/ember2024/{catalogue,population,fill}.py`,
+  `pipeline/3-directions/derived/`, `pipeline/1-audit/{population,fill-structures}/`.
+- No file store on this machine: read files from the SimpleDB (`--db
+  /shared/datasets/EMBER-2024/data/ts`); about 1.6 s per file to decompress a shard.
 - Earlier record (evidence, not verdicts): decisions 8, 11 and 19; `docs/evidence/r7-population-escape.md`.
 - How comparable defenses report inputs they don't cover: per-file certificates count them as
   uncertified (certified accuracy), as our certified count does (`docs/literature-defenses.md`).

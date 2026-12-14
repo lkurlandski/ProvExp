@@ -118,14 +118,14 @@ files. No argument from the Windows loader. The steps, each gated on the one bef
 1. *Done.* Count the population with the paper's loose check (`population.clauses`, `*_loose`).
    Audit set: 989 benign, 879 malware (112 incomplete, 9 unusual). Detected test malware: 160,223
    of 177,159 (15,546 incomplete, 1,390 unusual). §5.4 and §6.3 corrected.
-2. *Started.* Model an append on an incomplete file precisely. The old strict table's `flag` lets it
+2. *Done.* Model an append on an incomplete file precisely. The old strict table's `flag` lets it
    add and remove items of 14 kinds, an upper bound by construction. Scratch check: the 123
    incomplete audit files filled (half or all of the missing range; zeros, random, benign bytes; 738
    fills) moved no feature against the population's M_full table, but built no import or export
    table. Past the end in the 112 malware: section data 98, import 79, resources 84, exports 6.
    Expected: the precise model frees only export, header and data-directory features (fixed on the
    population, so unconstrained in the detector), not the strict table's 2,559.
-3. A soundness check that builds valid structures (imports, exports) in the gaps.
+3. *Done, closure open.* A soundness check that builds valid structures in the gaps.
 4. If 2 and 3 hold: the population widened to incomplete files, the detectors retrained, Table 3's
    Derived-Sums and Either flags rows rerun (cluster; ideally with A1's retraining). Otherwise a
    fill attack on the detected malware outside the population, reported as measured there.
@@ -135,6 +135,33 @@ it in step 3; an evasion by the fill attack.
 
 *Pilot slice of step 2 (640 training files, 2026-12-14):* the fill model takes the population from
 592 to 634 of 638 files and makes 132 more features two-sided (129 exports, `has_relocs`,
-`has_dynamic_relocs`, `max_vsize_ratio`). The full derivation (`VARIANTS=fill`) is the user's run.
+`has_dynamic_relocs`, `max_vsize_ratio`).
+
+*Full derivation (20,000 training files, 2026-12-14):* fill population 19,711 of 19,983 PE files
+(loose: 18,450). The evaluation-set check found no cell the table lacks (before the entropy fix
+below; not rerun since, and the fix only widens). Against `loose/`, 232 features become two-sided
+under M_add and M_shift (129 exports, 100 `section_split:entropy`, 2 data-directory, 1 section) and
+130 under M_full.
+
+*Step 3, soundness and closure (`1-audit/fill-structures`, 123 incomplete audit files, 2026-12-14):*
+appends that write valid import tables, export tables and relocation blocks where the headers put
+them (each alone and together; one entry or many; zero or random pad; ending at the structures, at
+the section's end, or cut inside), compared with the fill table's append column.
+- The first run found section entropy moving while the table held it fixed: `grow` moved only
+  byte-counting terms. Fixed by `catalogue.FILL_GROW_FAMILIES` (commit 88f0a36), table rederived.
+- Soundness after the fix: 0 of 2,492 fills move a feature against the table (85 files; 40 fills
+  over 64 MiB skipped). Against the loose table all 2,492 violate it, so the check can fail.
+- Closure fails: 294 fills leave the fill population, all through import or export items. 244 only
+  because the directory's declared extent (RVA + Size, which `directory_locating` records as
+  locating) runs past the end of a complete table; pefile reads import descriptors to the first
+  zero one and uses the export Size only to classify forwarders, and a second append after these
+  fills never moved an import or export feature (832 second appends; 18 moves, all on files still
+  inside and allowed). 50 are real partial tables (a cut inside, or a section too small to hold the
+  table): pefile reads bytes past the end.
+- Options (not decided, the user's): (a) exempt the declared extent of import and export
+  directories in the fill check (an addition in `catalogue.precondition`; fixes the 244 only);
+  widen the model so a partial table may change under a later fill (costs constraints); or a
+  composition argument (only appends make partial tables, and appends compose into one append,
+  which the check covers), to be checked operation by operation first.
 *Framing, later (user):* the fill population might become another tier a practitioner can choose,
 beside the threat models. Not decided; the core work comes first.

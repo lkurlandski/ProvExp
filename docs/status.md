@@ -22,9 +22,8 @@ The user keeps the 5,000-candidate table (decision 17 (d)).
 **Next round.** Being planned with the user (`docs/resume-prompt-pivot.md`). In order:
 1. PE first.
 2. A dedicated analysis of the price (8.8 points at 1% FPR, 20.8 at 0.1%).
-3. The population hole (decision 19), in progress: a precise model of appends on incomplete files,
-   so that they can join the population. Pilot slice: 592 -> 634 of 638 training files, 132 more
-   two-sided features (mostly exports). The full derivation is running (the user). Resume prompt:
+3. The population hole (decision 19), in progress: a precise model of appends on incomplete files
+   (the fill model). Sound (0 of 2,492 fills against the table); closure fails (294 fills). Resume prompt:
    `docs/resume-prompt-limits.md`.
 4. Table 3's expansion, gated on the price work.
 5. A literature count of sandbox use.
@@ -34,12 +33,13 @@ the manuscript.
 
 ## Next
 
-The population hole: read the full fill derivation, then the soundness check with valid structures
-built in the gaps. Certified test malware: 80.2% (§5.4, §6.3 corrected).
+The population hole: restore closure of the fill population (options in the resume prompt), first
+checking whether any operation but an append can make a partial import or export table.
 
 ## Waiting on the user
 
 - The next round's plan (above).
+- How to restore the fill population's closure (`docs/resume-prompt-limits.md`).
 - Whether the 0.1% FPR cells stay in Table 3 (if so, Either may need its own 0.1% thresholds).
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
