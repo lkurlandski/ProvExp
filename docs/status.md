@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-13. At most 500 words. Rewrite it each session; do not append a log (git has the
+Updated 2026-12-14. At most 500 words. Rewrite it each session; do not append a log (git has the
 history).
 
 ## Where things stand
@@ -11,11 +11,12 @@ so section 6 will be redesigned (decision 16) and its review is on hold.
 The introduction, discussion, abstract,
 ethics and open science are empty, and come last.
 
-**Experiments.** The evaluation plan's batch (`docs/evaluation-plan.md`, 18 jobs) was submitted
-to tigris on 2026-12-13 and is running; retraining (~46 h) must finish before the maintenance of
-2026-12-17. Certified detection on the test set is done: 159,003 of 199,892 test malware (79.5%;
-89.8% of those Derived-Sums detects). `6-results/scaleup_tables.py` reads every new output and
-writes the plan's main table. Session 130's commits are on tigris only, not pushed.
+**Experiments.** The evaluation plan's batch (`docs/evaluation-plan.md`, 18 jobs) was submitted to
+tigris on 2026-12-13. Everything but the attacks on retraining-10 is done (no failures); those
+started 2026-12-14 07:40 and take up to a day. Certified detection on the test set is done: 159,003
+of 199,892 test malware (79.5%; 89.8% of those Derived-Sums detects). `6-results/scaleup_tables.py`
+reads every new output and writes the plan's main table. Session 130's commits are on tigris only,
+not pushed.
 
 **Theory.** Bounds on size are worked out (`docs/evidence/theory-analysis.md`, part H) and not in
 the manuscript.

@@ -64,9 +64,9 @@ submit() {  # job name, step, "deps" (job IDs, may be empty), then sbatch's argu
 # The resources (cores per task x tasks, memory per task, walltime), from the smoke tests and the
 # scale-up's measurements (each run.sh's header has the details):
 #   certified       36 x 1,   128G, 1 h    5 CPU-h; ran in 10 min, peak 100.5 GiB (session 130)
-#   retraining      48 x 1,   256G, 4 d    400-1,000 CPU-h; ~45% of cores busy (long tails), so up
-#                                          to ~46 h; 282 GiB at 72 cores in session 85, so 256G at
-#                                          48; a resubmission resumes at the unfinished round
+#   retraining      48 x 1,   192G, 2 d    session 130: 625 CPU-h in 19.9 h (~65% of cores busy),
+#                                          peak 141 GiB; a resubmission resumes at the unfinished
+#                                          round
 #   adaptive, one   8 x 10,   32G,  12 h   up to ~100 CPU-h per detector and escape (~370 s per
 #     GBDT detector                        file at the full budget), ~10 CPU-h per shard; a search
 #                                          costs what its file costs: 30-140 s for most held files,
@@ -82,7 +82,8 @@ submit() {  # job name, step, "deps" (job IDs, may be empty), then sbatch's argu
 #   MAB-Malware     2 x 1,    24G,  1 d    one single-threaded run (session 85: 2 h 10 min, 12 GiB;
 #                                          session 130, Either: 2 h 24 min, 11.2 GiB)
 #   MAB-Malware,    32 x 1,   64G,  1 d    each query's 100 copies over the pool; ~60 queries per
-#     smoothing                            file at ~7 CPU-s each: ~110 CPU-h, ~4-7 h
+#     smoothing                            file at ~7 CPU-s each. Session 130: 90 CPU-h in 9.1 h,
+#                                          29.9 GiB
 #   smoothing       48 x 1,   128G, 8 h    the header's: 52 CPU-h in 68 min, peak 96.5 GiB (s130)
 #   either          1 x 1,    8G,   20 min the header's: seconds
 #   M_add, three    16 x 20,  48G,  8 h    as the scale-up's plain search with three detectors.
@@ -102,7 +103,7 @@ C=$(DETECTOR=monotone-sums submit certified 1-audit/population "" \
   --cpus-per-task=36 --mem=128G --time=0-01:00:00)
 
 # Retraining and its attacks.
-RT=$(submit retraining 4-detectors/iterated "" --mem=256G --time=4-00:00:00)
+RT=$(submit retraining 4-detectors/iterated "" --mem=192G --time=2-00:00:00)
 D=retraining-10
 A_RT=$(EXPERT=0 DETECTORS=$D ESCAPE_DETECTORS=$D ESCAPES="none image_size" SHARDS=10 TAG=$D \
   submit adaptive-$D 5-attacks/adaptive "$RT" --array=0-19 "${ONE[@]}")
