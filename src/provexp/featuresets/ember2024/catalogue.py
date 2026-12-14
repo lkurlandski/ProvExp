@@ -62,6 +62,7 @@ __all__ = [
     "LOOSE_PAST_END_KINDS",
     "FILL_PAST_END",
     "FILL_APPEAR",
+    "FILL_GROW_FAMILIES",
     "regions",
     "file_region_changes",
     "declared_changes",
@@ -270,8 +271,15 @@ FILL_PAST_END: dict[tuple[str, str], tuple[ChangeHow, ...]] = {
     ("body_strings", "body_string"): ("add", "grow"),
     ("datadirectories", "relocs"): ("add", "grow"),
 }
+# The families a grown past-end kind reads from its content, not its header: filling a section cut by the end changes
+# its entropy either way (its sizes and characteristics are section-table fields). Found by the soundness check
+# (2026-12-14): without them, grow leaves the entropy fixed.
+FILL_GROW_FAMILIES: dict[tuple[str, str], frozenset[str]] = {
+    ("section", "section"): frozenset({"section:entropy_hash"}),
+    ("section_split", "section"): frozenset({"section_split:entropy"}),
+}
 # The kinds whose directories may lie wholly past the end in the fill population: filling can only make them appear.
-FILL_APPEAR = (("imports", "import"), ("imports", "library"), ("exports", "export"))
+FILL_APPEAR =(("imports", "import"), ("imports", "library"), ("exports", "export"))
 
 
 # The kinds whose bytes the loader reads wherever they lie (import, export, and relocation data, the signature).
@@ -411,6 +419,8 @@ def declared_changes(profiles: Mapping[tuple[str, str], KindProfile], regex_mono
     if fill:
         past_end += [Change(how, kind, group=group) for (group, kind), hows in FILL_PAST_END.items() if group in groups
                      for how in hows]
+        past_end += [Change("grow", kind, group=group, families=families)
+                     for (group, kind), families in FILL_GROW_FAMILIES.items() if group in groups]
         past_end += [Change("add", kind, group=group) for group, kind in FILL_APPEAR if group in groups]
     insertion = content + in_place + past_end + [
         # The gap's content joins the file; every window after it is re-tiled, and strings can merge across it.
