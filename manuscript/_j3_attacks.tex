@@ -58,12 +58,13 @@ together they flag at most 1\% of the benign validation files. The detector's sc
 the two halves' margins, in logits, above their thresholds, so that it can be attacked as a single
 detector.
 
-\paragraph{Each attack separately.} \Cref{tab:ember:per-attack} gives, for every detector of
-\Cref{tab:ember:others}, the malware each attack evades.
+\paragraph{Each attack separately.} \Cref{tab:ember:per-attack} gives, for every detector, the
+malware each attack evades.
 
 \begin{table*}[t]
-  \caption{Malware evaded by each attack, per detector, grouped as in \Cref{tab:ember:others}.
-  Toolkit attacks as in \Cref{sec:eval:setup}.}
+  \caption{Malware evaded by each attack, per detector: those of \Cref{tab:eval:main}, then the
+  others of \Cref{tab:ember:others}. The adaptive attack uses every operation; toolkit attacks as in
+  \Cref{sec:eval:setup}, not run on smoothing.}
   \label{tab:ember:per-attack}
   \small
   \begin{tabular*}{\textwidth}{@{}l@{\extracolsep{\fill}}rrrrrrrrrrr@{}}
@@ -72,22 +73,22 @@ detector.
       & MAB- \\
     & & & sections & imports & shift & shift & ext. & fields & exploit & & Malware \\
     \midrule
+    \multicolumn{12}{@{}l}{\emph{\Cref{tab:eval:main}}} \\
     Unconstrained        & 953 & 1 & 4 & 523 & 31 & 3 & 0 & 37 & 0 & 932 & 151 \\
+    Adv.\ retraining     & 954 & 1 & 0 & 0 & 0 & 3 & 0 & 0 & 0 & 557 & 43 \\
+    Smoothing            & 868 & -- & -- & -- & -- & -- & -- & -- & -- & 820 & 78 \\
+    Derived-Sums         & 817 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
+    Derived-Additions    & 917 & 0 & 0 & 0 & 0 & 0 & 1 & 131 & 1 & 901 & 6 \\
+    Either flags         & 948 & 3 & 0 & 58 & 18 & 7 & 0 & 42 & 0 & 177 & 55 \\
     \midrule
-    \multicolumn{12}{@{}l}{\emph{Hand analysis}} \\
+    \multicolumn{12}{@{}l}{\emph{Other defenses}} \\
     Expert set & 161 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 14 & 137 \\
-    \midrule
-    \multicolumn{12}{@{}l}{\emph{Observed edits}} \\
     PV                   & 426 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 368 & 194 \\
     ERDALT               & 598 & 0 & 1 & 0 & 0 & 0 & 0 & 2 & 0 & 592 & 426 \\
     Adversarial training & 955 & 1 & 0 & 1 & 5 & 3 & 0 & 0 & 0 & 943 & 155 \\
     Iterated adv.\ training & 957 & 2 & 0 & 0 & 1 & 4 & 0 & 0 & 0 & 930 & 194 \\
     Trial                & 876 & 0 & 0 & 191 & 13 & 0 & 0 & 0 & 0 & 725 & 276 \\
-    \midrule
-    \multicolumn{12}{@{}l}{\emph{Extractor}} \\
-    Derived-Sums         & 817 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 \\
     Derived-Features     & 803 & 0 & 0 & 0 & 1 & 0 & 0 & 0 & 0 & 0 & 0 \\
-    Derived-Additions    & 917 & 0 & 0 & 0 & 0 & 0 & 1 & 131 & 1 & 901 & 6 \\
     \bottomrule
   \end{tabular*}
 \end{table*}

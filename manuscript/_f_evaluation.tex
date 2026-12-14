@@ -115,7 +115,8 @@ operations. The attacks \emph{beyond} the threat model are MAB-Malware, whose ac
 edit a file the way our operations declare (\Cref{sec:eval:certificate}), and every full attack run
 again after a single write that takes the file out of the population. To check that the adaptive
 attack's budget suffices, we double it against Derived-Sums and adversarial retraining. It evades no
-further file of Derived-Sums and \synthetic{4} further files of adversarial retraining.
+further file of Derived-Sums and 24 further files of adversarial retraining, which
+\Cref{sec:eval:robustness} reports.
 
 \subsection{Robustness Against Attack}
 \label{sec:eval:robustness}
@@ -135,7 +136,7 @@ further file of Derived-Sums and \synthetic{4} further files of adversarial retr
     Detector & 1\% & 0.1\% & None & Add. & Full & Beyond & Cert. \\
     \midrule
     Unconstrained          & 97.4 & 91.5 & 953 & 349 & 20 & 19 & 0 \\
-    Adv.\ retraining       & 97.3 & 91.2 & 954 & \synthetic{702} & \synthetic{486} & \synthetic{430} & 0 \\
+    Adv.\ retraining       & 97.3 & 91.2 & 954 & 840 & 387 & 382 & 0 \\
     Smoothing              & 91.6 & 82.5 & 868 & 475 & 46 & 45 & 0 \\
     \midrule
     Derived-Sums           & 88.6 & 70.6 & 817 & \textbf{817} & \textbf{817} & \textbf{817} & 715 \\
@@ -158,16 +159,19 @@ are exactly the files its Derived-Sums half detects.
 \paragraph{Adversarial retraining} Retraining teaches the detector the edits its attack found, and
 our rounds show it learning. Against each round's detector, the adaptive attack evades fewer
 training malware than against the last, from 962 of the 965 or so it attacks in the first round to
-309 in the tenth, while the detector's test AUC stays at .998. The detector still learns only from
-the files its attack produced, however, and a search that scores 5,000 candidates per file finds
-others. The full attacks evade it on \synthetic{468} of the 954 malware it detects, and it keeps
-\synthetic{486}, against 817 for Derived-Sums.
+309 in the tenth, while the detector's test AUC stays at .998. The rounds also stop the published
+attacks. The eight toolkit attacks evade the final detector on at most 4 of the 954 malware it
+detects, and MAB-Malware on 43. The detector still learns only from the files its attack produced,
+however, and a search that scores 5,000 candidates per file finds others. The adaptive attack, the
+same search the rounds retrained against, evades it on 557, and on 581 with twice the budget. Once
+attacked, it keeps 840 of its malware under additions and 387 under the full threat model, against
+817 for Derived-Sums under every attack.
 
 \paragraph{Smoothing} Smoothing protects against the edits its deletions reach and against no
 other. Its copies differ only in the last section's slack and the overlay, so an edit to the
 headers, the sections, or the imports reaches every copy unchanged and moves the average score as it
-moves each copy's. The additions attacks, much of whose content lands in the overlay, still evade it
-on 393 of the 868 malware it detects, and the full attacks on all but 46. The adaptive attack alone
+moves each copy's. The additions attacks, much of whose content lands in the overlay, still leave it
+only 475 of the 868 malware it detects, and the full attacks only 46. The adaptive attack alone
 evades it on 820, after a median of 420 candidates. Smoothing also costs detection, 5.8 points at a
 1\% false-positive rate, two thirds of what the guarantee costs Derived-Sums
 (\Cref{sec:eval:price}).
