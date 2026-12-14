@@ -28,9 +28,11 @@ and Shift: demetrio2021adversarial.
 
 **Population**
 
-SCALE-UP: 1-audit/population/report.json, the evaluation set (1,000 malware, 1,000 benign, all at
-most 4 MB): population 1,849 (benign 985, malware 864), incomplete 142 (benign 15, malware 127),
-unusual layout 9 (malware). Closure: reported in 5.1 (session 116). The evaluation set is drawn by
+SCALE-UP: 1-audit/population/report.json, `counts_loose` (the paper's population, certificate and
+debug data allowed past the end; session of 2026-12-14), the evaluation set (1,000 malware, 1,000
+benign, all at most 4 MB): population 1,868 (benign 989, malware 879), incomplete 123 (benign 11,
+malware 112), unusual layout 9 (malware). The strict `counts` (985, 864) were the text's until
+2026-12-14. Closure: reported in 5.1 (session 116). The evaluation set is drawn by
 family, so its shares differ from the test split's.
 
 ## _f_evaluation.tex
@@ -238,7 +240,9 @@ user, session 114 (future work: reduce the gap).
 
 **Where the guarantee holds**
 
-SCALE-UP: adaptive parquets, start_in_population of the detected malware: 698/803, 715/817; benign
+SCALE-UP: 1-audit/population/detected-monotone-sums/clauses/report.json, `counts_loose`: of the
+177,159 detected test malware, population 160,223, incomplete 15,546, unusual layout 1,390 (strict:
+159,003, 16,789, 1,367, the text's until 2026-12-14). 160,223 / 199,892 = 80.2%. Adaptive parquets, start_in_population of the detected malware: 698/803, 715/817; benign
 test files of the evaluation set in the population 985/1,000 (1-audit/population). Escapes: toolkit
 evades monotone-features on the same file under each escape (gamma_shift), monotone-sums on none;
 adaptive min_delta_logit exactly 0 under every escape. With the cert and debug escapes 11 detected
