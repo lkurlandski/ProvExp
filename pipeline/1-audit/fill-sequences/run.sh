@@ -19,6 +19,8 @@
 # size: a median of 68 s per file, at most 32 min.
 # Knobs: NUM_RANDOM (files drawn besides every file with an export directory past the end; default 1000), NUM_FILES
 # (only the first N of the sample; smoke tests), CHECK_OUT (the results' directory), DETECTOR, DB.
+# IMAGE=1: too large an image admitted, against the fill-exports-image table, with SizeOfImage written alone among the
+# operations (docs/limitations-analysis.md, element 1, option B); the results go to check-image/.
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh
@@ -26,6 +28,13 @@ source pipeline/common.sh
 DETECTOR="${DETECTOR:-monotone-sums-fill}"
 DB="${DB:-$EMBER2024_DATA/ts}"
 OUT=$OUT_ROOT/1-audit/fill-sequences
+TABLE=fill-exports
+IMAGE_ARG=()
+if [[ "${IMAGE:-0}" == "1" ]]; then
+  TABLE=fill-exports-image
+  IMAGE_ARG=(--image)
+  CHECK_OUT="${CHECK_OUT:-$OUT/check-image}"
+fi
 CHECK_OUT="${CHECK_OUT:-$OUT/check}"
 mkdir -p "$OUT/logs" "$CHECK_OUT"
 
@@ -46,9 +55,10 @@ echo "Sequences of edits. Log: $CHECK_OUT/fill-sequences.log"
 python pipeline/1-audit/fill-sequences/fill_sequences.py \
   --files "$OUT/files.parquet" \
   --store "$OUT/files.sqlite" \
-  --directions "$OUT_ROOT/3-directions/fill-exports/directions_sums.csv" \
+  --directions "$OUT_ROOT/3-directions/$TABLE/directions_sums.csv" \
   --outdir "$CHECK_OUT" \
   --num_files "${NUM_FILES:-0}" \
+  "${IMAGE_ARG[@]}" \
   --workers "$NUM_WORKERS" \
   &> "$CHECK_OUT/fill-sequences.log"
 echo "Done. Report: $CHECK_OUT/report.json"

@@ -62,7 +62,8 @@ def clauses(z: bytes, extractor: PEFeatureExtractor) -> dict[str, Any]:
         pe = pefile.PE(data=z)
     except (pefile.PEFormatError, AttributeError) as e:
         return {"parses": False, "error": repr(e), "category": "not parsing", "in_population": False,
-                "in_population_loose": False, "category_loose": "not parsing", "in_population_fill": False}
+                "in_population_loose": False, "category_loose": "not parsing", "in_population_fill": False,
+                "in_population_fill_image": False}
     table = extractor.item_table(z)
     oh = pe.OPTIONAL_HEADER
     sa = oh.SectionAlignment or 0x1000
@@ -120,6 +121,10 @@ def clauses(z: bytes, extractor: PEFeatureExtractor) -> dict[str, Any]:
     row["in_population_fill"] = precondition(pe, table, fill=True)
     if row["in_population_loose"] and not row["in_population_fill"]:
         raise RuntimeError(f"A file in the widened population is outside the fill population ({row}).")
+    # The same without the clause on too large an image.
+    row["in_population_fill_image"] = precondition(pe, table, fill=True, image=True)
+    if row["in_population_fill"] != (row["in_population_fill_image"] and not row["image_too_large"]):
+        raise RuntimeError(f"The image clause disagrees with catalogue.precondition ({row}).")
     return row
 
 

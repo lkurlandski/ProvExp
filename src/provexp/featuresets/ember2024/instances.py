@@ -49,7 +49,7 @@ from provexp.reach import ByteEdit
 from provexp.reach import Prediction
 
 __all__ = ["LOOSE_OPS", "MAX_FILL", "OPS", "PADDED_OPS", "Declared", "Instance", "cut_structure", "ent_instances", "escaped",
-           "fill_instances", "instances", "observed_signs", "parse_pe",
+           "fill_instances", "image_instances", "instances", "observed_signs", "parse_pe",
            "printable_bytes", "random_bytes", "violations"]
 
 OPS = ("app", "sec", "imp", "ext", "shf", "hgr", "slk", "dos", "hdr", "chk", "ren", "rdb", "rsg")
@@ -268,6 +268,25 @@ def ent_instances(z: bytes, pe: pefile.PE, rng: np.random.Generator) -> list[Ins
     lo = pe.OPTIONAL_HEADER.DATA_DIRECTORY[SECURITY_ENTRY].get_file_offset()
     hi = pe.OPTIONAL_HEADER.DATA_DIRECTORY[DEBUG_ENTRY].get_file_offset()
     out.append(_in_place("ent", "random", z, [ByteEdit(lo, lo + 8, random_bytes(8, rng)), ByteEdit(hi, hi + 8, random_bytes(8, rng))]))
+    return out
+
+
+def image_instances(z: bytes, pe: pefile.PE) -> list[Instance]:
+    """
+    SizeOfImage written alone (`img`, not an operation of the threat model): raised by one alignment, by 16 MiB, to
+    the largest multiple of the alignment, and lowered to where the sections end. None where the value is the file's.
+    """
+    oh = pe.OPTIONAL_HEADER
+    sa = int(oh.SectionAlignment) or 0x1000
+    lo, hi = field_range(oh, "SizeOfImage")
+    end = max((s.VirtualAddress + (s.Misc_VirtualSize or s.SizeOfRawData) for s in pe.sections), default=0)
+    top = 0xFFFFFFFF // sa * sa
+    out: list[Instance] = []
+    for label, value in (("up_1", oh.SizeOfImage + sa), ("up_16m", oh.SizeOfImage + (0x1000000 // sa * sa or sa)),
+                         ("up_max", top), ("down_to_sections", end)):
+        ok = 0 <= value <= 0xFFFFFFFF and (value > oh.SizeOfImage) == label.startswith("up") and value != oh.SizeOfImage
+        edit = ByteEdit(lo, hi, int(value).to_bytes(4, "little")) if ok else None
+        out.append(_in_place("img", label, z, [edit]) if edit else ("img", label, None, None, None))
     return out
 
 

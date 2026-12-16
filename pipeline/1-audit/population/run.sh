@@ -19,6 +19,8 @@
 # The list is the test malware the detector detects at FPR (default 0.01; detected.py), and the
 # output goes to $OUT_ROOT/1-audit/population/detected-<DETECTOR>/ (files.parquet is the list,
 # clauses/ the check). NUM_FILES: the first N of that list in the binaries' order (smoke tests).
+# ALL=1: every complete test malware, detected or not, so that any detector's certified files can be
+# counted without reading the binaries again (4-detectors/seeds). Output: population/all/.
 # Cost (DETECTOR=monotone-sums, 177,159 files in 528 shards): a shard of ~250 listed files took
 # 27 s in the smoke test (session 129). Measured (jobs 1432080, 1432165): 5 CPU-h, 10 min on 36
 # cores, peak 162.7 GiB (128 GB is too little).
@@ -45,6 +47,15 @@ if [[ -n $DETECTOR ]]; then
     &> "$LIST/logs/detected.log"
   FILES=$LIST/files.parquet
   OUT=$LIST/clauses
+fi
+if [[ "${ALL:-0}" == "1" ]]; then
+  OUT=$OUT/all
+  mkdir -p "$OUT"
+  FILES=$OUT/list.parquet
+  echo "Every complete test malware. List: $FILES"
+  python -c "import polars as pl, sys; pl.read_parquet(sys.argv[1]).filter((pl.col('label') == 1) & ~pl.col('truncated')).select('name', 'label', 'truncated').write_parquet(sys.argv[2])" \
+    "$OUT_ROOT/2-features/sums/ts/meta.parquet" \
+    "$FILES"
 fi
 mkdir -p "$OUT/logs"
 

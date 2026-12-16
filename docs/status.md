@@ -30,8 +30,8 @@ the manuscript.
 
 ## Next
 
-The plan in `docs/limitations-analysis.md`, one element per session. Element 1: close the escapes
-(`docs/resume-prompt-limits.md`).
+Element 1 of `docs/limitations-analysis.md`: option B for the image size is being measured on tigris
+(jobs 1432493-1432499). Read them, then discuss with the user (`docs/resume-prompt-limits.md`).
 
 ## Waiting on the user
 

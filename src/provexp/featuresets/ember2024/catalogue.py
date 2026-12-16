@@ -381,7 +381,7 @@ def _fields(profiles: Mapping[tuple[str, str], KindProfile], group: str, names: 
 
 
 def declared_changes(profiles: Mapping[tuple[str, str], KindProfile], regex_monotone: Sequence[bool], strict: bool,
-                     loose: bool = False, fill: bool = False) -> dict[str, list[Change]]:
+                     loose: bool = False, fill: bool = False, image: bool = False) -> dict[str, list[Change]]:
     """
     The declared operations (append, add a section, add imports, the three insertions) as item changes.
 
@@ -395,6 +395,8 @@ def declared_changes(profiles: Mapping[tuple[str, str], KindProfile], regex_mono
         loose: The widened population (R7): the certificate and debug data may lie past the end.
         fill: The fill population (`precondition(..., fill=True)`): lengthening the file fills content past its old
             end, changing each kind as `FILL_PAST_END` and `FILL_APPEAR` say. Not with `strict`.
+        image: The population without the clause on too large an image (`precondition(..., image=True)`): an added
+            section recomputes SizeOfImage from the sections, which can then lower it.
 
     Returns:
         The changes per operation.
@@ -413,7 +415,8 @@ def declared_changes(profiles: Mapping[tuple[str, str], KindProfile], regex_mono
     body_grow = [Change("grow", "body_bytes"), Change("grow", "body_string", entries=body_regex)] if sums else []
     # Structural operations also write the header in place (a table entry, counts, pointers).
     in_place = [Change(how, k) for k, how in CONTENT_KINDS.items()]
-    sizes_up = _fields(profiles, "header", ["NumberOfSections", "SizeOfImage", "SizeOfCode", "SizeOfInitializedData", "SizeOfUninitializedData"], UP)
+    sizes_up = _fields(profiles, "header", ["NumberOfSections", "SizeOfCode", "SizeOfInitializedData", "SizeOfUninitializedData"], UP)
+    sizes_up += _fields(profiles, "header", ["SizeOfImage"], BOTH if image else UP)
     # The certificate table's offset is a file offset: content inserted before it raises it.
     security_up = Change("modify", "field", group="datadirectories", families=frozenset(), entries=_fields(profiles, "datadirectories", ["IMAGE_DIRECTORY_ENTRY_SECURITY.VirtualAddress"], UP))
     # Every operation that lengthens the file can complete a structure located past its old end (strict only; G7).
@@ -508,7 +511,7 @@ def gap_inside_section(pe: pefile.PE) -> bool:
     return any(lo < at < hi for lo, hi in map(section_data_range, sections) for at in points)
 
 
-def plain_layout(pe: pefile.PE) -> bool:
+def plain_layout(pe: pefile.PE, image: bool = False) -> bool:
     """
     The layout clauses of the precondition (run 104, G7): the file's layout is one in which the operations move only what
     the catalogue declares. Each clause excludes a layout where they move more, witnessed on the 2,000-file set:
@@ -527,6 +530,12 @@ def plain_layout(pe: pefile.PE) -> bool:
         - pefile's overlay starts where a section's raw data (or the optional header) ends, not at the end of a data
           directory's declared extent (a section inserted there would split an unclaimed body run). Under LIEF's
           overlay rule (installed by `features` since 2026-11-13, R7) this clause always holds.
+
+    With `image`, SizeOfImage may be larger than the sections need (the second clause is dropped): raising it then
+    keeps a file in the population, and the tables must let the feature move both ways (`declared_changes`). NOTE: not
+    for a file of which pefile reads no section: its overlay follows pefile's own rule, which the debug entry moves
+    (`features.overlay_data_start_offset`), so the population would not be closed (297 of the 885 test malware that
+    only this clause kept out, 2026-12-16).
     """
     oh = pe.OPTIONAL_HEADER
     sa = oh.SectionAlignment or 0x1000
@@ -534,7 +543,7 @@ def plain_layout(pe: pefile.PE) -> bool:
     if any(s.VirtualAddress + (s.Misc_VirtualSize or s.SizeOfRawData) > oh.SizeOfImage for s in sections):
         return False
     need = max([s.VirtualAddress + max(s.Misc_VirtualSize, s.SizeOfRawData) for s in sections] + [oh.SizeOfHeaders])
-    if oh.SizeOfImage > _align_up(need, sa):
+    if oh.SizeOfImage > _align_up(need, sa) and not (image and sections):
         return False
     e_lfanew = pe.DOS_HEADER.e_lfanew
     if e_lfanew < DOS_HEADER_SIZE or any(s.SizeOfRawData and section_data_range(s)[0] < e_lfanew for s in sections):
@@ -550,7 +559,7 @@ def plain_layout(pe: pefile.PE) -> bool:
     return True
 
 
-def precondition(pe: pefile.PE, table: ItemTable, loose: bool = False, fill: bool = False) -> bool:
+def precondition(pe: pefile.PE, table: ItemTable, loose: bool = False, fill: bool = False, image: bool = False) -> bool:
     """
     The precondition row's check, made at inference: nothing the parse is located through lies past the end of the
     file, so appending cannot complete any structure. No item has a locating range past the end, and no data directory
@@ -562,8 +571,10 @@ def precondition(pe: pefile.PE, table: ItemTable, loose: bool = False, fill: boo
 
     With `fill` (the fill population; implies `loose`), the file may be incomplete: only items of the kinds outside
     `FILL_PAST_END` (and the loose exemptions) may not be located past the end; data directories and sections may.
+
+    With `image`, SizeOfImage may be larger than the sections need (`plain_layout`).
     """
-    if not plain_layout(pe):
+    if not plain_layout(pe, image=image):
         return False
     if fill:
         allowed = set(FILL_PAST_END) | set(LOOSE_PAST_END_KINDS)
@@ -583,13 +594,14 @@ def precondition(pe: pefile.PE, table: ItemTable, loose: bool = False, fill: boo
     return all(s.PointerToRawData + s.SizeOfRawData <= n for s in pe.sections)
 
 
-def passes_precondition(extractor: PEFeatureExtractor, z: bytes, loose: bool = False, fill: bool = False) -> bool:
+def passes_precondition(extractor: PEFeatureExtractor, z: bytes, loose: bool = False, fill: bool = False,
+                        image: bool = False) -> bool:
     """`precondition` from the bytes: False for a file that does not parse as a PE (it has no guarantee either)."""
     try:
         pe = pefile.PE(data=z)
     except (pefile.PEFormatError, AttributeError):
         return False
-    return precondition(pe, extractor.item_table(z), loose=loose, fill=fill)
+    return precondition(pe, extractor.item_table(z), loose=loose, fill=fill, image=image)
 
 
 def outside_fill(table: ItemTable, n: int) -> list[str]:

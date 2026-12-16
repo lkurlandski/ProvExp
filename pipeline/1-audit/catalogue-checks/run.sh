@@ -21,6 +21,10 @@
 # FILL=1 runs instead the check on the fill population (docs/evaluation-plan.md, The population hole): the incomplete
 # files of the audit's population check, read from the SimpleDB (DB), against the fill table, with the section fills.
 # Output: $OUT_ROOT/1-audit/catalogue-fill/. Cost (2026-12-14): 123 files in about a minute on 16 workers.
+# IMAGE=1 runs the check with too large an image admitted (docs/limitations-analysis.md, element 1, option B), against
+# the fill-exports-image table, on the evaluation set (or FILES, read from FILE_STORE), twice: `loose`, the complete
+# files, which must be closed; `fill`, the incomplete ones too, which are not (option (c)).
+# Output: $OUT_ROOT/1-audit/catalogue-image/{loose,fill}/ (TAG names another directory than catalogue-image).
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh
@@ -40,6 +44,25 @@ if [[ "${FILL:-0}" == "1" ]]; then
     --workers "$NUM_WORKERS" \
     &> "$OUT/logs/catalogue.log"
   echo "Done. Report: $OUT/report.json"
+  exit 0
+fi
+
+if [[ "${IMAGE:-0}" == "1" ]]; then
+  OUT=$OUT_ROOT/1-audit/${TAG:-catalogue-image}
+  for population in ${POPULATIONS:-loose fill}; do
+    mkdir -p "$OUT/$population/logs"
+    echo "Catalogue check, image admitted, $population. Log: $OUT/$population/logs/catalogue.log"
+    python pipeline/1-audit/catalogue-checks/catalogue_checks.py \
+      --image \
+      "--$population" \
+      --directions "$OUT_ROOT/3-directions/fill-exports-image/directions_sums.csv" \
+      --files "${FILES:-$OUT_ROOT/2-features/files/ts.parquet}" \
+      --num_files "${NUM_FILES:-0}" \
+      --outdir "$OUT/$population" \
+      --workers "$NUM_WORKERS" \
+      &> "$OUT/$population/logs/catalogue.log"
+    echo "Done. Report: $OUT/$population/report.json"
+  done
   exit 0
 fi
 

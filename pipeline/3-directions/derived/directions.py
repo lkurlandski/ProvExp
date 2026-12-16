@@ -256,13 +256,15 @@ def feature_rule(group: str, name: str, regexes: dict[str, str]) -> Rule:
 _READ: Optional[Callable[[str], bytes]] = None
 _LOOSE = False
 _FILL = False
+_IMAGE = False
 # The merged variant is the sums extractor: its features start with the merged extractor's, in the same layout.
 _EXTRACTORS: dict[str, PEFeatureExtractor] = {"original": PEFeatureExtractor(), "merged": SumsFeatureExtractor()}
 
 
-def _init(db: Optional[str], loose: bool = False, fill: bool = False, extractor: str = "sums") -> None:
+def _init(db: Optional[str], loose: bool = False, fill: bool = False, extractor: str = "sums",
+          image: bool = False) -> None:
     """One worker's reader: the file store (`db` None), or a SimpleDB (slow to read by name: one shard per file)."""
-    global _READ, _LOOSE, _FILL
+    global _READ, _LOOSE, _FILL, _IMAGE
     if db is None:
         _READ = FileReader().get
     else:
@@ -270,6 +272,7 @@ def _init(db: Optional[str], loose: bool = False, fill: bool = False, extractor:
         _READ = lambda name: bytes(reader.get(name).data)  # noqa: E731
     _LOOSE = loose
     _FILL = fill
+    _IMAGE = image
     if extractor == "sums-exports":
         _EXTRACTORS["merged"] = SumsExportsFeatureExtractor()
 
@@ -295,7 +298,7 @@ def collect(name: str) -> dict[str, Any]:
         v.add(table)
         out[variant] = {"vocabulary": v, "changes": file_region_changes(pe, bytez, table) if pe is not None else {}}
         out["past_end"] = _past_end(table)
-        out["precondition"] = pe is not None and precondition(pe, table, loose=_LOOSE, fill=_FILL)
+        out["precondition"] = pe is not None and precondition(pe, table, loose=_LOOSE, fill=_FILL, image=_IMAGE)
     return out
 
 
@@ -367,7 +370,7 @@ def main_derive(args: Any) -> None:
     failing: list[dict[str, Any]] = []
     if args.db is None:
         FileReader().check(names)
-    with Pool(args.workers, initializer=_init, initargs=(None if args.db is None else str(args.db), args.loose, args.fill, args.extractor)) as pool:
+    with Pool(args.workers, initializer=_init, initargs=(None if args.db is None else str(args.db), args.loose, args.fill, args.extractor, args.image)) as pool:
         for i, rec in enumerate(pool.imap_unordered(collect, names, chunksize=1)):
             num_pe += rec["is_pe"]
             pre = rec["precondition"]
@@ -392,7 +395,8 @@ def main_derive(args: Any) -> None:
         profiles, sizes = vocab[variant].finish()
         for pre in (False, True):
             ops = {op: sorted(cs, key=repr) if args.loose or op != "ent" else [] for op, cs in changes[(variant, pre)].items()}
-            ops.update(declared_changes(profiles, monotone, strict=not pre, loose=args.loose, fill=pre and args.fill))
+            ops.update(declared_changes(profiles, monotone, strict=not pre, loose=args.loose, fill=pre and args.fill,
+                                        image=args.image))
             derived[(variant, pre)] = derive_directions(extractor.readouts, ops, profiles, sizes)
 
     # The features of the sums extractor (the merged variant), by (group, name).
@@ -537,6 +541,8 @@ def main() -> None:
                         "certificate and debug entries set to any value (`ent`), their data allowed past the end.")
     parser.add_argument("--fill", action="store_true", help="derive, with --loose: the precondition row's tables over "
                         "the fill population (incomplete files included; catalogue.FILL_PAST_END).")
+    parser.add_argument("--image", action="store_true", help="derive: the population may hold files whose SizeOfImage "
+                        "is larger than the sections need, and an added section moves it both ways.")
     args = parser.parse_args()
     if args.hand and args.derive:
         raise ValueError("Pass at most one of --hand and --derive.")

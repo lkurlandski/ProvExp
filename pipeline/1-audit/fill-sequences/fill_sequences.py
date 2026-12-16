@@ -73,6 +73,7 @@ from provexp.featuresets.ember2024.instances import MAX_FILL
 from provexp.featuresets.ember2024.instances import cut_structure
 from provexp.featuresets.ember2024.instances import ent_instances
 from provexp.featuresets.ember2024.instances import fill_instances
+from provexp.featuresets.ember2024.instances import image_instances
 from provexp.featuresets.ember2024.instances import instances
 from provexp.featuresets.ember2024.instances import observed_signs
 from provexp.featuresets.ember2024.instances import parse_pe
@@ -212,7 +213,7 @@ def fills(z: bytes, pe: pefile.PE, rng: np.random.Generator) -> tuple[list[Step]
 _STATE: dict[str, Any] = {}
 
 
-def _init_worker(store: Path, directions: Path) -> None:
+def _init_worker(store: Path, directions: Path, image: bool = False) -> None:
     warnings.filterwarnings("ignore")
     d = pl.read_csv(directions, infer_schema=False).sort(pl.col("index").cast(pl.Int64))
     sums = extractor_for_table(d["group"].to_list())
@@ -221,8 +222,10 @@ def _init_worker(store: Path, directions: Path) -> None:
     _STATE.update(
         store=FileStore(store), sums=sums, merged=fix_quirks(PEFeatureExtractor()),
         columns={op: [s or "" for s in d[f"op_{op}_pre"].to_list()] for op in LOOSE_OPS},
-        full=[SIGNS[s] for s in d["M_full_pre"].to_list()],
+        full=[SIGNS[s] for s in d["M_full_pre"].to_list()], image=image,
     )
+    # The write of SizeOfImage alone is no operation of the table: the detector's constraints must allow it.
+    _STATE["columns"]["img"] = _STATE["full"]
 
 
 class _Recorder:
@@ -257,7 +260,7 @@ class _Recorder:
         self.rows.append({
             **self.base, "kind": kind, "first": first, "depth": depth, "ops": ",".join(sorted(ops)), "step": step,
             "length": len(new), "parses": parse_pe(new) is not None,
-            "in_population": passes_precondition(_STATE["merged"], new, fill=True), "moved": len(net),
+            "in_population": passes_precondition(_STATE["merged"], new, fill=True, image=_STATE["image"]), "moved": len(net),
             "net_union": named(net, self._union(ops)), "net_full": named(net, _STATE["full"]),
             "step_full": named(last, _STATE["full"]),
         })
@@ -270,6 +273,8 @@ def _catalogue(z: bytes, pe: pefile.PE, rng: np.random.Generator) -> list[tuple[
     every = instances(z, pe, table, rng, padded=pads(pe)) + ent_instances(z, pe, rng)
     if pads(pe):
         every += fill_instances(z, pe)
+    if _STATE["image"]:
+        every += image_instances(z, pe)
     return [(op, label, new) for op, label, new, _, _ in every if new is not None and new != z]
 
 
@@ -353,7 +358,7 @@ def check_file(task: tuple[str, str, int]) -> tuple[dict[str, Any], list[dict[st
     try:
         z = _STATE["store"].get(name)
         pe = parse_pe(z)
-        if pe is None or not passes_precondition(_STATE["merged"], z, fill=True):
+        if pe is None or not passes_precondition(_STATE["merged"], z, fill=True, image=_STATE["image"]):
             raise RuntimeError("The file is not in the fill population.")
         key = [seed, int(name[:8], 16)]
         rec = _Recorder(name, group, z)
@@ -418,6 +423,8 @@ def main() -> None:
     parser.add_argument("--num_files", type=int, default=0, help="Only the first N files of the list (0: all).")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--workers", type=int, default=16)
+    parser.add_argument("--image", action="store_true",
+                        help="Too large an image admitted; writing SizeOfImage (`img`) joins the operations.")
     args = parser.parse_args()
     if args.num_files < 0:
         raise ValueError(f"num_files must not be negative, got {args.num_files}.")
@@ -431,7 +438,7 @@ def main() -> None:
     print(f"{len(tasks)} files, {args.workers} workers, directions {args.directions}", flush=True)
     files: list[dict[str, Any]] = []
     rows: list[dict[str, Any]] = []
-    with get_context("forkserver").Pool(args.workers, _init_worker, (args.store, args.directions)) as pool:
+    with get_context("forkserver").Pool(args.workers, _init_worker, (args.store, args.directions, args.image)) as pool:
         for info, r in tqdm(pool.imap_unordered(check_file, tasks), total=len(tasks), mininterval=10, file=sys.stdout):
             files.append(info)
             rows += r

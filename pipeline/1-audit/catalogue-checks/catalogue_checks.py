@@ -25,6 +25,10 @@ On an incomplete file an added section's content lies past the old end, where th
 export directory; `fill_instances` adds sections whose content puts a valid structure exactly there, whole and cut
 mid-name (a partial table). An edit that takes a file out of the fill population records the kinds that keep it out.
 
+With `--image` (docs/limitations-analysis.md, element 1, option B): files whose SizeOfImage is larger than the
+sections need are in the population; `img` writes the field alone, and every operation is also applied to each file so
+written (`image_*` copies).
+
 The edits do exactly the declared operation and nothing else, unlike LIEF's writer, which relays out the file
 (assumption A4, pipeline/5-attacks/adaptive/adaptive.py): an added section's header goes into zero bytes after the section table, its
 data at the end of the file or before the overlay (the attacker's choice; both layouts are tried on files with an
@@ -91,6 +95,7 @@ from provexp.featuresets.ember2024.instances import OPS
 from provexp.featuresets.ember2024.instances import ent_instances
 from provexp.featuresets.ember2024.instances import escaped
 from provexp.featuresets.ember2024.instances import fill_instances
+from provexp.featuresets.ember2024.instances import image_instances
 from provexp.featuresets.ember2024.instances import instances
 from provexp.featuresets.ember2024.instances import observed_signs
 from provexp.featuresets.ember2024.instances import parse_pe
@@ -107,13 +112,15 @@ from provexp.reach import predict
 _STATE: dict[str, Any] = {}
 
 
-def _init_worker(directions: Path, loose: bool, fill: bool = False, db: Optional[Path] = None) -> None:
+def _init_worker(directions: Path, loose: bool, fill: bool = False, db: Optional[Path] = None,
+                 image: bool = False) -> None:
     warnings.filterwarnings("ignore")
     d = pl.read_csv(directions, infer_schema=False).sort(pl.col("index").cast(pl.Int64))
     sums = extractor_for_table(d["group"].to_list())
     if d["name"].to_list() != [n.split(":", 1)[1] for n in sums.feature_names]:
         raise RuntimeError(f"{directions} does not list the sums extractor's features in order.")
     ops = LOOSE_OPS if loose else OPS
+    signs = {"both": "+-", "up": "+", "down": "-", "fixed": ""}
     if db is None:
         read: Callable[[str], bytes] = FileReader().get  # the scale-up's files come from the file store (FILE_STORE)
     else:
@@ -124,8 +131,12 @@ def _init_worker(directions: Path, loose: bool, fill: bool = False, db: Optional
         merged=fix_quirks(PEFeatureExtractor()),
         strict={op: [s or "" for s in d[f"op_{op}"].to_list()] for op in ops},
         pre={op: [s or "" for s in d[f"op_{op}_pre"].to_list()] for op in ops},
-        loose=loose,
+        loose=loose, image=image,
     )
+    if image:
+        # The write is no operation of the table: the detector's constraints (M_full) must allow what it moves.
+        _STATE["strict"]["img"] = [signs[s] for s in d["M_full"].to_list()]
+        _STATE["pre"]["img"] = [signs[s] for s in d["M_full_pre"].to_list()]
 
 
 def _c1(merged: PEFeatureExtractor, table: ItemTable, z: bytes, edits: list[ByteEdit], edited: bytes) -> tuple[str, int]:
@@ -175,8 +186,11 @@ def _check_file(task: tuple[str, int]) -> list[dict[str, Any]]:
     if pe is None:
         return []
     rows = _check_base(name, "orig", z, pe, seed)
-    if loose and passes_precondition(merged, z, loose=True, fill=_STATE["fill"]):
-        for base, e in escaped(z, pe):
+    if loose and passes_precondition(merged, z, loose=True, fill=_STATE["fill"], image=_STATE["image"]):
+        copies = escaped(z, pe)
+        if _STATE["image"]:
+            copies += [(f"image_{label}", e) for _, label, e, _, _ in image_instances(z, pe) if e is not None]
+        for base, e in copies:
             q = parse_pe(e)
             if q is not None:
                 rows += _check_base(name, base, e, q, seed)
@@ -191,7 +205,8 @@ def _check_base(name: str, base: str, z: bytes, pe: pefile.PE, seed: int) -> lis
     names = sums.feature_names
     table = merged.item_table(z)
     fill: bool = _STATE["fill"]
-    pre = passes_precondition(merged, z, loose=loose, fill=fill)
+    image: bool = _STATE["image"]
+    pre = passes_precondition(merged, z, loose=loose, fill=fill, image=image)
     before = np.asarray(sums.feature_vector(z))  # type: ignore[no-untyped-call]
     rows: list[dict[str, Any]] = []
     modeled = ~np.array([n.startswith("pefilewarnings:") for n in merged.feature_names])
@@ -201,6 +216,7 @@ def _check_base(name: str, base: str, z: bytes, pe: pefile.PE, seed: int) -> lis
     original, _ = structure(z)
     todo = instances(z, pe, table, rng) + (ent_instances(z, pe, rng) if loose else [])
     todo += fill_instances(z, pe) if fill else []
+    todo += image_instances(z, pe) if image else []
     for op, label, edited, edits, declared in todo:
         row: dict[str, Any] = {"name": name, "base": base, "op": op, "instance": label, "applies": edited is not None,
                                "precondition": pre, "parses": False, "valid": False, "changed": 0, "violations_strict": [],
@@ -212,7 +228,7 @@ def _check_base(name: str, base: str, z: bytes, pe: pefile.PE, seed: int) -> lis
             row["parses"] = parse_pe(edited) is not None
             row["valid"] = original is not None and output_invalid(original, edited) is None
             # P1, closure: the edited file passes the precondition whenever the original did.
-            row["precondition_after"] = passes_precondition(merged, edited, loose=loose, fill=fill) if pre else None
+            row["precondition_after"] = passes_precondition(merged, edited, loose=loose, fill=fill, image=image) if pre else None
             if fill and row["precondition_after"] is False:
                 row["outside_kinds"] = outside_fill(merged.item_table(edited), len(edited))
             moves = observed_signs(before, np.asarray(sums.feature_vector(edited)))  # type: ignore[no-untyped-call]
@@ -264,7 +280,7 @@ def _check_chain(task: tuple[str, int]) -> list[dict[str, Any]]:
     pe = parse_pe(z)
     if pe is None:
         return []
-    pre = passes_precondition(merged, z, loose=_STATE["loose"], fill=_STATE["fill"])
+    pre = passes_precondition(merged, z, loose=_STATE["loose"], fill=_STATE["fill"], image=_STATE["image"])
     modeled = ~np.array([n.startswith("pefilewarnings:") for n in merged.feature_names])
     names = merged.feature_names
     rng = np.random.default_rng([seed, int(name[:8], 16), 1])
@@ -291,7 +307,7 @@ def _check_chain(task: tuple[str, int]) -> list[dict[str, Any]]:
         bad = modeled & ~((x == y) | (np.isnan(x) & np.isnan(y)))
         row["result"] = "exact" if not bad.any() else "mismatch"
         row["detail"] = [f"{names[i]} {x[i]} != {y[i]}" for i in np.where(bad)[0]][:20]
-        row["precondition_after"] = (passes_precondition(merged, p.new, loose=_STATE["loose"], fill=_STATE["fill"])
+        row["precondition_after"] = (passes_precondition(merged, p.new, loose=_STATE["loose"], fill=_STATE["fill"], image=_STATE["image"])
                                      if pre else None)
         old, table = p.new, p.table
     return rows
@@ -332,6 +348,9 @@ def main() -> None:
                         help="The widened population (R7): loose precondition, `ent`, escaped copies of each file.")
     parser.add_argument("--fill", action="store_true",
                         help="The fill population (implies --loose): incomplete files admitted, section fills added.")
+    parser.add_argument("--image", action="store_true",
+                        help="Too large an image admitted (implies --loose): SizeOfImage written alone (`img`), "
+                             "and every operation after each such write.")
     parser.add_argument("--db", type=Path, default=None,
                         help="Read the files from this SimpleDB instead of the file store.")
     parser.add_argument("--category", default="",
@@ -340,8 +359,8 @@ def main() -> None:
                         help="Only the chained edits (three added sections, then an append; the item table carried "
                              "forward): chains.parquet and chains.json.")
     args = parser.parse_args()
-    args.loose = args.loose or args.fill
-    ops = LOOSE_OPS if args.loose else OPS
+    args.loose = args.loose or args.fill or args.image
+    ops = (*(LOOSE_OPS if args.loose else OPS), *(("img",) if args.image else ()))
 
     df = pl.read_parquet(args.files)
     if "status" in df.columns:
@@ -356,7 +375,7 @@ def main() -> None:
     if args.chained:
         t0 = time.perf_counter()
         chains: list[dict[str, Any]] = []
-        with get_context("forkserver").Pool(args.workers, initializer=_init_worker, initargs=(args.directions, args.loose, args.fill, args.db)) as pool:
+        with get_context("forkserver").Pool(args.workers, initializer=_init_worker, initargs=(args.directions, args.loose, args.fill, args.db, args.image)) as pool:
             for r in tqdm(pool.imap_unordered(_check_chain, [(f, args.seed) for f in files]), total=len(files),
                           mininterval=30, file=sys.stdout):
                 chains += r
@@ -373,7 +392,7 @@ def main() -> None:
 
     rows: list[dict[str, Any]] = []
     t0 = time.perf_counter()
-    with get_context("forkserver").Pool(args.workers, initializer=_init_worker, initargs=(args.directions, args.loose, args.fill, args.db)) as pool:
+    with get_context("forkserver").Pool(args.workers, initializer=_init_worker, initargs=(args.directions, args.loose, args.fill, args.db, args.image)) as pool:
         tasks = [(f, args.seed) for f in files]
         for r in tqdm(pool.imap_unordered(_check_file, tasks), total=len(files), mininterval=30, file=sys.stdout):
             rows += r
