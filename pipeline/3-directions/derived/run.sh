@@ -23,7 +23,8 @@
 # of each list; smoke tests), VARIANTS (default "strict loose"; `fill`: the loose tables over the fill population,
 # incomplete files included, catalogue.FILL_PAST_END; `fill-exports`: the same with the exports split by sign).
 # Cost (job 1011166, 2026-11-16): 54 min on 72 cores, 38 CPU-h, peak 200.5 GiB (memory: the vocabularies); job
-# 1243542 (2026-11-20, with hgr, from the SimpleDB): 55 min, 38 CPU-h, peak 240.5 GiB.
+# 1243542 (2026-11-20, with hgr, from the SimpleDB): 55 min, 38 CPU-h, peak 240.5 GiB; one variant from the file store
+# (jobs 1432078 and 1432163, 2026-12-16): 19 min, 11 CPU-h, peak 42.7 GiB as sampled by SLURM.
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh
