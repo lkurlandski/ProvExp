@@ -421,6 +421,12 @@ task touches one of them; do not read it every session.
     (c) certifies 87.4%. *Approved (user,
     2026-12-16):* the export hash split by sign, and a numbered statement in §3.3
     (Proposition 3, Net changes; in the manuscript).
+    *Measured at scale, (c) kept provisionally (user, 2026-12-16):* Derived-Sums retrained for the
+    fill population certifies 174,510 test malware (87.3%) and detects 176,891 (88.5%; 177,159
+    today). It stays in the paper if the sequence check holds at scale (`docs/evaluation-plan.md`,
+    *The sequence check*). *Byte counts, not revisited (user, 2026-12-16):* today's table drops the
+    256 raw byte counts because of one training file, which `gap_inside_section` now excludes.
+    Keeping them adds 186 detected files (0.09 points), so nothing is rerun for it.
     *The choice as it stood (2026-12-14):* the fill table is sound but the fill
     population is not closed (an append or an added section can leave a partial import or export table). The user chooses between option
     (c), the guarantee for the net change from the original (87.4% of the test malware certified,

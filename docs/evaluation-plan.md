@@ -193,5 +193,43 @@ past-end directory, whole and cut inside its last string (`fill_whole`, `fill_cu
 - Cost in the current Derived-Sums model: the 129 export features that `FILL_APPEAR` makes
   two-sided carry 3.3% of the gain and 10.6% of the splits (all used); the 100
   `section_split:entropy` features are unused.
+*Detection with (c), at scale (2026-12-16, tigris).* Control: today's extractor with the table
+rederived under the current population, which frees the 256 byte counts. Thresholds from validation.
+
+| Test malware (199,892) | Today | Control | With (c) |
+|---|---|---|---|
+| Detected, 1% FPR | 177,159 (88.6%) | 177,345 (88.7%) | 176,891 (88.5%) |
+| Certified, 1% FPR | 160,219 (80.2%) | 160,424 (80.3%) | 174,510 (87.3%) |
+| Detected, 0.1% FPR | 141,185 (70.6%) | 141,519 (70.8%) | 140,268 (70.2%) |
+| Certified, 0.1% FPR | 130,079 (65.1%) | 130,170 (65.1%) | 138,290 (69.2%) |
+| Test benign flagged, 1% / 0.1% FPR (254,890) | 2,332 / 263 | 2,318 / 260 | 2,310 / 237 |
+
+One training run each. The directions check lacked 0 of 54,754 population cells.
+
+**The sequence check (proposed 2026-12-16, not approved).**
+- *Claim tested:* from a certified incomplete file, the net change after any sequence of edits stays
+  within the fill-exports table.
+- *Files:* from the 14,386 incomplete files the new detector certifies, all 347 whose export
+  directory ends past the file's end, and 1,000 drawn at random from the rest. The audit files gave
+  at most 9 of the former.
+- *Sequences:* those of `closure-options/{sequences,deep}.py` (a table cut or whole, then every
+  operation; chains of 7 random edits; a table appended in 5 pieces with edits between). New: fills
+  cut inside section data and relocation blocks, since the features other than imports and exports
+  rest on experiment alone and the old chains start only from import and export tables.
+- *Compared with:* the union of the columns of the operations used, and the M_full column the
+  detector uses. The per-step comparison is the control: it must find violations.
+
+| Files | Sequences' end states | Net violations | Per-step violations (control) |
+|---|---|---|---|
+| Export directory past the end (347) | | expected 0 | expected > 0 |
+| Random incomplete (1,000) | | expected 0 | expected > 0 |
+
+- *Counts against (c):* any net violation. Then find its cause: a modeling error is fixed and the
+  table rederived; a real fall takes those files out of the population, and 87.3% drops.
+- *What 0 would support:* with 0 of 1,000 random files violating, under 0.3% of the incomplete
+  files do for these sequences (95% confidence). It is not a proof for every sequence.
+- *Cost:* the old scripts took about 1.4 core-minutes per file, so about 31 core-hours, and more
+  for the new fills: under an hour on 72 cores.
+
 *Framing, later (user):* the fill population might become another tier a practitioner can choose,
 beside the threat models. Not decided; the core work comes first.

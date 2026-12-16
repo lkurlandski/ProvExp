@@ -32,9 +32,10 @@ it; this block holds what changed since.
   fill leaves the existing exports alone. Derived on the audit files: all 256 are `up` under every
   threat model, and so is `num_exports`; the 128 signed buckets stay two-sided. Against that table:
   0 of 2,492 fills, 0 net of 10,607 two-step sequences (1,073 per step), 0 of 5,066 deep states.
-  Only 9 audit files have a past-end export directory. The table still has to be derived on the
-  training files (`VARIANTS=fill-exports`), and the detection it keeps is unmeasured until
-  Derived-Sums is retrained.
+  Only 9 audit files have a past-end export directory. The table derived on the 20,000
+  training files lacks no cell the evaluation files show (`VARIANTS=fill-exports`, 2026-12-16).
+- **The detection it keeps, measured (2026-12-16).** Retrained at scale: 176,891 detected (88.5%),
+  174,510 certified (87.3%). Table and next check: `docs/evaluation-plan.md`.
 - **In the manuscript (approved 2026-12-16):** Proposition 3 (Net changes) in §3.3. Propositions 2
   and 3 both conclude that D is sound for the sequences, and Corollary 1 assumes only that.
 

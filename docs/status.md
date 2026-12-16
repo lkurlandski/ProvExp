@@ -23,9 +23,9 @@ The user keeps the 5,000-candidate table (decision 17 (d)).
 1. PE first.
 2. A dedicated analysis of the price (8.8 points at 1% FPR, 20.8 at 0.1%).
 3. The population hole (decision 19): decided, option (c), the guarantee for the net change from
-   the original (87.4% of the test malware certified; today 80.2%). Not built yet. A new layout
-   clause fixed a hole in today's population (four files; 160,219 certified). Analysis:
-   `docs/evidence/closure-options.md`; resume prompt: `docs/resume-prompt-limits.md`.
+   the original. Measured at scale: 87.3% of the test malware certified (today 80.2%), 88.5%
+   detected (today 88.6%). Kept provisionally, until the sequence check holds at scale
+   (`docs/evaluation-plan.md`); resume prompt: `docs/resume-prompt-limits.md`.
 4. Table 3's expansion, gated on the price work.
 5. A literature count of sandbox use.
 
@@ -34,12 +34,12 @@ the manuscript.
 
 ## Next
 
-Option (c): retrain Derived-Sums for incomplete files on tigris (`docs/resume-prompt-limits.md`).
+Option (c): the sequence check on the certified incomplete files (`docs/resume-prompt-limits.md`).
 
 ## Waiting on the user
 
 - The next round's plan (above).
-- Whether (c) stays, once its detection rate is known.
+- Approval of the sequence check's plan (`docs/evaluation-plan.md`).
 - Whether the 0.1% FPR cells stay in Table 3 (if so, Either may need its own 0.1% thresholds).
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
