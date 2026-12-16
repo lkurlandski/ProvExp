@@ -12,7 +12,7 @@ from multiprocessing import get_context
 from pathlib import Path
 import numpy as np, pefile, polars as pl
 sys.path.insert(0, "pipeline/1-audit/catalogue-checks")
-import catalogue_checks as cc
+import provexp.featuresets.ember2024.instances as cc  # noqa: E402
 from provexp.data.simpledb import SimpleDB, SimpleDBIterator
 from provexp.featuresets.ember2024.catalogue import write_gap, write_header_growth
 from provexp.featuresets.ember2024.features import section_data_range
@@ -46,7 +46,7 @@ def shard(a):
                     if op == "hgr": row["hgr_applies"] = True
                     sg = cc.observed_signs(fz, np.asarray(sums.feature_vector(w.new)))
                     for key, m in (("full", "M_full"), ("shift", "M_shift")):
-                        b = cc._violations(sg, T[m]); row[key] = max(row[key], len(b))
+                        b = cc.violations(sg, T[m]); row[key] = max(row[key], len(b))
                         if key == "full" and b: row["ex"] = [op] + [sums.feature_names[j] + g for j, g, _ in b][:4]
         out.append(row)
     return seen, out

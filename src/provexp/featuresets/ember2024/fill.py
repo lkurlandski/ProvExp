@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import struct
+import sys
 from typing import Optional
 from typing import Sequence
 from typing import Union
@@ -55,7 +56,8 @@ class Slot:
 
 
 def past_end_slots(pe: pefile.PE, n: int, entries: Sequence[int] = (EXPORT_ENTRY, IMPORT_ENTRY,
-                                                                      RELOC_ENTRY)) -> list[Slot]:
+                                                                      RELOC_ENTRY),
+                   outside_sections: bool = False) -> list[Slot]:
     """
     The directories of `entries` whose data starts at or past the end of the file and lies in a
     section's raw data.
@@ -64,6 +66,8 @@ def past_end_slots(pe: pefile.PE, n: int, entries: Sequence[int] = (EXPORT_ENTRY
         pe: The parsed file.
         n: The file's length.
         entries: The directory indices to look at.
+        outside_sections: Also return the directories that lie in no section. pefile reads such an
+            RVA as a file offset, so an append reaches it; nothing bounds the room there.
 
     Returns:
         One slot per such directory, in the order of `entries`.
@@ -78,6 +82,8 @@ def past_end_slots(pe: pefile.PE, n: int, entries: Sequence[int] = (EXPORT_ENTRY
             continue
         section = pe.get_section_by_rva(d.VirtualAddress)
         if section is None:
+            if outside_sections and d.VirtualAddress >= n:
+                slots.append(Slot(i, d.VirtualAddress, d.Size, d.VirtualAddress, sys.maxsize))
             continue
         delta = d.VirtualAddress - section.VirtualAddress
         if delta >= section.SizeOfRawData:

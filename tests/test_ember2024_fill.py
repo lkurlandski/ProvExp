@@ -92,6 +92,21 @@ class TestStructures:
         assert [(s.entry, s.rva, s.offset) for s in slots if s.entry == IMPORT_ENTRY] == [
             (IMPORT_ENTRY, rva, offset)]
 
+    def test_slot_outside_sections(self, sample: bytes) -> None:
+        pe = pefile.PE(data=sample, fast_load=True)
+        rva = max(s.VirtualAddress + max(s.Misc_VirtualSize, s.SizeOfRawData) for s in pe.sections)
+        rva = max(rva, len(sample)) + 0x100000
+        entry = pe.OPTIONAL_HEADER.DATA_DIRECTORY[EXPORT_ENTRY]
+        entry.VirtualAddress, entry.Size = rva, 40
+        z = bytes(pe.write())
+        pe = pefile.PE(data=z, fast_load=True)
+        assert past_end_slots(pe, len(z), (EXPORT_ENTRY,)) == []
+        (slot,) = past_end_slots(pe, len(z), (EXPORT_ENTRY,), outside_sections=True)
+        assert slot.offset == rva
+        blob = export_blob(rva, b"x.dll", [b"Run"], [], target=0x1000)
+        filled = pefile.PE(data=append_fill(z, [(rva, blob)], rva + len(blob) + 0x200, b"\x00"))
+        assert [e.name for e in filled.DIRECTORY_ENTRY_EXPORT.symbols] == [b"Run"]
+
     def test_imports(self, sample: bytes) -> None:
         z, rva, offset = _cut(sample, IMPORT_ENTRY)
         pe = pefile.PE(data=z, fast_load=True)

@@ -26,7 +26,7 @@ def init():
 
 def check(name):
     sums, merged, cols, names = W["sums"], W["merged"], W["cols"], W["sums"].feature_names
-    z = W["read"](name); pe = cc._parse(z)
+    z = W["read"](name); pe = cc.parse_pe(z)
     if pe is None or not passes_precondition(merged, z, fill=True):
         return []
     fz = np.asarray(sums.feature_vector(z))
@@ -36,7 +36,7 @@ def check(name):
             "exports": EXPORT_ENTRY not in slots or not fz[ix["exports"]].any()}
     out = []
     def pick(y, rng, inplace):
-        q = cc._parse(y)
+        q = cc.parse_pe(y)
         if q is None: return None
         t = merged.item_table(y)
         c = cc.instances(y, q, t, rng) + cc.ent_instances(y, q, rng)

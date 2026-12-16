@@ -12,6 +12,9 @@ change the feature store.
   `3-directions/derived`. Paper: §4.4, §5.1, Table 9. Output: `1-audit/catalogue/` (`edits.parquet`,
   `report.json`).
 - `population/`: which clause of the population check each file fails. Paper: §4.4, §5.4.
+- `fill-sequences/`: from incomplete files the detector certifies, sequences of edits that fill the
+  missing content in parts: the net change from the original stays within the table (Proposition 3).
+  Needs `population/` with `DETECTOR=monotone-sums-fill`. Output: `1-audit/fill-sequences/check/`.
 - `deviations/`: which of our deviations from EMBER v3, and which parser heuristics we leave as they
   are, apply to each file, in the population and outside it. Paper: Appendix D's deviations table
   (proposed, session 65).

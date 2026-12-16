@@ -32,7 +32,7 @@ import polars as pl
 from tqdm import tqdm
 
 sys.path.insert(0, "pipeline/1-audit/catalogue-checks")
-import catalogue_checks as cc  # noqa: E402
+import provexp.featuresets.ember2024.instances as cc  # noqa: E402
 
 from provexp.data.simpledb import SimpleDB  # noqa: E402
 from provexp.data.simpledb import SimpleDBReader  # noqa: E402
@@ -98,7 +98,7 @@ def first_steps(z: bytes, pe: pefile.PE) -> list[tuple[str, str, bytes, bytes]]:
                 names = [b"A" * l1, b"B" * l2, b"Zlast"]
                 return export_blob(s.rva, b"module.dll", names, [], target), b"Zlast"
 
-            cutting = None if lead < 0 or lead > MAX else cc._cut_structure(build, lead, fa)
+            cutting = None if lead < 0 or lead > MAX else cc.cut_structure(build, lead, fa)
             if cutting is not None:
                 full, k = cutting
                 r = add_section(z, b".pvf", b"\x00" * lead + full[:k], DATA_CHARACTERISTICS, False)
@@ -123,14 +123,14 @@ def _check(task: tuple[str, int]) -> list[dict[str, Any]]:
     names = sums.feature_names
     cols = _W["cols"]
     z = _W["read"](name)
-    pe = cc._parse(z)
+    pe = cc.parse_pe(z)
     if pe is None or not passes_precondition(merged, z, fill=True):
         return []
     rng = np.random.default_rng([seed, int(name[:8], 16)])
     fz = np.asarray(sums.feature_vector(z))
     rows = []
     for op1, label1, y, rest in first_steps(z, pe):
-        q = cc._parse(y)
+        q = cc.parse_pe(y)
         if q is None:
             continue
         fy = np.asarray(sums.feature_vector(y))
