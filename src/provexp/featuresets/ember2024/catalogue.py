@@ -556,7 +556,7 @@ def plain_layout(pe: pefile.PE, image: bool = False) -> bool:
         - every declared section is read (`section_table_cut`; 7 of the 174,510 certified files of the fill population,
           2026-12-16, all incomplete);
         - the sections' raw data and FileAlignment are multiples of 512 (`misaligned_data`; 70 of the 160,219
-          certified files, 2026-12-16: on 28 of those, adding a section before the overlay or writing the slack broke
+          certified files, 2026-12-16: on 27 of those, adding a section before the overlay or writing the slack broke
           the table);
         - pefile's overlay starts where a section's raw data (or the optional header) ends, not at the end of a data
           directory's declared extent (a section inserted there would split an unclaimed body run). Under LIEF's

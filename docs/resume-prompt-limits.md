@@ -27,7 +27,7 @@ write that is not in our threat model, and raising the header's image size does 
 2. Found on the way (2026-12-16), **to tell the user first**:
    - *Two holes in today's population, now closed* (`catalogue.section_table_cut`,
      `misaligned_data`). pefile stops at a malformed section header, and rounds a section's start
-     down to a multiple of 512. 28 files that the paper's detector certifies broke the table when a
+     down to a multiple of 512. 27 files that the paper's detector certifies broke its table when a
      section was added before the overlay, or the slack was written. The paper's count would go from
      160,219 to 160,149 (80.2% to 80.1%); the fill population's from 174,510 to 174,424. No audit
      file that Derived-Sums certifies is affected, so Table 3 stands. The manuscript is unchanged:
