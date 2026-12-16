@@ -116,8 +116,8 @@ gains is the undeclared changes our operations make on files outside it, chiefly
 filling content that incomplete files lack. So both parts of the hole reduce to the incomplete
 files. No argument from the Windows loader. The steps, each gated on the one before:
 1. *Done.* Count the population with the paper's loose check (`population.clauses`, `*_loose`).
-   Audit set: 989 benign, 879 malware (112 incomplete, 9 unusual). Detected test malware: 160,223
-   of 177,159 (15,546 incomplete, 1,390 unusual). §5.4 and §6.3 corrected.
+   Audit set: 989 benign, 879 malware (112 incomplete, 9 unusual). Detected test malware: 160,219
+   of 177,159 (15,546 incomplete, 1,394 unusual; 2026-12-16). §5.4 and §6.3 corrected.
 2. *Done.* Model an append on an incomplete file precisely. The old strict table's `flag` lets it
    add and remove items of 14 kinds, an upper bound by construction. Scratch check: the 123
    incomplete audit files filled (half or all of the missing range; zeros, random, benign bytes; 738

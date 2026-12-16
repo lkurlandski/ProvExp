@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-14. At most 500 words. Rewrite it each session; do not append a log (git has the
+Updated 2026-12-16. At most 500 words. Rewrite it each session; do not append a log (git has the
 history).
 
 ## Where things stand
@@ -22,9 +22,9 @@ The user keeps the 5,000-candidate table (decision 17 (d)).
 **Next round.** Being planned with the user (`docs/resume-prompt-pivot.md`). In order:
 1. PE first.
 2. A dedicated analysis of the price (8.8 points at 1% FPR, 20.8 at 0.1%).
-3. The population hole (decision 19), at a decision: the fill model (appends on incomplete files)
-   is sound, but its population is not closed. Option (c), the guarantee for the net change from
-   the original, would certify 87.4% of the test malware (today 80.2%). Analysis:
+3. The population hole (decision 19): decided, option (c), the guarantee for the net change from
+   the original (87.4% of the test malware certified; today 80.2%). Not built yet. A new layout
+   clause fixed a hole in today's population (four files; 160,219 certified). Analysis:
    `docs/evidence/closure-options.md`; resume prompt: `docs/resume-prompt-limits.md`.
 4. Table 3's expansion, gated on the price work.
 5. A literature count of sandbox use.
@@ -34,13 +34,12 @@ the manuscript.
 
 ## Next
 
-The population hole: review `docs/evidence/closure-options.md` with the user, who decides between
-option (c) and doing nothing (`docs/resume-prompt-limits.md`).
+Build option (c): the export lever and its place in §3.3 first (`docs/resume-prompt-limits.md`).
 
 ## Waiting on the user
 
 - The next round's plan (above).
-- Option (c) or nothing for the population hole (`docs/evidence/closure-options.md`).
+- For option (c): the export lever, and how it enters §3.3.
 - Whether the 0.1% FPR cells stay in Table 3 (if so, Either may need its own 0.1% thresholds).
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).

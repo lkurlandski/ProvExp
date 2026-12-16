@@ -1,5 +1,33 @@
 # Closure of the fill population: the options (2026-12-14)
 
+**Decided 2026-12-16: option (c)** (decision 19). The text below is the analysis as the user read
+it; this block holds what changed since.
+
+- **A hole in the population itself, fixed.** `shf` inserts its gap at the first section that starts
+  after the headers. When another section's data spans that point (it starts in the headers and runs
+  past it), the gap pushes the end of that section out of it, and body counts the table holds `up`
+  fall. `gap_scan.py` found 4 such files in the 160,223 certified test malware; the operation
+  applies to 3, and all 3 violate the table (18 to 109 features under M_full; the fourth is
+  low-alignment, where gaps are declined). On d6425798 the Derived-Sums logit falls by up to 0.25
+  (10.17, threshold 1.43). The audit files in the population have none, so the catalogue check could
+  not see it. Fix: the layout clause `catalogue.gap_inside_section`. Certified today: 160,219
+  (80.2%); under (c): 174,667 (87.4% of the test malware, 98.6% of the detected).
+- **Checks after the clause.** Loose population: none of the catalogue check's 294,407 edits
+  creates the excluded layout, so closure holds. Fill population: still 0 violations, but 27 more
+  edits leave it (19 added sections, 8 added import tables, which never left before), because
+  content added past the old end can lie inside a section declared past it.
+- **Depth.** `deep.py`: 496 random chains of 7 edits and 178 tables appended in 5 pieces with edits
+  between (up to 9 steps), 81 files. Net violations: 0 of 5,066 resulting files, against the union
+  of the operations used and against M_full. Per step, 229 violate M_full.
+- **Why the net holds at any depth, for imports.** A past-end import directory means the original
+  has no imports (80 of 80 files), so every import count starts at 0 and cannot end below it. The
+  same holds for exports (9 of 9). The other features rest on experiment: the only other per-step
+  fall seen was the overlap above, created by an added section inside a section declared past the
+  end, and it removes filled bytes only.
+- **Another export lever, untested.** The export hash is signed, so an added export can lower a
+  bucket. Split by sign into two counts (as `section_split` does for sections), exports would be
+  `up` by the argument above, instead of dropped.
+
 The analysis behind the decision the user takes next (`docs/resume-prompt-limits.md`): take option
 (c), or do nothing. Written to be reread cold. Decision 19 and `docs/evaluation-plan.md` (*The
 population hole*) hold the earlier steps.

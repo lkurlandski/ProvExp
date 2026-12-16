@@ -415,8 +415,12 @@ task touches one of them; do not read it every session.
     check (they had used the strict one). Plan and results: `docs/evaluation-plan.md`, *The
     population hole*. *Not decided:* whether the fill population becomes a separate tier a
     practitioner can choose (user: framing, after the core work).
-    *Open (2026-12-14):* the fill table is sound but the fill population is not closed (an append or
-    an added section can leave a partial import or export table). The user chooses between option
+    *Decided (user, 2026-12-16): option (c)*, after fixing a hole in today's population: four
+    certified files had a section spanning the point where a gap is inserted, and inserting one
+    lowered `up` features (`catalogue.gap_inside_section` now excludes them; 160,219 certified).
+    (c) certifies 87.4%. *Not decided:* the export lever, and how (c) enters §3.3.
+    *The choice as it stood (2026-12-14):* the fill table is sound but the fill
+    population is not closed (an append or an added section can leave a partial import or export table). The user chooses between option
     (c), the guarantee for the net change from the original (87.4% of the test malware certified,
     a route besides closure in §3.3, 129 export features two-sided), and doing nothing (80.2%).
     Analysis and recommendation: `docs/evidence/closure-options.md`.

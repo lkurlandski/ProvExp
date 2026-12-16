@@ -1,13 +1,10 @@
-# Resume: the limits the population puts on the guarantee
+# Resume: extending the guarantee to incomplete files
 
-**Task.** Decide, with the user, how the population hole ends (decision 19). The guarantee
-(Corollary 1) covers only the population: complete files with a plain layout. A precise model of
-what our operations do to *incomplete* files (the headers locate content past the end) is sound, but
-its population is not closed. The user chooses between **option (c)**, the guarantee for the net
-change from the original, and **doing nothing**. Start by going over
-`docs/evidence/closure-options.md` with the user, plainly and section by section; answer questions,
-re-test anything they doubt, and record the decision. Discuss before any run longer than a few
-minutes, and before proposing a change to the population, the threat model or the paper.
+**Task.** Build option (c) of decision 19, chosen by the user on 2026-12-16: the guarantee for the
+net change from the original, which extends it to incomplete files (their headers locate content
+past the end). Settle the export lever and how (c) enters §3.3 with the user first. Analysis:
+`docs/evidence/closure-options.md`. Discuss before any run longer than a few minutes, and before
+changing the population, the threat model or the paper's structure.
 
 ## Constraints from the user (2026-12-14)
 
@@ -33,43 +30,36 @@ minutes, and before proposing a change to the population, the threat model or th
 
 ## Where things stand
 
-- **Today:** 160,223 of the 177,159 detected test malware are certified (80.2% of the test
-  malware); 15,546 detected files are incomplete, 1,390 have an unusual layout.
+- **Today:** 160,219 of the 177,159 detected test malware are certified (80.2% of the test
+  malware); 15,546 detected files are incomplete, 1,394 have an unusual layout. The clause
+  `catalogue.gap_inside_section` (2026-12-16) removed four files on which an inserted gap broke the
+  table; §6.3 and Appendix D.3 have it.
+- **Under (c):** 174,667 (87.4%; 98.6% of the detected).
 - **The fill model** (`catalogue.FILL_PAST_END`, `FILL_APPEAR`, `FILL_GROW_FAMILIES`; table in
-  `artifacts/scaleup/3-directions/fill/`) is sound: 0 of 2,492 appends that build real import,
-  export and relocation structures move a feature against it (`pipeline/1-audit/fill-structures`),
-  and 0 edits in the catalogue check on the fill population (`pipeline/1-audit/catalogue-checks`,
-  `FILL=1`, which adds sections holding such structures).
-- **Closure fails** through the append and the added section (its content lies past the old end),
-  never another operation: partial import or export tables, which a later edit can complete,
-  lowering import hash counts the table holds `up`.
-- **The options, measured** (`docs/evidence/closure-options.md`; scripts beside it, outputs in
-  `artifacts/scaleup/1-audit/closure-options/`):
-  - (c): certifies 87.4% of the test malware (98.6% of the detected). Net change from the
-    original: 0 of 10,607 two-step sequences through intermediates outside the population violate
-    the table; per step, 973 do. Costs a route besides closure in §3 and the 129 export features
-    (3.3% of today's Derived-Sums gain), unless the 400 files with a past-end export directory are
-    also excluded (87.2%).
-  - Doing nothing: 80.2%, no change; the fill work stays as evidence for the discussion.
-  - Recorded, not offered: (a) exempting the declared extent does not restore closure (40 files);
-    (a\*), keeping closure by excluding past-end import and export directories, certifies 82.6%.
-  - Claude's recommendation: (c), without (a).
+  `artifacts/scaleup/3-directions/fill/`) is sound for one edit. Its population is not closed: an
+  append or an added section can leave a partial import or export table, and an added section or
+  import table can lie inside a section declared past the end.
+- **Net change from the original:** 0 violations in 10,607 two-step sequences and in 5,066 files
+  from sequences of up to nine edits. For imports there is a reason at any depth: a past-end import
+  directory means zero imports in the original, and a count cannot fall below zero. The other
+  features rest on experiment.
+- **Cost:** a route besides closure in §3, and 129 export features (3.3% of the Derived-Sums gain).
 
 ## Next
 
-1. Review the analysis with the user; they decide (c) or nothing. Record it in decision 19.
-2. If (c): decide the export lever (now, or after measuring its TPR cost by retraining) and how (c)
-   enters §3.3 (Sound Directions): a remark after Proposition 2, or a numbered statement. Then: the
-   sequence check as a pipeline step at the scale-up protocol (from
-   `docs/evidence/closure-options/sequences.py`; the catalogue check's escaped copies are the model,
-   and deeper sequences should be added); a fill-aware attack (the adaptive attack skips flagged
-   appends today) with two-step fills; retraining Derived-Sums on the fill table (ideally with the
-   A1 sweep's retraining); Table 3's Derived-Sums and Either flags rows rerun; §3.3, §5.4
-   (Population), Appendix D.3 (Population) and §6.3 (The Certificate Holds) written.
-3. If nothing: decide whether to run the fill attack on the detected malware outside the
-   population (reported as measured there), and how the discussion presents the fill model.
-4. Either way, in the paper: drop §5.4's "examine them by other means" (a hand rule), and state
-   escapes without loader arguments (§6.3 still says "a single write the loader ignores").
+1. With the user: the export lever. Split the signed export hash into two counts, which should be
+   `up` (untested; needs the fill derivation to use "exports start at zero"); or also exclude the
+   400 files with a past-end export directory (87.2%); or accept the loss.
+2. With the user: how (c) enters §3.3 (Sound Directions): a remark after Proposition 2, or a
+   numbered statement. The zero-start argument may belong there as its reason.
+3. The sequence check as a pipeline step at the scale-up protocol (from
+   `docs/evidence/closure-options/{sequences,deep}.py`).
+4. A fill-aware attack (the adaptive attack skips flagged appends today) with two-step fills;
+   Derived-Sums retrained on the fill table (ideally with the A1 sweep's retraining); Table 3's
+   Derived-Sums and Either flags rows rerun.
+5. §3.3, §5.4 (Population), Appendix D.3 (Population) and §6.3 (The Certificate Holds) written. Drop
+   §5.4's "examine them by other means" (a hand rule), and state escapes without loader arguments
+   (§6.3 still says "a single write the loader ignores").
 
 ## Pointers
 
