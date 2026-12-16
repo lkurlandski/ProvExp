@@ -49,6 +49,7 @@ from provexp.featuresets.ember2024.fill import export_blob  # noqa: E402
 from provexp.featuresets.ember2024.fill import import_blob  # noqa: E402
 from provexp.featuresets.ember2024.fill import past_end_slots  # noqa: E402
 from provexp.featuresets.ember2024.sums import SumsFeatureExtractor  # noqa: E402
+from provexp.featuresets.ember2024.sums import extractor_for_table  # noqa: E402
 
 MAX = 64 << 20
 _W: dict[str, Any] = {}
@@ -57,8 +58,8 @@ _W: dict[str, Any] = {}
 def _init(db: str, table: str) -> None:
     warnings.filterwarnings("ignore")
     reader = SimpleDBReader(SimpleDB(Path(db), check=False))
-    sums = SumsFeatureExtractor()
     d = pl.read_csv(table, infer_schema=False).sort(pl.col("index").cast(pl.Int64))
+    sums = extractor_for_table(d["group"].to_list())
     cols = {op: [s or "" for s in d[f"op_{op}_pre"].to_list()] for op in cc.LOOSE_OPS}
     _W.update(read=lambda n: bytes(reader.get(n).data), sums=sums, cols=cols,
               merged=fix_quirks(PEFeatureExtractor()))

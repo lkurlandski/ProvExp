@@ -19,14 +19,37 @@ it; this block holds what changed since.
 - **Depth.** `deep.py`: 496 random chains of 7 edits and 178 tables appended in 5 pieces with edits
   between (up to 9 steps), 81 files. Net violations: 0 of 5,066 resulting files, against the union
   of the operations used and against M_full. Per step, 229 violate M_full.
-- **Why the net holds at any depth, for imports.** A past-end import directory means the original
-  has no imports (80 of 80 files), so every import count starts at 0 and cannot end below it. The
-  same holds for exports (9 of 9). The other features rest on experiment: the only other per-step
-  fall seen was the overlap above, created by an added section inside a section declared past the
-  end, and it removes filled bytes only.
-- **Another export lever, untested.** The export hash is signed, so an added export can lower a
-  bucket. Split by sign into two counts (as `section_split` does for sections), exports would be
-  `up` by the argument above, instead of dropped.
+- **Why the net holds at any depth, for imports and exports.** Every import and export the parser
+  reads in the original lies inside the file, so a fill adds new ones and leaves those as they are.
+  Whatever later edits do to the added ones, relative to the original they are additions.
+  `inside.py`: none lost in 14,448 incomplete detected files under 5 fills each, though 132 files
+  gain some. It is not only that the original has none: in 49 files it has imports, and further
+  library names past the end. The other features rest on experiment: the only other per-step falls
+  seen came from the overlap above, created by an added section inside a section declared past the
+  end, and they remove filled bytes only.
+- **The export lever: split by sign, works on the audit files.** `SumsExportsFeatureExtractor` adds
+  the signed export hash as two counts per bucket (256 features), and `Change.keeps` states that a
+  fill leaves the existing exports alone. Derived on the audit files: all 256 are `up` under every
+  threat model, and so is `num_exports`; the 128 signed buckets stay two-sided. Against that table:
+  0 of 2,492 fills, 0 net of 10,607 two-step sequences (1,073 per step), 0 of 5,066 deep states.
+  Only 9 audit files have a past-end export directory. The table still has to be derived on the
+  training files (`VARIANTS=fill-exports`), and the detection it keeps is unmeasured until
+  Derived-Sums is retrained.
+- **Draft for §3.3 (awaiting the user).** Both propositions conclude that D is sound for the
+  sequences, and Corollary 1 assumes only that.
+  - Proposition 2, conclusion: "Then $D$ is sound for $\mathcal{T}$ over $Z$."
+  - After Lemma 3: "Closure is sufficient but not necessary. Suppose an edit adds an item and a
+    later edit changes it. The second edit alone may lower a sum that the signature says can only
+    rise, but the two together have added one item. What matters to the detector is this net change,
+    from the original input to the last."
+  - Proposition 3 (Net changes): "Let $\Delta$ be a signature that covers $\mathcal{T}$, the
+    finite sequences of $\mathcal{M}$, over $Z$. Then $D_\Delta$ is sound for $\mathcal{T}$
+    over $Z$."
+  - After it: "This is Theorem 1 with the sequences as the threat model, and it lets the
+    intermediate inputs leave $Z$. The price is that the signature must hold for whole sequences,
+    while closure is checked one edit at a time."
+  - Corollary 1, hypothesis: "Let $D$ be sound for $\mathcal{T}$ over $Z$, and let $h$ be monotone
+    with respect to $D$."
 
 The analysis behind the decision the user takes next (`docs/resume-prompt-limits.md`): take option
 (c), or do nothing. Written to be reread cold. Decision 19 and `docs/evaluation-plan.md` (*The

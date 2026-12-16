@@ -5,6 +5,7 @@ the fill population (option c). Run from the repository root (4 min on 16 worker
 Chains: 'random' = a first step of sequences.py, then 6 random catalogue operations;
 'chunks' = a whole table appended in 5 random pieces, a random same-length in-place edit between."""
 from __future__ import annotations
+import os
 import sys
 sys.path.insert(0, "docs/evidence/closure-options")
 from collections import Counter
@@ -15,7 +16,7 @@ import polars as pl
 import sequences as sq
 from sequences import cc, bad, signs, passes_precondition, past_end_slots, EXPORT_ENTRY, IMPORT_ENTRY
 W = sq._W
-TABLE = "artifacts/scaleup/3-directions/fill/directions_sums.csv"
+TABLE = os.environ.get("TABLE", "artifacts/scaleup/3-directions/fill/directions_sums.csv")
 SGN = {"both": "+-", "up": "+", "down": "-", "fixed": "", None: ""}
 
 def init():

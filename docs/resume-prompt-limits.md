@@ -2,7 +2,7 @@
 
 **Task.** Build option (c) of decision 19, chosen by the user on 2026-12-16: the guarantee for the
 net change from the original, which extends it to incomplete files (their headers locate content
-past the end). Settle the export lever and how (c) enters §3.3 with the user first. Analysis:
+past the end). The export split is built; the retraining and the §3.3 draft come next. Analysis:
 `docs/evidence/closure-options.md`. Discuss before any run longer than a few minutes, and before
 changing the population, the threat model or the paper's structure.
 
@@ -40,18 +40,17 @@ changing the population, the threat model or the paper's structure.
   append or an added section can leave a partial import or export table, and an added section or
   import table can lie inside a section declared past the end.
 - **Net change from the original:** 0 violations in 10,607 two-step sequences and in 5,066 files
-  from sequences of up to nine edits. For imports there is a reason at any depth: a past-end import
-  directory means zero imports in the original, and a count cannot fall below zero. The other
-  features rest on experiment.
+  from sequences of up to nine edits. For imports and exports there is a reason at any depth: those
+  the original holds lie inside the file, so fills only add. The other features rest on experiment.
+- **The export split** (`SumsExportsFeatureExtractor`, `Change.keeps`; user approved) works on the
+  audit files: 256 counts, all `up`, 0 violations.
 - **Cost:** a route besides closure in §3, and 129 export features (3.3% of the Derived-Sums gain).
 
 ## Next
 
-1. With the user: the export lever. Split the signed export hash into two counts, which should be
-   `up` (untested; needs the fill derivation to use "exports start at zero"); or also exclude the
-   400 files with a past-end export directory (87.2%); or accept the loss.
-2. With the user: how (c) enters §3.3 (Sound Directions): a remark after Proposition 2, or a
-   numbered statement. The zero-start argument may belong there as its reason.
+1. The cluster batch, once the user approves: the directions with `VARIANTS=fill-exports`, the store
+   with `EXTRACTORS=sums-exports`, Derived-Sums retrained. Then its detection rate against today's.
+2. With the user: the §3.3 draft (Proposition 3, Net changes; in the evidence file).
 3. The sequence check as a pipeline step at the scale-up protocol (from
    `docs/evidence/closure-options/{sequences,deep}.py`).
 4. A fill-aware attack (the adaptive attack skips flagged appends today) with two-step fills;
