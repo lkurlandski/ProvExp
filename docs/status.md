@@ -34,7 +34,8 @@ the manuscript.
 
 ## Next
 
-Option (c): a fill-aware attack, then the attacks on the new detector (`docs/resume-prompt-limits.md`).
+Option (c): a fill-aware attack, then the attacks on the new detector
+(`docs/resume-prompt-limits.md`).
 
 ## Waiting on the user
 

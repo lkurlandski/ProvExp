@@ -55,5 +55,6 @@ table and what counts against (c), and get it approved before running. Backgroun
 - Code: `src/provexp/featuresets/ember2024/{catalogue,population,fill,sums}.py`
   (`FILL_PAST_END`, `FILL_APPEAR`, `gap_inside_section`, `SumsExportsFeatureExtractor`),
   `Change.keeps` in `src/provexp/reach.py`.
-- Checks: `pipeline/1-audit/{population,fill-structures,catalogue-checks}/` (`FILL=1` for the last), `fill-sequences/`.
+- Checks: `pipeline/1-audit/{population,fill-structures,catalogue-checks}/` (`FILL=1` for the last),
+  `pipeline/1-audit/fill-sequences/`.
 - Decisions 8, 11 and 19 in `docs/decisions.md`.
