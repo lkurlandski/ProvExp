@@ -190,9 +190,9 @@ to the unconstrained half.
 
 \paragraph{Where the guarantee holds} The guarantee holds on the population
 (\Cref{sec:instances:population}), which contains 715 of the 817 audit-set malware that Derived-Sums
-detects. Of the 199,892 malware in the test set, Derived-Sums detects 177,159, and 160,223 of them
+detects. Of the 199,892 malware in the test set, Derived-Sums detects 177,159, and 160,219 of them
 lie in the population, so it certifies 80.2\% of the test set's malware. Of the detected files
-outside the population, 15,546 are incomplete and 1,390 have an unusual layout. Derived-Sums still
+outside the population, 15,546 are incomplete and 1,394 have an unusual layout. Derived-Sums still
 scores these files, but without a guarantee. An attacker might also move a file out of the
 population on purpose, with a single write the loader ignores. We found three such writes, which
 point the certificate entry or the debug entry past the end of the file, or raise the size of the
