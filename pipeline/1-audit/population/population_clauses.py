@@ -13,7 +13,8 @@ A file can fail both; it counts as incomplete then. Files are read one shard at 
 Outputs, in `{outdir}/`:
     files.parquet   one row per file: each clause, the item groups and data directories located past the end, the
                     file's length and the furthest section end, the population check, the category, and both under
-                    the widened population (`*_loose`, the paper's)
+                    the widened population (`*_loose`, the paper's); and whether the file is in the
+                    fill population (incomplete files included)
     report.json     the categories by truncation (our copy's 4,000,000-byte cut) and label
 
 Usage:
@@ -103,6 +104,7 @@ def main() -> None:
         "files": out.height,
         "counts": counts.to_dicts(),
         "counts_loose": loose.to_dicts(),
+        "in_population_fill": dict(out.group_by("label").agg(pl.col("in_population_fill").sum()).sort("label").iter_rows()),
         "below_4mb": {
             "files": int((~out["truncated"]).sum()),
             "by_category": dict(out.filter(~pl.col("truncated"))["category"].value_counts().iter_rows()),

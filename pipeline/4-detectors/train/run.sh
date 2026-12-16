@@ -19,6 +19,8 @@
 #   additions-only      monotone-sums for the threat model of additions only (the loose table, M_add)
 #   expert-set          Gimenez et al.'s 40 expert features, monotone increasing in all of them (their model)
 #   trial               monotone in the directions learned by trying the operations (3-directions/trial)
+#   monotone-sums-fill  monotone-sums for the fill population, incomplete files included (the fill-exports table, M_full,
+#                       on the sums-exports store; not in the default list)
 #   hand-overlay        monotone-sums with the hand table's overlay rule: the overlay size nondecreasing instead of
 #                       dropped (§5.2's hand-table detector; not in the default list, session 114)
 #   pv-free             PV with the features no toolkit attack moved left free instead of monotone (§5.3's "what PV
@@ -100,6 +102,10 @@ for name in $DETECTORS; do
       train trial "$SUMS" \
         --neutralize "$TRIAL/trial.neutralize.txt" \
         --monotone "$TRIAL/trial.monotone.tsv" ;;
+    monotone-sums-fill)
+      train monotone-sums-fill "$OUT_ROOT/2-features/sums-exports" \
+        --neutralize "$OUT_ROOT/3-directions/fill-exports/M_full-pre.neutralize.txt" \
+        --monotone "$OUT_ROOT/3-directions/fill-exports/M_full-pre.monotone.tsv" ;;
     hand-overlay)
       # The pilot's hand detector (session 7, item 9): the derived table's inputs with section:overlay_size moved from
       # dropped to nondecreasing, as the hand table has it (add a section: fixed; append: up).
@@ -131,7 +137,7 @@ for name in $DETECTORS; do
         --monotone "$TRIAL/trial-toolkit.monotone.tsv" ;;
     *)
       echo "Unknown detector $name (this step trains: unconstrained monotone-features monotone-sums additions-only" \
-        "expert-set trial hand-overlay pv-free trial-toolkit)." >&2
+        "expert-set trial monotone-sums-fill hand-overlay pv-free trial-toolkit)." >&2
       exit 1 ;;
   esac
 done
