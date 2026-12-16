@@ -8,7 +8,7 @@ history).
 **Manuscript.** Sections 2-7 and Appendices A-E are drafted, and every number is from the scale-up.
 Section 6 is rewritten as the evaluation of a defense (decision 17) around Table 3: six detectors
 (unconstrained, adversarial retraining, smoothing, Derived-Sums, Derived-Additions, Either flags),
-with attack columns by threat model. The user found it strong. Its numbers are final for the
+with attack columns by threat model. Its numbers are final for the
 detector before (c). The hand analysis and the defenses that learn from edits are in Appendix E.
 The introduction, discussion, abstract, ethics and open science are empty, and come last.
 
@@ -30,11 +30,12 @@ the manuscript.
 
 ## Next
 
-Element 1 of `docs/limitations-analysis.md`: option B for the image size is being measured on tigris
-(jobs 1432493-1432499). Read them, then discuss with the user (`docs/resume-prompt-limits.md`).
+Element 1 of `docs/limitations-analysis.md`: option B for the image size is being measured on tigris.
+Two holes in the population were closed on the way. Start from `docs/resume-prompt-limits.md`.
 
 ## Waiting on the user
 
+- The paper's certified count (160,149, not 160,219), and a check of every certified file.
 - Whether to adopt the sweep's settings. It changes the detectors behind Table 3.
 - Which header writes join the threat model (element 1).
 - Whether the 0.1% FPR cells stay in Table 3 (if so, Either may need its own 0.1% thresholds).
@@ -52,7 +53,7 @@ Element 1 of `docs/limitations-analysis.md`: option B for the image size is bein
 - 5.1's overlay paragraph is a candidate for Appendix D (user).
 - Small fixes from the simulated review: R4, R5, R15 and R21 (`docs/reviews/2026-11-12-triage.md`).
   The user rejected parts of R4 and R5, so check before applying any.
-- An experimental comparison with Tsingenopoulos et al. is the user's call.
+- A comparison with Tsingenopoulos et al. is the user's call.
 
 ## Open items elsewhere
 

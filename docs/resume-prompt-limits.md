@@ -13,28 +13,32 @@ write that is not in our threat model, and raising the header's image size does 
 
    | Job | What | Output under `artifacts/scaleup/` |
    |---|---|---|
-   | 1432493 | the table | `3-directions/fill-exports-image/`, `check/` |
-   | 1432494 | population, all test malware | `1-audit/population/all/` |
-   | 1432495 | check, evaluation files | `1-audit/catalogue-image/loose/` |
-   | 1432496 | check, files only B admits | `1-audit/catalogue-image/admitted-check/fill/` |
-   | 1432497 | edit sequences, incomplete files | `1-audit/fill-sequences/check-image/` |
-   | 1432498 | gate: exits 1 unless the checks pass | `logs/image-gate_1432498.out` |
-   | 1432499 | 2 tables x 5 seeds, the sweep's setting | `4-detectors/seeds/` |
+   | 1432586 | the table | `3-directions/fill-exports-image/`, `check/` |
+   | 1432587 | population, all test malware | `1-audit/population/all/` |
+   | 1432588 | check, evaluation files | `1-audit/catalogue-image/loose/` |
+   | 1432593 | check, files only B admits | `1-audit/catalogue-image/admitted-check/fill/` |
+   | 1432589 | edit sequences, incomplete files | `1-audit/fill-sequences/check-image/` |
+   | 1432594 | gate: exits 1 unless the checks pass | `logs/image-gate_1432594.out` |
+   | 1432595 | 2 tables x 5 seeds, the sweep's setting | `4-detectors/seeds/` |
 
    If the gate failed, find out why before any training. Then run
    `STEP=count bash pipeline/4-detectors/seeds/run.sh` and show mean and SD of detected and
    certified files at both rates. Record each job's cost in its script's header.
-2. Already known, and it weighs on the choice:
+2. Found on the way (2026-12-16), **to tell the user first**:
+   - *Two holes in today's population, now closed* (`catalogue.section_table_cut`,
+     `misaligned_data`). pefile stops at a malformed section header, and rounds a section's start
+     down to a multiple of 512. 28 files that the paper's detector certifies broke the table when a
+     section was added before the overlay, or the slack was written. The paper's count would go from
+     160,219 to 160,149 (80.2% to 80.1%); the fill population's from 174,510 to 174,424. No audit
+     file that Derived-Sums certifies is affected, so Table 3 stands. The manuscript is unchanged:
+     the count in §5.4 and the description of the population are the user's call.
+   - *The 2,000-file check is too small for rare layouts.* `1-audit/certified-check` runs one edit
+     of each kind on every certified file (about 230 CPU-hours, 45-50 min on four nodes). Smoke: 320
+     files, 0 violations. **Ask the user before submitting it.**
+   - *What B admits:* 239 test malware (147 complete, 92 incomplete), 213 of them certified by
+     today's fill detector. The plan said up to 839: most of those have no section pefile can read.
    - In the full table, only the image size changes direction for the whole threat model.
-   - Of the 199,892 test malware, only the image clause keeps out 885. Of these, 148 seemed
-     complete, but pefile reads no section in any of them; nor in 149 of the 737 incomplete ones.
-     Those 297 stay out, since the debug entry moves their overlay, which breaks closure. So B
-     admits at most 588 files (before detection), **all incomplete**: they rest on the net change
-     anyway. What B buys is closure for complete files after an image-size write, not certified
-     files. The plan's "up to 839" was too high.
-   - Smoke (the first 32 of the 885, before the 297 were excluded): 0 soundness violations.
    - Neither option covers lowering the image size below the sections' end: still an escape.
-   - The sequence check does not yet start from the files that only B admits.
 3. Part (b): the sweep of every header field, directory entry and section-table field. Agree with
    the user on the fields, the values and the sample before running it. Read what published attacks
    write to (`docs/evidence/literature-adversarial-malware.md`) before proposing which writes join
