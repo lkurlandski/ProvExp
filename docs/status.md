@@ -34,13 +34,12 @@ the manuscript.
 
 ## Next
 
-Build option (c): the export split is done; retraining and §3.3 next
-(`docs/resume-prompt-limits.md`).
+Option (c): retrain Derived-Sums for incomplete files on tigris (`docs/resume-prompt-limits.md`).
 
 ## Waiting on the user
 
 - The next round's plan (above).
-- For option (c): the cluster batch, and the draft of §3.3's new proposition.
+- Whether (c) stays, once its detection rate is known.
 - Whether the 0.1% FPR cells stay in Table 3 (if so, Either may need its own 0.1% thresholds).
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).

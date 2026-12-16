@@ -419,8 +419,8 @@ task touches one of them; do not read it every session.
     certified files had a section spanning the point where a gap is inserted, and inserting one
     lowered `up` features (`catalogue.gap_inside_section` now excludes them; 160,219 certified).
     (c) certifies 87.4%. *Approved (user,
-    2026-12-16):* the export hash split by sign, and a numbered statement in §3.3 (draft in the
-    evidence file).
+    2026-12-16):* the export hash split by sign, and a numbered statement in §3.3
+    (Proposition 3, Net changes; in the manuscript).
     *The choice as it stood (2026-12-14):* the fill table is sound but the fill
     population is not closed (an append or an added section can leave a partial import or export table). The user chooses between option
     (c), the guarantee for the net change from the original (87.4% of the test malware certified,

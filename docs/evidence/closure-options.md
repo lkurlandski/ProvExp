@@ -35,21 +35,8 @@ it; this block holds what changed since.
   Only 9 audit files have a past-end export directory. The table still has to be derived on the
   training files (`VARIANTS=fill-exports`), and the detection it keeps is unmeasured until
   Derived-Sums is retrained.
-- **Draft for §3.3 (awaiting the user).** Both propositions conclude that D is sound for the
-  sequences, and Corollary 1 assumes only that.
-  - Proposition 2, conclusion: "Then $D$ is sound for $\mathcal{T}$ over $Z$."
-  - After Lemma 3: "Closure is sufficient but not necessary. Suppose an edit adds an item and a
-    later edit changes it. The second edit alone may lower a sum that the signature says can only
-    rise, but the two together have added one item. What matters to the detector is this net change,
-    from the original input to the last."
-  - Proposition 3 (Net changes): "Let $\Delta$ be a signature that covers $\mathcal{T}$, the
-    finite sequences of $\mathcal{M}$, over $Z$. Then $D_\Delta$ is sound for $\mathcal{T}$
-    over $Z$."
-  - After it: "This is Theorem 1 with the sequences as the threat model, and it lets the
-    intermediate inputs leave $Z$. The price is that the signature must hold for whole sequences,
-    while closure is checked one edit at a time."
-  - Corollary 1, hypothesis: "Let $D$ be sound for $\mathcal{T}$ over $Z$, and let $h$ be monotone
-    with respect to $D$."
+- **In the manuscript (approved 2026-12-16):** Proposition 3 (Net changes) in §3.3. Propositions 2
+  and 3 both conclude that D is sound for the sequences, and Corollary 1 assumes only that.
 
 The analysis behind the decision the user takes next (`docs/resume-prompt-limits.md`): take option
 (c), or do nothing. Written to be reread cold. Decision 19 and `docs/evaluation-plan.md` (*The
