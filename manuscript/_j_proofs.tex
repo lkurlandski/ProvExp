@@ -83,6 +83,11 @@ the total of these steps' changes, each with a sign in $D_j$. A total of non-neg
 non-negative, a total of non-positive changes is non-positive, and a total of zeros is zero, so the
 total has a sign in $D_j$.
 
+\paragraph{Proof of Proposition~\ref{prop:fw:net}.} A threat model is any set of transformations
+(Definition~\ref{def:fw:directions}), and $\mathcal{T}$ is one. Since $\Delta$ covers $\mathcal{T}$
+over $Z$, Theorem~\ref{thm:fw:directions} with $\mathcal{T}$ in place of $\mathcal{M}$ gives the
+claim.
+
 \paragraph{Proof of Lemma~\ref{lem:fw:closure}.} Let $z \in Z$ and $T \in \mathcal{M}$.
 Theorem~\ref{thm:fw:directions} gives the change $\varphi_j(T(z)) - \varphi_j(z)$ a sign in
 $(D_\Delta)_j$ for every feature $j$. For $j \in J$ this direction does not contain $+$, so
@@ -92,9 +97,9 @@ and $+$, the same argument gives the lemma for lower bounds.
 \subsection{Robust Detectors}
 \label{sec:fw:proofs:robust}
 
-\paragraph{Proof of Corollary~\ref{cor:fw:robustness}.} By Proposition~\ref{prop:fw:sequences}, for
-every $z \in Z$ and $\mathbf{x}' \in \mathcal{R}(z)$, the change $x'_j - \varphi_j(z)$ of every
-feature $j$ has a sign in $D_j$. Since $h$ is monotone with respect to $D$,
+\paragraph{Proof of Corollary~\ref{cor:fw:robustness}.} Since $D$ is sound for
+$\mathcal{T}$ over $Z$, for every $z \in Z$ and $\mathbf{x}' \in \mathcal{R}(z)$ the change
+$x'_j - \varphi_j(z)$ of every feature $j$ has a sign in $D_j$. Since $h$ is monotone with respect to $D$,
 $h(\mathbf{x}') \ge h(\varphi(z))$. This is the argument of Gimenez et al.'s
 Proposition~1~\cite{gimenez2025certifiably}, with the preorder ``$z'$ is reachable from $z$'' and,
 in place of the order $\le$ on the features, the order that $D$ defines, under which two vectors

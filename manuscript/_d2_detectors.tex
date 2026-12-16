@@ -18,15 +18,15 @@ change $x'_j - x_j$ of every feature $j$ has a sign in $D_j$.
 \corollary[Robustness]
 \label{cor:fw:robustness}
 {
-Let $D$ be sound for $\mathcal{M}$ over a population $Z$ closed under $\mathcal{M}$, and let $h$ be
-monotone with respect to $D$. Then $h(\mathbf{x}') \ge h(\varphi(z))$ for every $z \in Z$ and every
+Let $D$ be sound for $\mathcal{T}$, the finite sequences of $\mathcal{M}$, over a population $Z$, and
+let $h$ be monotone with respect to $D$. Then $h(\mathbf{x}') \ge h(\varphi(z))$ for every $z \in Z$ and every
 $\mathbf{x}' \in \mathcal{R}(z)$.
 }
 
 \noindent In other words, no sequence of edits in the threat model, however long, lowers the
 detector's score on an input of the population, whatever the attacker knows about the detector. The
-corollary follows from Proposition~\ref{prop:fw:sequences}, and Appendix~\ref{sec:fw:proofs} gives
-the full proof.
+table it needs comes from Proposition~\ref{prop:fw:sequences} or~\ref{prop:fw:net}, and
+Appendix~\ref{sec:fw:proofs} gives the proof.
 
 Robust detectors can be built in many ways. Ours trains a monotone model under the constraints that
 a direction table sets. Unlike adversarial training, which is costly for malware detectors because

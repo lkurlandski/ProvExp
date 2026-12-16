@@ -434,9 +434,9 @@ of $Z$ outside $Z$.
 \proposition[Sequences of edits]
 \label{prop:fw:sequences}
 {
-Let $D$ be sound for $\mathcal{M}$ over a population $Z$ closed under $\mathcal{M}$. Then for every
-$z \in Z$ and every $\mathbf{x}' \in \mathcal{R}(z)$, the change $x'_j - \varphi_j(z)$ of every
-feature $j$ has a sign in $D_j$.
+Let $D$ be sound for $\mathcal{M}$ over a population $Z$ closed under $\mathcal{M}$. Then $D$ is
+sound for $\mathcal{T}$ over $Z$: for every $z \in Z$ and every $\mathbf{x}' \in \mathcal{R}(z)$,
+the change $x'_j - \varphi_j(z)$ of every feature $j$ has a sign in $D_j$.
 }
 
 \noindent A sequence of edits passes through intermediate inputs, and closure keeps each of them in
@@ -462,3 +462,19 @@ its bound and the edited input stays in $Z$; lower bounds on features that canno
 way. The inputs that hold no item of some unwanted form are such a population: the number of such
 items is a sum, read by the identity and bounded by 0, that cannot rise if no item change in
 $\Delta$ adds such an item or turns another item into one.
+
+Closure is sufficient but not necessary. Suppose an edit adds an item and a later edit changes it.
+The second edit alone may lower a sum that the signature says can only rise, but the two together
+have added one item. What matters to the detector is this net change, from the original input to the
+last.
+
+\proposition[Net changes]
+\label{prop:fw:net}
+{
+Let $\Delta$ be a signature that covers $\mathcal{T}$, the finite sequences of $\mathcal{M}$, over a
+population $Z$. Then $D_\Delta$ is sound for $\mathcal{T}$ over $Z$.
+}
+
+\noindent This is Theorem~\ref{thm:fw:directions} with the sequences as the threat model, and it lets
+the intermediate inputs leave $Z$. The price is that the signature must hold for whole sequences,
+while closure is checked one edit at a time.
