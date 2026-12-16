@@ -113,6 +113,7 @@ from provexp.featuresets.ember2024.fill import past_end_slots
 from provexp.featuresets.ember2024.features import field_range
 from provexp.featuresets.ember2024.features import fix_quirks
 from provexp.featuresets.ember2024.sums import SumsFeatureExtractor
+from provexp.featuresets.ember2024.sums import extractor_for_table
 from provexp.items import ItemTable
 from provexp.reach import ByteEdit
 from provexp.reach import Prediction
@@ -403,8 +404,8 @@ _STATE: dict[str, Any] = {}
 
 def _init_worker(directions: Path, loose: bool, fill: bool = False, db: Optional[Path] = None) -> None:
     warnings.filterwarnings("ignore")
-    sums = SumsFeatureExtractor()
     d = pl.read_csv(directions, infer_schema=False).sort(pl.col("index").cast(pl.Int64))
+    sums = extractor_for_table(d["group"].to_list())
     if d["name"].to_list() != [n.split(":", 1)[1] for n in sums.feature_names]:
         raise RuntimeError(f"{directions} does not list the sums extractor's features in order.")
     ops = LOOSE_OPS if loose else OPS

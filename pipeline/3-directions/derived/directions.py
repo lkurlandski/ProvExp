@@ -82,7 +82,8 @@ from provexp.featuresets.ember2024.directions import every
 from provexp.featuresets.ember2024.directions import signs
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import StringExtractor
-from provexp.featuresets.ember2024.sums import SUMS_GROUPS
+from provexp.featuresets.ember2024.sums import REENCODED_GROUPS
+from provexp.featuresets.ember2024.sums import SumsExportsFeatureExtractor
 from provexp.featuresets.ember2024.sums import SumsFeatureExtractor
 from provexp.reach import Change
 from provexp.reach import Signs as SignSet
@@ -211,7 +212,7 @@ def feature_rule(group: str, name: str, regexes: dict[str, str]) -> Rule:
         return Rule(signs(imp="+-"), "a repeated DLL name overwrites the earlier descriptor's functions",
                     reencoding="imports accumulated per library (quirk fixed)", resigns=signs(imp="+"))
 
-    if group == "exports":
+    if group in ("exports", "exports_split"):
         return Rule(signs(), "no operation touches the exports")
 
     if group == "datadirectories":
@@ -259,7 +260,7 @@ _FILL = False
 _EXTRACTORS: dict[str, PEFeatureExtractor] = {"original": PEFeatureExtractor(), "merged": SumsFeatureExtractor()}
 
 
-def _init(db: Optional[str], loose: bool = False, fill: bool = False) -> None:
+def _init(db: Optional[str], loose: bool = False, fill: bool = False, extractor: str = "sums") -> None:
     """One worker's reader: the file store (`db` None), or a SimpleDB (slow to read by name: one shard per file)."""
     global _READ, _LOOSE, _FILL
     if db is None:
@@ -269,6 +270,8 @@ def _init(db: Optional[str], loose: bool = False, fill: bool = False) -> None:
         _READ = lambda name: bytes(reader.get(name).data)  # noqa: E731
     _LOOSE = loose
     _FILL = fill
+    if extractor == "sums-exports":
+        _EXTRACTORS["merged"] = SumsExportsFeatureExtractor()
 
 
 def _past_end(table: Any) -> list[tuple[str, str]]:
@@ -337,17 +340,19 @@ def write_sums_layout(outdir: Path, sums_rows: list[dict[str, Any]]) -> None:
         out = {"group": row["group"], "name": row["name"]}
         for tm in THREAT_MODELS:
             out[tm] = row[f"{tm}_pre"]
-            out[f"{tm}-control"] = "both" if row["group"] in SUMS_GROUPS else row[f"{tm}_pre"]
+            out[f"{tm}-control"] = "both" if row["group"] in REENCODED_GROUPS else row[f"{tm}_pre"]
         rows.append(out)
     for tm in THREAT_MODELS:
         _write_monotone(outdir, f"{tm}-pre", rows, tm)
         _write_monotone(outdir, f"{tm}-pre-control", rows, f"{tm}-control")
-    reencoded = [f"{row['group']}:{row['name']}" for row in rows if row["group"] in SUMS_GROUPS]
+    reencoded = [f"{row['group']}:{row['name']}" for row in rows if row["group"] in REENCODED_GROUPS]
     (outdir / "reencoded.neutralize.txt").write_text("".join(n + "\n" for n in reencoded))
 
 
 def main_derive(args: Any) -> None:
     """Derive the directions (C4) and compare them with the hand rules (G3)."""
+    if args.extractor == "sums-exports":
+        _EXTRACTORS["merged"] = SumsExportsFeatureExtractor()
     df = pl.read_parquet(args.files)
     if "status" in df.columns:
         df = df.filter(pl.col("status") == "ok")
@@ -362,7 +367,7 @@ def main_derive(args: Any) -> None:
     failing: list[dict[str, Any]] = []
     if args.db is None:
         FileReader().check(names)
-    with Pool(args.workers, initializer=_init, initargs=(None if args.db is None else str(args.db), args.loose, args.fill)) as pool:
+    with Pool(args.workers, initializer=_init, initargs=(None if args.db is None else str(args.db), args.loose, args.fill, args.extractor)) as pool:
         for i, rec in enumerate(pool.imap_unordered(collect, names, chunksize=1)):
             num_pe += rec["is_pe"]
             pre = rec["precondition"]
@@ -457,14 +462,14 @@ def main_derive(args: Any) -> None:
                 row.update({f"op_{op}{suffix}": d_[op] for op in OPS})
                 for tm, tm_ops in THREAT_MODELS.items():
                     row[f"{tm}{suffix}"] = direction(d_, tm_ops)
-                if fs.name in SUMS_GROUPS:
+                if fs.name in REENCODED_GROUPS:
                     for op in OPS:
                         h = hand.signs[op]
                         if set(h) != set(d_[op]):
                             kind = "stricter" if set(h) < set(d_[op]) else "looser" if set(d_[op]) < set(h) else "different"
                             sums_cells.append({"index": j, "group": fs.name, "name": name, "variant": "pre" if pre else "strict", "op": op, "hand": h, "derived": d_[op], "relation": kind})
             for tm, tm_ops in THREAT_MODELS.items():
-                row[f"{tm}_hand"] = direction(hand.signs, tm_ops) if fs.name in SUMS_GROUPS else ""
+                row[f"{tm}_hand"] = direction(hand.signs, tm_ops) if fs.name in REENCODED_GROUPS else ""
             sums_rows.append(row)
     with open(args.outdir / "directions_sums.csv", "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(sums_rows[0].keys()))
@@ -472,7 +477,7 @@ def main_derive(args: Any) -> None:
         writer.writerows(sums_rows)
     cell_schema = {"index": pl.Int64, "group": pl.String, "name": pl.String, "variant": pl.String, "op": pl.String, "hand": pl.String, "derived": pl.String, "relation": pl.String}
     pl.DataFrame(sums_cells, schema=cell_schema).write_csv(args.outdir / "g3_sums_cells.csv")
-    if args.extractor == "sums":
+    if args.extractor != "ember2024":
         write_sums_layout(args.outdir, sums_rows)
     pl.DataFrame(cells, schema={"index": pl.Int64, "group": pl.String, "name": pl.String, "op": pl.String, "hand": pl.String, "derived": pl.String, "relation": pl.String}).write_csv(args.outdir / "g3_cells.csv")
 
@@ -493,7 +498,7 @@ def main_derive(args: Any) -> None:
     summary["cells_by_group_op"] = dict(Counter(f"{c['group']}/{c['op']}/{c['relation']}" for c in cells).most_common())
     summary["threat_model_changes"] = changed
     # G3 for sums: the re-encoded groups' derived directions per threat model against the hand rules'.
-    reencoded_rows = [row for row in sums_rows if row["group"] in SUMS_GROUPS]
+    reencoded_rows = [row for row in sums_rows if row["group"] in REENCODED_GROUPS]
     summary["sums"] = {
         f"{tm}{key}": {"totals": dict(Counter(row[f"{tm}{key}"] for row in reencoded_rows)),
                        "changes": [f"{row['group']}:{row['name']} {row[f'{tm}_hand']} -> {row[f'{tm}{key}']}" for row in reencoded_rows if row[f"{tm}{key}"] != row[f"{tm}_hand"]]}
@@ -518,7 +523,8 @@ def main() -> None:
     parser = ArgumentParser(description=__doc__.split("\n\n")[1])
     parser.add_argument("--outdir", type=Path, default=None, help="Default: artifacts/experiments/a_directions_derived "
                         "(a_directions with --hand).")
-    parser.add_argument("--extractor", type=str, choices=["ember2024", "sums"], default="ember2024")
+    parser.add_argument("--extractor", type=str, choices=["ember2024", "sums", "sums-exports"], default="ember2024",
+                        help="sums-exports: the sums extractor with the exports split by sign (the fill population).")
     parser.add_argument("--hand", action="store_true", help="Read the directions off the hand rules (the G3 oracle).")
     parser.add_argument("--derive", action="store_true", help="Derive the directions (C4): the default, kept for the "
                         "older run scripts.")
@@ -538,6 +544,8 @@ def main() -> None:
         raise ValueError("--fill refines the widened population: pass --loose too.")
     if args.outdir is None:
         args.outdir = Path("artifacts/experiments/a_directions" if args.hand else "artifacts/experiments/a_directions_derived")
+    if args.hand and args.extractor == "sums-exports":
+        raise ValueError("The hand rules cover the sums extractor without the split exports.")
     if not args.hand:
         main_derive(args)
         return
@@ -579,7 +587,7 @@ def main() -> None:
                 # The sums extractor's imports are merged, so they take the quirk-fixed directions.
                 merged = (sums or variant == "-quirkfixed") and row["group"] == "imports"
                 d = str(row[f"{tm}_reencoded" if merged else tm])
-                if variant == "-control" and row["group"] in SUMS_GROUPS:
+                if variant == "-control" and row["group"] in REENCODED_GROUPS:
                     d = "both"
                 if d == "both":
                     drop.append(f"{row['group']}:{row['name']}")
@@ -589,7 +597,7 @@ def main() -> None:
             (args.outdir / f"{tm}{variant}.monotone.tsv").write_text("".join(m + "\n" for m in mono))
     if sums:
         # The re-encoded groups alone, for the unconstrained reference on the same store.
-        reencoded = [f"{row['group']}:{row['name']}" for row in rows if row["group"] in SUMS_GROUPS]
+        reencoded = [f"{row['group']}:{row['name']}" for row in rows if row["group"] in REENCODED_GROUPS]
         (args.outdir / "reencoded.neutralize.txt").write_text("".join(n + "\n" for n in reencoded))
     totals = {key: {d: sum(g.get(d, 0) for g in groups.values()) for d in ("fixed", "up", "down", "both")}
               for key, groups in summary.items()}

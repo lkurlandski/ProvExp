@@ -14,10 +14,13 @@ import numpy as np
 import pefile
 import pytest
 
+from provexp.featuresets.ember2024.features import ExportsInfo
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import fix_quirks
 from provexp.featuresets.ember2024.sums import SUMS_GROUPS
 from provexp.featuresets.ember2024.sums import BodyByteEntropyHistogram
+from provexp.featuresets.ember2024.sums import ExportsSplit
+from provexp.featuresets.ember2024.sums import SumsExportsFeatureExtractor
 from provexp.featuresets.ember2024.sums import SumsFeatureExtractor
 from provexp.featuresets.ember2024.sums import body_layout
 from provexp.featuresets.ember2024.sums import body_regions
@@ -209,3 +212,33 @@ class TestSignedBucket:
         x = FeatureHasher(50, input_type="pair").transform([[(key, 2.5)]]).toarray()[0]
         b, sign = signed_bucket(50, key)
         assert x[b] == 2.5 * sign and np.count_nonzero(x) == 1
+
+
+################################################################################
+# The exports split by sign
+################################################################################
+
+
+class TestExportsSplit:
+
+    def test_split(self, sample: tuple[bytes, np.ndarray]) -> None:
+        # The sums extractor's features come first, unchanged; positive minus negative part is the signed bucket; and
+        # the readouts over the items reproduce the group.
+        data, x = sample
+        split = SumsExportsFeatureExtractor()
+        y = split.feature_vector(data)  # type: ignore[no-untyped-call]
+        np.testing.assert_array_equal(y[: len(x)], x)
+        parts = y[len(x):].reshape(2, 128)
+        assert (parts >= 0).all()
+        np.testing.assert_array_equal(parts[0] - parts[1], x[INDEX["exports:export_hash_0"]:][:128])
+        np.testing.assert_array_equal(evaluate(split.item_table(data), split.readouts)[len(x):], y[len(x):])
+
+    def test_process(self) -> None:
+        # Names of both hash signs, one repeated, and an ordinal: the parts count each once, and their difference is
+        # thrember's signed hash.
+        names = ["Run", "Start", "Run", "DllMain", "ordinal7", "Stop", "Zlast"]
+        parts = ExportsSplit().process_raw_features(names).reshape(2, 128)
+        assert parts.sum() == len(names) and (parts.sum(axis=1) > 0).all()
+        signed = ExportsInfo().process_raw_features(names)  # type: ignore[no-untyped-call]
+        np.testing.assert_array_equal(parts[0] - parts[1], signed[1:])
+        assert not ExportsSplit().process_raw_features([]).any()

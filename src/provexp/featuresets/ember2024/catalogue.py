@@ -217,7 +217,7 @@ PAST_END_KINDS = (
     ("datadirectories", "relocs"), ("datadirectories", "field"), ("header", "field"),
     ("authenticode", "certificate_table"),
     ("body_histogram", "body_bytes"), ("body_byteentropy", "body_window"), ("body_strings", "body_string"),
-    ("section_split", "section"),
+    ("section_split", "section"), ("exports_split", "export"),
 )
 
 # The loader-ignored header fields (`hdr`; pipeline/5-attacks/adaptive/adaptive.py, HDR_FIELDS).
@@ -281,8 +281,10 @@ FILL_GROW_FAMILIES: dict[tuple[str, str], frozenset[str]] = {
     ("section", "section"): frozenset({"section:entropy_hash"}),
     ("section_split", "section"): frozenset({"section_split:entropy"}),
 }
-# The kinds whose directories may lie wholly past the end in the fill population: filling can only make them appear.
-FILL_APPEAR =(("imports", "import"), ("imports", "library"), ("exports", "export"))
+# The kinds a fill can only add: in the fill population every import and export the parser reads lies inside the file, so
+# a fill brings new ones and leaves those as they are (`Change.keeps`), although the parser reads them in sequence.
+# Checked on the 14,448 incomplete detected test malware (docs/evidence/closure-options/inside.py, 2026-12-16).
+FILL_APPEAR = (("imports", "import"), ("imports", "library"), ("exports", "export"), ("exports_split", "export"))
 
 
 # The kinds whose bytes the loader reads wherever they lie (import, export, and relocation data, the signature).
@@ -424,7 +426,7 @@ def declared_changes(profiles: Mapping[tuple[str, str], KindProfile], regex_mono
                      for how in hows]
         past_end += [Change("grow", kind, group=group, families=families)
                      for (group, kind), families in FILL_GROW_FAMILIES.items() if group in groups]
-        past_end += [Change("add", kind, group=group) for group, kind in FILL_APPEAR if group in groups]
+        past_end += [Change("add", kind, group=group, keeps=True) for group, kind in FILL_APPEAR if group in groups]
     insertion = content + in_place + past_end + [
         # The gap's content joins the file; every window after it is re-tiled, and strings can merge across it.
         Change("flag", "window"),

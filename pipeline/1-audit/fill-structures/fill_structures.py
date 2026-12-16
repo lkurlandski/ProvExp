@@ -60,6 +60,7 @@ from provexp.featuresets.ember2024.fill import import_blob
 from provexp.featuresets.ember2024.fill import past_end_slots
 from provexp.featuresets.ember2024.fill import reloc_blob
 from provexp.featuresets.ember2024.sums import SumsFeatureExtractor
+from provexp.featuresets.ember2024.sums import extractor_for_table
 
 # NOTE: a fill adds at most this many bytes; larger fills (headers declaring huge sections) are
 # skipped and counted, not extracted (one such file took 51 GB in the first run).
@@ -220,22 +221,25 @@ def second_append(filled: bytes, spec: dict[str, Any], rng: np.random.Generator)
                            np.asarray(sums.feature_vector(again)))  # type: ignore[no-untyped-call]
     named = [f"{names[i]} {s}" for i, s in sorted(moves.items())]
     return {"second_moves": named,
-            "second_import_export_moves": [m for m in named if m.startswith(("imports:", "exports:"))],
+            "second_import_export_moves": [m for m in named if m.startswith(("imports:", "exports"))],
             "second_violations_fill": [f"{names[i]} {s} (allowed '{a}')"
                                        for i, s, a in violations(moves, _W["fill"])]}
 
 
 def _column(path: Path, names: list[str]) -> list[str]:
+    """The table's append column. A re-encoding the table was derived without counts as fixed."""
     d = pl.read_csv(path, infer_schema=False).sort(pl.col("index").cast(pl.Int64))
-    if d["name"].to_list() != [n.split(":", 1)[1] for n in names]:
+    listed = [f"{g}:{n}" for g, n in zip(d["group"], d["name"])]
+    if listed != names[: len(listed)] or any(
+            not n.startswith("exports_split:") for n in names[len(listed):]):
         raise RuntimeError(f"{path} does not list the sums extractor's features in order.")
-    return [s or "" for s in d["op_app_pre"].to_list()]
+    return [s or "" for s in d["op_app_pre"].to_list()] + [""] * (len(names) - len(listed))
 
 
 def _init(db: str, fill: str, loose: str) -> None:
     warnings.filterwarnings("ignore")
     reader = SimpleDBReader(SimpleDB(Path(db), check=False))
-    sums = SumsFeatureExtractor()
+    sums = extractor_for_table(pl.read_csv(fill, infer_schema=False)["group"].to_list())
     _W.update(read=lambda name: bytes(reader.get(name).data), sums=sums,
               merged=fix_quirks(PEFeatureExtractor()),
               fill=_column(Path(fill), sums.feature_names),

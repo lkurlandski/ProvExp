@@ -28,6 +28,7 @@ bytes, windows, and strings, an in-place write outside the body regions does not
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from dataclasses import replace
 from functools import lru_cache
@@ -39,6 +40,7 @@ import pefile
 from sklearn.feature_extraction import FeatureHasher
 
 from provexp.featuresets.ember2024.features import ByteEntropyHistogram
+from provexp.featuresets.ember2024.features import ExportsInfo
 from provexp.featuresets.ember2024.features import FeatureType
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import Range
@@ -55,6 +57,7 @@ from provexp.items import Item
 from provexp.items import ItemTable
 from provexp.items import Readout
 from provexp.items import Term
+from provexp.items import feature_hash
 
 __all__ = [
     "SUMS_GROUPS",
@@ -397,11 +400,56 @@ class SectionSplitBuckets(FeatureType):
         return [Identity(f"section_split:{kind}", 0, 2 * 50) for kind in ("size", "vsize", "entropy", "characteristics")]
 
 
+class ExportsSplit(FeatureType):
+    """
+    thrember's signed export hash, each bucket split into the number of exports hashed into it with a positive sign and
+    the number with a negative sign. The first minus the second is the original bucket. An added export lowers a signed
+    bucket half the time, but can only raise these counts.
+    """
+
+    name = "exports_split"
+    dim = 2 * 128
+
+    def __init__(self) -> None:
+        self._exports = ExportsInfo()  # type: ignore[no-untyped-call]
+
+    def raw_features(self, bytez: bytes, pe: Optional[pefile.PE]) -> list[str]:  # type: ignore[override]
+        raw: list[str] = self._exports.raw_features(bytez, pe)  # type: ignore[no-untyped-call]
+        return raw
+
+    def process_raw_features(self, raw_obj: list[str]) -> np.ndarray:
+        out = np.zeros(self.dim, dtype=np.float32)
+        buckets, signs = feature_hash(128, raw_obj)
+        np.add.at(out, buckets + np.where(signs < 0, 128, 0), 1)
+        return out
+
+    @property
+    def feature_names(self) -> list[str]:
+        return [f"export_hash_{i}_{part}" for part in ("pos", "neg") for i in range(128)]
+
+    def items(self, bytez: bytes, pe: Optional[pefile.PE] = None) -> ItemTable:
+        """The exports, as `ExportsInfo` records them, each counted in the part its key's hash sign picks."""
+        table = self._exports.items(bytez, pe)
+        items = []
+        for item in table.items:
+            (t,) = (t for t in item.terms if t.op == "hashed")
+            index = t.index + (128 if t.sign < 0 else 0)
+            items.append(replace(item, terms=(
+                Term("split", "exports_split:hash", index=index, key=t.key, ranges=t.ranges),)))
+        return ItemTable(len(bytez), {"exports_split:hash": 2 * 128}, items)
+
+    @property
+    def readouts(self) -> list[Readout]:
+        return [Identity("exports_split:hash", 0, 2 * 128)]
+
+
 ################################################################################
 # Extractor
 ################################################################################
 
 SUMS_GROUPS = ("body_histogram", "body_byteentropy", "body_strings", "section_split")
+# Every re-encoded group: `SUMS_GROUPS` and the one only `SumsExportsFeatureExtractor` has.
+REENCODED_GROUPS = SUMS_GROUPS + ("exports_split",)
 
 
 class SumsFeatureExtractor(PEFeatureExtractor):
@@ -419,3 +467,21 @@ class SumsFeatureExtractor(PEFeatureExtractor):
         self.dim = sum(fe.dim for fe in self.features)
         if tuple(fe.name for fe in self.features[-len(SUMS_GROUPS):]) != SUMS_GROUPS:
             raise RuntimeError("The re-encoded groups are out of order.")
+
+
+class SumsExportsFeatureExtractor(SumsFeatureExtractor):
+    """
+    `SumsFeatureExtractor` followed by the exports split by sign (`ExportsSplit`), for the fill population, where an
+    edit can add exports. NOTE: a class of its own, so that the stores, tables and detectors of `SumsFeatureExtractor`
+    stay valid.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.features = self.features + [ExportsSplit()]
+        self.dim = sum(fe.dim for fe in self.features)
+
+
+def extractor_for_table(groups: Iterable[str]) -> SumsFeatureExtractor:
+    """The sums extractor a direction table was derived for, from the table's feature groups."""
+    return SumsExportsFeatureExtractor() if ExportsSplit.name in set(groups) else SumsFeatureExtractor()

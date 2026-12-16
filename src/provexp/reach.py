@@ -710,6 +710,8 @@ class Change:
         attrs: See above.
         keys: For add, the domain of hashed and keyed keys.
         entries: Signs given explicitly to entries (e.g., a field set to zero: down), on top of the above.
+        keeps: For add, whether the existing items of the kind are known to stay as they are. Otherwise (the default)
+            adding an item of a kind whose items are not local may change them (A2).
     """
 
     how: ChangeHow
@@ -719,6 +721,7 @@ class Change:
     attrs: Optional[frozenset[str]] = None
     keys: Optional[tuple[str, ...]] = None
     entries: Optional[tuple[tuple[Entry, Signs], ...]] = None
+    keeps: bool = False
 
 
 @dataclass
@@ -799,7 +802,7 @@ def envelope(changes: Sequence[Change], profiles: Mapping[tuple[str, str], KindP
         how = c.how
         for p in matched:
             # A2: adding or removing items of a kind whose items are not local can change the existing ones.
-            if how in ("add", "remove") and not p.local:
+            if how in ("add", "remove") and not p.local and not c.keeps:
                 for key, tp in p.terms.items():
                     for e in _entries(key, tp, sizes[key[0]]):
                         _add(sums, e, BOTH)

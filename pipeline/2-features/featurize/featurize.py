@@ -54,6 +54,7 @@ from provexp.featuresets.ember2024 import features as ember2024_features
 from provexp.featuresets.ember2024 import sums as sums_module
 from provexp.featuresets.ember2024.expert import ExpertFeatureExtractor
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
+from provexp.featuresets.ember2024.sums import SumsExportsFeatureExtractor
 from provexp.featuresets.ember2024.sums import SumsFeatureExtractor
 
 
@@ -63,6 +64,7 @@ MAX_LENGTH = 4_000_000
 EXTRACTORS: dict[str, type[PEFeatureExtractor]] = {
     "ember2024": PEFeatureExtractor,
     "sums": SumsFeatureExtractor,
+    "sums-exports": SumsExportsFeatureExtractor,
     "expert": ExpertFeatureExtractor,
 }
 
@@ -234,7 +236,7 @@ def write_manifest(root: Path, splits: list[str], extractor: str = "ember2024", 
         "dim": instance.dim,
         "feature_names": instance.feature_names,
         "extractor_sha256": hashlib.sha256(extractor_file.read_bytes()).hexdigest(),
-        "sums_sha256": hashlib.sha256(Path(sums_module.__file__).read_bytes()).hexdigest() if extractor == "sums" else None,
+        "sums_sha256": hashlib.sha256(Path(sums_module.__file__).read_bytes()).hexdigest() if extractor.startswith("sums") else None,
         "expert_sha256": hashlib.sha256(Path(expert_module.__file__).read_bytes()).hexdigest() if extractor == "expert" else None,
         "max_length": MAX_LENGTH,
         "packages": {p: importlib.metadata.version(p) for p in ("numpy", "pefile", "signify", "scikit-learn", "py-tlsh")},

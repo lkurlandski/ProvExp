@@ -325,6 +325,13 @@ class TestVocabulary:
 
 class TestEnvelope:
 
+    def test_keeps(self) -> None:
+        # Adding an item of a kind that is not local may change the others, unless they are known to stay.
+        item = Item("x", terms=(Term("count", "n"),), group="g", local=False)
+        profiles, sizes = profile_kinds([ItemTable(2, {"n": 1}, [item])])
+        assert envelope([Change("add", "x")], profiles, sizes).entry("n", 0) == BOTH
+        assert envelope([Change("add", "x", keeps=True)], profiles, sizes).entry("n", 0) == UP
+
     def test_add_remove(self, vocab: tuple[dict, dict]) -> None:  # type: ignore[type-arg]
         env = envelope([Change("add", "run")], *vocab)
         assert env.entry("n", 0) == UP and env.entry("len", 0) == UP and env.entry("h", 0) == FIXED

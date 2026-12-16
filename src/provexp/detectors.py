@@ -16,6 +16,7 @@ from provexp.featuresets.ember2024.catalogue import passes_precondition
 from provexp.featuresets.ember2024.expert import ExpertFeatureExtractor
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import fix_quirks
+from provexp.featuresets.ember2024.sums import SumsExportsFeatureExtractor
 from provexp.featuresets.ember2024.sums import SumsFeatureExtractor
 
 __all__ = ["MAX_LENGTH", "THRESHOLD_SPLITS", "byte_room", "calibrate_threshold", "detection_at", "model_threshold", "group_evasion", "make_extractor", "parse_defenses",
@@ -50,6 +51,8 @@ def make_extractor(features: Path) -> PEFeatureExtractor:
     extractor: PEFeatureExtractor
     if manifest["feature_set"] == "ember2024-sums":
         extractor = SumsFeatureExtractor()
+    elif manifest["feature_set"] == "ember2024-sums-exports":
+        extractor = SumsExportsFeatureExtractor()
     elif manifest["feature_set"] == "ember2024-expert":
         extractor = ExpertFeatureExtractor()
     else:

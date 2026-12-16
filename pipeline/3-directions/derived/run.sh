@@ -21,7 +21,7 @@
 # Knobs: FILES and CHECK_FILES (the corpus and the check's; CHECK_FILES="" skips it), DB and CHECK_DB (a SimpleDB to
 # read them from instead of the file store, which holds both lists since session 102), LIMIT (only the first N files
 # of each list; smoke tests), VARIANTS (default "strict loose"; `fill`: the loose tables over the fill population,
-# incomplete files included, catalogue.FILL_PAST_END).
+# incomplete files included, catalogue.FILL_PAST_END; `fill-exports`: the same with the exports split by sign).
 # Cost (job 1011166, 2026-11-16): 54 min on 72 cores, 38 CPU-h, peak 200.5 GiB (memory: the vocabularies); job
 # 1243542 (2026-11-20, with hgr, from the SimpleDB): 55 min, 38 CPU-h, peak 240.5 GiB.
 set -euo pipefail
@@ -40,11 +40,13 @@ mkdir -p "$OUT/logs"
 derive() {  # variant, file list, database (empty: the file store), output directory, log
   LOOSE=()
   if [[ $1 == loose ]]; then LOOSE=(--loose); fi
-  if [[ $1 == fill ]]; then LOOSE=(--loose --fill); fi
+  if [[ $1 == fill* ]]; then LOOSE=(--loose --fill); fi
+  EXTRACTOR=sums
+  if [[ $1 == fill-exports ]]; then EXTRACTOR=sums-exports; fi
   READ=()
   if [[ -n $3 ]]; then READ=(--db "$3"); fi
   python pipeline/3-directions/derived/directions.py \
-    --extractor sums \
+    --extractor "$EXTRACTOR" \
     "${LOOSE[@]}" \
     --files "$2" \
     "${READ[@]}" \
