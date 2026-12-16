@@ -67,6 +67,8 @@ __all__ = [
     "file_region_changes",
     "declared_changes",
     "section_table_end",
+    "first_section_data",
+    "gap_inside_section",
     "plain_layout",
     "precondition",
     "passes_precondition",
@@ -482,6 +484,28 @@ def section_table_end(pe: pefile.PE) -> int:
     return int(pe.DOS_HEADER.e_lfanew + 4 + 20 + pe.FILE_HEADER.SizeOfOptionalHeader + 40 * pe.FILE_HEADER.NumberOfSections)
 
 
+def first_section_data(pe: pefile.PE) -> Optional[int]:
+    """Where `shf` inserts its gap: the first section data that starts past the headers (None if there is none)."""
+    return min((s.PointerToRawData for s in pe.sections
+                if s.SizeOfRawData and s.PointerToRawData >= pe.OPTIONAL_HEADER.SizeOfHeaders), default=None)
+
+
+def gap_inside_section(pe: pefile.PE) -> bool:
+    """
+    True if a gap that `shf` or `hgr` inserts would land inside a section's data, as the extractor reads it: a section
+    that starts in the headers and runs past the first section after them, or one whose unaligned pointer pefile rounds
+    down. The gap then pushes the section's own bytes out of it. NOTE: `hgr` declines a file with a section that starts
+    in the headers, so SizeOfHeaders counts only where there is none.
+    """
+    headers = pe.OPTIONAL_HEADER.SizeOfHeaders
+    sections = [s for s in pe.sections if s.SizeOfRawData]
+    first = first_section_data(pe)
+    points = [] if first is None else [first]
+    if all(s.PointerToRawData >= headers for s in sections):
+        points.append(headers)
+    return any(lo < at < hi for lo, hi in map(section_data_range, sections) for at in points)
+
+
 def plain_layout(pe: pefile.PE) -> bool:
     """
     The layout clauses of the precondition (run 104, G7): the file's layout is one in which the operations move only what
@@ -495,6 +519,9 @@ def plain_layout(pe: pefile.PE) -> bool:
         - the section table ends within SizeOfHeaders (otherwise the table runs into the body, which the sums
           re-encoding counts, and the insertions' pointer updates write body bytes: two files of the 2,000 in the
           catalogue check, with hundreds of sections; session 102);
+        - no gap inserted before the first section or after the headers lands inside a section (`gap_inside_section`;
+          otherwise the gap pushes that section's bytes out of it, and body counts fall: 4 of the 160,223 detected test
+          malware that passed the other clauses, 2026-12-16);
         - pefile's overlay starts where a section's raw data (or the optional header) ends, not at the end of a data
           directory's declared extent (a section inserted there would split an unclaimed body run). Under LIEF's
           overlay rule (installed by `features` since 2026-11-13, R7) this clause always holds.
@@ -510,7 +537,7 @@ def plain_layout(pe: pefile.PE) -> bool:
     e_lfanew = pe.DOS_HEADER.e_lfanew
     if e_lfanew < DOS_HEADER_SIZE or any(s.SizeOfRawData and section_data_range(s)[0] < e_lfanew for s in sections):
         return False
-    if section_table_end(pe) > oh.SizeOfHeaders:
+    if section_table_end(pe) > oh.SizeOfHeaders or gap_inside_section(pe):
         return False
     overlay = pe.get_overlay_data_start_offset()
     if overlay is not None:
@@ -804,10 +831,10 @@ def write_gap(z: bytes, at_pe_header: bool, gap: bytes) -> Optional[Written]:
         if oh.SizeOfHeaders + k > first_rva:
             return None
     else:
-        data = [s.PointerToRawData for s in pe.sections if s.SizeOfRawData and s.PointerToRawData >= oh.SizeOfHeaders]
-        if not data:
+        first = first_section_data(pe)
+        if first is None:
             return None
-        at = min(data)
+        at = first
 
     # NOTE: on a truncated file the first section's data can start past the end; the gap then goes at the end (as the
     # original writer's slicing put it, runs 107 and 117), and the pointers past `at` are still raised.

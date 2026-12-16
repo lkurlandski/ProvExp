@@ -22,6 +22,7 @@ from provexp.featuresets.ember2024.catalogue import SECURITY_ENTRY
 from provexp.featuresets.ember2024.catalogue import plain_layout
 from provexp.featuresets.ember2024.catalogue import predict_add_imports
 from provexp.featuresets.ember2024.catalogue import predict_add_section
+from provexp.featuresets.ember2024.catalogue import gap_inside_section
 from provexp.featuresets.ember2024.catalogue import new_section_slot
 from provexp.featuresets.ember2024.catalogue import predict_header_growth
 from provexp.featuresets.ember2024.catalogue import predict_insert_gap
@@ -105,6 +106,22 @@ class TestPlainLayout:
         lo, _ = field_range(pe.OPTIONAL_HEADER, "SizeOfHeaders")
         end = pe.DOS_HEADER.e_lfanew + 24 + pe.FILE_HEADER.SizeOfOptionalHeader + 40 * pe.FILE_HEADER.NumberOfSections
         assert not plain_layout(_pe(_put(sample, lo, end - 8)))
+
+    def test_gap_inside_section(self, sample: bytes) -> None:
+        pe = _pe(sample)
+        headers = pe.OPTIONAL_HEADER.SizeOfHeaders
+        sections = sorted((s for s in pe.sections if s.SizeOfRawData and s.PointerToRawData >= headers),
+                          key=lambda s: s.PointerToRawData)
+        if len(sections) < 2 or headers < 0x400:
+            pytest.skip("Needs two sections with data after the headers, and room to start one inside them.")
+        # The first section now starts inside the headers and runs into the second, where `shf` would insert its gap.
+        first, second = sections[:2]
+        start = headers - 0x200
+        z = _put(sample, first.get_file_offset() + 20, start)
+        z = _put(z, first.get_file_offset() + 16, second.PointerToRawData + 0x200 - start)
+        assert not gap_inside_section(pe)
+        assert gap_inside_section(_pe(z))
+        assert not plain_layout(_pe(z))
 
     def test_overlay_past_last_raw_data(self, sample: bytes) -> None:
         pe = _pe(sample)
