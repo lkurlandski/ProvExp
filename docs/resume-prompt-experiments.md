@@ -1,6 +1,10 @@
 # Resume: experiments
 
-## Now (2026-12-14): submit the A1 sweep on tigris
+**Done (checked 2026-12-16): the A1 sweep below has run.** Do not submit it again. No log has the
+fallback warning. The result is in `docs/limitations-analysis.md` (*Not caused by this work: the
+price*) and still has to be read with the user, who decides whether to adopt its settings.
+
+## The A1 sweep on tigris (2026-12-14; done)
 
 **Task for a session on tigris's head node:** submit the model-selection sweep for the LightGBM
 detectors (decision 18; plan in `docs/evaluation-plan.md`, section "Next round"), and, once it has

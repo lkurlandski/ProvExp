@@ -18,11 +18,10 @@ retraining 387 of 954, smoothing 46 of 868.
 
 **Next round.** Being planned with the user (`docs/resume-prompt-pivot.md`). In order:
 1. PE first.
-2. A dedicated analysis of the price (8.8 points at 1% FPR, 20.8 at 0.1%).
-3. The population hole (decision 19): option (c), the guarantee for the net change from the
-   original. 87.3% of the test malware certified (before: 80.2%), 88.5% detected (88.6%), and the
-   sequence check held. Escaping the population is not addressed, and no attack has been run on
-   the new detector.
+2. The price: 8.8 points at 1% FPR and 20.8 at 0.1% in the paper. The sweep of longer training
+   finished: 4.7 and 13.2.
+3. The population hole (decision 19): option (c) certifies 87.3% of the test malware (before:
+   80.2%) and detects 88.5% (88.6%).
 4. Table 3's expansion, gated on the price work.
 5. A literature count of sandbox use.
 
@@ -31,19 +30,21 @@ the manuscript.
 
 ## Next
 
-Recap the population hole with the user before any new work: the problem, what we did, how well it
-worked, strengths and weaknesses (`docs/resume-prompt-limits.md`).
+The plan in `docs/limitations-analysis.md`, one element per session. Element 1: close the escapes
+(`docs/resume-prompt-limits.md`).
 
 ## Waiting on the user
 
-- The next round's plan (above).
-- After the recap: more work on (c)'s limitations, the attacks on its detector, or the price.
+- Whether to adopt the sweep's settings. It changes the detectors behind Table 3.
+- Which header writes join the threat model (element 1).
 - Whether the 0.1% FPR cells stay in Table 3 (if so, Either may need its own 0.1% thresholds).
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
 
 ## Open items in the manuscript
 
+- 5.4 calls the incomplete files "whole files, not damaged copies", which we cannot support
+  (element 4).
 - Appendix E's moved text needs its own pass.
 - Section 4: how to present training on the sums (TODO in `_d2_detectors.tex`), and its last
   sentence about section 6.
