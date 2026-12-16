@@ -30,8 +30,8 @@ the manuscript.
 
 ## Next
 
-Element 1 of `docs/limitations-analysis.md`: option B for the image size is being measured on tigris.
-Two holes in the population were closed on the way. Start from `docs/resume-prompt-limits.md`.
+Element 1 of `docs/limitations-analysis.md`: option B for the image size is being measured on
+tigris. Two holes in the population were closed on the way. Start: `docs/resume-prompt-limits.md`.
 
 ## Waiting on the user
 
@@ -51,9 +51,9 @@ Two holes in the population were closed on the way. Start from `docs/resume-prom
   sentence about section 6.
 - Section 2's closing sentence and the contributions wait for the introduction.
 - 5.1's overlay paragraph is a candidate for Appendix D (user).
-- Small fixes from the simulated review: R4, R5, R15 and R21 (`docs/reviews/2026-11-12-triage.md`).
-  The user rejected parts of R4 and R5, so check before applying any.
-- A comparison with Tsingenopoulos et al. is the user's call.
+- Fixes R4, R5, R15 and R21 (`docs/reviews/2026-11-12-triage.md`). The user rejected parts of R4
+  and R5: check first.
+- Comparing with Tsingenopoulos et al. is the user's call.
 
 ## Open items elsewhere
 
