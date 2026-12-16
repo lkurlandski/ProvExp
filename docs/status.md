@@ -12,9 +12,9 @@ with attack columns by threat model. The user found it strong. Its numbers are f
 detector before (c). The hand analysis and the defenses that learn from edits are in Appendix E.
 The introduction, discussion, abstract, ethics and open science are empty, and come last.
 
-**Experiments.** The first round's batch (`docs/evaluation-plan.md`) is finished and its tables are
-rebuilt. No certified file was evaded. Kept under every attack: Derived-Sums 817 of 817, Either flags 771
-of 948, adversarial retraining 387 of 954, smoothing 46 of 868.
+**Experiments.** The first round is finished (`docs/evaluation-plan.md`). No certified file was
+evaded. Kept under every attack: Derived-Sums 817 of 817, Either flags 771 of 948, adversarial
+retraining 387 of 954, smoothing 46 of 868.
 
 **Next round.** Being planned with the user (`docs/resume-prompt-pivot.md`). In order:
 1. PE first.
