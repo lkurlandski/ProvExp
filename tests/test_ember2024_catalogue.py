@@ -23,6 +23,8 @@ from provexp.featuresets.ember2024.catalogue import plain_layout
 from provexp.featuresets.ember2024.catalogue import predict_add_imports
 from provexp.featuresets.ember2024.catalogue import predict_add_section
 from provexp.featuresets.ember2024.catalogue import gap_inside_section
+from provexp.featuresets.ember2024.catalogue import misaligned_data
+from provexp.featuresets.ember2024.catalogue import section_table_cut
 from provexp.featuresets.ember2024.catalogue import new_section_slot
 from provexp.featuresets.ember2024.catalogue import predict_header_growth
 from provexp.featuresets.ember2024.catalogue import predict_insert_gap
@@ -122,6 +124,37 @@ class TestPlainLayout:
         assert not gap_inside_section(pe)
         assert gap_inside_section(_pe(z))
         assert not plain_layout(_pe(z))
+
+    def test_section_table_cut(self, sample: bytes) -> None:
+        pe = _pe(sample)
+        last = pe.sections[-1].get_file_offset()
+        # The last header all zero: pefile stops before it. With only its name left, a rename would do the same.
+        for header in (b"\x00" * 40, b".name".ljust(40, b"\x00")):
+            z = sample[:last] + header + sample[last + 40:]
+            assert section_table_cut(_pe(z))
+            assert not plain_layout(_pe(z), image=True)
+        assert not section_table_cut(pe)
+
+    def test_misaligned_data(self, sample: bytes) -> None:
+        pe = _pe(sample)
+        s = next((s for s in pe.sections if s.SizeOfRawData), None)
+        if s is None:
+            pytest.skip("No section with raw data.")
+        z = _put(sample, s.get_file_offset() + 20, s.PointerToRawData + 10)
+        lo, _ = field_range(pe.OPTIONAL_HEADER, "FileAlignment")
+        assert not misaligned_data(pe)
+        for edited in (z, _put(sample, lo, 720)):
+            assert misaligned_data(_pe(edited))
+            assert not plain_layout(_pe(edited), image=True)
+
+    def test_image_admitted(self, sample: bytes) -> None:
+        pe = _pe(sample)
+        lo, _ = field_range(pe.OPTIONAL_HEADER, "SizeOfImage")
+        z = _put(sample, lo, pe.OPTIONAL_HEADER.SizeOfImage + 0x100000)
+        assert plain_layout(_pe(z), image=True)
+        assert not plain_layout(_pe(z))
+        # Below where the sections end, the file stays out: that write is still an escape.
+        assert not plain_layout(_pe(_put(sample, lo, 0x1000)), image=True)
 
     def test_overlay_past_last_raw_data(self, sample: bytes) -> None:
         pe = _pe(sample)

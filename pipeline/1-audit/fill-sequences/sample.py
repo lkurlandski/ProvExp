@@ -7,6 +7,9 @@ Outputs, in `{outdir}/`:
     files.parquet   name, group ("export" or "random"), length, missing (the section data past the end, in bytes)
     files.sqlite    the files (provexp.data.filestore)
 
+With `--base` (option B for the image size): an earlier sample's files that are still in the population, and every
+incomplete file that only admitting too large an image brings in (group "admitted").
+
 Usage:
     python pipeline/1-audit/fill-sequences/sample.py \
         --clauses artifacts/scaleup/1-audit/population/detected-monotone-sums-fill/clauses/files.parquet \
@@ -46,6 +49,16 @@ def draw(clauses: pl.DataFrame, num_random: int, seed: int) -> pl.DataFrame:
     return both.sample(fraction=1.0, shuffle=True, seed=seed).select("name", "group", "length", "missing")
 
 
+def extend(base: pl.DataFrame, clauses: pl.DataFrame, seed: int) -> pl.DataFrame:
+    """The files of an earlier sample still in the population with too large an image admitted, and those it admits."""
+    d = clauses.filter((pl.col("category_loose") == "incomplete") & pl.col("in_population_fill_image")).sort("name")
+    d = d.with_columns((pl.col("max_section_end") - pl.col("length")).clip(0).alias("missing"))
+    kept = base.join(d.select("name"), on="name", how="semi")
+    admitted = d.filter(~pl.col("in_population_fill")).with_columns(pl.lit("admitted").alias("group"))
+    both = pl.concat([kept, admitted.select("name", "group", "length", "missing")])
+    return both.sample(fraction=1.0, shuffle=True, seed=seed)
+
+
 def main() -> None:
     parser = ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--clauses", type=Path, required=True)
@@ -54,8 +67,13 @@ def main() -> None:
     parser.add_argument("--num_random", type=int, default=1000)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--workers", type=int, default=16)
+    parser.add_argument("--base", type=Path, default=None, help="An earlier sample to extend (option B).")
     args = parser.parse_args()
-    files = draw(pl.read_parquet(args.clauses), args.num_random, args.seed)
+    clauses = pl.read_parquet(args.clauses)
+    if args.base is None:
+        files = draw(clauses, args.num_random, args.seed)
+    else:
+        files = extend(pl.read_parquet(args.base), clauses, args.seed)
     print(files["group"].value_counts(sort=True).rows(), flush=True)
     args.outdir.mkdir(parents=True, exist_ok=True)
     n = build_store(args.outdir / "files.sqlite", [(files["name"].to_list(), args.db)], args.workers)

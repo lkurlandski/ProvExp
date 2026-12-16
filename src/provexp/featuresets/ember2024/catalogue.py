@@ -69,6 +69,8 @@ __all__ = [
     "section_table_end",
     "first_section_data",
     "gap_inside_section",
+    "section_table_cut",
+    "misaligned_data",
     "plain_layout",
     "precondition",
     "passes_precondition",
@@ -229,6 +231,7 @@ HDR_FIELDS = (
 )
 DEBUG_ENTRY, SECURITY_ENTRY = 6, 4
 DOS_HEADER_SIZE = 64
+SECTOR = 512  # pefile rounds PointerToRawData down to a multiple of it, whatever FileAlignment is
 
 # The operations derived from the bytes they write: (zero content, the change of kinds whose locating ranges they
 # write, whether the write keeps every item's location, changes added whenever it writes a locating range).
@@ -511,6 +514,29 @@ def gap_inside_section(pe: pefile.PE) -> bool:
     return any(lo < at < hi for lo, hi in map(section_data_range, sections) for at in points)
 
 
+def section_table_cut(pe: pefile.PE) -> bool:
+    """
+    True if pefile reads fewer sections than the header declares, or would after a rename: it stops at a header it
+    finds malformed or all zero, so moving file offsets can bring the sections after it back, clearing the name of a
+    header that holds nothing else ends the list there, and a section added at its end is never read.
+    """
+    if len(pe.sections) != pe.FILE_HEADER.NumberOfSections:
+        return True
+    return any(not any(s.__pack__()[8:]) for s in pe.sections)
+
+
+def misaligned_data(pe: pefile.PE) -> bool:
+    """
+    True if a section's raw data, or the alignment the insertions and added sections follow, is no multiple of 512.
+    pefile rounds a section's start down to one, so the bytes it reads end before the section's declared end, where
+    the overlay starts and `sec` and `imp` put their content: that splits an unclaimed run. And a gap that is no
+    multiple of 512 moves a section by another amount than the bytes read from it.
+    """
+    if (pe.OPTIONAL_HEADER.FileAlignment or SECTOR) % SECTOR:
+        return True
+    return any(s.SizeOfRawData and s.PointerToRawData % SECTOR for s in pe.sections)
+
+
 def plain_layout(pe: pefile.PE, image: bool = False) -> bool:
     """
     The layout clauses of the precondition (run 104, G7): the file's layout is one in which the operations move only what
@@ -527,15 +553,19 @@ def plain_layout(pe: pefile.PE, image: bool = False) -> bool:
         - no gap inserted before the first section or after the headers lands inside a section (`gap_inside_section`;
           otherwise the gap pushes that section's bytes out of it, and body counts fall: 4 of the 160,223 detected test
           malware that passed the other clauses, 2026-12-16);
+        - every declared section is read (`section_table_cut`; 7 of the 174,510 certified files of the fill population,
+          2026-12-16, all incomplete);
+        - the sections' raw data and FileAlignment are multiples of 512 (`misaligned_data`; 70 of the 160,219
+          certified files, 2026-12-16: on 28 of those, adding a section before the overlay or writing the slack broke
+          the table);
         - pefile's overlay starts where a section's raw data (or the optional header) ends, not at the end of a data
           directory's declared extent (a section inserted there would split an unclaimed body run). Under LIEF's
           overlay rule (installed by `features` since 2026-11-13, R7) this clause always holds.
 
     With `image`, SizeOfImage may be larger than the sections need (the second clause is dropped): raising it then
     keeps a file in the population, and the tables must let the feature move both ways (`declared_changes`). NOTE: not
-    for a file of which pefile reads no section: its overlay follows pefile's own rule, which the debug entry moves
-    (`features.overlay_data_start_offset`), so the population would not be closed (297 of the 885 test malware that
-    only this clause kept out, 2026-12-16).
+    for a file without sections: its overlay follows pefile's own rule, which the debug entry moves
+    (`features.overlay_data_start_offset`), so the population would not be closed.
     """
     oh = pe.OPTIONAL_HEADER
     sa = oh.SectionAlignment or 0x1000
@@ -549,6 +579,8 @@ def plain_layout(pe: pefile.PE, image: bool = False) -> bool:
     if e_lfanew < DOS_HEADER_SIZE or any(s.SizeOfRawData and section_data_range(s)[0] < e_lfanew for s in sections):
         return False
     if section_table_end(pe) > oh.SizeOfHeaders or gap_inside_section(pe):
+        return False
+    if section_table_cut(pe) or misaligned_data(pe):
         return False
     overlay = pe.get_overlay_data_start_offset()
     if overlay is not None:
