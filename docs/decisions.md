@@ -424,9 +424,12 @@ task touches one of them; do not read it every session.
     *Measured at scale, (c) kept provisionally (user, 2026-12-16):* Derived-Sums retrained for the
     fill population certifies 174,510 test malware (87.3%) and detects 176,891 (88.5%; 177,159
     today). Its condition, the sequence check at scale, held the same day: 0 net violations in
-    610,376 edited files from 1,347 originals (`docs/evaluation-plan.md`, *The sequence check*). *Byte counts, not revisited (user, 2026-12-16):* today's table drops the
-    256 raw byte counts because of one training file, which `gap_inside_section` now excludes.
-    Keeping them adds 186 detected files (0.09 points), so nothing is rerun for it.
+    610,376 edited files from 1,347 originals (`docs/evaluation-plan.md`, *The sequence check*).
+    *Before any further work (user, 2026-12-16):* a recap of the problem, the approach, its effect,
+    and its strengths and weaknesses (`docs/resume-prompt-limits.md`); then choose what comes next.
+    *Byte counts, not revisited (user, 2026-12-16):* today's table drops the 256 raw
+    byte counts because of one training file, which `gap_inside_section` now excludes. Keeping them
+    adds 186 detected files (0.09 points), so nothing is rerun for it.
     *The choice as it stood (2026-12-14):* the fill table is sound but the fill
     population is not closed (an append or an added section can leave a partial import or export table). The user chooses between option
     (c), the guarantee for the net change from the original (87.4% of the test malware certified,

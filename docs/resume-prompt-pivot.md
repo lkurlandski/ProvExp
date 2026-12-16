@@ -39,6 +39,8 @@ document. Nothing is run before the user agrees.
 
 ## Facts for the population hole
 
+*As of 2026-12-14, before option (c). Current facts: `docs/resume-prompt-limits.md`.*
+
 - Audit set: the population holds 98.5% of the benign files and 86% of the malware. Derived-Sums
   detects 817 of the 1,000 malware, and 715 of them are in the population (certified).
 - Test set: Derived-Sums detects 177,159 of 199,892 malware, and 159,003 are in the population

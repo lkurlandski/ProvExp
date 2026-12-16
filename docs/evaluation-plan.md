@@ -129,7 +129,8 @@ files. No argument from the Windows loader. The steps, each gated on the one bef
    decides between option (c), the guarantee for the net change from the original, and doing
    nothing (`docs/evidence/closure-options.md`).
 4. If 2 and 3 hold: the population widened to incomplete files, the detectors retrained, Table 3's
-   Derived-Sums and Either flags rows rerun (cluster; ideally with A1's retraining). Otherwise a
+   Derived-Sums and Either flags rows rerun (cluster; ideally with A1's retraining). *Derived-Sums
+   is retrained; the rest waits for a recap with the user (2026-12-16).* Otherwise a
    fill attack on the detected malware outside the population, reported as measured there.
 
 **Counts against us.** A precise table nearly as wide as the strict one; any feature moving against

@@ -35,7 +35,11 @@ it; this block holds what changed since.
   Only 9 audit files have a past-end export directory. The table derived on the 20,000
   training files lacks no cell the evaluation files show (`VARIANTS=fill-exports`, 2026-12-16).
 - **The detection it keeps, measured (2026-12-16).** Retrained at scale: 176,891 detected (88.5%),
-  174,510 certified (87.3%). Table and next check: `docs/evaluation-plan.md`.
+  174,510 certified (87.3%). Table: `docs/evaluation-plan.md`.
+- **The sequence check at scale (2026-12-16).** 0 net violations in 610,376 edited files from 1,347
+  certified incomplete files, up to nine edits deep (`pipeline/1-audit/fill-sequences`). It replaces
+  the exploratory `sequences.py` and `deep.py`. The strengths and weaknesses as they now stand are
+  in `docs/resume-prompt-limits.md`.
 - **In the manuscript (approved 2026-12-16):** Proposition 3 (Net changes) in §3.3. Propositions 2
   and 3 both conclude that D is sound for the sequences, and Corollary 1 assumes only that.
 
