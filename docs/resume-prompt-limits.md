@@ -1,10 +1,10 @@
-# Resume: the sequence check for incomplete files (on tigris)
+# Resume: the attacks on the detector for incomplete files
 
-**Task.** Run the sequence check of option (c) (decision 19) at scale, and report whether any net
-change breaks the table. The plan, with its mock table and what counts against (c), is in
-`docs/evaluation-plan.md` (*The sequence check*). The user kept (c) provisionally (2026-12-16) and
-the check decides it. Get the plan approved before running. Background:
-`docs/evidence/closure-options.md` (its first block is current; the rest is the older analysis).
+**Task.** Option (c) (decision 19) is measured and its sequence check held. Next is a fill-aware
+attack, then the attacks on the new detector, then the paper's sections. Write a plan with a mock
+table and what counts against (c), and get it approved before running. Background:
+`docs/evaluation-plan.md` (*The population hole* to its end) and `docs/evidence/closure-options.md`
+(its first block is current; the rest is the older analysis).
 
 ## What (c) is
 
@@ -21,10 +21,11 @@ the check decides it. Get the plan approved before running. Background:
 
 - **Detection and certification, at scale:** with (c), 176,891 detected (88.5% of the 199,892 test
   malware) and 174,510 certified (87.3%). Today: 177,159 (88.6%) and 160,219 (80.2%).
-- **Checks on the audit files:** no net violation in 2,492 fills, 10,607 two-edit sequences, or
-  5,066 files from sequences of up to nine edits. Imports and exports have a reason at any depth:
-  those the original holds lie inside the file, so a fill only adds. The other features rest on
-  these experiments. Only 9 audit files have an export table past their end.
+- **The sequence check, at scale** (`pipeline/1-audit/fill-sequences`): 0 net violations in 610,376
+  edited files from 1,347 certified incomplete files, 347 of them every one with an export directory
+  past its end; the step-by-step control found 16,282. Imports and exports also have a reason at any
+  depth: those the original holds lie inside the file, so a fill only adds. The other features rest
+  on this experiment.
 - **On tigris** (under `artifacts/scaleup/`): `3-directions/fill-exports/`,
   `2-features/sums-exports/`, `4-detectors/monotone-sums-fill/`, and
   `1-audit/population/detected-monotone-sums-fill/clauses/files.parquet`, which lists the certified
@@ -32,15 +33,7 @@ the check decides it. Get the plan approved before running. Background:
 - **The control** (`artifacts/control-clause/`): Derived-Sums with the table rederived under the
   current population. The user does not want its byte counts revisited.
 
-## Building the check
-
-- A new step `pipeline/1-audit/fill-sequences/`, from `docs/evidence/closure-options/sequences.py`
-  and `deep.py`. Scripts do not import each other, so what it shares with `catalogue_checks.py`
-  moves to the package, and the catalogue check's results must not change.
-- The files sit in about 528 SimpleDB shards, so copy the sample into a file store of its own first.
-- Smoke-test on about 20 files, export files included, then submit.
-
-## After the check, if it holds
+## Next
 
 1. A fill-aware attack with two-step fills (the adaptive attack skips flagged appends today). Then
    the attacks on the new detector, and Table 3's Derived-Sums and Either flags rows.
@@ -62,5 +55,5 @@ the check decides it. Get the plan approved before running. Background:
 - Code: `src/provexp/featuresets/ember2024/{catalogue,population,fill,sums}.py`
   (`FILL_PAST_END`, `FILL_APPEAR`, `gap_inside_section`, `SumsExportsFeatureExtractor`),
   `Change.keeps` in `src/provexp/reach.py`.
-- Checks: `pipeline/1-audit/{population,fill-structures,catalogue-checks}/` (`FILL=1` for the last).
+- Checks: `pipeline/1-audit/{population,fill-structures,catalogue-checks}/` (`FILL=1` for the last), `fill-sequences/`.
 - Decisions 8, 11 and 19 in `docs/decisions.md`.

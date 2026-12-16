@@ -206,7 +206,7 @@ rederived under the current population, which frees the 256 byte counts. Thresho
 
 One training run each. The directions check lacked 0 of 54,754 population cells.
 
-**The sequence check (proposed 2026-12-16, not approved).**
+**The sequence check: held (approved and run 2026-12-16, `1-audit/fill-sequences`, job 1432195).**
 - *Claim tested:* from a certified incomplete file, the net change after any sequence of edits stays
   within the fill-exports table.
 - *Files:* from the 14,386 incomplete files the new detector certifies, all 347 whose export
@@ -221,15 +221,24 @@ One training run each. The directions check lacked 0 of 54,754 population cells.
 
 | Files | Sequences' end states | Net violations | Per-step violations (control) |
 |---|---|---|---|
-| Export directory past the end (347) | | expected 0 | expected > 0 |
-| Random incomplete (1,000) | | expected 0 | expected > 0 |
+| Export directory past the end (347) | 163,938 | 0 | 6,302 in 233 files |
+| Random incomplete (1,000) | 446,438 | 0 | 9,980 in 610 files |
+
+- *Coverage:* sequences of up to 9 edits; 131,075 end states lie outside the fill population. Fills
+  of export tables were built on 230 of the 347 files, of import tables on 871 files, of relocations
+  on 435, of section data on 1,127. On most of the other 117 export files the directory lies past
+  its section's raw data, where pefile reads nothing.
+- *The control* finds falls in import and export features, and in byte counts, byte-entropy windows
+  and strings (18 files, mostly a gap inserted inside filled section data).
+- *Skipped and reported:* tables more than 64 MiB past the end (6 export, 5 import, 5 relocation
+  directories) or without room, and the operations that pad to FileAlignment on 6 files that declare
+  more than 1 MiB. Missing section data is filled up to 1 MiB.
 
 - *Counts against (c):* any net violation. Then find its cause: a modeling error is fixed and the
   table rederived; a real fall takes those files out of the population, and 87.3% drops.
 - *What 0 would support:* with 0 of 1,000 random files violating, under 0.3% of the incomplete
   files do for these sequences (95% confidence). It is not a proof for every sequence.
-- *Cost:* the old scripts took about 1.4 core-minutes per file, so about 31 core-hours, and more
-  for the new fills: under an hour on 72 cores.
+- *Cost:* 45 min on 72 cores, 53 core-hours.
 
 *Framing, later (user):* the fill population might become another tier a practitioner can choose,
 beside the threat models. Not decided; the core work comes first.
