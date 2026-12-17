@@ -460,6 +460,15 @@ task touches one of them; do not read it every session.
     One audit file that Derived-Sums certifies (`04b53827`) is now outside, so Table 3's 817 would
     become 816. The manuscript is unchanged.
 
+22. **The threat model stays at the published attacks, plus the image size (user, 2026-12-17).** The
+    plan's element 1 (b), a sweep of every header field, was stopped after a pilot: it tested edits
+    that published attacks do not make, and we do not know whether the files still run. It had mixed
+    two questions. Whether the guarantee holds for the edits we claim to cover must be answered, and
+    decision 21's rules do that. Whether other edits evade is true of any defense with a stated
+    threat model. The sweep stays out of the paper, and §5 says that other edits are not covered.
+    Element 4 comes next, before element 2, because it decides whether the incomplete files, and so
+    element 2, are worth it. The pilot's record: `docs/graveyard.md`.
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as

@@ -132,6 +132,14 @@ apply.
   close to G-DeepSHAP; the symmetry between the two spaces is the paper's novelty, so the
   pushforward needs its own extrinsic application (now the audit).
 
+- **The header sweep** (2026-12-17, decision 22; `pipeline/1-audit/header-sweep`). One header field
+  written at a time on 100 certified test malware (37,657 writes, 1% FPR). At least one unmodeled
+  write evaded on 53 files, most often Subsystem (27). 4,416 writes to modeled fields broke nothing.
+  Stopped because published attacks do not make these writes, and most of the top ones would
+  probably break the program. The header writes that published attacks name (section names,
+  checksum, debug, signature, timestamp) are all in the threat model, and our nine overwritten
+  fields are exactly those of Demetrio et al.'s code (secml-malware).
+
 ## Superseded planning documents
 
 - `docs/archive/plan_phase2.md`, `docs/archive/pilot.md`: the old "Phase 2" plan and pilot census,

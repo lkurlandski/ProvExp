@@ -64,6 +64,8 @@ The order (each step's inputs are the outputs above it):
 | `1-audit/catalogue-checks` | `catalogue_checks.py` (with `--chained`) | yes | runs 103-107, 117, 141-142 |
 | `1-audit/population` | `population_clauses.py` | yes (`FILES` required) | run 136 |
 | `1-audit/escapes` | `escape_audit.py` | yes | run 137 |
+| `1-audit/certified-check` | `certified_check.py` | yes (array) | 2026-12-16 (one edit of each kind, and append-then-insert pairs, on every certified file) |
+| `1-audit/header-sweep` | `header_sweep.py` | yes (pilot only, not in the paper) | 2026-12-17 (stopped: `docs/graveyard.md`) |
 | `1-audit/fill-structures` | `fill_structures.py` | yes | 2026-12-14 (the fill model's soundness check) |
 | `1-audit/fill-sequences` | `sample.py`, `fill_sequences.py` | yes | 2026-12-16 (sequences of edits on incomplete files; `docs/evidence/closure-options/`) |
 | `1-audit/deviations` | `deviations.py` | yes (`FILES` required) | session 65 (2,000 test files) |

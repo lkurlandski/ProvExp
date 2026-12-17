@@ -126,6 +126,10 @@ This matters to the plan because adopting it changes the detector that the attac
 
 # Part 2: the plan
 
+**Changed on 2026-12-17 (decisions 20 to 22).** Element 1 is finished: option B is adopted, three
+layout rules were added, and part (b) was stopped. Element 4 comes next, because it decides whether
+the incomplete files are worth elements 2 and 3, which matter only for them.
+
 | # | Element | Weakness | Cost | The user decides |
 |---|---|---|---|---|
 | 1 | Close the escapes | 1 | a session or two; small retraining | which writes join the threat model |
@@ -165,7 +169,8 @@ moved other features, so expect fewer than 839.
 *Result (2026-12-16):* B has no measurable cost over five seeds, and admits 239 more test malware,
 not 839. The numbers and the open questions are in `docs/resume-prompt-limits.md`.
 
-**Part (b): every other header write.** Our list of escapes has six hand-picked writes. Replace it
+**Part (b): every other header write.** *Stopped (decision 22); kept as the record.* Our
+list of escapes has six hand-picked writes. Replace it
 with a sweep: every header field, directory entry and section-table field, several values each, on
 a sample of certified files. For each write, ask three things: does the file leave the population,
 does a feature break the table, and can the score fall below the original's?

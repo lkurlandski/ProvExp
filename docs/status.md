@@ -1,7 +1,6 @@
 # Status
 
-Updated 2026-12-17. At most 500 words. Rewrite it each session; do not append a log (git has the
-history).
+Updated 2026-12-17. At most 500 words. Rewrite it each session; git has the history.
 
 ## Where things stand
 
@@ -20,8 +19,8 @@ retraining 387 of 954, smoothing 46 of 868.
 1. PE first.
 2. The price: 8.8 points at 1% FPR and 20.8 at 0.1% in the paper. The sweep of longer training
    finished: 4.7 and 13.2.
-3. The population hole (decision 19): option (c) certifies 87.3% of the test malware (before:
-   80.2%) and detects 88.5% (88.6%).
+3. The population hole (decisions 19 to 22): admitting incomplete files certifies 87.2% of the test
+   malware (without them: 80.1%).
 4. Table 3's expansion, gated on the price work.
 5. A literature count of sandbox use.
 
@@ -30,16 +29,15 @@ the manuscript.
 
 ## Next
 
-Element 1 of `docs/limitations-analysis.md`: option B is adopted and three more layout rules are
-written (decisions 20 and 21). The reruns that confirm them are listed in
-`docs/resume-prompt-limits.md`. Nothing is running.
+Element 4 of `docs/limitations-analysis.md`: are the incomplete files that the guarantee now covers
+varied, or copies of a few programs? Two confirmation jobs wait for tigris. Nothing is running.
+Start: `docs/resume-prompt-limits.md`.
 
 ## Waiting on the user
 
 - The paper's certified count: 160,027 with the new rules (160,219 in the text), and Table 3's 817,
   which becomes 816.
 - Whether to adopt the sweep's settings. It changes the detectors behind Table 3.
-- Which header writes join the threat model (element 1).
 - Whether the 0.1% FPR cells stay in Table 3 (if so, Either may need its own 0.1% thresholds).
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
