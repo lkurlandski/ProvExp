@@ -98,14 +98,14 @@ malware each attack evades.
 
 Earlier monotone detectors take their constraints from a hand analysis of the
 extractor~\cite{incer2018adversarially,gimenez2025certifiably}. Such an analysis must anticipate
-every feature an edit moves, and one edit moves many. We applied each of the fourteen operations
-several times to every file of the audit set, 299,350 edits in all, and the median edit moves 238 of
-EMBER's features, across four to eight of its feature groups. We compare two hand analyses with the
-derived table, one we wrote before the derivation existed and one published, and both get
-directions wrong.
+every feature an edit moves, and one edit moves many. We applied each operation except raising the
+image size several times to every file of the audit set, 299,350 edits in all, and the median edit
+moves 238 of EMBER's features, across four to eight of its feature groups. We compare two hand
+analyses with the derived table, one we wrote before the derivation existed and one published, and
+both get directions wrong.
 
 \paragraph{Our hand table.} We wrote our hand table before the derivation existed. We read the
-extractor's code and each operation's declared changes, and recorded which way each of the fourteen
+extractor's code and each operation's declared changes, and recorded which way each of those
 operations could move each of EMBER's feature groups. We knew the extractor well and had its source
 open, the realistic setting for such an analysis. The hand table contains seven errors
 (\Cref{tab:eval:directions}). In each, a real edit, extracted again, moves a feature in a direction

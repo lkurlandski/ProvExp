@@ -28,11 +28,13 @@ and Shift: demetrio2021adversarial.
 
 **Population**
 
-SCALE-UP: 1-audit/population/report.json, `counts_loose` (the paper's population, certificate and
-debug data allowed past the end; session of 2026-12-14), the evaluation set (1,000 malware, 1,000
-benign, all at most 4 MB): population 1,868 (benign 989, malware 879), incomplete 123 (benign 11,
-malware 112), unusual layout 9 (malware). The strict `counts` (985, 864) were the text's until
-2026-12-14. Closure: reported in 5.1 (session 116). The evaluation set is drawn by
+SCALE-UP: the evaluation set (1,000 malware, 1,000 benign) under decision 21's rules and option B,
+recounted 2026-12-17 with `population_clauses.py` on `2-features/files/ts.parquet` (the stored
+1-audit/population/files.parquet predates the rules). Complete group: benign 985, malware 877.
+Incomplete group (`in_population_fill_image`, incomplete): benign 9, malware 104. Neither: benign 6,
+malware 19, all with an unusual layout. The table for both groups against the complete files' stored
+one (3-directions/fill-exports-image against loose, joined on group and name): no direction
+narrower but the 256 body byte counts, which any table derived today frees. Closure: reported in 5.1 (session 116). The evaluation set is drawn by
 family, so its shares differ from the test split's.
 
 Repetition (2026-12-17; whether to keep the sentence is undecided): 1-audit/population/all/
@@ -245,6 +247,15 @@ the end), 0/817; MAB-Malware 0/803 and 0/817 (48,180 and 49,020 pulls). The cost
 user, session 114 (future work: reduce the gap).
 
 **Where the guarantee holds**
+
+Current (2026-12-17, decision 21's rules): 160,027 complete of 177,159 detected, 80.1%; audit set
+714 (Derived-Sums), 800 (Derived-Additions), 673 (the Derived-Sums half of Either flags, threshold
+0.8784). Synthetic until the Table 3 rerun: 14,287 incomplete (`monotone-sums-fill`), and the attack
+on 391 incomplete files (`5-attacks/incomplete`). **Evidence on incomplete files:**
+1-audit/fill-sequences/check-image/report.json: 1,431 files, 668,380 states, net_full 0, step_full
+16,298; the longest sequences are the `chunks` (9 edits). The attacks after one of the three writes:
+5-attacks/adaptive/{cert_entry,debug_entry,image_size}, 0 evaded of 806, 805 and 817. The older
+counts follow.
 
 SCALE-UP: 1-audit/population/detected-monotone-sums/clauses/report.json, `counts_loose`: of the
 177,159 detected test malware, population 160,219, incomplete 15,546, unusual layout 1,394 (strict:

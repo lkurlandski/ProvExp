@@ -76,13 +76,14 @@ any sequence of all of them, with any content they choose, and our guarantees co
 
 The operations we consider primarily edit the file's structure or add functionally inert content,
 leaving the core program and functionality unmodified. Twelve come from published attacks, and we
-add two, each a step that one of the published edits sometimes needs. \emph{Header growth} makes
-room in the headers for the entry that adding a section needs in the section table. The \emph{entry
-write} sets the debug or certificate entry to any value, where the published operations only remove
-it; together with appending, it lets malware carry the certificate of a benign program. EMBER's
-extractor reads such a certificate without checking it, and copied certificates have led numerous
-anti-virus products to miss known malware~\cite{kim2017certified}. \Cref{tab:instances:catalogue}
-lists all fourteen operations.
+add three, each a step that one of the published edits takes or sometimes needs. \emph{Header
+growth} makes room in the headers for the entry that adding a section needs in the section table.
+\emph{Raising the image size} increases the header field that states how much memory the program
+occupies, as adding a section does. The \emph{entry write} sets the debug or certificate entry to
+any value, where the published operations only remove it; together with appending, it lets malware
+carry the certificate of a benign program. EMBER's extractor reads such a certificate without
+checking it, and copied certificates have led numerous anti-virus products to miss known
+malware~\cite{kim2017certified}. \Cref{tab:instances:catalogue} lists all fifteen operations.
 
 We split the operations into three nested threat models by what the attacker may do to the content
 already in the file, which they may leave alone, move, or change. Under \emph{additions}, the
@@ -96,10 +97,11 @@ directions. A feature that no addition moves may move under the full threat mode
 reverse. The wider the directions, the fewer features a robust detector can rely on, and
 \Cref{sec:eval:price} measures what each widening costs.
 
-Even the full threat model leaves the program's code alone. Packing replaces the file with a
-different program that restores the original at run time~\cite{demetrio2021adversarial}, which
-changes nearly every item, so under a threat model with packing, almost every feature would have the
-direction $\mathsf{both}$. Code-level
+Even the full threat model does not allow every edit. Of the header fields, the attacker may write
+only those that its operations name, and our guarantees do not cover a write to any other. It also
+leaves the program's code alone. Packing replaces the file with a different program that restores
+the original at run time~\cite{demetrio2021adversarial}, which changes nearly every item, so under a
+threat model with packing, almost every feature would have the direction $\mathsf{both}$. Code-level
 transformations~\cite{song2022mab,lucas2021malware,lucas2023adversarial,ling2024wolf} need a
 disassembler and an analysis of the code to model, and we leave them to future work
 (\Cref{sec:discussion}).
@@ -128,6 +130,7 @@ disassembler and an analysis of the code to model, and we leave them to future w
     Overwrite the DOS header and stub & \cite{demetrio2019explaining} \\
     Overwrite loader-ignored header fields & \cite{demetrio2021adversarial} \\
     Overwrite the checksum & \cite{anderson2017evading} \\
+    Raise the image size & ours \\
     Rename a section & \cite{anderson2017evading} \\
     Remove the debug directory entry & \cite{anderson2017evading} \\
     Remove the certificate table entry & \cite{anderson2017evading} \\
@@ -189,30 +192,43 @@ Appendix~\ref{sec:ember:operations} lists each operation's declared changes.
 
 The signature covers the threat model only over a population, and
 Proposition~\ref{prop:fw:sequences} needs that population closed under the threat model, so that no
-edit takes a file where the signature no longer covers it. We take as our population the PE files
-that meet two conditions, each of which excludes files on which some operation changes items it does
-not declare. The first is that the file is \emph{complete}, meaning that everything the parser
-locates lies within the file. The headers of an incomplete file point to content past its end, and
-appending bytes to it supplies that missing content instead of extending the overlay. The debug data
-and the certificate are exempt, since the entry write may point them anywhere, past the end of the
-file included, and the population must stay closed under it. The second condition is that the file
-has a \emph{plain layout}, which rules out a few unusual arrangements in which moving or writing one
-structure disturbs another. In some files, for instance, a section's content starts inside the
-headers, so that writing a header field also changes the section's bytes, which the operation does
-not declare. Appendix~\ref{sec:ember:population} lists all the arrangements we rule out.
-Lemma~\ref{lem:fw:closure} proves closure only for populations defined by bounds on features, and
-both conditions concern how the file is parsed rather than its features, so we check closure by
-experiment instead.
+edit takes a file where the signature no longer covers it. Our guarantees cover two groups of files,
+each with its own argument. The first is the PE files that meet two conditions, each of which
+excludes files on which some operation changes items it does not declare. The first condition is
+that the file is \emph{complete}, meaning that everything the parser locates lies within the file.
+The debug data and the certificate are exempt, since the entry write may point them anywhere, past
+the end of the file included, and the group must stay closed under it. The second condition is that
+the file has a \emph{plain layout}, which rules out a few unusual arrangements in which moving or
+writing one structure disturbs another. In some files, for instance, a section's content starts
+inside the headers, so that writing a header field also changes the section's bytes, which the
+operation does not declare. Appendix~\ref{sec:ember:population} lists all the arrangements we rule
+out. Lemma~\ref{lem:fw:closure} proves closure only for populations defined by bounds on features,
+and both conditions concern how the file is parsed rather than its features, so we check closure by
+experiment instead. Where we write of the population without saying more, we mean this group.
 
-A population is useful only if it holds most of the files a detector sees, and ours holds nearly all
-benign files and most malware. Of the 2,000 test files on which we run edits and attacks
-(\Cref{sec:eval:setup}), it holds 98.9\% of the benign files and 88\% of the malware. Almost all of
-the files it leaves out fail the first condition. They are whole files, not damaged copies, yet
-their own headers point to sections or other structures that extend past their end. Among all the
-incomplete malware of the test split, 19\% of the files share the same first 1,024 bytes, against
-2\% in equally large samples of the complete malware, yet the incomplete files as a whole span 818
-families. Only nine of the files left out, all malware, are complete but have an unusual layout. Our
-guarantees do not cover these files. Since the population is closed under the threat model, however,
-our operations cannot move a file out of it, and a defender can recognize the files outside it from
-the same parse that extracts the features and examine them by other means. A detector still scores
-them, and \Cref{sec:evaluation} reports its results on them separately.
+The second group is the \emph{incomplete} files with a plain layout, whose headers point to content
+past the end of the file. Bytes appended to such a file supply the missing content, so an append can
+lengthen a section or make a whole import table appear. The signature declares these changes, but
+the group is not closed. Suppose the headers locate an import table past the end of the file, and an
+append supplies the table but stops partway through a library's name. The parser then reads a
+library called \texttt{kernel32.d}. A second append that finishes the name replaces it with
+\texttt{kernel32.dll}, and since EMBER counts libraries in buckets chosen by hashing their names,
+one bucket falls that the table says can only rise. Together, however, the two appends have added
+one library, and nothing has fallen. For incomplete files we therefore rely on
+Proposition~\ref{prop:fw:net}, which compares the original with the final file and needs the
+signature to hold for whole sequences of edits. We test that it does on sequences of up to nine
+edits (\Cref{sec:eval:certificate}). This is weaker evidence than we have for complete files, where
+closure extends what we check one edit at a time to sequences of any length. We derive one table for
+both groups. It allows every move that a table derived for the complete files alone allows, so a
+single detector serves both groups, and the complete files keep the stronger argument.
+
+Guarantees are useful only if they cover most of the files a detector sees, and ours cover nearly
+all of them. Of the 2,000 test files on which we run edits and attacks (\Cref{sec:eval:setup}),
+98.5\% of the benign files and 87.7\% of the malware are in the first group, and a further 0.9\% and
+10.4\% are in the second. Among all the incomplete malware of the test split, 19\% of the files
+share the same first 1,024 bytes, against 2\% in equally large samples of the complete malware, yet
+the incomplete files as a whole span 818 families. The 25 files in neither group, 19 of them
+malware, have an unusual layout, and our guarantees do not cover them. A defender can recognize such
+files from the same parse that extracts the features and examine them by other means, and since the
+first group is closed under the threat model, our operations cannot turn one of its files into one
+of them.

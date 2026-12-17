@@ -139,9 +139,9 @@ further file of Derived-Sums and 24 further files of adversarial retraining, whi
     Adv.\ retraining       & 97.3 & 91.2 & 954 & 840 & 387 & 382 & 0 \\
     Smoothing              & 91.6 & 82.5 & 868 & 475 & 46 & 45 & 0 \\
     \midrule
-    Derived-Sums           & 88.6 & 70.6 & 817 & \textbf{817} & \textbf{817} & \textbf{817} & 715 \\
-    Derived-Additions      & 95.0 & 85.5 & 917 & \textbf{917} & 16 & 16 & 801 \\
-    Either flags           & 96.6 & 89.9 & 948 & 834 & 771 & 771 & 674 \\
+    Derived-Sums           & 88.6 & 70.6 & 817 & \textbf{817} & \textbf{817} & \textbf{817} & 714 \\
+    Derived-Additions      & 95.0 & 85.5 & 917 & \textbf{917} & 16 & 16 & 800 \\
+    Either flags           & 96.6 & 89.9 & 948 & 834 & 771 & 771 & 673 \\
     \bottomrule
   \end{tabular*}
 \end{table}
@@ -188,18 +188,30 @@ about 48,000 actions, evades Derived-Sums on no file. Either flags keeps every f
 and all 177 of the files it loses are ones its Derived-Sums half does not detect, which leaves them
 to the unconstrained half.
 
-\paragraph{Where the guarantee holds} The guarantee holds on the population
-(\Cref{sec:instances:population}), which contains 715 of the 817 audit-set malware that Derived-Sums
-detects. Of the 199,892 malware in the test set, Derived-Sums detects 177,159, and 160,219 of them
-lie in the population, so it certifies 80.2\% of the test set's malware. Of the detected files
-outside the population, 15,546 are incomplete and 1,394 have an unusual layout. Derived-Sums still
-scores these files, but without a guarantee. An attacker might also move a file out of the
-population on purpose, with a single write the loader ignores. We found three such writes, which
-point the certificate entry or the debug entry past the end of the file, or raise the size of the
-image above what its sections need. The first two are entry writes, under which the population is
-closed, so the file stays in it and the guarantee covers the attack that follows. The third, which
-is not one of our operations, takes every file out, and the attacks beyond the threat model include
-every full attack run after it. They evade Derived-Sums on no file.
+\paragraph{Where the guarantee holds} The guarantee covers complete and incomplete files with a
+plain layout (\Cref{sec:instances:population}), and we count the two groups apart because their
+evidence differs. Of the 199,892 malware in the test set, Derived-Sums detects 177,159. Of these,
+160,027 are complete, so it certifies 80.1\% of the test set's malware against sequences of any
+length. A further \synthetic{14,287}, or \synthetic{7.1\%}, are incomplete, and the guarantee covers
+them on the weaker evidence below. Derived-Sums still scores the rest, but without a guarantee. On
+the audit set, it certifies 714 complete files of the 817 malware it detects. An attacker might also
+move a file out of the population on purpose, with a single write the loader ignores. We found three
+such writes, which point the certificate entry or the debug entry past the end of the file, or raise
+the size of the image above what its sections need. All three are operations of the full threat
+model, under which the population is closed, so the file stays in it and the guarantee covers the
+attack that follows. The attacks that start from each of these writes evade Derived-Sums on no file.
+
+\paragraph{Evidence on incomplete files} We edited 1,431 incomplete malware of the test set, chosen
+to include the few whose export table extends past the end. On each file we first filled missing
+content, in part or in whole, with a valid import or export table, relocations, or section data. We
+then applied every operation, chains of random operations, or the rest of the content in pieces with
+other edits in between, up to nine edits in all. Across the 668,380 edited files, no feature moved
+from its value in the original in a direction the table rules out. Compared with the file one edit
+earlier, features of 16,298 edited files did, which is why these files need
+Proposition~\ref{prop:fw:net}. The test leaves out tables that lie more than 64~MiB past the end and
+fills at most 1~MiB of missing section data. The adaptive attack, extended with edits that write a
+valid import or export table where the headers expect one, evades Derived-Sums on \synthetic{none}
+of \synthetic{391} incomplete files.
 
 \paragraph{Beyond the guarantee} Real attack tools do not always edit a file the way an operation
 declares. When MAB-Malware removes the debug or certificate entry, it zeroes the data the entry
@@ -228,7 +240,7 @@ detects 96.6\% of the malware, 0.8 points less than the unconstrained detector, 
 0.1\% rate, 1.6 points less. Under attack it keeps the 771 files its Derived-Sums half detects, 46
 fewer than Derived-Sums alone keeps, since that half has only half the false-positive budget. The
 combination thus moves most of the price from detection to the files the guarantee covers: it
-certifies 674 of the audit set's malware, against 715 for Derived-Sums, and whatever it detects
+certifies 673 of the audit set's malware, against 714 for Derived-Sums, and whatever it detects
 beyond them, it detects only until an attacker tries.
 
 \paragraph{Where the cost lies} The cost comes mostly from the constraints of a few operations, not
@@ -250,7 +262,7 @@ recovery is measured with every other operation kept, so the recoveries do not a
 \paragraph{The width of the threat model} The guarantee covers exactly the threat model the table
 was derived from, and a narrower one costs less. Built for the additions threat model,
 Derived-Additions keeps more features than Derived-Sums, detects 95.0\% of the malware instead of
-88.6\%, and certifies 801 of the audit set's malware against additions, more than Derived-Sums
+88.6\%, and certifies 800 of the audit set's malware against additions, more than Derived-Sums
 certifies against the full threat model. No additions attack evades it on any file. The edits
 outside that threat model then evade it. The adaptive attack, which overwrites in every evasion,
 evades it on 901 of the 917 malware it detects, and the header fields attack, which overwrites

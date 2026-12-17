@@ -97,9 +97,10 @@ Adding imports adds a section that holds the new import table, with its imports 
 moves the import directory into it. Appending adds bytes and adds or extends the overlay. Inserting
 a gap adds its bytes, re-tiles the entropy windows after it, which lie at fixed offsets, and raises
 the header fields that point past it, such as the offsets of the sections' data; header growth also
-raises the size of the headers. Renaming a section keeps the section and replaces its name, and each
-removal declares the items it removes. Renaming and the removals write positions the parser reads to
-find other items, but unlike an overwrite they declare the changes that follow.
+raises the size of the headers. Raising the image size replaces that one field. Renaming a section
+keeps the section and replaces its name, and each removal declares the items it removes. Renaming
+and the removals write positions the parser reads to find other items, but unlike an overwrite they
+declare the changes that follow.
 
 \paragraph{Positions that locate items.} Alongside the item table, the instrumented extractor
 records, for each kind, the positions the parser reads to find its items: header fields and table
@@ -171,17 +172,42 @@ one edit at a time.
 \subsection{Population}
 \label{sec:ember:population}
 
-A file is in the population when nothing the parser locates lies past its end and its layout is
-plain. The debug data and the certificate are exempt from the first condition: the entry write can
-point either past the end of the file, and the population must stay closed under it. The layout is
-plain when six clauses hold, each of which excludes a layout on which some operation changes more
-than it declares. Every section lies within the image that the loader maps, which the loader
-requires and without which the parser maps exports and relocations through the file's layout. The
-image is no larger than its sections need, since adding a section recomputes its size and would
-otherwise lower it. The headers hold only headers: the PE header starts past the DOS header, and no
-section's data starts before the PE header, so that writing or moving a header field moves nothing
-else. The section table ends within the headers; otherwise it runs into the section data, and an
-insertion that raises the table's pointers writes there. No section's data spans the point where a
-gap is inserted, as happens when a section starts in the headers and runs past the start of the next
-one; the gap would push the end of that section out of it. And the overlay starts where a section
-ends, which our overlay rule always gives.
+A complete file is one in which nothing the parser locates lies past the end. The debug data and the
+certificate are exempt: the entry write can point either past the end of the file, and the first
+group of \Cref{sec:instances:population} must stay closed under it. Both groups require a plain
+layout, one on which an edit changes only what its operation declares. This takes four things, and
+each rules out some layouts.
+
+\paragraph{The parser reads what the headers declare.} The parser reads every section the section
+table declares. It stops at a malformed entry, and an edit could bring back the sections after it.
+Every section also lies within the image that the loader maps, which the loader requires and without
+which the parser maps exports and relocations through the file's layout.
+
+\paragraph{The bytes an edit writes or moves hold nothing else.} The headers hold only headers. The
+PE header starts past the DOS header, no section's data starts before the PE header, and no import,
+export, or relocation table lies in the headers, so that writing or moving a header field changes
+nothing else. The section table ends within the headers; otherwise it runs into the section data,
+and an insertion that raises the table's pointers writes there.
+
+\paragraph{Inserted bytes land between two pieces.} No section's data spans the point where a gap is
+inserted, as happens when a section starts in the headers and runs past the start of the next one;
+the gap would push the end of that section out of it. The sections' data and the file's alignment
+are multiples of 512 bytes, to which the parser rounds. Otherwise the bytes it reads as a section
+end before the section does, and content inserted at that end splits what follows. For the same
+reason, the overlay starts where the last bytes that no section claims begin.
+
+\paragraph{Recomputed values move as declared.} No size or address that an edit raises lies within
+2~GiB of the largest value its field can hold, so it cannot wrap around to a small one. This assumes
+that all the edits to a file add less than 2~GiB. The image may be larger than its sections need, in
+which case adding a section and recomputing its size lowers it; the table therefore lets the image
+size move both ways, and the detector does not use it. Only a file without sections must have an
+image no larger than it needs.
+
+\paragraph{Incomplete files.} On an incomplete file, the bytes of an append or an added section can
+fill what lies past the end. The signature declares what this can do to each kind of item. A
+section, or a run of bytes outside the sections, that the end of the file cuts becomes longer, and a
+longer section's entropy can move either way. Relocations appear or become longer. Libraries,
+imports, and exports that lay wholly past the end appear, and those the parser already read stay as
+they are. An incomplete file is in the second group only if what lies past its end is of these
+kinds. We leave out a file in which the end cuts an import or export that the parser reads, since
+filling could rewrite it.
