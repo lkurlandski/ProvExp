@@ -439,6 +439,26 @@ task touches one of them; do not read it every session.
     a route besides closure in §3.3, 129 export features two-sided), and doing nothing (80.2%).
     Analysis and recommendation: `docs/evidence/closure-options.md`.
 
+20. **Option B for the image size (user, 2026-12-17).** The table lets SizeOfImage move both ways, so
+    the detector does not use it, and the population admits files whose image size is larger than the
+    sections need. Raising it is then no longer an escape; lowering it below the sections' end still
+    is. No measurable cost over five seeds (`4-detectors/seeds/table.json`), with the sweep's
+    settings. *Not decided by this:* the sweep's settings, and the manuscript. *Still to run:* the
+    one-edit check on every file that an option B detector certifies.
+
+21. **Three more rare layouts leave the population (user, 2026-12-17).** Presented as one argument,
+    not as patches: the tables assume that an edit changes only what we declared, and the population
+    check tests that on the file. Four conditions: the parser reads the sections the headers
+    declare; bytes an edit rewrites or moves hold nothing else that is read; inserted bytes land
+    between two pieces that are read; recomputed values move as declared. New rules
+    (`catalogue.py`): `table_in_headers`, `overlay_inside_run`, `size_wraps`. The last assumes that
+    all edits together add less than 2 GiB. The third condition predicted a failure that the
+    one-edit check had missed (`docs/evidence/closure-options/header_tail.py`).
+    *Cost at 1% FPR, from a scratch scan (to be confirmed by the recount):* the paper's detector
+    160,149 to 160,030; the fill detector 174,424 to 174,225; option B's models lose 254 to 258.
+    One audit file that Derived-Sums certifies (`04b53827`) is now outside, so Table 3's 817 would
+    become 816. The manuscript is unchanged.
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as

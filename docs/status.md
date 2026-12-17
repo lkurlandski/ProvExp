@@ -30,12 +30,14 @@ the manuscript.
 
 ## Next
 
-Element 1 of `docs/limitations-analysis.md`: option B for the image size has no measurable cost,
-and waits for the user's yes. Nothing is running. Start: `docs/resume-prompt-limits.md`.
+Element 1 of `docs/limitations-analysis.md`: option B is adopted and three more layout rules are
+written (decisions 20 and 21). The reruns that confirm them are listed in
+`docs/resume-prompt-limits.md`. Nothing is running.
 
 ## Waiting on the user
 
-- The paper's certified count (160,149, not 160,219), and rules for three more rare layouts.
+- The paper's certified count: 160,030 with the new rules (160,219 in the text), and Table 3's 817,
+  which becomes 816.
 - Whether to adopt the sweep's settings. It changes the detectors behind Table 3.
 - Which header writes join the threat model (element 1).
 - Whether the 0.1% FPR cells stay in Table 3 (if so, Either may need its own 0.1% thresholds).

@@ -9,19 +9,18 @@ certified file out of it. Raising the header's image size does that to every com
 
 ## Where it stands (2026-12-17)
 
-Part (a), the image size, is measured. Nothing is running. **The user has not yet answered the two
-questions below: ask them first, one at a time, and run nothing before the answers.**
+Part (a), the image size, is measured and adopted (decision 20). The rules for three more layouts
+are written and tested (decision 21, which has the argument for presenting them and the costs).
 
-1. **Adopt option B?** Recommended. B admits a file with too large an image, and the detector no
-   longer uses the image size at all.
-2. **Add rules for three more rare layouts?** Recommended, together with B, so that one rerun covers
-   both. The rules are not written.
+**To run**, with the new rules (ask the user where; on the workstation use at most 16 CPUs):
 
-If yes to both: write the rules and their tests, derive the table again (18 min) and confirm that it
-does not change, recount the certified files (`ALL=1` in `1-audit/population`, then `STEP=count` in
-`4-detectors/seeds`), and run `1-audit/certified-check` on an option B model (about 75 min on 4
-nodes): `DETECTOR=seeds/fill-exports-image-seed0 TABLE=fill-exports-image IMAGE=1`.
-Tigris was in maintenance on 2026-12-17, 08:00 to 20:00.
+1. Derive the option B table again (11 CPU-h) and confirm that it does not change:
+   `VARIANTS=fill-exports-image` in `3-directions/derived`. Keep the old table to compare with.
+2. Recount the certified files (7 CPU-h): `ALL=1` in `1-audit/population`, then `STEP=count` in
+   `4-detectors/seeds`.
+3. `1-audit/certified-check` on an option B model (about 75 min on 4 nodes):
+   `DETECTOR=seeds/fill-exports-image-seed0 TABLE=fill-exports-image IMAGE=1`. It tries one edit
+   per kind; it missed a failure that takes an append and then a section.
 
 Then part (b): the sweep of every header field, directory entry and section-table field. Agree with
 the user on the fields, the values and the sample before running it. Read what published attacks
@@ -63,23 +62,16 @@ paper's detector certifies broke its table, all through the second.
 No audit file that Derived-Sums certifies is affected, so Table 3 stands. **The manuscript is
 unchanged:** the count in §5.4 and the description of the population need the user's decision.
 
-**Not closed.** `1-audit/certified-check` tried one edit of each kind on each of the 174,424 files
-(2,146,083 edits). 5 files broke the table. The paper certifies all 5, and they break its table too:
+**Closed on 2026-12-17.** `1-audit/certified-check` tried one edit of each kind on each of the
+174,424 files (2,146,083 edits), and 5 files broke the table. None evaded.
 
-| Layout | Files broken | Example |
+| Layout | Files broken | Rule |
 |---|---|---|
-| Export table in the headers, over the directory entries that `imp` rewrites | 3 | `dc9d8ba6` |
-| Size field near 2^32, which wraps around when a section is added | 1 | `59067ddf` |
-| Empty section whose pointer sets the overlay's start (not fully traced) | 1 | `44adbf94` |
+| Export table in the headers, over the directory entries that `imp` rewrites | 3 | `table_in_headers` |
+| Size field near 2^32, which wraps around when a section is added | 1 | `size_wraps` |
+| Empty section whose pointer puts the overlay's start inside unclaimed bytes | 1 | `overlay_inside_run` |
 
-- None evaded. On the first 3, an added import lowers the score by at most 0.002; the lowest score
-  after it is 0.99 and the threshold is 0.81.
-- Excluding the first two layouts costs at most 71 of the paper's certified files (63 and 8). The
-  third is not counted. The scan behind the 71 and the rerun of the 27 were scratch work, since
-  lost with the node: count both again when the rules are written.
-- Write the first as a general condition (no table the parser reads may overlap bytes our edits
-  rewrite), or a reviewer will say that we patch after each failure.
-- `63ede8dd` has sections past 4 GiB, so a section could not be added: untested for those edits.
+- `63ede8dd` has sections past 4 GiB; `size_wraps` now excludes such files.
 - 175 incomplete files can leave the population with one edit, as expected under option (c).
 
 ## Also open for the user
