@@ -124,5 +124,5 @@ Certified test malware at 1% FPR, of 199,892, under all the layout rules (one tr
   `docs/evidence/closure-options.md`.
 
 **Working with the user.** Plain words, a worked example, one question at a time. Give the best case
-against a recommendation together with it, and say what is measured and what is judgment. No argument
-from assumed knowledge of Windows loaders. At most 16 CPUs on the workstation.
+against a recommendation together with it, and say what is measured and what is judgment. No
+argument from assumed knowledge of Windows loaders. At most 16 CPUs on the workstation.

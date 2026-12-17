@@ -50,7 +50,7 @@ their own sessions. The first block is measured, the second is judgment to chall
 - *83% of Derived-Sums' training gain is on 201 features that no modeled edit moves,* 38% on the DLL
   flag alone. The guarantee assumes that nobody edits them.
 - *Table 3 has no rival whose constraints come from another source.* That comparison is in Appendix
-  E: trial is evaded on most files, and the detector with one of our hand table's errors on 3 of 816.
+  E: trial is evaded on most files, and a detector with one of our hand table's errors on 3 of 816.
 
 **Proposed**
 1. Adopt the longer training and rerun all of Table 3 once, with the table for both groups of files

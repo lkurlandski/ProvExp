@@ -482,8 +482,8 @@ task touches one of them; do not read it every session.
     (a) *Complete files* (about 80% of the test malware at 1% FPR): closure, Proposition 2, any
     number of edits. (b) *Incomplete files* (about 7% more): the final file against the original,
     Proposition 3 (Net changes), whose premise is tested on sequences of up to nine edits. The two
-    are reported separately: Table 3's certified column counts complete files only, and the text adds
-    the incomplete ones. §5.4 defines the groups and drops "whole files, not damaged copies". Before
+    are reported separately: Table 3's certified column counts complete files only, and the text
+    adds the incomplete ones. §5.4 defines the groups and drops "whole files, not damaged copies". Before
     the claim is published, the adaptive attack must build the missing structures in its appends and
     must run on certified incomplete files; an evasion there means that the paper reports only
     (a). No other work on coverage. *Not decided:* the longer training, and the rerun of Table 3.
