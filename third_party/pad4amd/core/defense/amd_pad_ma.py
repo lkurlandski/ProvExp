@@ -217,7 +217,7 @@ class AMalwareDetectionPAD(object):
                 res_val.append((~indicator_flag) | ((y_pred == 1.) & indicator_flag))
             assert len(res_val) > 0
             res_val = np.concatenate(res_val)
-            acc_val_adv = np.sum(res_val).astype(float)  # PATCH (ProvExp): NumPy 2 / res_val.shape[0]
+            acc_val_adv = np.sum(res_val).astype(float) / res_val.shape[0]  # PATCH (ProvExp): NumPy 2
             acc_val = (np.mean(avg_acc_val) + acc_val_adv) / 2.
             # Owing to we look for a new threshold after each epoch, this hinders the convergence of training.
             # We save the model's parameters at last several epochs as a well-trained model may be obtained.
