@@ -162,6 +162,9 @@ it costs no more than a training run's noise, and A otherwise. The 839 are the u
 files that fail only this clause. In the small sample, files that start with too large an image also
 moved other features, so expect fewer than 839.
 
+*Result (2026-12-16):* B has no measurable cost over five seeds, and admits 239 more test malware,
+not 839. The numbers and the open questions are in `docs/resume-prompt-limits.md`.
+
 **Part (b): every other header write.** Our list of escapes has six hand-picked writes. Replace it
 with a sweep: every header field, directory entry and section-table field, several values each, on
 a sample of certified files. For each write, ask three things: does the file leave the population,

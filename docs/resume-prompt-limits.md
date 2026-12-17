@@ -20,7 +20,7 @@ questions below: ask them first, one at a time, and run nothing before the answe
 If yes to both: write the rules and their tests, derive the table again (18 min) and confirm that it
 does not change, recount the certified files (`ALL=1` in `1-audit/population`, then `STEP=count` in
 `4-detectors/seeds`), and run `1-audit/certified-check` on an option B model (about 75 min on 4
-nodes). Its script is set to today's fill detector and table, so check that it can take B's.
+nodes): `DETECTOR=seeds/fill-exports-image-seed0 TABLE=fill-exports-image IMAGE=1`.
 Tigris was in maintenance on 2026-12-17, 08:00 to 20:00.
 
 Then part (b): the sweep of every header field, directory entry and section-table field. Agree with
