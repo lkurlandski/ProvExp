@@ -506,7 +506,14 @@ task touches one of them; do not read it every session.
 
 27. **Three published defenses join Table 3 (user, 2026-12-17, "for now").** At least one published
     technique per class of defense, weighed by venue, impact and date; more will probably follow.
-    (a) *Train on changed features:* Chen et al. (USENIX Security 2021), cost-aware robust trees.
+    (a) *Train on changed features:* PAD (Li et al., TDSC 2023), in place of Chen et al. (USENIX
+    Security 2021), chosen first and replaced the same day (user). Chen et al.'s trainer is
+    quadratic in the rows, so we would have had to rewrite it. PAD's training code is public and
+    fits our scale, and Tian et al. ran PAD on EMBER. Bostani et al. (TOPS 2025): their code covers
+    binary features and additions only. *How PAD is ported (user):* first as it is on our data, then
+    one change at a time, each kept only if it is shown not to weaken the method; compromises on
+    scale are fine where a run would take days. What matters is that we are confident that no
+    deviation weakens PAD.
     (b) *Transform the input:* Tian et al. (NDSS 2025), density boosting, next to smoothing.
     (c) *Monotone model:* Gimenez et al.'s ERDALT, which moves up from Appendix E. This changes part
     of decision 17. PV stays in Appendix E, and the text says that it keeps more malware than
