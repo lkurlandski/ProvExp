@@ -30,8 +30,8 @@ the manuscript.
 
 ## Next
 
-Element 1 of `docs/limitations-analysis.md`: option B for the image size passed its checks at no
-measurable cost; the direction is to be agreed. Start: `docs/resume-prompt-limits.md`.
+Element 1 of `docs/limitations-analysis.md`: option B for the image size has no measurable cost,
+and waits for the user's yes. Nothing is running. Start: `docs/resume-prompt-limits.md`.
 
 ## Waiting on the user
 
