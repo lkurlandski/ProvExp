@@ -35,6 +35,12 @@ malware 112), unusual layout 9 (malware). The strict `counts` (985, 864) were th
 2026-12-14. Closure: reported in 5.1 (session 116). The evaluation set is drawn by
 family, so its shares differ from the test split's.
 
+Repetition (2026-12-17; whether to keep the sentence is undecided): 1-audit/population/all/
+variety.json, from `pipeline/1-audit/population/variety.py`, on all 17,233 incomplete test malware
+against five random samples of as many complete ones. Largest group with one start: 19.3% against
+1.6-2.0%. Families: 818 against 1,238-1,268 (70% and 90% of the files have one). Left after
+removing TLSH near-duplicates: 14,569 against 16,392-16,444.
+
 ## _f_evaluation.tex
 
 **Dataset**

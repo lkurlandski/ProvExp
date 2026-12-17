@@ -208,9 +208,11 @@ A population is useful only if it holds most of the files a detector sees, and o
 benign files and most malware. Of the 2,000 test files on which we run edits and attacks
 (\Cref{sec:eval:setup}), it holds 98.9\% of the benign files and 88\% of the malware. Almost all of
 the files it leaves out fail the first condition. They are whole files, not damaged copies, yet
-their own headers point to sections or other structures that extend past their end. Only nine of the
-files left out, all malware, are complete but have an unusual layout. Our guarantees do not cover
-these files. Since the population is closed under the threat model, however, our operations cannot
-move a file out of it, and a defender can recognize the files outside it from the same parse that
-extracts the features and examine them by other means. A detector still scores them, and
-\Cref{sec:evaluation} reports its results on them separately.
+their own headers point to sections or other structures that extend past their end. Among all the
+incomplete malware of the test split, 19\% of the files share the same first 1,024 bytes, against
+2\% in equally large samples of the complete malware, yet the incomplete files as a whole span 818
+families. Only nine of the files left out, all malware, are complete but have an unusual layout. Our
+guarantees do not cover these files. Since the population is closed under the threat model, however,
+our operations cannot move a file out of it, and a defender can recognize the files outside it from
+the same parse that extracts the features and examine them by other means. A detector still scores
+them, and \Cref{sec:evaluation} reports its results on them separately.
