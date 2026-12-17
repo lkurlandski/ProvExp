@@ -13,7 +13,7 @@ cost, Table 3's rows, a second extractor and the rest belong to other sessions
 | Group | Test malware certified | Argument | Evidence |
 |---|---|---|---|
 | Complete files | about 80% | Proposition 2: no edit breaks the table or takes a file out, so any number of edits is covered | Single edits |
-| Incomplete files | about 7% more | Proposition 3 (Net changes): the final file against the original | Sequences of up to nine edits, 1,347 files, 610,376 edited files, no violation |
+| Incomplete files | about 7% more | Proposition 3 (Net changes): the final file against the original | Sequences of up to nine edits, 1,431 files, 668,380 edited files, no violation (the final table) |
 
 - One detector serves both. The table for both groups allows every move that the complete files'
   table allows, so the complete files keep their argument.
@@ -71,17 +71,10 @@ OUT_ROOT=artifacts/rederive-2026-12-17 VARIANTS=fill-exports-image CHECK_FILES="
 - *Expect* no violation from the first, and the same `M_full_pre` column of `directions_sums.csv`
   from the second. A violation means a layout that the rules should have excluded.
 
-**4. The paper's text (show the user each block before committing).**
-
-| Section | Change |
-|---|---|
-| 5.2 (Threat Model) | Raising the image size joins the operations (decision 20). Say that other header edits are not covered (decision 22; the text does not say so yet) |
-| 5.4 (Population) | The two groups, with the `kernel32.d` example; drop "whole files, not damaged copies"; task 1's sentences |
-| Appendix D.3 (Population) | The layout rules of decision 21, `section_table_cut` and `misaligned_data`; the image clause goes; what an append can fill |
-| 6.3 (The Certificate Holds) | Coverage per group and how each was tested, including the limits: tables over 64 MiB past the end were skipped, and section data was filled up to 1 MiB |
-
-Final counts come from the detector of the Table 3 rerun, which is another session's. Until then,
-put them in `\synthetic{...}`.
+**4. The paper's text. Drafted and committed (2026-12-17).** 5.2, 5.4, 6.3 and Appendix D.3. The user
+accepts 5.4 for the drafting stage, and will review the rest when polishing: some of it may be too
+much information. Do not add to it. Left to do here: put the result of task 2's attack in 6.3
+(placeholders: none of 391).
 
 ## When this is done
 
@@ -99,8 +92,8 @@ Certified test malware at 1% FPR, of 199,892, under all the layout rules (one tr
 | `monotone-sums-fill` | the paper's | 176,891 | 159,933 (80.0%) | 14,287 (7.1%) |
 | `seeds/fill-exports-image-seed0` (with option B) | longer | 186,690 | 168,984 (84.5%) | 15,032 (7.5%) |
 
-- The text still says 160,219 (§6.3) and 715 (Table 3's audit count); with the rules, 160,027 and
-  714. Those rules are needed: edits broke the table on 32 files that the paper counts as certified.
+- The certified counts in the text follow decision 21's rules: 160,027, and 714, 800 and 673 in
+  Table 3. Those rules are needed: edits broke the table on 32 files that the paper had counted.
 - Population code, in `src/provexp/featuresets/ember2024/`: `plain_layout` and `precondition` in
   `catalogue.py`; their mirror, `clauses`, in `population.py`.
 - Each test malware's clauses: `1-audit/population/all/files.parquet` (`in_population_loose`: the
