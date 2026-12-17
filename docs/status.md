@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-16. At most 500 words. Rewrite it each session; do not append a log (git has the
+Updated 2026-12-17. At most 500 words. Rewrite it each session; do not append a log (git has the
 history).
 
 ## Where things stand

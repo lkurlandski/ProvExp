@@ -72,5 +72,12 @@ approach as a reviewer would be. The constraints are at the end of `docs/limitat
   were handled as in option B, and cost about 4 points on the pilot).
 - Pipeline steps: `1-audit/{escapes,population,catalogue-checks,fill-sequences}`,
   `3-directions/derived` (`VARIANTS=fill-exports`), `4-detectors/train` (`monotone-sums-fill`).
-- Outputs on tigris, under `artifacts/scaleup/`: `3-directions/fill-exports/`,
-  `4-detectors/{monotone-sums-fill,sweep}/`, `1-audit/population/detected-monotone-sums-fill/`.
+- Outputs, under `artifacts/scaleup/`: `3-directions/fill-exports{,-image}/`,
+  `4-detectors/{monotone-sums-fill,sweep,seeds}/`,
+  `1-audit/{population,certified-check,catalogue-image,fill-sequences}/`. All on tigris.
+  Copied to the workstation (gcis-mkwics-rl) on 2026-12-17, checked by checksum, without the
+  file stores (`files.sqlite`) or `2-features/sums-exports` (45 GB), so training the fill detectors
+  there needs that copied first. Seven older files under `1-audit/population/` and
+  `3-directions/logs/` differ between the machines, and each keeps its own.
+- tigris has maintenance on 2026-12-17, 08:00-20:00 (next: 2027-01-05, same hours). No job was
+  running or queued when it began.
