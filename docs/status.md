@@ -26,7 +26,7 @@ the manuscript.
 (written and smoke-tested) and the two checks, all approved. The text is drafted. Nothing is
 running.
 
-`docs/resume-prompt-defenses.md`: three defenses to add (decision 27).
+`docs/resume-prompt-defenses.md`: defenses to add (decision 27).
 
 The paper's other limitations are for later sessions. An assessment and proposals, none decided, are
 in `docs/resume-prompt-pivot.md`.
