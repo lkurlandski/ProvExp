@@ -35,10 +35,23 @@ OUT_ROOT=artifacts/rederive-2026-12-17 VARIANTS=fill-exports-image CHECK_FILES="
   current table and the models trained on it are sound either way; a change would mean retraining
   only to gain detection.
 
-Then part (b): the sweep of every header field, directory entry and section-table field. Agree with
-the user on the fields, the values and the sample before running it. Read what published attacks
-write to (`docs/evidence/literature-adversarial-malware.md`) before proposing which writes join the
-threat model. That choice is the user's.
+**Part (b), the header sweep: the pilot is done** (2026-12-17, `1-audit/header-sweep`; 100 certified
+test malware, half incomplete, an option B model, 1% FPR). One field written at a time, 37,657
+writes. The choice of writes that join the threat model is the user's, and is open.
+
+- *Control:* 4,416 writes to fields the operations already cover. None broke the table, lowered the
+  score or left.
+- *The rest:* 53 of 100 files are evaded by at least one single write, 48 of them by a write that
+  keeps them in the population. So closing escapes does not settle this: the threat model's boundary
+  does. All 6,575 writes that lowered a score also broke the table, so the detector does what the
+  table says.
+- *Fields that evade most (files of 100):* Subsystem 27, the TLS entry's address 17, the relocation
+  and delay-import entries' addresses 14 each, SizeOfOptionalHeader 14, the resource entry's size
+  13, the DLL flag 11. 85 of the 169 unmodeled fields and bits never lower a score.
+- *Limits:* nothing was executed, and many of the values are extreme (the maximum). The best field is
+  chosen per file after seeing the score, so 53 is an attacker with a free search.
+- *Published attacks* name section names, checksum, debug, signature and timestamp, all covered.
+  Demetrio et al. (TOPS 2021) say only "specific fields" of the PE and optional headers.
 
 ## Result 1: option B has no measurable cost
 
