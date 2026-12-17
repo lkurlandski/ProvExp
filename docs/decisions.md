@@ -504,6 +504,15 @@ task touches one of them; do not read it every session.
     `seeds/fill-exports-image-seed0`, to find errors early, and again on the retrained detector,
     which is the run the paper reports.
 
+27. **Three published defenses join Table 3 (user, 2026-12-17, "for now").** At least one published
+    technique per class of defense, weighed by venue, impact and date; more will probably follow.
+    (a) *Train on changed features:* Chen et al. (USENIX Security 2021), cost-aware robust trees.
+    (b) *Transform the input:* Tian et al. (NDSS 2025), density boosting, next to smoothing.
+    (c) *Monotone model:* Gimenez et al.'s ERDALT, which moves up from Appendix E. This changes part
+    of decision 17. PV stays in Appendix E, and the text says that it keeps more malware than
+    ERDALT (53 of 1,000, against 5). Final numbers come with the Table 3 rerun (decision 26).
+    Plan: `docs/resume-prompt-defenses.md`.
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as

@@ -286,6 +286,35 @@ prices for Twitter accounts. Not from an extractor, and there is no list of edit
 splits, at most 25 features, up to ten trees. No attack. Monotone XGBoost costs 0.3 points of
 detection on accounts and none on URLs. No malware files.
 
+## Read: Chen et al. 2021 (USENIX Security, cost-aware robust trees)
+
+**Guarantee.** None. Each split is chosen for its gain after an attacker has moved rows across it.
+
+**Knowledge of the edits.** By hand: each feature's cost to lower and to raise is negligible, low,
+medium or high, and each category is an interval, as a share of the feature's maximum (Table 1).
+For thousands of features they suggest a category per group of features (section 4.3.5). Their
+framework allows bounds that depend on the class (equation 6); their experiments move both classes.
+
+**Training.** For every threshold, the rows whose interval crosses it are placed one at a time on
+whichever side hurts the split more (Algorithm 1). XGBoost and scikit-learn. Twitter spam: 295,870
+rows, 25 features, 150 trees of depth 24, 19 settings of the intervals, intervals up to 0.32.
+
+**Experiments.** The attack (integer programming) minimizes the cost of evading in feature space; no
+edits to real objects. Best model: 10.6 times the cost to evade. Accuracy 99.4 to 96.5% and FPR 0.9
+to 4.1% for that model (M2). Larger intervals do not always give more robustness.
+
+**Code (opened 2026-12-17, not run).** `surrealyz/growtrees` at `a1ab6ff` (scripts, models; states
+no license) and the XGBoost fork `surrealyz/RobustTrees`, branch `greedy`, at `5253692` (Apache
+2.0). The method is `src/tree/updater_centergreedy_colmaker.cc`; `eps_json` gives [down, up] per
+feature. Training is exact only, with no histogram version.
+
+**At our scale (2026-12-17).**
+- *Cost:* the code visits every uncertain row again at every threshold, so it is quadratic in the
+  rows for a feature with many distinct values.
+- *Scaling to [0, 1]:* our features have long tails. On 100,000 training rows, with features scaled
+  by their range, an interval of 0.03 each way leaves 98% of the rows uncertain at the median split
+  of our unconstrained detector, and 86% at 0.01. The intervals need another scale, such as ranks.
+
 ## Read: Tong et al. 2019 (PDF, conserved features)
 
 **Guarantee.** None. Adversarial retraining with conserved features held fixed.
