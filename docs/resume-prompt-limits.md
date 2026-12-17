@@ -52,9 +52,10 @@ run on a detector trained for both groups.
 sbatch pipeline/5-attacks/incomplete/run.sh  # about 1.5 h on 36 cores
 ```
 
-**3. The two jobs on tigris (ask before submitting).** They were held when the work stopped. They
-test the table that we now keep, so Claude recommends running them. Push and pull first, and copy
-`artifacts/scaleup/1-audit/population/all/files.parquet` to tigris from the workstation.
+**3. The two checks on tigris (approved, user, 2026-12-17).** Submit them in one batch with task 2's
+attack, three experiments in all, once tigris is back from maintenance. They test the table that we
+now keep. Push and pull first, and copy `artifacts/scaleup/1-audit/population/all/files.parquet` to
+tigris from the workstation.
 
 ```bash
 # One edit of each kind on every certified file, with append-then-insert pairs: 8 tasks, about 1 h.

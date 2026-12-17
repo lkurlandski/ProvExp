@@ -23,14 +23,13 @@ the manuscript.
 ## Next
 
 `docs/resume-prompt-limits.md`: after tigris's maintenance, run the attack on the incomplete files
-(written and smoke-tested) and the two checks, then the text. Nothing is running.
+(written and smoke-tested) and the two checks, all approved, then the text. Nothing is running.
 
 The paper's other limitations are for later sessions. An assessment and proposals, none decided, are
 in `docs/resume-prompt-pivot.md`.
 
 ## Waiting on the user
 
-- Whether to submit the two tigris checks with the attack on the incomplete files.
 - Whether the new sentence in 5.4 on how much the incomplete files repeat stays.
 - When to retrain the detectors with the improved settings (decision 26; the cost falls from 8.8 to
   4.7 points at 1% FPR) and rerun Table 3: a session of its own.
