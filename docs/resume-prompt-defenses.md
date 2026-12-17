@@ -22,7 +22,8 @@ The user wants speed. Take PAD's released code as correct; be careful only where
 a change. No more exploration: build, train, attack.
 
 **Code.** https://github.com/deqangss/pad4amd at `79a900a` (GPL 2). Trainer:
-`core/defense/amd_pad_ma.py` (`AMalwareDetectionPAD.fit`), networks `core/defense/{md_dnn,amd_icnn}.py`,
+`core/defense/amd_pad_ma.py` (`AMalwareDetectionPAD.fit`),
+networks `core/defense/{md_dnn,amd_icnn}.py`,
 inner attack `core/attack/stepwise_max.py`. Malscan settings (`run-malscan.sh`): beta_1 0.01,
 beta_2 1, lambda 1, 80 epochs, batch 128, lr 1e-3, layers 200-200, dropout 0.6, 50 steps.
 `docs/evidence/pad/pad_asis.py` runs it unmodified on our features (stubs for captum and the
@@ -79,7 +80,8 @@ The user wants speed. Take PAD's released code as correct; be careful only where
 a change. No more exploration: build, train, attack.
 
 **Code.** https://github.com/deqangss/pad4amd at `79a900a` (GPL 2). Trainer:
-`core/defense/amd_pad_ma.py` (`AMalwareDetectionPAD.fit`), networks `core/defense/{md_dnn,amd_icnn}.py`,
+`core/defense/amd_pad_ma.py` (`AMalwareDetectionPAD.fit`),
+networks `core/defense/{md_dnn,amd_icnn}.py`,
 inner attack `core/attack/stepwise_max.py`. Malscan settings (`run-malscan.sh`): beta_1 0.01,
 beta_2 1, lambda 1, 80 epochs, batch 128, lr 1e-3, layers 200-200, dropout 0.6, 50 steps.
 `docs/evidence/pad/pad_asis.py` runs it unmodified on our features (stubs for captum and the
