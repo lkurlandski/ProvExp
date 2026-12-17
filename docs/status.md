@@ -30,12 +30,12 @@ the manuscript.
 
 ## Next
 
-Element 1 of `docs/limitations-analysis.md`: option B for the image size is being measured on
-tigris. Two holes in the population were closed on the way. Start: `docs/resume-prompt-limits.md`.
+Element 1 of `docs/limitations-analysis.md`: option B for the image size passed its checks at no
+measurable cost; the direction is to be agreed. Start: `docs/resume-prompt-limits.md`.
 
 ## Waiting on the user
 
-- The paper's certified count (160,149, not 160,219), and a check of every certified file.
+- The paper's certified count (160,149, not 160,219), and rules for three more rare layouts.
 - Whether to adopt the sweep's settings. It changes the detectors behind Table 3.
 - Which header writes join the threat model (element 1).
 - Whether the 0.1% FPR cells stay in Table 3 (if so, Either may need its own 0.1% thresholds).

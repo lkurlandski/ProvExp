@@ -19,9 +19,9 @@
 # The list is the test malware the detector detects at FPR (default 0.01; detected.py), and the
 # output goes to $OUT_ROOT/1-audit/population/detected-<DETECTOR>/ (files.parquet is the list,
 # clauses/ the check). NUM_FILES: the first N of that list in the binaries' order (smoke tests).
-# ALL=1 (job 1432587: 7 min on 72 cores, 7 CPU-h, sampled peak at
-# its 300 GB limit, much of it file cache): every complete test malware, detected or not, so that any detector's certified files can be
-# counted without reading the binaries again (4-detectors/seeds). Output: population/all/.
+# ALL=1: every complete test malware, detected or not, so that any detector's certified files can be
+# counted without reading the binaries again (4-detectors/seeds). Output: population/all/. Cost (job
+# 1432587): 7 min on 72 cores, 7 CPU-h, sampled peak at its 300 GB limit, much of it file cache.
 # Cost (DETECTOR=monotone-sums, 177,159 files in 528 shards): a shard of ~250 listed files took
 # 27 s in the smoke test (session 129). Measured (jobs 1432080, 1432165): 5 CPU-h, 10 min on 36
 # cores, peak 162.7 GiB (128 GB is too little).

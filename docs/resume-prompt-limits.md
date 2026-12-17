@@ -6,24 +6,21 @@
 **Task.** Element 1, close the escapes. A certified file can be taken out of the population with a
 write that is not in our threat model, and raising the header's image size does it to every file.
 
-1. Part (a), in progress: option B for the image size (the feature moves both ways; a file may have
-   too large an image). The user approved measuring it on 2026-12-16, with **no firm decision rule:
-   present the results, then discuss the direction together.** Check the jobs (`sacct`), in this
-   chain, each started only if the one before succeeded:
+1. Part (a), measured 2026-12-16, **direction to be agreed with the user (no fixed rule)**. Option B:
+   too large an image is admitted, and the image size moves both ways, so the detector drops it.
+   All checks passed: 2,000 evaluation files (664,569 edits, none broke the table or left), the 239
+   files only B admits (81,504 edits, same), and edit sequences on 1,431 incomplete files (668,380
+   states, no net-change violation). Then 2 tables x 5 seeds with the sweep's setting
+   (`4-detectors/seeds/table.json`), mean and SD in % of the 199,892 test malware:
 
-   | Job | What | Output under `artifacts/scaleup/` |
-   |---|---|---|
-   | 1432586 | the table | `3-directions/fill-exports-image/`, `check/` |
-   | 1432587 | population, all test malware | `1-audit/population/all/` |
-   | 1432588 | check, evaluation files | `1-audit/catalogue-image/loose/` |
-   | 1432593 | check, files only B admits | `1-audit/catalogue-image/admitted-check/fill/` |
-   | 1432589 | edit sequences, incomplete files | `1-audit/fill-sequences/check-image/` |
-   | 1432594 | gate: exits 1 unless the checks pass | `logs/image-gate_1432594.out` |
-   | 1432595 | 2 tables x 5 seeds, the sweep's setting | `4-detectors/seeds/` |
+   | Table | Detected, 1% | Certified, 1% | Detected, 0.1% | Certified, 0.1% |
+   |---|---|---|---|---|
+   | today's | 93.36 (0.07) | 92.04 (0.06) | 80.22 (0.33) | 79.12 (0.26) |
+   | option B | 93.38 (0.09) | 92.17 (0.08) | 80.40 (0.40) | 79.35 (0.36) |
 
-   If the gate failed, find out why before any training. Then run
-   `STEP=count bash pipeline/4-detectors/seeds/run.sh` and show mean and SD of detected and
-   certified files at both rates. Record each job's cost in its script's header.
+   Detection does not differ beyond seed noise. B certifies about 226 more files at 1% (203 at
+   0.1%) because its population is larger. Its real gain is that raising the image size no longer
+   takes a certified file out. `certified-check` ran on today's fill detector, not on these models.
 2. Found on the way (2026-12-16):
    - *Two holes in today's population, now closed* (`catalogue.section_table_cut`,
      `misaligned_data`). pefile stops at a malformed section header, and rounds a section's start
@@ -33,8 +30,8 @@ write that is not in our threat model, and raising the header's image size does 
      file that Derived-Sums certifies is affected, so Table 3 stands. The manuscript is unchanged:
      the count in §5.4 and the description of the population are the user's call.
    - *One edit of each kind on every certified file* (`1-audit/certified-check`, job 1432620:
-     174,424 files, 2,146,083 edits). 5 files break the table, all complete and certified in the paper too;
-     on 3 of them an added import lowers the score (by at most 0.002; the threshold is 0.81, the
+     174,424 files, 2,146,083 edits). 5 files break the table (the paper's table too), all complete
+     and certified in the paper; on 3 of them an added import lowers the score (by at most 0.002; the threshold is 0.81, the
      lowest score after it 0.99). Three more layouts, **no rule added yet, the user decides**:
 
      | Layout | Files broken | Example |

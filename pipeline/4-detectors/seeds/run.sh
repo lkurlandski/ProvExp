@@ -7,7 +7,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=72
-#SBATCH --time=0-02:00:00
+#SBATCH --time=0-01:00:00
 #SBATCH --mem=128G
 #SBATCH --array=0-9
 #
@@ -22,6 +22,7 @@
 # test malware (ALL=1 in 1-audit/population).
 # Inputs: 2-features/sums-exports, 3-directions/{fill-exports,fill-exports-image}.
 # Output: $OUT_ROOT/4-detectors/seeds/<table>-seed<k>/ (as train_classic.py), and seeds/table.json.
+# Cost (job 1432595, 2026-12-16): 18-20 min and 7-8 CPU-h per model on 72 cores, peak 54-95 GiB.
 # A model that exists is skipped.
 # Knobs: TASKS (indices to run without an array, e.g. "0 5"), LIMIT (files per split; smoke tests),
 # MAX_TREES and PATIENCE (defaults 10000 and 200).

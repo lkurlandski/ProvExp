@@ -25,6 +25,8 @@
 # the fill-exports-image table, on the evaluation set (or FILES, read from FILE_STORE), twice: `loose`, the complete
 # files, which must be closed; `fill`, the incomplete ones too, which are not (option (c)).
 # Output: $OUT_ROOT/1-audit/catalogue-image/{loose,fill}/ (TAG names another directory than catalogue-image).
+# Cost (job 1432588, 2026-12-16, loose, 2,000 files): 2 h 49 min on 72 cores, 116 CPU-h, peak 66 GiB;
+# the last two files took 50 min. Ask for 4 hours.
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh
