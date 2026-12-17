@@ -53,6 +53,8 @@ from provexp.models.either import is_either
 from provexp.models.either import load_either
 from provexp.models.erdalt import ERDALTDetector
 from provexp.models.erdalt import is_erdalt
+from provexp.models.pad import PADDetector
+from provexp.models.pad import is_pad
 from provexp.reach import ByteEdit
 from provexp.reach import Prediction
 from provexp.reach import predict
@@ -336,15 +338,15 @@ def bucket_names() -> dict[tuple[int, int], str]:
     return table
 
 
-def target_buckets(booster: lightgbm.Booster, feature_names: list[str], k: int,
+def target_buckets(booster: lightgbm.Booster | ERDALTDetector | PADDetector, feature_names: list[str], k: int,
                    X: Optional[np.ndarray] = None) -> list[int]:
     """The k section-hash buckets the defense relies on most (split gain summed over the size/vsize/entropy hashes).
 
     The adaptive attacker knows the defense (white-box, the strongest adaptive setting); a name in a bucket moves that
     bucket's three features together, by the section's size, virtual size, and entropy, with the name's sign. A neural
-    defense (ERDALT) has no split gain; its importance is the mean gradient magnitude over `X` (the pilot malware).
+    defense (ERDALT, PAD) has no split gain; its importance is the mean gradient magnitude over `X` (the pilot malware).
     """
-    if isinstance(booster, ERDALTDetector):
+    if isinstance(booster, (ERDALTDetector, PADDetector)):
         if X is None:
             raise ValueError("A neural defense needs X to rank the buckets.")
         gain = dict(zip(booster.feature_names, booster.sensitivity(X)))
@@ -1378,6 +1380,12 @@ def padded_booster(mdir: Path, dim: int, feature_names: Optional[Sequence[str]] 
             raise ValueError(f"{mdir.as_posix()}: the ERDALT model takes {len(detector.feature_names)} features, the "
                              f"vectors have {dim}; pass the vectors' feature_names to select its columns.")
         return detector
+    if is_pad(mdir):  # as ERDALT: EMBER's features, selected by name from a wider layout
+        pad = PADDetector(mdir, feature_names)
+        if pad.num_feature() != dim:
+            raise ValueError(f"{mdir.as_posix()}: the PAD model takes {len(pad.feature_names)} features, the "
+                             f"vectors have {dim}; pass the vectors' feature_names to select its columns.")
+        return pad
     booster = lightgbm.Booster(model_file=str(mdir / "model.txt"))
     n = booster.num_feature()
     if n == dim:

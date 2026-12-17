@@ -80,12 +80,13 @@ def make_wrapper(model_path: Path, extractor: PEFeatureExtractor, fallback: Opti
     def _load(path: Path) -> Any:
         # NOTE: an ERDALT model directory (erdalt.json next to the given model.txt path) is scored through the same
         # predict interface; it selects its columns from the extractor's layout by name. So is a combination
-        # (provexp.models.either), whose directory holds no model.txt.
+        # (provexp.models.either), whose directory holds no model.txt, and a PAD one (provexp.models.pad).
         from provexp.models.either import is_either
         from provexp.models.erdalt import is_erdalt
         from provexp.models.erdalt import load_detector
+        from provexp.models.pad import is_pad
 
-        if is_erdalt(Path(path).parent) or is_either(Path(path).parent):
+        if is_erdalt(Path(path).parent) or is_either(Path(path).parent) or is_pad(Path(path).parent):
             return load_detector(Path(path).parent, extractor.feature_names)
         return lightgbm.Booster(model_file=str(path))
 

@@ -73,6 +73,7 @@ from provexp.featuresets.ember2024.features import fix_quirks
 from provexp.featuresets.ember2024.smoothing import load_config
 from provexp.featuresets.ember2024.sums import extractor_for_table
 from provexp.models.erdalt import ERDALTDetector
+from provexp.models.pad import PADDetector
 from provexp.parallel import map_watchdog
 
 __all__: list[str] = []
@@ -263,7 +264,7 @@ def main() -> None:
     for d, mdir in defenses.items():
         booster = padded_booster(mdir, vector.dim, vector.feature_names)
         tau = model_threshold(mdir, args.fpr, PROTOCOLS[args.protocol])
-        Xp = np.stack([v_start for _, _, _, _, v_start, _, _ in attacks]) if isinstance(booster, ERDALTDetector) else None
+        Xp = np.stack([v_start for _, _, _, _, v_start, _, _ in attacks]) if isinstance(booster, (ERDALTDetector, PADDetector)) else None
         targets = [(b, sign) for b in target_buckets(booster, extractor.feature_names, args.target_buckets, Xp)
                    for sign in (-1, 1)]
         detected = 0

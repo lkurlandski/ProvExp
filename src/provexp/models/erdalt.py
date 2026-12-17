@@ -448,7 +448,8 @@ def load_erdalt(mdir: Path, feature_names: Optional[Sequence[str]] = None) -> ER
 
 
 def load_detector(mdir: Path, feature_names: Optional[Sequence[str]] = None) -> Any:
-    """A model directory's detector with LightGBM's `predict`: ERDALT if it has erdalt.json, else `model.txt`."""
+    """A model directory's detector with LightGBM's `predict`: ERDALT if it has erdalt.json, PAD if pad.json,
+    else `model.txt`."""
     from provexp.models.either import is_either
     from provexp.models.either import load_either
 
@@ -460,6 +461,11 @@ def load_detector(mdir: Path, feature_names: Optional[Sequence[str]] = None) -> 
         return load_either(Path(mdir), lambda m: load_detector(m, feature_names))
     if is_erdalt(mdir):
         return ERDALTDetector(mdir, feature_names)
+    from provexp.models.pad import PADDetector
+    from provexp.models.pad import is_pad
+
+    if is_pad(mdir):
+        return PADDetector(mdir, feature_names)
     import lightgbm
 
     return lightgbm.Booster(model_file=str(Path(mdir) / "model.txt"))
