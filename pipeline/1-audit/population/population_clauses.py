@@ -8,7 +8,8 @@ clauses one by one on every file of a list, so that the files outside it can be 
       SizeOfImage larger than the sections need, the PE header inside the DOS header, a section's raw data inside the
       headers, the section table past SizeOfHeaders, an inserted gap landing inside a section, a declared section that
       pefile does not read, raw data or a FileAlignment off the 512-byte grid, the overlay starting at a data
-      directory's extent).
+      directory's extent, content placed before the overlay landing inside an unclaimed run, a size or address that
+      could pass 32 bits, a parsed table in the headers).
 A file can fail both; it counts as incomplete then. Files are read one shard at a time (each shard of the SimpleDB once).
 
 Outputs, in `{outdir}/`:

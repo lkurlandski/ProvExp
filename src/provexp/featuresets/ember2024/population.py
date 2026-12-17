@@ -21,10 +21,13 @@ from provexp.featuresets.ember2024.catalogue import LOOSE_PAST_END_KINDS
 from provexp.featuresets.ember2024.catalogue import SECURITY_ENTRY
 from provexp.featuresets.ember2024.catalogue import gap_inside_section
 from provexp.featuresets.ember2024.catalogue import misaligned_data
+from provexp.featuresets.ember2024.catalogue import overlay_inside_run
 from provexp.featuresets.ember2024.catalogue import passes_precondition
 from provexp.featuresets.ember2024.catalogue import precondition
 from provexp.featuresets.ember2024.catalogue import section_table_cut
 from provexp.featuresets.ember2024.catalogue import section_table_end
+from provexp.featuresets.ember2024.catalogue import size_wraps
+from provexp.featuresets.ember2024.catalogue import table_in_headers
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import fix_quirks
 from provexp.featuresets.ember2024.features import rva_ranges
@@ -39,7 +42,8 @@ __all__ = ["LAYOUT", "PAST_END", "clauses", "has_overrun_section", "population"]
 
 
 LAYOUT = ["vrange_beyond_image", "image_too_large", "lfanew_in_dos", "section_in_headers", "table_past_headers",
-          "gap_inside_section", "section_table_cut", "misaligned_data", "overlay_at_directory"]
+          "gap_inside_section", "section_table_cut", "misaligned_data", "overlay_at_directory",
+          "overlay_inside_run", "size_wraps", "table_in_headers"]
 PAST_END = ["item_past_end", "directory_past_end", "section_past_end"]
 
 
@@ -83,6 +87,9 @@ def clauses(z: bytes, extractor: PEFeatureExtractor) -> dict[str, Any]:
     row["gap_inside_section"] = gap_inside_section(pe)
     row["section_table_cut"] = section_table_cut(pe)
     row["misaligned_data"] = misaligned_data(pe)
+    row["overlay_inside_run"] = overlay_inside_run(pe)
+    row["size_wraps"] = size_wraps(pe)
+    row["table_in_headers"] = table_in_headers(pe, table)
     overlay = pe.get_overlay_data_start_offset()
     row["overlay_at_directory"] = False
     if overlay is not None:

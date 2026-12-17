@@ -24,7 +24,11 @@ from provexp.featuresets.ember2024.catalogue import predict_add_imports
 from provexp.featuresets.ember2024.catalogue import predict_add_section
 from provexp.featuresets.ember2024.catalogue import gap_inside_section
 from provexp.featuresets.ember2024.catalogue import misaligned_data
+from provexp.featuresets.ember2024.catalogue import overlay_inside_run
+from provexp.featuresets.ember2024.catalogue import precondition
 from provexp.featuresets.ember2024.catalogue import section_table_cut
+from provexp.featuresets.ember2024.catalogue import size_wraps
+from provexp.featuresets.ember2024.catalogue import table_in_headers
 from provexp.featuresets.ember2024.catalogue import new_section_slot
 from provexp.featuresets.ember2024.catalogue import predict_header_growth
 from provexp.featuresets.ember2024.catalogue import predict_insert_gap
@@ -146,6 +150,60 @@ class TestPlainLayout:
         for edited in (z, _put(sample, lo, 720)):
             assert misaligned_data(_pe(edited))
             assert not plain_layout(_pe(edited), image=True)
+
+    def test_overlay_inside_run(self, sample: bytes) -> None:
+        pe = _pe(sample)
+        ends = [s.PointerToRawData + s.SizeOfRawData for s in pe.sections if s.SizeOfRawData]
+        slot = new_section_slot(pe, sample)
+        if not ends or slot is None:
+            pytest.skip("Needs a section with data, and room for a section header.")
+        lo, _ = field_range(pe.FILE_HEADER, "NumberOfSections")
+        n = pe.FILE_HEADER.NumberOfSections
+
+        def with_empty_section(pointer: int) -> pefile.PE:
+            header = b".empty\x00\x00" + struct.pack("<IIII", 1, slot[1], 0, pointer) + b"\x00" * 16
+            z = sample[:slot[0]] + header + sample[slot[0] + 40:]
+            return _pe(z[:lo] + struct.pack("<H", n + 1) + z[lo + 2:])
+
+        # At the end of the data the overlay starts where the unclaimed run does; past it, inside the run.
+        assert not overlay_inside_run(pe)
+        assert not overlay_inside_run(with_empty_section(max(ends)))
+        if max(ends) + 0x200 <= len(sample):
+            assert overlay_inside_run(with_empty_section(max(ends) + 0x200))
+            assert not plain_layout(with_empty_section(max(ends) + 0x200), image=True)
+        # All the data inside the headers: the content would push header bytes into the body.
+        lo_h, _ = field_range(pe.OPTIONAL_HEADER, "SizeOfHeaders")
+        assert overlay_inside_run(_pe(_put(sample, lo_h, max(ends) + 0x200)))
+        # pefile can drop a section that points past the file's end (`section_table_cut`): out either way.
+        assert not plain_layout(with_empty_section(len(sample) + 0x10000), image=True)
+
+    def test_size_wraps(self, sample: bytes) -> None:
+        pe = _pe(sample)
+        assert not size_wraps(pe)
+        for name in ("SizeOfCode", "SizeOfInitializedData"):
+            lo, _ = field_range(pe.OPTIONAL_HEADER, name)
+            assert size_wraps(_pe(_put(sample, lo, 0xFFFFFE00)))
+            assert not plain_layout(_pe(_put(sample, lo, 0xFFFFFE00)), image=True)
+
+    def test_table_in_headers(self, sample: bytes, extractor: PEFeatureExtractor) -> None:
+        pe = pefile.PE(data=sample)
+        directories = pe.OPTIONAL_HEADER.DATA_DIRECTORY
+        if len(directories) < 2 or pe.OPTIONAL_HEADER.SizeOfHeaders > pe.sections[0].VirtualAddress:
+            pytest.skip("Needs an import entry, and headers mapped at their own offsets.")
+        assert not table_in_headers(pe, extractor.item_table(sample))
+        # An export table that names one function by ordinal, over the directory entries (as in three certified files).
+        at = directories[1].get_file_offset()
+        z = _put(_put(sample, directories[0].get_file_offset(), at), directories[0].get_file_offset() + 4, 40)
+        z = z[:at] + struct.pack("<IIHHIIIIIII", 0, 0, 0, 0, at, 1, 1, 0, at + 20, 0, 0) + z[at + 40:]
+        # Declared, but with nothing to read yet: out as well.
+        empty = z[:at] + b"\x00" * 40 + z[at + 40:]
+        assert table_in_headers(pefile.PE(data=empty), extractor.item_table(empty))
+        edited = pefile.PE(data=z)
+        table = extractor.item_table(z)
+        if not any(item.kind == "export" for item in table.items):
+            pytest.skip("pefile reads no export from the edited table.")
+        assert table_in_headers(edited, table)
+        assert not precondition(edited, table, fill=True, image=True)
 
     def test_image_admitted(self, sample: bytes) -> None:
         pe = _pe(sample)

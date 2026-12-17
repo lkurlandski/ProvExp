@@ -24,6 +24,7 @@ import pefile
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import SectionInfo
 from provexp.featuresets.ember2024.features import clipped
+from provexp.featuresets.ember2024.features import entries_locating
 from provexp.featuresets.ember2024.features import entropy_H
 from provexp.featuresets.ember2024.features import field_range
 from provexp.featuresets.ember2024.features import rva_ranges
@@ -71,6 +72,9 @@ __all__ = [
     "gap_inside_section",
     "section_table_cut",
     "misaligned_data",
+    "overlay_inside_run",
+    "size_wraps",
+    "table_in_headers",
     "plain_layout",
     "precondition",
     "passes_precondition",
@@ -232,6 +236,7 @@ HDR_FIELDS = (
 DEBUG_ENTRY, SECURITY_ENTRY = 6, 4
 DOS_HEADER_SIZE = 64
 SECTOR = 512  # pefile rounds PointerToRawData down to a multiple of it, whatever FileAlignment is
+HEADROOM = 1 << 31  # the bytes all edits to a file may add in total, for `size_wraps`
 
 # The operations derived from the bytes they write: (zero content, the change of kinds whose locating ranges they
 # write, whether the write keeps every item's location, changes added whenever it writes a locating range).
@@ -292,6 +297,9 @@ FILL_APPEAR = (("imports", "import"), ("imports", "library"), ("exports", "expor
 
 # The kinds whose bytes the loader reads wherever they lie (import, export, and relocation data, the signature).
 LOADED_KINDS = ("import", "library", "export", "relocs", "certificate_table")
+# Those of them read through addresses in memory, which no operation updates if the bytes move (`table_in_headers`).
+PARSED_TABLE_KINDS = ("import", "library", "export", "relocs")
+DIRECTORY_HEADS = {0: 40, 1: 20}  # the export and import directories: what pefile reads first, whatever Size says
 
 
 def _mapped(section: pefile.SectionStructure) -> int:
@@ -537,10 +545,69 @@ def misaligned_data(pe: pefile.PE) -> bool:
     return any(s.SizeOfRawData and s.PointerToRawData % SECTOR for s in pe.sections)
 
 
+def overlay_inside_run(pe: pefile.PE) -> bool:
+    """
+    True if `sec` and `imp` would not put their content, placed before the overlay, where the last run of bytes that
+    no section claims begins (past the sections' data and the headers). The overlay starts at the furthest section's
+    end, held data or not (LIEF's rule). A section without data can point into the run, which the content then
+    splits; and if all the data ends inside the headers, the content pushes header bytes into the body and shifts the
+    run's windows (seen on 2 certified files, only after an append had made the run long enough to hold windows).
+    """
+    if not pe.sections:
+        return False
+    end = max(s.PointerToRawData + s.SizeOfRawData for s in pe.sections)
+    data = max((s.PointerToRawData + s.SizeOfRawData for s in pe.sections if s.SizeOfRawData), default=0)
+    return bool(end != max(data, pe.OPTIONAL_HEADER.SizeOfHeaders))
+
+
+def size_wraps(pe: pefile.PE) -> bool:
+    """
+    True if an edit that adds less than `HEADROOM` bytes could push a size or address it raises past the field's 32
+    bits: the value would wrap around to a small one, and a feature declared to rise would fall. NOTE: the certificate
+    table's offset is not checked, because `ent` sets it to any value and the tables let it move both ways.
+    """
+    oh = pe.OPTIONAL_HEADER
+    values = [oh.SizeOfCode, oh.SizeOfInitializedData]
+    values += [s.VirtualAddress + max(s.Misc_VirtualSize, s.SizeOfRawData) for s in pe.sections]
+    values += [s.PointerToRawData + s.SizeOfRawData for s in pe.sections if s.SizeOfRawData]
+    return any(v >= (1 << 32) - HEADROOM for v in values)
+
+
+def table_in_headers(pe: pefile.PE, table: ItemTable) -> bool:
+    """
+    True if a table the parser reads (imports, exports, relocations) lies over header bytes that the operations
+    rewrite or move: from the PE header to the end of the headers, where the fields, the directory entries and the
+    section headers are, and the DOS header's pointer to it. Each such item is located through its own header fields,
+    which the catalogue declares; every other byte it is read from or located through counts. So do the import and
+    export directories the file declares but pefile reads nothing from: an edit can make them readable.
+    """
+    oh = pe.OPTIONAL_HEADER
+    own = set(section_locating(pe)) | {field_range(oh, "SizeOfImage")}
+    own |= set(entries_locating(pe, *range(len(oh.DATA_DIRECTORY))))
+    start = int(pe.DOS_HEADER.e_lfanew)
+    data = [s.PointerToRawData for s in pe.sections if s.SizeOfRawData and s.PointerToRawData]
+    end = max(section_table_end(pe), min([oh.SizeOfHeaders, *data]))
+    written = ((start, end), field_range(pe.DOS_HEADER, "e_lfanew"))
+    read: set[Range] = set()
+    for entry, size in DIRECTORY_HEADS.items():
+        if entry < len(oh.DATA_DIRECTORY) and oh.DATA_DIRECTORY[entry].VirtualAddress:
+            d = oh.DATA_DIRECTORY[entry]
+            read |= set(rva_ranges(pe, d.VirtualAddress, max(d.Size, size)))
+    for item in table.items:
+        if item.kind in PARSED_TABLE_KINDS:
+            read |= set(item.locating) - own
+            # NOTE: the relocation item's members are its directory entries, which are its own fields.
+            read |= set(item.members) if item.kind != "relocs" else set()
+    return any(lo < hi_w and hi > lo_w for lo, hi in read for lo_w, hi_w in written)
+
+
 def plain_layout(pe: pefile.PE, image: bool = False) -> bool:
     """
     The layout clauses of the precondition (run 104, G7): the file's layout is one in which the operations move only what
-    the catalogue declares. Each clause excludes a layout where they move more, witnessed on the 2,000-file set:
+    the catalogue declares (the hypothesis of the direction tables, checked on the file). That takes four things: the
+    parser reads the sections the headers declare; the bytes an operation rewrites or moves hold nothing else that is
+    read; the bytes it inserts land between two pieces that are read, not inside one; and the values it recomputes
+    move as declared. Each clause excludes a layout where one of them fails:
         - every section's virtual range lies within SizeOfImage (the loader rejects the others; pefile's RVA mapping
           then shifts exports and relocations with the file layout);
         - SizeOfImage is at most what the sections need, aligned (adding a section and recomputing it, as tools do,
@@ -562,6 +629,10 @@ def plain_layout(pe: pefile.PE, image: bool = False) -> bool:
           directory's declared extent (a section inserted there would split an unclaimed body run). Under LIEF's
           overlay rule (installed by `features` since 2026-11-13, R7) this clause always holds.
 
+        - content placed before the overlay lands where the last unclaimed run begins (`overlay_inside_run`);
+        - no size or address an operation raises can pass 32 bits (`size_wraps`).
+    One more, that no parsed table lies in the headers, needs the item table (`table_in_headers`, in `precondition`).
+
     With `image`, SizeOfImage may be larger than the sections need (the second clause is dropped): raising it then
     keeps a file in the population, and the tables must let the feature move both ways (`declared_changes`). NOTE: not
     for a file without sections: its overlay follows pefile's own rule, which the debug entry moves
@@ -581,6 +652,8 @@ def plain_layout(pe: pefile.PE, image: bool = False) -> bool:
     if section_table_end(pe) > oh.SizeOfHeaders or gap_inside_section(pe):
         return False
     if section_table_cut(pe) or misaligned_data(pe):
+        return False
+    if overlay_inside_run(pe) or size_wraps(pe):
         return False
     overlay = pe.get_overlay_data_start_offset()
     if overlay is not None:
@@ -606,7 +679,7 @@ def precondition(pe: pefile.PE, table: ItemTable, loose: bool = False, fill: boo
 
     With `image`, SizeOfImage may be larger than the sections need (`plain_layout`).
     """
-    if not plain_layout(pe, image=image):
+    if not plain_layout(pe, image=image) or table_in_headers(pe, table):
         return False
     if fill:
         allowed = set(FILL_PAST_END) | set(LOOSE_PAST_END_KINDS)
