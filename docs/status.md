@@ -26,8 +26,7 @@ the manuscript.
 (written and smoke-tested) and the two checks, all approved. The text is drafted. Nothing is
 running.
 
-`docs/resume-prompt-defenses.md`: three published defenses join Table 3 (decision 27). Chen et al.
-is read and its code opened; the plan waits on the user.
+`docs/resume-prompt-defenses.md`: three defenses to add (decision 27).
 
 The paper's other limitations are for later sessions. An assessment and proposals, none decided, are
 in `docs/resume-prompt-pivot.md`.
