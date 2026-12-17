@@ -217,12 +217,13 @@ class TestDetector:
 
 class TestTraining:
 
-    @pytest.mark.parametrize("undefended", [False, True])
-    def test_tiny_run(self, tmp_path: Path, undefended: bool) -> None:
+    @pytest.mark.parametrize("undefended,precision", [(False, "float64"), (True, "float64"),
+                                                      (False, "float32")])
+    def test_tiny_run(self, tmp_path: Path, undefended: bool, precision: str) -> None:
         rng = np.random.default_rng(6)
         y = rng.integers(0, 2, 96)
         Z = np.clip(rng.random((96, D)) * 0.5 + y[:, None] * 0.3, 0, 1).astype(np.float32)
-        s = PADSettings(epochs=6, batch_size=32, steps=2, hidden=(8, 8))
+        s = PADSettings(epochs=6, batch_size=32, steps=2, hidden=(8, 8), precision=precision)
         state = train_pad(Z, y, Z[:32], y[:32], np.ones(D, dtype=bool), s, tmp_path,
                           device="cpu", undefended=undefended)
         f, _ = pad_logits({k: v.double() for k, v in state.items()},

@@ -221,9 +221,11 @@ class PADSettings:
                  beta_1: float = 0.01, beta_2: float = 1.0, lmda: float = 1.0,
                  hidden: Sequence[int] = (200, 200), dropout: float = 0.6, steps: int = 50,
                  sl_l1: float = 1.0, sl_l2: float = 0.5, sl_linf: float = 0.02,
-                 weight_decay: float = 0.0, seed: int = 0) -> None:
+                 weight_decay: float = 0.0, seed: int = 0, precision: str = "float64") -> None:
         if scale not in ("minmax", "rank"):
             raise ValueError(f"scale must be 'minmax' or 'rank', got {scale!r}.")
+        if precision not in ("float64", "float32"):
+            raise ValueError(f"precision must be 'float64' or 'float32', got {precision!r}.")
         if move_rule not in ("binary", "box"):
             raise ValueError(f"move_rule must be 'binary' or 'box', got {move_rule!r}.")
         self.scale = scale
@@ -243,6 +245,7 @@ class PADSettings:
         self.sl_linf = sl_linf
         self.weight_decay = weight_decay
         self.seed = seed
+        self.precision = precision
 
     def as_dict(self) -> dict[str, Any]:
         return dict(vars(self))
@@ -273,7 +276,8 @@ class _Batches:
 
 def _build(width: int, settings: PADSettings, device: str, name: str) -> Any:
     """Their f (MalwareDetectionDNN, smooth=False as in run-malscan.sh) inside their
-    AdvMalwareDetectorICNN, in double precision as their driver builds it."""
+    AdvMalwareDetectorICNN, in double precision as their driver builds it, or in single
+    (`settings.precision`; their trainer follows the model's dtype, a vendored patch)."""
     from core.defense import AdvMalwareDetectorICNN  # type: ignore[import-not-found]
     from core.defense import MalwareDetectionDNN
 
@@ -282,7 +286,8 @@ def _build(width: int, settings: PADSettings, device: str, name: str) -> Any:
     net = MalwareDetectionDNN(width, 2, device=device, name=name, **kw)
     model = AdvMalwareDetectorICNN(net, input_size=width, n_classes=2, device=device, name=name,
                                    **kw)
-    return model.to(device).double()
+    model = model.to(device)
+    return model.double() if settings.precision == "float64" else model.float()
 
 
 def train_pad(Z_tr: npt.NDArray[np.float32], y_tr: npt.NDArray[np.int64],

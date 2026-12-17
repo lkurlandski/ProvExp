@@ -360,7 +360,7 @@ def to_device(feature_x=None, labels=None, device='cpu'):
 
 def psn(x_tensor, prob, lower_value=0., upper_value=1.):
     assert 1. >= prob >= 0.
-    uni_noises = torch.DoubleTensor(x_tensor.shape).uniform_()
+    uni_noises = torch.empty(x_tensor.shape, dtype=x_tensor.dtype).uniform_()  # PATCH (ProvExp): x's dtype
     salt_pos = uni_noises >= prob
     uni_noises[salt_pos] = upper_value
     uni_noises[~salt_pos] = lower_value
@@ -388,7 +388,7 @@ def round_x(x, alpha=0.5):
     :param alpha: threshold parameter
     :return: a double tensor of 0s and 1s.
     """
-    return (x >= alpha).double()
+    return (x >= alpha).to(x.dtype if x.is_floating_point() else torch.double)  # PATCH (ProvExp): x's dtype
 
 
 def get_x0(x, rounding_threshold=0.5, is_sample=False):

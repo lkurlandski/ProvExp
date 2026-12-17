@@ -89,7 +89,9 @@ class AMalwareDetectionPAD(object):
             random.seed(0)
             losses, accuracies = [], []
             for idx_batch, (x_batch, y_batch) in enumerate(train_data_producer):
-                x_batch, y_batch = utils.to_tensor(x_batch.double(), y_batch.long(), self.model.device)
+                # PATCH (ProvExp): inputs in the model's dtype (upstream: double, as its models)
+                dtype = next(self.model.parameters()).dtype
+                x_batch, y_batch = utils.to_tensor(x_batch.to(dtype), y_batch.long(), self.model.device)
                 batch_size = x_batch.shape[0]
                 # make data
                 # 1. add pepper and salt noises for adversary detector
@@ -139,7 +141,7 @@ class AMalwareDetectionPAD(object):
                     x_batch_ = torch.cat([x_batch_, orgin_mal_x, disc_pertb_mal_x_], dim=0)
                     n_pertb_mal = disc_pertb_mal_x_.shape[0]
                 y_batch_ = torch.cat([y_batch_, torch.zeros((n_pertb_mal * 2,), ).to(
-                    self.model.device)]).double()
+                    self.model.device)]).to(x_batch_.dtype)  # PATCH (ProvExp): was .double()
                 y_batch_[-n_pertb_mal:] = 1.
                 start_time = time.time()
                 self.model.train()
@@ -194,7 +196,8 @@ class AMalwareDetectionPAD(object):
             res_val = []
             avg_acc_val = []
             for x_val, y_val in validation_data_producer:
-                x_val, y_val = utils.to_tensor(x_val.double(), y_val.long(), self.model.device)
+                x_val, y_val = utils.to_tensor(x_val.to(next(self.model.parameters()).dtype), y_val.long(),
+                                               self.model.device)  # PATCH (ProvExp): was x_val.double()
                 logits_f = self.model.forward_f(x_val)
                 acc_val = (logits_f.argmax(1) == y_val).sum().item()
                 acc_val /= x_val.size()[0]

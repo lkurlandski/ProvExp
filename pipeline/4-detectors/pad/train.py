@@ -74,6 +74,8 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--fpr", type=float, default=0.01)
     parser.add_argument("--report_fprs", type=float, nargs="+", default=[0.01, 0.001])
+    parser.add_argument("--precision", choices=["float64", "float32"], default="float64",
+                        help="Theirs: float64.")
     parser.add_argument("--device", default="cuda")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -103,7 +105,7 @@ def main() -> None:
 
     settings = PADSettings(scale=args.scale, move_rule=args.move_rule, rounding=args.rounding,
                            epochs=args.epochs, batch_size=args.batch_size, lr=args.lr,
-                           seed=args.seed)
+                           seed=args.seed, precision=args.precision)
     state = train_pad(Z_tr, y_tr, Z_sel, y_sel, removable, settings, args.out / "checkpoints",
                       device=args.device, undefended=args.undefended)
     trained = time.time() - start - loaded

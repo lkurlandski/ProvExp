@@ -39,3 +39,6 @@ manipulations directly, without the Android parser. Two switches, whose defaults
 adapt it to features in [0, 1] that are not binary: `StepwiseMax(move_rule='box')` lets any value below
 1 rise and any value above 0 of a removable feature fall (upstream: <= 0.5 rises, > 0.5 falls), and
 `StepwiseMax(rounding=False)` never rounds perturbations to {0, 1}, in the attack or in the trainer.
+The trainer and its noise and rounding helpers follow the model's dtype instead of forcing double
+precision (identical for their double-precision models), so that a model can train in single
+precision, ~3x faster at batch 4,096 on an L40S.
