@@ -156,8 +156,9 @@ original had no import or export item past its end, so relative to it every such
 - The sequence check becomes a pipeline step at the scale-up protocol, reported in the paper.
 - Derived-Sums retrained on the fill table, Table 3's Derived-Sums and Either flags rows rerun, and
   §5.4 and §6.3 recounted.
-- A fill-aware attack: the adaptive attack skips every append on an incomplete file today, because
-  the prediction engine flags it. The attacks must include two-step fills (partial, then complete),
+- A fill-aware attack: the adaptive attack appends only donor bytes to an incomplete file, and never
+  builds the missing structures (only the prediction engine skips these appends; the scale-up scores
+  by extraction). The attacks must include two-step fills (partial, then complete),
   where the per-step argument breaks.
 
 **Strengths**

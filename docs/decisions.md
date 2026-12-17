@@ -484,9 +484,19 @@ task touches one of them; do not read it every session.
     Proposition 3 (Net changes), whose premise is tested on sequences of up to nine edits. The two
     are reported separately: Table 3's certified column counts complete files only, and the text adds
     the incomplete ones. §5.4 defines the groups and drops "whole files, not damaged copies". Before
-    the claim is published, the adaptive attack must be able to use appends that fill missing content
-    and must run on certified incomplete files; an evasion there means that the paper reports only
+    the claim is published, the adaptive attack must build the missing structures in its appends and
+    must run on certified incomplete files; an evasion there means that the paper reports only
     (a). No other work on coverage. *Not decided:* the longer training, and the rerun of Table 3.
+
+25. **Closing the work on coverage (user, 2026-12-17).** (a) *Scope:* the "limits" track is only
+    about which files the guarantee covers. The paper's other limitations are separate and are taken
+    up in later sessions. (b) Proposition 3 stays: the incomplete files rest on it. (c) A small
+    analysis of how varied the incomplete files are: an hour at most, one or two sentences in §5.4,
+    and a varied sample for the attack. It does not reopen decision 24. (d) The header sweep stays
+    stopped (decision 22). The stored results add one fact: its most frequent field, Subsystem,
+    evaded on 27 of the 100 files, and on 25 of those the write turned a windowed program (2) into
+    a native one (1). Other writes evaded on 44 files. No file was run. The tasks that close the
+    track: `docs/resume-prompt-limits.md`.
 
 ## Settled decisions (carried over)
 

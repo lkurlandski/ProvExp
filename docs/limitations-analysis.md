@@ -5,8 +5,9 @@ user agreed with the assessment. Part 1 is that recap, lightly compressed. Part 
 the limitations, proposed by Claude, whose elements are taken in order, each in its own session.
 Details: `docs/evidence/closure-options.md`, `docs/evaluation-plan.md` (*The population hole*).
 
-**On hold since 2026-12-17 (decision 23).** The user stopped this plan to reassess the whole project
-first (`docs/resume-prompt-limits.md`). Do not take up an element unless the user chooses it.
+**Being closed (decisions 24 and 25, 2026-12-17).** Part 1 is background. Part 2 is replaced by the
+four tasks in `docs/resume-prompt-limits.md`: element 4 in a small form, element 5 only as an attack
+on the incomplete files, and element 6. Elements 2 and 3 are not pursued. Do not work from Part 2.
 
 # Part 1: the recap
 
@@ -99,7 +100,8 @@ appends tried, and the score did not fall (0.968 to 0.970; threshold 0.807).
    entropy of a filled section).
 4. **The check has gaps.** Export tables were filled on 230 of the 347 files that declare one past
    their end. Tables over 64 MiB past the end were skipped, and section data was filled up to 1 MiB.
-5. **No attack has targeted the new detector,** and the adaptive attack skips the appends that fill.
+5. **No attack has targeted the new detector,** and the adaptive attack never builds the missing
+   structures. (Corrected 2026-12-17: it does append to these files, with donor bytes.)
 6. **The added files may be few programs.** Of 1,000 certified incomplete files drawn at random, 228
    share their first 1,024 bytes and have 226 different lengths, which looks like one program cut
    off at arbitrary points. The four largest such groups hold 420 files. §5.4 (Population) says

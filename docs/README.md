@@ -12,7 +12,7 @@ A path under `docs/archive/` or another missing document is in git: `git show pr
 | `resume-prompt-{pivot,writing,experiments,theory,limits}.md` | starting a session on that track |
 | `../PLAN.md` | the thesis, the next steps |
 | `decisions.md` | a standing decision ("decision N") and its reasons |
-| `limitations-analysis.md` | the recap of the population hole, and the plan for its limitations (on hold) |
+| `limitations-analysis.md` | background on which files the guarantee covers; cited by scripts in `pipeline/1-audit/` |
 | `evaluation-note.md` | why section 6 is organized as it is; adding a defense |
 | `paper-mock.md` | the outline and word budgets (partly out of date) |
 | `number-sources.md` | tracing a number in the paper to its output |

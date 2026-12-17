@@ -19,9 +19,8 @@ document. Nothing is run before the user agrees.
    classifier), a Derived-Shifts detector (the missing middle threat model), the cost by file type,
    and which constraints (import buckets, the entry write, the checksum) could be relaxed or
    modelled more finely without losing soundness.
-3. **The population hole (the user's new item).** The guarantee covers only the population (complete
-   files with a plain layout, section 5.4). See the facts below. At the least, design experiments
-   that show whether the hole matters in practice. Better, shrink it.
+3. **Which files the guarantee covers.** Its own track, now being closed
+   (`docs/resume-prompt-limits.md`; decisions 24 and 25). Not this session's work.
 4. **Expanding Table 3 is gated on item 2.** Weigh it before scheduling. New *rows* that do not
    depend on the derived detectors (feature-space adversarial training; a raw-byte certified
    detector such as DRSM or RS-Del; stripping) do not need rerunning if the price work changes
@@ -37,33 +36,32 @@ document. Nothing is run before the user agrees.
 6. **Low priority, appendix at most:** certified coverage over time and the derivation's cost
    against a hand analysis.
 
-## Facts for the population hole
+## From the assessment of 2026-12-17 (Claude's proposals; the user has decided none of them)
 
-*As of 2026-12-14, before option (c). Current facts: `docs/limitations-analysis.md`.*
+Claude assessed the whole paper while closing the coverage track. The user wants these taken up in
+their own sessions. The first block is measured, the second is judgment to challenge.
 
-- Audit set: the population holds 98.5% of the benign files and 86% of the malware. Derived-Sums
-  detects 817 of the 1,000 malware, and 715 of them are in the population (certified).
-- Test set: Derived-Sums detects 177,159 of 199,892 malware, and 159,003 are in the population
-  (79.5% of the test malware, 89.8% of the detected). The 18,156 detected files outside: 16,789
-  incomplete, 1,367 with an unusual layout.
-- Incomplete means the headers locate content past the file's end. Our 4 MB cut is no longer a
-  cause, since every split uses only files held in full (decision 1(iv)). On the pilot's 2,000
-  files, 87 were incomplete in the dataset itself, and 63 lacked more than 4 KB of their sections.
-- Tried before: extending the signatures to incomplete files gives a strict table, with 2,559 of
-  2,568 features lowerable, which leaves a monotone detector nothing to use (decision 1(iv)).
-- Empirically the hole has not been used. No attack evaded Derived-Sums on any of the 102 detected
-  audit malware outside the population, nor on any other file. The "Beyond" column reruns every full
-  attack after raising the image size, a single write that takes every file out of the population
-  (not one of our operations), and evades nothing.
-- **Open questions:**
-  - Is the image-size write a hole in the threat model, since any attacker can leave the population
-    with it, rather than only in the population?
-  - Can a per-file table for an incomplete file (its missing content is known from the parse) be
-    tighter than the strict table?
-  - Can a defender route the files outside the population elsewhere? 1.5% of benign files are
-    outside it, more than the whole 1% false-positive budget.
-  - Would an attack built to exploit incompleteness (appending supplies missing content) evade
-    where ours did not?
+**Measured**
+- *The cost is partly undertraining.* With longer training, Derived-Sums costs 4.7 points instead of
+  8.8 at 1% FPR, and 13.2 instead of 20.8 at 0.1% (`4-detectors/sweep/table.json`, one run each).
+  Five runs of a close variant average 93.4%, so nearer 5 points at 1%.
+- *Retraining was stopped while still improving.* Evaded training malware per round: 962, 903, 718,
+  590, 530, 469, 443, 379, 329, 309. The plan said to go past ten rounds in that case.
+- *83% of Derived-Sums' training gain is on 201 features that no modeled edit moves,* 38% on the DLL
+  flag alone. The guarantee assumes that nobody edits them.
+- *Table 3 has no rival whose constraints come from another source.* That comparison is in Appendix
+  E: trial is evaded on most files, and the detector with one of our hand table's errors on 3 of 816.
+
+**Proposed**
+1. Adopt the longer training and rerun all of Table 3 once, with the table for both groups of files
+   (decision 24), the run without certificate cloning, and more retraining rounds. *Against:* every
+   row is attacked again, the compute is not worked out, retraining may gain too, and Appendix E's
+   other defenses use the old training length. Work out the compute first.
+2. A small table in section 6 where only the source of the constraints differs. *Against:* decision
+   17 moved this comparison to the appendix.
+3. Rename Table 3's "Beyond" column, which reads as robustness to any other edit. Raising the image
+   size, one of its attacks, joins the threat model (decision 20).
+4. A second extractor once the PE work is finished: in Claude's view, the largest gap left.
 
 ## The first round is finished (2026-12-14)
 
