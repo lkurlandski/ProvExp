@@ -73,8 +73,9 @@ OUT_ROOT=artifacts/rederive-2026-12-17 VARIANTS=fill-exports-image CHECK_FILES="
 
 **4. The paper's text. Drafted and committed (2026-12-17).** 5.2, 5.4, 6.3 and Appendix D.3. The user
 accepts 5.4 for the drafting stage, and will review the rest when polishing: some of it may be too
-much information. Do not add to it. Left to do here: put the result of task 2's attack in 6.3
-(placeholders: none of 391).
+much information. Do not add to it. The placeholders in 6.3 (14,287 files, 7.1%, and none of 391)
+stay until the Table 3 rerun fills them from the retrained detector, and this track does not wait
+for that. Task 2's run only decides whether the incomplete files stay in the paper.
 
 ## When this is done
 

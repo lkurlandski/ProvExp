@@ -15,7 +15,7 @@ retraining 387 of 954, smoothing 46 of 868.
 
 **Which files the guarantee covers: being closed.** The paper will present two groups (decision 24):
 complete files, about 80% of the test malware, for any number of edits; and incomplete files, about
-7% more, on weaker evidence. One detector serves both. Only the runs on tigris are left (decision 25).
+7% more, on weaker evidence. One detector serves both. Only runs on tigris are left (decision 25).
 
 **Theory.** Bounds on size are worked out (`docs/evidence/theory-analysis.md`, part H) and not in
 the manuscript.
@@ -42,7 +42,8 @@ in `docs/resume-prompt-pivot.md`.
 - When polishing, the user reviews the population text for too much detail. Candidates to cut: the
   1,024-byte sentence (5.4), the evidence on incomplete files (6.3), the layout rules (D.3).
 - With the Table 3 rerun: 6.1's "fourteen operations", and the Beyond column, whose attacks that
-  first raise the image size are now inside the threat model.
+  first raise the image size are now inside the threat model. 6.3's placeholders: run
+  `5-attacks/incomplete` on the retrained detector.
 - Appendix E's moved text needs its own pass.
 - Section 4: how to present training on the sums (TODO in `_d2_detectors.tex`), and its last
   sentence about section 6.
