@@ -6,6 +6,7 @@ The tests need executables in tests/data/ (see pipeline/setup/make_fixtures.py) 
 """
 
 from pathlib import Path
+import struct
 import warnings
 
 import numpy as np
@@ -22,9 +23,14 @@ from provexp.attacks.adaptive import DATA_PROPS  # noqa: E402
 from provexp.attacks.adaptive import Donors  # noqa: E402
 from provexp.attacks.adaptive import THREAT  # noqa: E402
 from provexp.attacks.adaptive import RealEngine  # noqa: E402
+from provexp.attacks.adaptive import _chk_candidate  # noqa: E402
+from provexp.attacks.adaptive import _complete_candidate  # noqa: E402
+from provexp.attacks.adaptive import _fill_candidate  # noqa: E402
 from provexp.attacks.adaptive import _headers_grew  # noqa: E402
 from provexp.attacks.adaptive import _hgr_candidate  # noqa: E402
+from provexp.attacks.adaptive import _image_candidate  # noqa: E402
 from provexp.attacks.adaptive import _sec_candidate  # noqa: E402
+from provexp.attacks.adaptive import _section_fill_candidate  # noqa: E402
 from provexp.attacks.adaptive import _tie_order  # noqa: E402
 from provexp.attacks.adaptive import _with_room  # noqa: E402
 from provexp.attacks.adaptive import full_menu  # noqa: E402
@@ -36,8 +42,10 @@ from provexp.featuresets.ember2024 import catalogue  # noqa: E402
 from provexp.featuresets.ember2024.directions import THREAT_MODELS  # noqa: E402
 from provexp.featuresets.ember2024.edits import add_section as write_section  # noqa: E402
 from provexp.featuresets.ember2024.escapes import WRITES as ESCAPES  # noqa: E402
+from provexp.featuresets.ember2024.fill import past_end_slots  # noqa: E402
 from provexp.featuresets.ember2024.hand import predict_add_section  # noqa: E402
 from provexp.featuresets.ember2024.hand import predict_append  # noqa: E402
+from provexp.featuresets.ember2024.instances import section_fills  # noqa: E402
 
 DATA = ROOT / "tests" / "data"
 FILES = sorted(f for f in DATA.glob("*/*") if f.is_file())[:12]
@@ -236,6 +244,90 @@ class TestHeaderGrowth:
         written = _hgr_candidate(RealEngine(EXTRACTOR, EXTRACTOR))[2](sample)[1]
         assert catalogue.section_slots(written, have + 1) >= have + 1
         assert _headers_grew(sample, written)
+
+
+################################################################################
+# The edits of incomplete files (`fil`, `img`)
+################################################################################
+
+
+def cut_at_last_section(sample: bytes, entry: int) -> bytes:
+    """The file cut where its last section's data starts, with directory `entry` located there."""
+    pe = pefile.PE(data=sample, fast_load=True)
+    last = pe.sections[-1] if pe.sections else None
+    if last is None or last.SizeOfRawData < 0x400 or last.PointerToRawData > len(sample):
+        pytest.skip("The last section is too small.")
+    at = pe.OPTIONAL_HEADER.DATA_DIRECTORY[entry].get_file_offset()
+    z = bytearray(sample)
+    z[at: at + 8] = struct.pack("<II", last.VirtualAddress, 0x400)
+    return bytes(z[: last.PointerToRawData])
+
+
+class TestFills:
+
+    FUNCTIONS = ["PvOne", "PvTwo"]
+
+    def test_menu_offers_fills_only_in_their_threat_model(self) -> None:
+        needs_files()
+        engine = RealEngine(EXTRACTOR, EXTRACTOR)
+        donors = Donors([(f.name, f.read_bytes()) for f in FILES])
+        names = bucket_names()
+        kinds = {m: {c[0] for c in full_menu(engine, donors, np.random.default_rng(0), list(names)[:8], names, THREAT[m])}
+                 for m in ("M_full", "M_full_fill")}
+        assert kinds["M_full_fill"] - kinds["M_full"] == {"app_fill", "app_fill_cut", "app_rest", "sec_fill", "img"}
+
+    @pytest.mark.parametrize("cut", [0.0, 0.3, 0.7, 0.99])
+    @pytest.mark.parametrize("entry", [0, 1])
+    def test_cut_and_completed_is_whole(self, sample: bytes, entry: int, cut: float) -> None:
+        needs_files()
+        z = cut_at_last_section(sample, entry)
+        engine = RealEngine(EXTRACTOR, EXTRACTOR)
+        whole = _fill_candidate(engine, "pvext.dll", self.FUNCTIONS, 0.0, None, 4_000_000)[2]
+        part = _fill_candidate(engine, "pvext.dll", self.FUNCTIONS, 0.0, cut, 4_000_000)[2]
+        rest = _complete_candidate(engine, 4_000_000)[2]
+        full = whole(z)[1]
+        pe = pefile.PE(data=full)
+        if entry == 1:
+            assert [i.name for e in pe.DIRECTORY_ENTRY_IMPORT for i in e.imports] == [b"PvOne", b"PvTwo"]
+        else:
+            assert [s.name for s in pe.DIRECTORY_ENTRY_EXPORT.symbols] == [b"PvOne", b"PvTwo"]
+        piece = part(z)[1]
+        assert len(z) < len(piece) < len(full) and full.startswith(piece)
+        assert rest(piece)[1] == full
+        # An edit elsewhere in the file leaves the cut table completable.
+        edited = _chk_candidate(engine, 0x1234)[2](piece)[1]
+        assert rest(edited)[1][len(z):] == full[len(z):]
+        with pytest.raises(RuntimeError):
+            rest(full)
+
+    def test_section_fill_offers_the_completed_table(self, sample: bytes) -> None:
+        needs_files()
+        z = cut_at_last_section(sample, 1)
+        pe = pefile.PE(data=z, fast_load=True)
+        fills = [f for s in past_end_slots(pe, len(z), (1,)) for f in section_fills(z, pe, s) or []]
+        completed = {new + rest for _, new, rest in fills if new is not None and rest}
+        if not completed:
+            pytest.skip("No added section reaches the table, or none can cut it.")
+        engine = RealEngine(EXTRACTOR, EXTRACTOR)
+        written = {_section_fill_candidate(engine, w, 4_000_000)[2](z)[1] for w in (0.0, 0.2, 0.4, 0.6, 0.8, 0.99)}
+        assert completed <= written
+        for new in completed:
+            names = [i.name for e in pefile.PE(data=new).DIRECTORY_ENTRY_IMPORT for i in e.imports]
+            assert names[0] == b"GetProcAddress"
+
+    def test_fill_respects_the_size_limit(self, sample: bytes) -> None:
+        needs_files()
+        z = cut_at_last_section(sample, 1)
+        with pytest.raises(RuntimeError):
+            _fill_candidate(RealEngine(EXTRACTOR, EXTRACTOR), "pvext.dll", self.FUNCTIONS, 0.0, None, len(z) + 10)[2](z)
+
+    @pytest.mark.parametrize("which", [0.0, 0.5, 0.99])
+    def test_image_is_only_raised(self, sample: bytes, which: float) -> None:
+        needs_files()
+        before = pefile.PE(data=sample, fast_load=True).OPTIONAL_HEADER.SizeOfImage
+        written = _image_candidate(RealEngine(EXTRACTOR, EXTRACTOR), which)[2](sample)[1]
+        assert pefile.PE(data=written, fast_load=True).OPTIONAL_HEADER.SizeOfImage > before
+        assert len(written) == len(sample)
 
 
 ################################################################################

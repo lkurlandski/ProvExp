@@ -23,6 +23,7 @@ from provexp.attacks.validity import output_invalid
 from provexp.attacks.validity import structure
 from provexp.data.files import load_donors
 from provexp.data.files import load_pilot
+from provexp.detectors import MAX_LENGTH
 from provexp.detectors import byte_room
 from provexp.featuresets.ember2024 import catalogue
 from provexp.featuresets.ember2024.edits import add_section as write_section
@@ -32,12 +33,21 @@ from provexp.featuresets.ember2024.escapes import WRITES as ESCAPES
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import field_range
 from provexp.featuresets.ember2024.features import fix_quirks
+from provexp.featuresets.ember2024.fill import EXPORT_ENTRY
+from provexp.featuresets.ember2024.fill import IMPORT_ENTRY
+from provexp.featuresets.ember2024.fill import Slot
+from provexp.featuresets.ember2024.fill import append_fill
+from provexp.featuresets.ember2024.fill import export_blob
+from provexp.featuresets.ember2024.fill import import_blob
+from provexp.featuresets.ember2024.fill import past_end_slots
+from provexp.featuresets.ember2024.instances import image_instances
+from provexp.featuresets.ember2024.instances import section_fills
 from provexp.featuresets.ember2024.population import has_overrun_section
 from provexp.featuresets.ember2024.smoothing import SmoothingConfig
 from provexp.featuresets.ember2024.smoothing import load_config
 from provexp.featuresets.ember2024.smoothing import smoothed_probability
 from provexp.featuresets.ember2024.smoothing import smoothed_vectors
-from provexp.featuresets.ember2024.sums import SumsFeatureExtractor
+from provexp.featuresets.ember2024.sums import extractor_for_table
 from provexp.items import ItemTable
 from provexp.models.either import is_either
 from provexp.models.either import load_either
@@ -47,7 +57,7 @@ from provexp.reach import ByteEdit
 from provexp.reach import Prediction
 from provexp.reach import predict
 
-__all__ = ["Donors", "Engine", "HDR_FIELDS", "Operation", "RealEngine", "SmoothedBooster",
+__all__ = ["Donors", "Engine", "FILLS", "HDR_FIELDS", "Operation", "POPULATIONS", "RealEngine", "SmoothedBooster",
            "SmoothedEngine", "THREAT", "add_imports", "add_section",
            "beam_search", "bucket_names", "engine_predictors", "full_menu", "greedy_search", "lief_preserves", "menu",
            "padded_booster", "prepare_files", "rename_section", "section_bucket", "set_header_fields",
@@ -58,7 +68,18 @@ __all__ = ["Donors", "Engine", "HDR_FIELDS", "Operation", "RealEngine", "Smoothe
 ADD, INSERT, OVERWRITE = ("app", "sec", "imp"), ("ext", "shf", "hgr"), ("slk", "dos", "hdr", "chk", "ren", "rdb", "rsg", "ent")
 
 
-THREAT = {"M_add": ADD, "M_shift": ADD + INSERT, "M_full": ADD + INSERT + OVERWRITE}
+# What else M_full allows on an incomplete file, as menu entries of their own so that M_full's searches stay as they
+# were run: a valid table appended or added where the headers locate one past the end (`fil`: instances of `app` and
+# `sec`), and SizeOfImage raised (`img`, decision 20).
+FILLS = ("fil", "img")
+
+THREAT = {"M_add": ADD, "M_shift": ADD + INSERT, "M_full": ADD + INSERT + OVERWRITE,
+          "M_full_fill": ADD + INSERT + OVERWRITE + FILLS}
+
+# The populations a search can be counted against (`catalogue.passes_precondition`'s arguments): the complete files,
+# and those that also hold the incomplete ones, without and with too large an image size.
+POPULATIONS: dict[str, dict[str, bool]] = {"loose": {"loose": True}, "fill": {"fill": True},
+                                           "fill-image": {"fill": True, "image": True}}
 
 
 # The loader-ignored header fields (the threat model's `hdr`, matching pipeline/3-directions/derived/directions.py's `header` group).
@@ -397,6 +418,9 @@ class Engine:
         self._z: bytes | None = None
         self._table: ItemTable | None = None
         self._x: np.ndarray | None = None
+        # The rest of each table a fill cut, keyed by the bytes from the table's start to the file's end: an edit
+        # elsewhere in the file leaves the key as it is, so the table can still be completed.
+        self.pending: dict[bytes, bytes] = {}
 
     def table(self, z: bytes) -> ItemTable:
         """The item table of `z` (recomputed only when the file changes)."""
@@ -769,8 +793,125 @@ def _append_candidates(donors: Donors, rng: np.random.Generator, engine: Engine)
     return [("app", len(blob), (lambda b: lambda z: engine.append(z, b))(blob)) for blob in blobs]
 
 
+def _tables_past_end(z: bytes, pe: pefile.PE) -> list[Slot]:
+    """The import and export directories that lie wholly past the end of `z`, with room for a table."""
+    return past_end_slots(pe, len(z), (EXPORT_ENTRY, IMPORT_ENTRY), outside_sections=True)
+
+
+def _filled(engine: Engine, z: bytes, new: bytes, start: int, rest: bytes, max_size: int
+            ) -> tuple[np.ndarray, bytes, int]:
+    """Score a fill whose table starts at `start`, and remember the rest of a cut one (`Engine.pending`)."""
+    if len(new) > max_size:
+        raise RuntimeError("the filled file is larger than the attack may write")
+    if rest:
+        engine.pending[new[start:]] = rest
+    return engine.score(new), new, len(new) - len(z)
+
+
+def _fill_candidate(engine: Engine, library: str, functions: list[str], which: float, cut: Optional[float],
+                    max_size: int) -> Candidate:
+    """
+    Append a valid import table (donor `functions` of `library`) or export table (the same names) exactly where the
+    headers locate one past the end, whole or cut.
+
+    Args:
+        engine: The engine.
+        library: The library imported, or the module name of the exports.
+        functions: The functions imported or exported.
+        which: In [0, 1), which of the file's tables past the end to fill.
+        cut: In [0, 1), where to cut the table: below 0.5 inside its last string, above anywhere; None: not at all.
+        max_size: The largest file the attack may write.
+    """
+    lib, fns = library.encode(), [f.encode() for f in functions]
+
+    def thunk(z: bytes) -> tuple[np.ndarray, bytes, int]:
+        pe = pefile.PE(data=z, fast_load=True)
+        slots = _tables_past_end(z, pe)
+        if not slots:
+            raise RuntimeError("no table lies past the end")
+        slot = slots[int(which * len(slots))]
+        if slot.entry == IMPORT_ENTRY:
+            width = "<Q" if pe.PE_TYPE == pefile.OPTIONAL_HEADER_MAGIC_PE_PLUS else "<I"
+            blob, last = import_blob(slot.rva, [(lib, fns)], width), lib
+        else:
+            target = pe.sections[0].VirtualAddress if pe.sections else 0x1000
+            blob, last = export_blob(slot.rva, lib, fns, [], target), max(fns)
+        if len(blob) > slot.room or slot.offset + len(blob) > max_size:
+            raise RuntimeError("no room for the table")
+        at = len(blob)
+        if cut is not None:
+            span = len(last) if cut < 0.5 else len(blob) - 1
+            at -= 1 + int(cut % 0.5 * 2 * span)
+        new = append_fill(z, [(slot.offset, blob[:at])], slot.offset + at, b"\x00")
+        return _filled(engine, z, new, slot.offset, blob[at:], max_size)
+
+    # NOTE: the bytes a fill adds depend on the file, so the thunk checks them against max_size, not the menu's bound.
+    return ("app_fill" if cut is None else "app_fill_cut", 0, thunk)
+
+
+def _section_fill_candidate(engine: Engine, which: float, max_size: int) -> Candidate:
+    """
+    Add a section that holds a valid table where the headers locate one: whole, cut, or cut and then completed by an
+    append (`section_fills`).
+    """
+    # NOTE: the two steps are one candidate because the search keeps only the lowest-scoring files: where the cut table
+    # raises the score, it would never try the completion. An appended table needs no such candidate, since completing
+    # a cut one gives the file that appending it whole gives.
+
+    def thunk(z: bytes) -> tuple[np.ndarray, bytes, int]:
+        pe = pefile.PE(data=z, fast_load=True)
+        slots = [s for s in _tables_past_end(z, pe) if s.offset < max_size and pe.get_section_by_rva(s.rva)]
+        choices = [(s.offset, new, rest) for s in slots for _, new, rest in section_fills(z, pe, s) or []
+                   if new is not None]
+        choices += [(start, new + rest, b"") for start, new, rest in choices if rest]
+        if not choices:
+            raise RuntimeError("no added section reaches a table past the end")
+        start, new, rest = choices[int(which * len(choices))]
+        return _filled(engine, z, new, start, rest, max_size)
+
+    return ("sec_fill", 0, thunk)
+
+
+def _complete_candidate(engine: Engine, max_size: int) -> Candidate:
+    """Append the rest of a table that an earlier fill cut, if it still ends the file."""
+
+    def thunk(z: bytes) -> tuple[np.ndarray, bytes, int]:
+        pe = pefile.PE(data=z, fast_load=True)
+        for slot in past_end_slots(pe, 0, (EXPORT_ENTRY, IMPORT_ENTRY), outside_sections=True):
+            rest = engine.pending.get(z[slot.offset:]) if slot.offset < len(z) else None
+            if rest:
+                return _filled(engine, z, z + rest, slot.offset, b"", max_size)
+        raise RuntimeError("no cut table ends the file")
+
+    return ("app_rest", 0, thunk)
+
+
+def _image_candidate(engine: Engine, which: float) -> Candidate:
+    """Raise SizeOfImage (`image_instances`; in place)."""
+
+    def thunk(z: bytes) -> tuple[np.ndarray, bytes, int]:
+        raised = [edits for _, label, _, edits, _ in image_instances(z, pefile.PE(data=z, fast_load=True))
+                  if label.startswith("up") and edits]
+        if not raised:
+            raise RuntimeError("SizeOfImage cannot be raised")
+        return engine.inplace(z, raised[int(which * len(raised))])
+
+    return ("img", 0, thunk)
+
+
+def _fill_candidates(engine: Engine, donors: Donors, rng: np.random.Generator, max_size: int) -> list[Candidate]:
+    """One fill of each kind (`fil`): a whole and a cut table appended, one in an added section, and a completion."""
+    out = [_section_fill_candidate(engine, float(rng.random()), max_size), _complete_candidate(engine, max_size)]
+    named = [(library, functions) for library, functions in donors.imports if functions]
+    for cut in (None, float(rng.random())) if named else ():
+        library, functions = named[int(rng.integers(len(named)))]
+        out.append(_fill_candidate(engine, library, functions, float(rng.random()), cut, max_size))
+    return out
+
+
 def full_menu(engine: Engine, donors: Donors, rng: np.random.Generator, targets: list[tuple[int, int]],
-              names: dict[tuple[int, int], str], ops: Sequence[str], sec_targeted: int = 8) -> list[Candidate]:
+              names: dict[tuple[int, int], str], ops: Sequence[str], sec_targeted: int = 8,
+              max_size: int = MAX_LENGTH) -> list[Candidate]:
     """
     A candidate set spanning every operation of the threat model (`ops`), each scored by the exact prediction of our
     own writer and materialized by that writer. Targeted section names and renames aim at the defense's most-used
@@ -780,6 +921,8 @@ def full_menu(engine: Engine, donors: Donors, rng: np.random.Generator, targets:
     `sec_targeted` keeps the add-section exploration (and so the reachable set of the histogram, string, and
     section-hash features) as broad as the append/add-section-only search of run 108 -- the new operations are added
     on top of it, not in place of it, so adding them cannot weaken the search by starving it of section candidates.
+
+    `max_size` bounds the files the fills write (`fil`); the beam search checks the other operations' bytes itself.
     """
     out: list[Candidate] = []
     room: Callable[[Candidate], Candidate] = (lambda c: _with_room(engine, c)) if "hgr" in ops else (lambda c: c)
@@ -821,6 +964,10 @@ def full_menu(engine: Engine, donors: Donors, rng: np.random.Generator, targets:
             out.append(_ent_past_end_candidate(engine, index))
         if donors.certificates:
             out.append(_ent_clone_candidate(engine, donors.certificates[int(rng.integers(len(donors.certificates)))]))
+    if "fil" in ops:
+        out += _fill_candidates(engine, donors, rng, max_size)
+    if "img" in ops:
+        out.append(_image_candidate(engine, float(rng.random())))
     return out
 
 
@@ -932,7 +1079,8 @@ def beam_search(booster: lightgbm.Booster, engine: Engine, z: bytes, tau: float,
         checkpoints: Query counts at which to report whether the file was evaded by then.
 
     Returns:
-        A summary row, with the columns of `greedy_search` plus `queries_to_evade`, `restarts`, `steps`,
+        A summary row (`_scored` and `_lowest`: per operation, the candidates scored and the lowest logit of one
+        minus the start's), with the columns of `greedy_search` plus `queries_to_evade`, `restarts`, `steps`,
         `mismatches` (kept children whose re-extracted score differs from the prediction by more than 1e-6 in logit),
         and `evaded_at_{q}` for each checkpoint.
     """
@@ -949,6 +1097,8 @@ def beam_search(booster: lightgbm.Booster, engine: Engine, z: bytes, tau: float,
     best = start
     used = steps = restarts = stalled = mismatches = 0
     min_delta = 0.0
+    scored: dict[str, int] = {}
+    lowest: dict[str, float] = {}
     evade_at: Optional[int] = None
     while used < queries and best[0] > tau_logit:
         steps += 1
@@ -967,6 +1117,8 @@ def beam_search(booster: lightgbm.Booster, engine: Engine, z: bytes, tau: float,
                         continue
                     pred = _logit(float(booster.predict(phi.reshape(1, -1))[0]))
                     min_delta = min(min_delta, pred - parent[0])
+                    scored[name] = scored.get(name, 0) + 1
+                    lowest[name] = min(lowest.get(name, np.inf), pred - start[0])
                     children.append((pred, written, parent[2] + nbytes, parent[3] + (name,)))
         pool = kept + children
         order = _tie_order([s[0] for s in pool], rng)
@@ -999,7 +1151,7 @@ def beam_search(booster: lightgbm.Booster, engine: Engine, z: bytes, tau: float,
         "p_adv_real": float(1 / (1 + np.exp(-best[0]))), "evaded_real": bool(best[0] <= tau_logit), "queries": used,
         "ops": ",".join(best[3]), "num_ops": len(best[3]), "bytes_added": best[2], "min_delta_logit": min_delta,
         "tau_logit": tau_logit, "queries_to_evade": evade_at, "restarts": restarts, "steps": steps,
-        "mismatches": mismatches, "_best": best[1]}
+        "mismatches": mismatches, "_best": best[1], "_scored": scored, "_lowest": lowest}
     for q in checkpoints:
         row[f"evaded_at_{q}"] = evade_at is not None and evade_at <= q
     return row
@@ -1016,25 +1168,26 @@ Prepared = tuple[str, bytes, bytes, np.ndarray, np.ndarray, bool, bool]
 _S: dict[str, Any] = {}
 
 
-def _init_setup(score: str, escape: str) -> None:
-    """Build the setup's extractors once per process."""
+def _init_setup(score: str, escape: str, population: str = "loose", groups: Sequence[str] = ()) -> None:
+    """Build the setup's extractors once per process (see `prepare_files`)."""
     import lief
     lief.logging.disable()
     extractor = fix_quirks(PEFeatureExtractor())
     _S.clear()
-    _S.update(extractor=extractor, vector=SumsFeatureExtractor() if score == "real" else extractor, escape=escape)
+    _S.update(extractor=extractor, vector=extractor_for_table(groups) if score == "real" else extractor, escape=escape,
+              population=POPULATIONS[population])
 
 
 def _prepare_file(data: bytes) -> Optional[tuple[Optional[bytes], np.ndarray, np.ndarray, bool, bool]]:
     """
-    One file's setup: the escape write (if any), the feature vectors, and the loose population checks.
+    One file's setup: the escape write (if any), the feature vectors, and the population checks.
 
     Returns:
         (the escaped file, or None without an escape; the original's vector; the start's; the original's and the
-        start's loose population checks), or None for a file the escape leaves out (it cannot be written, or the
+        start's population checks), or None for a file the escape leaves out (it cannot be written, or the
         written file is still in the strict population, so the escape did not take it out).
     """
-    extractor, vector, escape = _S["extractor"], _S["vector"], _S["escape"]
+    extractor, vector, escape, population = _S["extractor"], _S["vector"], _S["escape"], _S["population"]
     if escape != "none":
         try:
             out = ESCAPES[escape](pefile.PE(data=data), len(data))
@@ -1043,15 +1196,16 @@ def _prepare_file(data: bytes) -> Optional[tuple[Optional[bytes], np.ndarray, np
         if out is None or catalogue.passes_precondition(extractor, out):
             return None
         v_orig = vector.feature_vector(data)
-        in_pop = catalogue.passes_precondition(extractor, data, loose=True)
+        in_pop = catalogue.passes_precondition(extractor, data, **population)
         v_start = vector.feature_vector(out)
-        return out, v_orig, v_start, in_pop, catalogue.passes_precondition(extractor, out, loose=True)
+        return out, v_orig, v_start, in_pop, catalogue.passes_precondition(extractor, out, **population)
     v_orig = vector.feature_vector(data)
-    in_pop = catalogue.passes_precondition(extractor, data, loose=True)
+    in_pop = catalogue.passes_precondition(extractor, data, **population)
     return None, v_orig, v_orig, in_pop, in_pop
 
 
-def prepare_files(malware: list[tuple[str, bytes]], score: str, escape: str, num_workers: int) -> list[Prepared]:
+def prepare_files(malware: list[tuple[str, bytes]], score: str, escape: str, num_workers: int,
+                  population: str = "loose", groups: Sequence[str] = ()) -> list[Prepared]:
     """
     The setup of every file, over `num_workers` processes (in this process when 1), in the input's order.
 
@@ -1063,22 +1217,26 @@ def prepare_files(malware: list[tuple[str, bytes]], score: str, escape: str, num
         score: "real" (the sums extractor's vectors) or "predicted" (the thrember extractor's).
         escape: An escape write of `ESCAPES`, or "none".
         num_workers: Processes.
+        population: The population the files are checked against, of `POPULATIONS`.
+        groups: The feature groups of the defenses' store, which pick the sums extractor (`extractor_for_table`).
 
     Returns:
         The prepared files, without those the escape leaves out.
     """
     if escape != "none" and escape not in ESCAPES:
         raise ValueError(f"Unknown escape {escape!r}; expected one of {sorted(ESCAPES)} or 'none'.")
+    if population not in POPULATIONS:
+        raise ValueError(f"Unknown population {population!r}; expected one of {sorted(POPULATIONS)}.")
     if num_workers < 1:
         raise ValueError(f"num_workers must be >= 1, got {num_workers}.")
     blobs = [data for _, data in malware]
     if num_workers == 1 or len(blobs) <= 1:
-        _init_setup(score, escape)
+        _init_setup(score, escape, population, groups)
         results = [_prepare_file(b) for b in blobs]
     else:
         from multiprocessing import get_context
         with get_context("spawn").Pool(min(num_workers, len(blobs)), initializer=_init_setup,
-                                       initargs=(score, escape)) as pool:
+                                       initargs=(score, escape, population, groups)) as pool:
             results = pool.map(_prepare_file, blobs, chunksize=max(1, len(blobs) // (4 * num_workers)))
     prepared: list[Prepared] = []
     for (name, data), r in zip(malware, results):
@@ -1102,7 +1260,8 @@ def _init_worker(config: dict[str, Any], malware: Optional[list[tuple[str, bytes
         else:
             goodware = load_donors(config["donors"])
     extractor = fix_quirks(PEFeatureExtractor())
-    engine = RealEngine(extractor, SumsFeatureExtractor()) if config.get("score") == "real" else Engine(extractor)
+    engine = (RealEngine(extractor, extractor_for_table(config.get("groups", ()))) if config.get("score") == "real"
+              else Engine(extractor))
     _W.clear()
     _W.update(config=config, extractor=extractor, engine=engine, donors=Donors(goodware),
               names=bucket_names(), boosters={})
@@ -1132,7 +1291,9 @@ def _attack_file(task: tuple[str, str, float, list[tuple[int, int]], str, bytes,
         booster = SmoothedBooster(base, cfg["smooth_copies"], engine.vector.dim)
 
     def make_menu(rng: np.random.Generator) -> list[Candidate]:
-        return full_menu(engine, _W["donors"], rng, targets, _W["names"], cfg["ops"])
+        return full_menu(engine, _W["donors"], rng, targets, _W["names"], cfg["ops"], max_size=cfg["max_size"])
+
+    engine.pending.clear()
 
     p_clean = float(booster.predict(engine.score(data).reshape(1, -1))[0])
     try:
@@ -1146,7 +1307,11 @@ def _attack_file(task: tuple[str, str, float, list[tuple[int, int]], str, bytes,
                         draws=cfg["draws"], patience=cfg["patience"], checkpoints=cfg["checkpoints"])
     else:
         r = greedy_search(booster, engine, data, tau, make_menu, cfg["queries"], cfg["seed"], cap)
-    best_file = r.pop("_best")
+    best_file, scored, lowest = r.pop("_best"), r.pop("_scored", {}), r.pop("_lowest", {})
+    if set(FILLS) & set(cfg["ops"]):
+        # Per operation: the candidates scored (whether the fills applied at all), and how far below the start's the
+        # lowest score of one fell, in logit.
+        r.update(scored=json.dumps(scored), lowest=json.dumps(lowest))
     # The paper's validity rule (provexp.attacks.validity): the end file counts only if both parsers read it and lose
     # nothing the start file had (start files the parsers do not read were left out before the search).
     invalid = ""
@@ -1234,5 +1399,3 @@ def _parse_defenses(specs: list[str]) -> dict[str, Path]:
         out[name] = Path(path)
     return out
 
-
-MAX_LENGTH = 4_000_000

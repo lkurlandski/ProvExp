@@ -48,6 +48,8 @@ from typing import Any
 import numpy as np
 import pefile
 
+from provexp.attacks.adaptive import FILLS
+from provexp.attacks.adaptive import POPULATIONS
 from provexp.attacks.adaptive import THREAT
 from provexp.attacks.adaptive import _attack_file
 from provexp.attacks.adaptive import _init_worker
@@ -69,7 +71,7 @@ from provexp.featuresets.ember2024.escapes import WRITES as ESCAPES
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import fix_quirks
 from provexp.featuresets.ember2024.smoothing import load_config
-from provexp.featuresets.ember2024.sums import SumsFeatureExtractor
+from provexp.featuresets.ember2024.sums import extractor_for_table
 from provexp.models.erdalt import ERDALTDetector
 from provexp.parallel import map_watchdog
 
@@ -159,7 +161,11 @@ def main() -> None:
                         help="pilot: the pilot list and donors, thresholds on ts; scaleup: the evaluation list, --donors, "
                              "thresholds on vl (provexp.data.files.PROTOCOLS).")
     parser.add_argument("--donors", type=Path, default=None, help="Scale-up: the donor list (training goodware).")
-    parser.add_argument("--threat_model", choices=["M_add", "M_shift", "M_full"], default="M_full")
+    parser.add_argument("--threat_model", choices=sorted(THREAT), default="M_full",
+                        help="M_full_fill: M_full with the edits of incomplete files (provexp.attacks.adaptive.FILLS).")
+    parser.add_argument("--population", choices=sorted(POPULATIONS), default="loose", help="The population "
+                        "`in_population` refers to: loose, the complete files; fill, also the incomplete ones; "
+                        "fill-image, also those with too large an image size.")
     parser.add_argument("--operations", nargs="*", default=None, help="Restrict to these operation names "
                         "(default: every operation of the threat model).")
     parser.add_argument("--fpr", type=float, default=0.01)
@@ -209,10 +215,12 @@ def main() -> None:
                            "thrember features: the C1 engine has no recognizers for other layouts.")
     ops = tuple(args.operations) if args.operations else THREAT[args.threat_model]
     if args.score == "real":
-        vector: PEFeatureExtractor = SumsFeatureExtractor()
+        groups = sorted({n.split(":", 1)[0] for n in manifest["feature_names"]})
+        vector: PEFeatureExtractor = extractor_for_table(groups)
         if manifest["feature_names"] != vector.feature_names:
-            raise RuntimeError(f"--score real needs a store with the sums extractor's layout, not {args.features}.")
+            raise RuntimeError(f"--score real needs a store with a sums extractor's layout, not {args.features}.")
     else:
+        groups = []
         vector = extractor
     print(f"Scoring {args.score} ({vector.dim} features); operations {','.join(ops)}.", flush=True)
 
@@ -226,7 +234,7 @@ def main() -> None:
     # With an escape the start is the escaped file -- the escape write is the attack's fixed first move, now an `ent`
     # edit in the threat model -- and detection and evasion are counted from the unescaped original (detected original,
     # undetected end file; R7, run 143). The per-file work runs over the workers; each file is extracted once.
-    attacks = prepare_files(malware, args.score, args.escape, args.num_workers)
+    attacks = prepare_files(malware, args.score, args.escape, args.num_workers, args.population, groups)
     if args.escape != "none":
         print(f"Escape {args.escape}: {len(attacks)} of {len(malware)} malware written and out of the strict "
               "population; detection and evasion counted from the unescaped originals.", flush=True)
@@ -249,7 +257,8 @@ def main() -> None:
               "queries": args.queries, "seed": args.seed, "max_size": args.max_size,
               "beam": args.beam, "draws": args.draws, "patience": args.patience,
               "checkpoints": tuple(args.checkpoints), "score": args.score, "save_rows": args.save_rows,
-              "protocol": args.protocol, "donors": args.donors, "smooth_copies": args.smooth_copies}
+              "protocol": args.protocol, "donors": args.donors, "smooth_copies": args.smooth_copies,
+              "groups": groups}
     tasks: list[tuple[str, str, float, list[tuple[int, int]], str, bytes, float, bool, bool]] = []
     for d, mdir in defenses.items():
         booster = padded_booster(mdir, vector.dim, vector.feature_names)
@@ -312,7 +321,7 @@ def main() -> None:
     results.write_parquet(args.outdir / "adaptive.parquet")
     report: dict[str, Any] = {"threat_model": args.threat_model, "operations": list(ops), "fpr": args.fpr,
                               "queries": args.queries, "target_buckets": args.target_buckets,
-                              "max_size": args.max_size, "seed": args.seed,
+                              "max_size": args.max_size, "seed": args.seed, "population": args.population,
                               "search": args.search, "beam": args.beam, "draws": args.draws,
                               "patience": args.patience, "checkpoints": args.checkpoints,
                               "score": args.score, "escape": args.escape,
@@ -323,6 +332,12 @@ def main() -> None:
         # An evasion counts only if its end file passes the validity rule.
         evaded = int((r["evaded"] & r["valid"]).sum()) if detected else 0
         worst = float(r["min_delta_logit"].min() or 0.0) if detected else 0.0  # type: ignore[arg-type]
+        # On an incomplete file a step may lower the score (completing a cut table); the guarantee is on the net change
+        # from the original (Proposition 3), so there every candidate is compared with the start file.
+        net = None
+        if set(FILLS) & set(ops) and detected and "lowest" in r.columns:
+            net = min((v for row in r["lowest"] for v in json.loads(row).values()), default=0.0)
+        broken = (worst if net is None else net) < -1e-6
         report["defenses"][d] = {
             "detected": detected, "lost": sum(x["defense"] == d for x in lost),
             "not_applicable": not_applicable[d], "invalid": int((~r["valid"]).sum()) if detected else 0,
@@ -330,7 +345,8 @@ def main() -> None:
             "min_delta_logit": worst,
             "evaded_real": int(r["evaded_real"].sum()) if detected else 0,
             "carries_guarantee": d in args.sound,
-            "soundness_violation": (d in args.sound) and worst < -1e-6,
+            "soundness_violation": (d in args.sound) and broken,
+            **({} if net is None else {"lowest_net_logit": net}),
             "rate_truncated": _rate(r.filter(pl.col("truncated"))),
             "rate_untruncated": _rate(r.filter(~pl.col("truncated"))),
         }

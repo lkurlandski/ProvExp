@@ -41,6 +41,7 @@ from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import field_range
 from provexp.featuresets.ember2024.fill import EXPORT_ENTRY
 from provexp.featuresets.ember2024.fill import IMPORT_ENTRY
+from provexp.featuresets.ember2024.fill import Slot
 from provexp.featuresets.ember2024.fill import export_blob
 from provexp.featuresets.ember2024.fill import import_blob
 from provexp.featuresets.ember2024.fill import past_end_slots
@@ -50,7 +51,7 @@ from provexp.reach import Prediction
 
 __all__ = ["LOOSE_OPS", "MAX_FILL", "OPS", "PADDED_OPS", "Declared", "Instance", "cut_structure", "ent_instances", "escaped",
            "fill_instances", "image_instances", "instances", "observed_signs", "parse_pe",
-           "printable_bytes", "random_bytes", "violations"]
+           "printable_bytes", "random_bytes", "section_fills", "violations"]
 
 OPS = ("app", "sec", "imp", "ext", "shf", "hgr", "slk", "dos", "hdr", "chk", "ren", "rdb", "rsg")
 LOOSE_OPS = OPS + ("ent",)
@@ -310,6 +311,46 @@ def cut_structure(build: Callable[[int, int], tuple[bytes, bytes]], lead: int, f
     return None
 
 
+def section_fills(z: bytes, pe: pefile.PE, slot: Slot) -> Optional[list[tuple[str, Optional[bytes], bytes]]]:
+    """
+    The added sections that put a valid table where the headers locate the directory of `slot` (an import or export
+    directory past the end): whole, and cut inside the table's last string (see `fill_instances`).
+
+    Returns:
+        (label, the edited file or None if no section fits, the bytes whose append completes the table) per section;
+        `fill_cut_none` without a file where no filler places a boundary inside the string. None if a section cannot
+        reach the slot.
+    """
+    fa = pe.OPTIONAL_HEADER.FileAlignment or 0x200
+    probe = write_section(z, b".pvf", b"\x00", DATA_CHARACTERISTICS, False)
+    lead = -1 if probe is None else slot.offset - probe.layout["offset"]
+    if lead < 0 or lead > MAX_FILL:
+        return None
+    thunk = "<Q" if pe.PE_TYPE == pefile.OPTIONAL_HEADER_MAGIC_PE_PLUS else "<I"
+    target = pe.sections[0].VirtualAddress if pe.sections else 0x1000
+
+    def build(l1: int, l2: int) -> tuple[bytes, bytes]:
+        if slot.entry == IMPORT_ENTRY:  # the library name is the table's last string
+            functions: list[bytes | int] = [b"GetProcAddress", b"A" * l1, b"B" * l2]
+            return import_blob(slot.rva, [(b"kernel32.dll", functions)], thunk), b"kernel32.dll"
+        # the last name in sorted order is the directory's last string
+        return export_blob(slot.rva, b"module.dll", [b"A" * l1, b"B" * l2, b"Zlast"], [], target), b"Zlast"
+
+    def write(content: bytes) -> Optional[bytes]:
+        r = add_section(z, b".pvf", b"\x00" * lead + content, DATA_CHARACTERISTICS, False)
+        return r[0] if r else None
+
+    out: list[tuple[str, Optional[bytes], bytes]] = []
+    cutting = cut_structure(build, lead, fa)
+    if cutting is None:
+        out.append(("fill_cut_none", None, b""))
+    out.append(("fill_whole", write(build(1, 1)[0]), b""))
+    if cutting is not None:
+        blob, cut = cutting
+        out.append(("fill_cut", write(blob[:cut]), blob[cut:]))
+    return out
+
+
 def fill_instances(z: bytes, pe: pefile.PE) -> list[Instance]:
     """
     `sec` on an incomplete file (`--fill`): per import or export directory that lies wholly past the end, an added data
@@ -320,33 +361,13 @@ def fill_instances(z: bytes, pe: pefile.PE) -> list[Instance]:
     reached; one where no filler places a boundary inside the string gets no cut. Both are recorded.
     """
     out: list[Instance] = []
-    fa = pe.OPTIONAL_HEADER.FileAlignment or 0x200
-    probe = write_section(z, b".pvf", b"\x00", DATA_CHARACTERISTICS, False)
-    thunk = "<Q" if pe.PE_TYPE == pefile.OPTIONAL_HEADER_MAGIC_PE_PLUS else "<I"
-    target = pe.sections[0].VirtualAddress if pe.sections else 0x1000
     for slot in past_end_slots(pe, len(z), (EXPORT_ENTRY, IMPORT_ENTRY)):
         name = "imports" if slot.entry == IMPORT_ENTRY else "exports"
-        lead = -1 if probe is None else slot.offset - probe.layout["offset"]
-        if lead < 0 or lead > MAX_FILL:
+        fills = section_fills(z, pe, slot)
+        if fills is None:
             out.append(("sec", f"fill_unreachable_{name}", None, None, None))
             continue
-
-        def build(l1: int, l2: int, slot_rva: int = slot.rva, entry: int = slot.entry) -> tuple[bytes, bytes]:
-            if entry == IMPORT_ENTRY:  # the library name is the table's last string
-                functions: list[bytes | int] = [b"GetProcAddress", b"A" * l1, b"B" * l2]
-                return import_blob(slot_rva, [(b"kernel32.dll", functions)], thunk), b"kernel32.dll"
-            # the last name in sorted order is the directory's last string
-            return export_blob(slot_rva, b"module.dll", [b"A" * l1, b"B" * l2, b"Zlast"], [], target), b"Zlast"
-
-        cutting = cut_structure(build, lead, fa)
-        todo = [("fill_whole", build(1, 1)[0])]
-        if cutting is None:
-            out.append(("sec", f"fill_cut_none_{name}", None, None, None))
-        else:
-            todo.append(("fill_cut", cutting[0][: cutting[1]]))
-        for label, content in todo:
-            r = add_section(z, b".pvf", b"\x00" * lead + content, DATA_CHARACTERISTICS, False)
-            out.append(("sec", f"{label}_{name}", r[0] if r else None, None, None))
+        out += [("sec", f"{label}_{name}", new, None, None) for label, new, _ in fills]
     return out
 
 
