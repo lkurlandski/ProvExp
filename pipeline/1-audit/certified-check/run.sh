@@ -6,7 +6,7 @@
 #SBATCH --output=./logs/%x_%A_%a.out
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
-#SBATCH --cpus-per-task=72
+#SBATCH --cpus-per-task=32
 #SBATCH --time=0-02:00:00
 #SBATCH --mem=120G
 #SBATCH --array=0-3
@@ -19,7 +19,8 @@
 # Knobs: DETECTOR and TABLE (default the fill population's: monotone-sums-fill, fill-exports),
 # IMAGE=1 (option B's population, and SizeOfImage raised among the edits), LIMIT (files per shard;
 # smoke tests), SHARDS (default 4, the array's size).
-# Cost (smoke, 2026-12-16): 320 files in 95 s on 16 cores, so about 230 CPU-h for the 174,424 files.
+# Cost (job 1432620, 2026-12-16, 174,424 files): 4 tasks of 75 min, 27 CPU-h each on 72 cores (one
+# process reads the shards, so the workers wait: 30% busy; 32 cores should do), peak 101 GiB.
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh

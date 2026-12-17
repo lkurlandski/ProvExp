@@ -8,7 +8,7 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=72
 #SBATCH --time=0-01:30:00
-#SBATCH --mem=120G
+#SBATCH --mem=160G
 #
 # The sequence check (docs/evaluation-plan.md): from incomplete files the detector certifies, sequences of edits that
 # fill the missing content in parts, each edited file compared with the original (Proposition 3, Net changes) and, as
@@ -17,6 +17,7 @@
 # Output: $OUT_ROOT/1-audit/fill-sequences/ (files.parquet and files.sqlite, the sample; check/, the results).
 # Cost (job 1432195, 2026-12-16, 1,347 files): 45 min on 72 cores, 53 CPU-h, peak 76.3 GiB. The time goes with the filled
 # size: a median of 68 s per file, at most 32 min.
+# With IMAGE=1 (job 1432589, 1,431 files): 51 min, 59 CPU-h, peak 120.5 GiB as sampled: ask for 160 GB.
 # Knobs: NUM_RANDOM (files drawn besides every file with an export directory past the end; default 1000), NUM_FILES
 # (only the first N of the sample; smoke tests), CHECK_OUT (the results' directory), DETECTOR, DB.
 # IMAGE=1: too large an image admitted, against the fill-exports-image table, with SizeOfImage written alone among the

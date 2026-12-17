@@ -24,7 +24,7 @@ write that is not in our threat model, and raising the header's image size does 
    If the gate failed, find out why before any training. Then run
    `STEP=count bash pipeline/4-detectors/seeds/run.sh` and show mean and SD of detected and
    certified files at both rates. Record each job's cost in its script's header.
-2. Found on the way (2026-12-16), **to tell the user first**:
+2. Found on the way (2026-12-16):
    - *Two holes in today's population, now closed* (`catalogue.section_table_cut`,
      `misaligned_data`). pefile stops at a malformed section header, and rounds a section's start
      down to a multiple of 512. 27 files that the paper's detector certifies broke its table when a
@@ -32,9 +32,21 @@ write that is not in our threat model, and raising the header's image size does 
      160,219 to 160,149 (80.2% to 80.1%); the fill population's from 174,510 to 174,424. No audit
      file that Derived-Sums certifies is affected, so Table 3 stands. The manuscript is unchanged:
      the count in §5.4 and the description of the population are the user's call.
-   - *The 2,000-file check is too small for rare layouts.* `1-audit/certified-check` runs one edit
-     of each kind on every certified file (about 230 CPU-hours, 45-50 min on four nodes). Smoke: 320
-     files, 0 violations. **Ask the user before submitting it.**
+   - *One edit of each kind on every certified file* (`1-audit/certified-check`, job 1432620:
+     174,424 files, 2,146,083 edits). 5 files break the table, all complete and certified in the paper too;
+     on 3 of them an added import lowers the score (by at most 0.002; the threshold is 0.81, the
+     lowest score after it 0.99). Three more layouts, **no rule added yet, the user decides**:
+
+     | Layout | Files broken | Example |
+     |---|---|---|
+     | The export table lies in the headers, over the directory entries `imp` rewrites | 3 | `dc9d8ba6` |
+     | A size field near 2^32: adding a section wraps it around | 1 | `59067ddf` |
+     | A section without data whose pointer sets the overlay's start, inside an unclaimed run | 1 | `44adbf94` |
+
+     Excluding the first two kinds costs at most 71 of the paper's certified files (63 have a parsed
+     table in the headers, 8 a size near 2^32); the third is not counted. On one more file
+     (`63ede8dd`, sections past 4 GiB) adding a section cannot be written. 175 incomplete files can
+     leave the population with one edit, as expected under option (c).
    - *What B admits:* 239 test malware (147 complete, 92 incomplete), 213 of them certified by
      today's fill detector. The plan said up to 839: most of those have no section pefile can read.
    - In the full table, only the image size changes direction for the whole threat model.
