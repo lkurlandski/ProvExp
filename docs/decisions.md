@@ -477,6 +477,17 @@ task touches one of them; do not read it every session.
     and proposes at most three targets (`docs/resume-prompt-limits.md`). *Not decided:* whether the
     incomplete files stay covered, and whether the longer training is adopted.
 
+24. **The incomplete files stay covered, as a second group (user, 2026-12-17).** The paper presents
+    both arguments, and one detector, trained on the table derived for both groups, serves them.
+    (a) *Complete files* (about 80% of the test malware at 1% FPR): closure, Proposition 2, any
+    number of edits. (b) *Incomplete files* (about 7% more): the final file against the original,
+    Proposition 3 (Net changes), whose premise is tested on sequences of up to nine edits. The two
+    are reported separately: Table 3's certified column counts complete files only, and the text adds
+    the incomplete ones. §5.4 defines the groups and drops "whole files, not damaged copies". Before
+    the claim is published, the adaptive attack must be able to use appends that fill missing content
+    and must run on certified incomplete files; an evasion there means that the paper reports only
+    (a). No other work on coverage. *Not decided:* the longer training, and the rerun of Table 3.
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as

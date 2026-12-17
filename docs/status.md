@@ -19,8 +19,8 @@ retraining 387 of 954, smoothing 46 of 868.
 recent sessions went deep into low-impact questions. Two results are not in the paper:
 - Longer training cuts the detection cost from 8.8 to 4.7 points at 1% FPR, and from 20.8 to 13.2
   at 0.1%.
-- Covering incomplete files would certify 87.2% of the test malware instead of 80.1%, with a weaker
-  argument.
+- Covering incomplete files certifies 87.2% of the test malware instead of 80.1%, with a weaker
+  argument. It goes in the paper as a separate group (decision 24), once those files are attacked.
 
 **Theory.** Bounds on size are worked out (`docs/evidence/theory-analysis.md`, part H) and not in
 the manuscript.
@@ -34,7 +34,6 @@ targets. No experiments before. Start: `docs/resume-prompt-limits.md`. Nothing i
 
 - The paper's certified counts with the new rules: 160,027 test malware (160,219 in the text), and
   714 of the audit set for Derived-Sums (715 in Table 3).
-- Whether incomplete files stay covered.
 - Whether to adopt the longer training. It changes the detectors behind Table 3.
 - Whether the 0.1% FPR cells stay in Table 3 (if so, Either may need its own 0.1% thresholds).
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
