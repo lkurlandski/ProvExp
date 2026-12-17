@@ -6,8 +6,8 @@
 **Task.** Element 1, close the escapes. A certified file can be taken out of the population with a
 write that is not in our threat model, and raising the header's image size does it to every file.
 
-1. Part (a), measured 2026-12-16, **direction to be agreed with the user (no fixed rule)**. Option B:
-   too large an image is admitted, and the image size moves both ways, so the detector drops it.
+1. Part (a), measured 2026-12-16, **direction to be agreed with the user (no fixed rule)**.
+   Option B: too large an image is admitted, and the image size moves both ways, so the detector drops it.
    All checks passed: 2,000 evaluation files (664,569 edits, none broke the table or left), the 239
    files only B admits (81,504 edits, same), and edit sequences on 1,431 incomplete files (668,380
    states, no net-change violation). Then 2 tables x 5 seeds with the sweep's setting
@@ -31,8 +31,8 @@ write that is not in our threat model, and raising the header's image size does 
      the count in §5.4 and the description of the population are the user's call.
    - *One edit of each kind on every certified file* (`1-audit/certified-check`, job 1432620:
      174,424 files, 2,146,083 edits). 5 files break the table (the paper's table too), all complete
-     and certified in the paper; on 3 of them an added import lowers the score (by at most 0.002; the threshold is 0.81, the
-     lowest score after it 0.99). Three more layouts, **no rule added yet, the user decides**:
+     and certified in the paper; on 3 of them an added import lowers the score (by at
+     most 0.002; the threshold is 0.81, the lowest score after it 0.99). Three more layouts, **no rule added yet, the user decides**:
 
      | Layout | Files broken | Example |
      |---|---|---|
