@@ -48,6 +48,7 @@ DESCRIPTIONS: dict[str, str] = {
     "iterated-2": "the same, two rounds (Table 4's iterated adversarial training)",
     "smoothing": "unconstrained, smoothed by deletion in the slack and overlay (Bostani et al.)",
     "either": "flags when unconstrained or monotone-sums does, equal shares of FPR (Incer et al.)",
+    "pad": "Li et al.'s PAD: f and an input-convex g trained against their feature-space attack, equal shares of FPR",
     # Tong et al.'s adversarial retraining (4-detectors/iterated with its defaults; the evaluation plan).
     **{f"retraining-{k}": f"adversarial-training retrained on the adaptive search's outputs, all"
        f" fourteen operations, round {k}" for k in range(1, 11)},

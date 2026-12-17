@@ -1,0 +1,47 @@
+#!/bin/bash
+#
+# PAD (Li et al., TDSC 2023; decision 27) on the full training split's complete files, with the
+# version the pilot kept (pilot.sh, pilot_eval.py). Their Malscan settings, rescaled to our data:
+# theirs is ~13,900 files at batch 128 for 80 epochs (~8,700 updates); ours is 1.76M files, so
+# batch 4,096 and 20 epochs (~8,600 updates), lr 1e-3 as theirs. Their model selection every epoch
+# on 512 validation files. f and g then share the 1% FPR equally (provexp.models.pad).
+# One process on the first GPU of CUDA_VISIBLE_DEVICES (~18 min per epoch on an L40S, ~6 h; the
+# smoke test of 2026-12-17: ~2.5 s per batch of 4,096).
+# Input: 2-features/sums, 4-detectors/pad-moves/moves.json (pilot.sh or moves.py).
+# Output: $OUT_ROOT/4-detectors/pad/ (the registry's `pad`).
+# Knobs: SCALE (rank), MOVE_RULE (box), ROUNDING (0), EPOCHS (20), BATCH (4096), ROWS (0: all;
+# a draw for smoke tests), OUT_NAME (pad).
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+source pipeline/common.sh
+
+SCALE="${SCALE:-rank}"
+MOVE_RULE="${MOVE_RULE:-box}"
+ROUNDING="${ROUNDING:-0}"
+EPOCHS="${EPOCHS:-20}"
+BATCH="${BATCH:-4096}"
+ROWS="${ROWS:-0}"
+OUT_NAME="${OUT_NAME:-pad}"
+IFS=, read -r -a GPUS <<< "${CUDA_VISIBLE_DEVICES:-0}"
+OUT=$OUT_ROOT/4-detectors/$OUT_NAME
+MOVES=$OUT_ROOT/4-detectors/pad-moves/moves.json
+mkdir -p "$OUT"
+ROUND_ARG=()
+if [[ $ROUNDING == 1 ]]; then ROUND_ARG=(--rounding); fi
+
+echo "Training PAD ($SCALE scale, $MOVE_RULE rule, rounding $ROUNDING; $EPOCHS epochs at batch" \
+  "$BATCH) on GPU ${GPUS[0]}. Log: $OUT/train.log"
+CUDA_VISIBLE_DEVICES=${GPUS[0]} python pipeline/4-detectors/pad/train.py \
+  --features "$OUT_ROOT/2-features/sums" \
+  --moves "$MOVES" \
+  --out "$OUT" \
+  --rows "$ROWS" \
+  --val_rows 512 \
+  --epochs "$EPOCHS" \
+  --batch_size "$BATCH" \
+  --scale "$SCALE" \
+  --move_rule "$MOVE_RULE" \
+  "${ROUND_ARG[@]}" \
+  &> "$OUT/train.log"
+grep "^FPR budget\|^Done" "$OUT/train.log"
+echo "Done. PAD: $OUT/"

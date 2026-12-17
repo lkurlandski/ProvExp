@@ -387,3 +387,26 @@ A certificate says the prediction will not change, not that it is right; its fam
 be the attacker's; "certified" invites over-trust. Ours meets the first point head on (we count only
 detected malware, at a false-positive rate) and is exposed to the second: the threat model excludes
 packing and code edits.
+
+## Read: Li et al. 2023 (PAD), method, setup, results; code at 79a900a
+
+- *Method.* A malware detector f (200-200 network) and an adversary detector g (input-convex
+  network, ICNN) trained together. The inner attack is a stepwise mixture of PGD-l1, -l2, -linf
+  (50 steps; step 0.5 for l2, 0.02 for linf), maximizing f's loss minus lambda times g; the
+  outer loss is F + G + beta_1 F(adv) + beta_2 G(adv), with g also learning salt-and-pepper
+  noise as adversarial. A file is flagged if f flags it, or if g rejects it ("not sure").
+- *Edits assumed.* Binary features; any feature may be added, only listed ones removed (Eq. 8b's
+  box). Features that attackers change freely (package name, activities) are excluded up front.
+- *Setup.* Drebin (5.6K malware, 42K benign) and Malscan (11.6K, 11.6K), random 60/20/20 splits,
+  10,000 features. Malscan: beta_1 0.01, beta_2 1, lambda 1, 80 epochs, batch 128, lr 1e-3. g's
+  threshold rejects 5% of validation files; their FPR is 2.4% (Drebin) and 8.6% (Malscan).
+- *Claims.* Training converges, and the inner maximization is concave for a large enough lambda
+  (Theorems 1 and 2, under a smoothness assumption). Accuracy under adaptive attacks 83-97%,
+  except Mimicry x30 (54% on Malscan). Jafari et al. later evade it 94.6% of the time.
+- *Code against the paper.* The paper uses ELU in f (section 4.1); `run-malscan.sh` trains with
+  smooth=False, which leaves ReLU in f (the ICNN wrapper's swap only replaces ReLU modules, and f
+  calls `F.relu`). We follow the code. Their log's "Val accuracy" is the mean of clean accuracy and
+  accuracy under their attack, not clean accuracy.
+- *Our port* (`provexp.models.pad`, `third_party/pad4amd`): scaling to [0, 1], the box read for
+  non-binary values, no rounding, and thresholds sharing the FPR budget; the pilot
+  (`pipeline/4-detectors/pad/pilot.sh`) tests each change against the literal port.
