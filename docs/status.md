@@ -15,29 +15,27 @@ The introduction, discussion, abstract, ethics and open science are empty, and c
 evaded. Kept under every attack: Derived-Sums 817 of 817, Either flags 771 of 948, adversarial
 retraining 387 of 954, smoothing 46 of 868.
 
-**Next round.** Being planned with the user (`docs/resume-prompt-pivot.md`). In order:
-1. PE first.
-2. The price: 8.8 points at 1% FPR and 20.8 at 0.1% in the paper. The sweep of longer training
-   finished: 4.7 and 13.2.
-3. The population hole (decisions 19 to 22): admitting incomplete files certifies 87.2% of the test
-   malware (without them: 80.1%).
-4. Table 3's expansion, gated on the price work.
-5. A literature count of sandbox use.
+**Next round.** Paused. The user stopped the population work on 2026-12-17 (decision 23), because
+recent sessions went deep into low-impact questions. Two results are not in the paper:
+- Longer training cuts the detection cost from 8.8 to 4.7 points at 1% FPR, and from 20.8 to 13.2
+  at 0.1%.
+- Covering incomplete files would certify 87.2% of the test malware instead of 80.1%, with a weaker
+  argument.
 
 **Theory.** Bounds on size are worked out (`docs/evidence/theory-analysis.md`, part H) and not in
 the manuscript.
 
 ## Next
 
-Element 4 of `docs/limitations-analysis.md`: are the incomplete files that the guarantee now covers
-varied, or copies of a few programs? Two confirmation jobs wait for tigris. Nothing is running.
-Start: `docs/resume-prompt-limits.md`.
+Step back: assess the whole project and its limitations with the user, and choose at most three
+targets. No experiments before. Start: `docs/resume-prompt-limits.md`. Nothing is running.
 
 ## Waiting on the user
 
-- The paper's certified count: 160,027 with the new rules (160,219 in the text), and Table 3's 817,
-  which becomes 816.
-- Whether to adopt the sweep's settings. It changes the detectors behind Table 3.
+- The paper's certified counts with the new rules: 160,027 test malware (160,219 in the text), and
+  714 of the audit set for Derived-Sums (715 in Table 3).
+- Whether incomplete files stay covered.
+- Whether to adopt the longer training. It changes the detectors behind Table 3.
 - Whether the 0.1% FPR cells stay in Table 3 (if so, Either may need its own 0.1% thresholds).
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
@@ -45,7 +43,7 @@ Start: `docs/resume-prompt-limits.md`.
 ## Open items in the manuscript
 
 - 5.4 calls the incomplete files "whole files, not damaged copies", which we cannot support
-  (element 4).
+  (correction on hold).
 - Appendix E's moved text needs its own pass.
 - Section 4: how to present training on the sums (TODO in `_d2_detectors.tex`), and its last
   sentence about section 6.

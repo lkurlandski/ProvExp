@@ -457,8 +457,9 @@ task touches one of them; do not read it every session.
     *Cost at 1% FPR (recount of 2026-12-17):* the paper's detector certifies 160,027 (before:
     160,149), the fill detector 174,220 (174,424), option B's models 92.04% on average (92.17%).
     Detection is unchanged.
-    One audit file that Derived-Sums certifies (`04b53827`) is now outside, so Table 3's 817 would
-    become 816. The manuscript is unchanged.
+    One audit file that Derived-Sums certifies (`04b53827`) is now outside, so Table 3's certified
+    count would fall from 715 to 714 (its 817 detected files do not change; corrected 2026-12-17).
+    The manuscript is unchanged.
 
 22. **The threat model stays at the published attacks, plus the image size (user, 2026-12-17).** The
     plan's element 1 (b), a sweep of every header field, was stopped after a pilot: it tested edits
@@ -468,6 +469,13 @@ task touches one of them; do not read it every session.
     threat model. The sweep stays out of the paper, and §5 says that other edits are not covered.
     Element 4 comes next, before element 2, because it decides whether the incomplete files, and so
     element 2, are worth it. The pilot's record: `docs/graveyard.md`.
+
+23. **The population work stops for a reassessment of the whole project (user, 2026-12-17).** The
+    user judged that recent sessions lost sight of the project and went deep into low-impact
+    questions. Element 4 was not run, and the rest of the plan in `docs/limitations-analysis.md` is
+    on hold, with its two cluster jobs. The next session assesses the project and its limitations
+    and proposes at most three targets (`docs/resume-prompt-limits.md`). *Not decided:* whether the
+    incomplete files stay covered, and whether the longer training is adopted.
 
 ## Settled decisions (carried over)
 

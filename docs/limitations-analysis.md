@@ -5,6 +5,9 @@ user agreed with the assessment. Part 1 is that recap, lightly compressed. Part 
 the limitations, proposed by Claude, whose elements are taken in order, each in its own session.
 Details: `docs/evidence/closure-options.md`, `docs/evaluation-plan.md` (*The population hole*).
 
+**On hold since 2026-12-17 (decision 23).** The user stopped this plan to reassess the whole project
+first (`docs/resume-prompt-limits.md`). Do not take up an element unless the user chooses it.
+
 # Part 1: the recap
 
 ## The problem
