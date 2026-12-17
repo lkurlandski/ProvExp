@@ -15,24 +15,25 @@ retraining 387 of 954, smoothing 46 of 868.
 
 **Which files the guarantee covers: being closed.** The paper will present two groups (decision 24):
 complete files, about 80% of the test malware, for any number of edits; and incomplete files, about
-7% more, on weaker evidence. One detector serves both. Four tasks are left (decision 25).
+7% more, on weaker evidence. One detector serves both. Three tasks are left (decision 25).
 
 **Theory.** Bounds on size are worked out (`docs/evidence/theory-analysis.md`, part H) and not in
 the manuscript.
 
 ## Next
 
-`docs/resume-prompt-limits.md`: the small analysis of the incomplete files, the attack on them, two
-checks on tigris, and the text. Nothing is running.
+`docs/resume-prompt-limits.md`: after tigris's maintenance, run the attack on the incomplete files
+(written and smoke-tested) and the two checks, then the text. Nothing is running.
 
 The paper's other limitations are for later sessions. An assessment and proposals, none decided, are
 in `docs/resume-prompt-pivot.md`.
 
 ## Waiting on the user
 
-- Which detector the attack on the incomplete files uses, and whether to submit the two tigris jobs.
-- Whether to adopt the longer training (the cost falls from 8.8 to 4.7 points at 1% FPR) and rerun
-  Table 3.
+- Whether to submit the two tigris checks with the attack on the incomplete files.
+- Whether the new sentence in 5.4 on how much the incomplete files repeat stays.
+- When to retrain the detectors with the improved settings (decision 26; the cost falls from 8.8 to
+  4.7 points at 1% FPR) and rerun Table 3: a session of its own.
 - Whether the 0.1% FPR cells stay in Table 3 (if so, Either may need its own 0.1% thresholds).
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).

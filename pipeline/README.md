@@ -62,7 +62,7 @@ The order (each step's inputs are the outputs above it):
 | `setup/` | `make_fixtures.py`, `check_reference.py`, `compare_outputs.py` | `build_env.sh`, `check.sh`, `identity_check.sh` | run 05 |
 | `1-audit/item-checks` | `item_checks.py` | yes (`FILES` required) | runs 90-96, 118 |
 | `1-audit/catalogue-checks` | `catalogue_checks.py` (with `--chained`) | yes | runs 103-107, 117, 141-142 |
-| `1-audit/population` | `population_clauses.py` | yes (`FILES` required) | run 136 |
+| `1-audit/population` | `population_clauses.py`, `variety.py` (no `run.sh`; section 5.4's repetition) | yes (`FILES` required) | run 136 |
 | `1-audit/escapes` | `escape_audit.py` | yes | run 137 |
 | `1-audit/certified-check` | `certified_check.py` | yes (array) | 2026-12-16 (one edit of each kind, and append-then-insert pairs, on every certified file) |
 | `1-audit/header-sweep` | `header_sweep.py` | yes (pilot only, not in the paper) | 2026-12-17 (stopped: `docs/graveyard.md`) |
@@ -84,6 +84,7 @@ The order (each step's inputs are the outputs above it):
 | `4-detectors/monotone-check` | `check_monotone.py` | no (reads the finished models; one core, minutes; confirms the Setup's (§6.1) comment that no monotone tree violates its constraints) | none (checked by hand on the pilot's models) |
 | `5-attacks/toolkit` | `toolkit.py` (with `--escape`), `pv_attacks.py` (pilot only) | yes (array: detectors, escapes, folds, R19's donor control) | runs 81, 100, 123-124, 131, 133, 135 |
 | `5-attacks/adaptive` | `adaptive.py`, `expert_adaptive.py` | yes (array: escapes x shards, the expert set) | runs 127, 120, 143, 144 |
+| `5-attacks/incomplete` | `incomplete_sample.py` (then `adaptive.py` with `--threat_model M_full_fill`) | yes | none (2026-12-17: smoke-tested only) |
 | `5-attacks/mab-malware` | `mab.py` | yes (ours, the expert set, Zainab et al.'s setting) | runs 139, 144 |
 | `6-results` | `scaleup_tables.py`, `coverage.py`, `erdalt_hole.py` (`pv_hole.py` runs in `learned`; `toolkit_split.py` pilot only) | yes | runs 131-135, 144 |
 | `6-results/trial-audit` | `trial_audit.py --rows` (a sample of adaptive evasions searched again with saved rows) and `--mab_rows` (MAB's minimal files) | yes (session 114, job 1340983) | run 144 |

@@ -24,38 +24,33 @@ cost, Table 3's rows, a second extractor and the rest belong to other sessions
 
 ## The tasks, in order
 
-**1. How varied are the incomplete files? (at most an hour, local)** The user approved this small
-analysis. It gives §5.4 one or two sentences on what these files are, and picks a varied sample for
-task 2. It does not decide whether the files stay: they do.
-- *Do:* compare the certified incomplete files with an equal-sized random sample of the certified
-  complete ones, since ordinary malware repeats too.
-- *Mock:*
+**1. How varied are the incomplete files? Done (2026-12-17).** They repeat more than complete ones:
+19% share the same first 1,024 bytes, against 2%. They are not cut copies of one program: files
+that share their start differ afterwards. One sentence is in §5.4. The user finds it unimportant
+and will decide later whether it stays. Numbers: `docs/number-sources.md`.
 
-  | Certified malware | Files | Families | Largest family | Left after removing near-duplicates |
-  |---|---|---|---|---|
-  | Incomplete | 15,032 | ? | ?% | ? |
-  | Complete, same number | 15,032 | ? | ?% | ? |
+**2. Attack the incomplete files. Written and smoke-tested; to run on tigris.** No full attack has
+run on a detector trained for both groups.
+- *The step:* `pipeline/5-attacks/incomplete/run.sh`. It picks 391 files (the audit set's 91, and
+  300 more with different starts and a table that a fill reaches), builds their file store, and
+  attacks DETECTOR, then CONTROL (`monotone-sums`, which does not cover these files).
+- *New edits* (threat model `M_full_fill` in `src/provexp/attacks/adaptive.py`): a valid import or
+  export table appended where the headers expect one, whole or cut; a section holding one, whole,
+  cut, or cut and then completed by an append; and the image size raised. `M_full` searches as
+  before.
+- *Two goals, kept apart (the user left this to Claude):* retraining with the better settings
+  belongs to the Table 3 rerun. The run here does not wait for it: it attacks
+  `seeds/fill-exports-image-seed0` to find errors in the table and the code early. The retrained
+  detector then goes through the same step (`DETECTOR=...`), and the paper reports only that run.
+- *Success:* no file evaded, and `lowest_net_logit` in `adaptive.json` not below -1e-6. *Against
+  us:* either one. Find the cause first; if it is real, the paper reports only the complete files
+  (decision 24).
+- *When:* after tigris's maintenance (user). Push and pull first, and copy
+  `artifacts/scaleup/1-audit/population/all/files.parquet` to tigris.
 
-- *Data, no binaries needed:* `tlsh` in `2-features/sums/ts/meta.parquet`, `family` in
-  `artifacts/metadata/ember2024.parquet` (unknown for 5,249 of the 17,233 incomplete test malware).
-  Remove near-duplicates as for the audit set (TLSH distance below 30, `provexp.data.tlsh`).
-- *Expect* more repetition among the incomplete files. In a sample of 1,000, the four largest groups
-  with the same first 1,024 bytes held 420 files. Cut copies may differ in TLSH, so if the two rows
-  look alike, also group a sample by its first 1,024 bytes before concluding.
-
-**2. Attack the incomplete files (small code change, then one run).** No attack has run on a
-detector trained for both groups.
-- *What the attack does today:* the scale-up search (`--score real`) writes and scores appends on
-  every file, so donor bytes can land in missing content by chance. It never builds a valid import
-  or export table where the headers expect one, whole or in two steps. Older notes say that it skips
-  these appends; that holds only for `Engine`, which predicts scores, not for `RealEngine`.
-- *Do:* add those appends to the candidates of `src/provexp/attacks/adaptive.py`, reusing
-  `fill_instances` (`instances.py`) and `fill.py`. Check that the search accepts the
-  `ember2024-sums-exports` features. Propose the change to the user before writing it.
-- *Files:* the audit set has 91 certified incomplete malware, already free of near-duplicates. Ask
-  the user whether to add a few hundred more from task 1.
-- *Success:* no certified file evaded, and no score below the original's. *Against us:* either one.
-  Find the cause first; if it is real, the paper reports only the complete files (decision 24).
+```bash
+sbatch pipeline/5-attacks/incomplete/run.sh  # about 1.5 h on 36 cores
+```
 
 **3. The two jobs on tigris (ask before submitting).** They were held when the work stopped. They
 test the table that we now keep, so Claude recommends running them. Push and pull first, and copy
@@ -86,12 +81,6 @@ OUT_ROOT=artifacts/rederive-2026-12-17 VARIANTS=fill-exports-image CHECK_FILES="
 
 Final counts come from the detector of the Table 3 rerun, which is another session's. Until then,
 put them in `\synthetic{...}`.
-
-## To ask the user first
-
-Which detector does task 2 attack? Claude recommends `seeds/fill-exports-image-seed0`: it has the
-final table, and the cluster check uses it too. It is trained longer than the paper's detectors, a
-setting the user has not adopted, so Table 3's final detector will have to be attacked again anyway.
 
 ## When this is done
 

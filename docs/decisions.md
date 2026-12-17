@@ -498,6 +498,12 @@ task touches one of them; do not read it every session.
     a native one (1). Other writes evaded on 44 files. No file was run. The tasks that close the
     track: `docs/resume-prompt-limits.md`.
 
+26. **The detectors will be retrained with the improved settings (user, 2026-12-17).** The exact
+    settings and the Table 3 rerun are a separate goal from the attack on the incomplete files. The
+    user left it to Claude how to combine them. Claude's choice: that attack runs first on
+    `seeds/fill-exports-image-seed0`, to find errors early, and again on the retrained detector,
+    which is the run the paper reports.
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as
