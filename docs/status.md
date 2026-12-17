@@ -36,7 +36,7 @@ written (decisions 20 and 21). The reruns that confirm them are listed in
 
 ## Waiting on the user
 
-- The paper's certified count: 160,030 with the new rules (160,219 in the text), and Table 3's 817,
+- The paper's certified count: 160,027 with the new rules (160,219 in the text), and Table 3's 817,
   which becomes 816.
 - Whether to adopt the sweep's settings. It changes the detectors behind Table 3.
 - Which header writes join the threat model (element 1).

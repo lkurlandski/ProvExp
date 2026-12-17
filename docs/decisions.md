@@ -454,8 +454,9 @@ task touches one of them; do not read it every session.
     (`catalogue.py`): `table_in_headers`, `overlay_inside_run`, `size_wraps`. The last assumes that
     all edits together add less than 2 GiB. The third condition predicted a failure that the
     one-edit check had missed (`docs/evidence/closure-options/header_tail.py`).
-    *Cost at 1% FPR, from a scratch scan (to be confirmed by the recount):* the paper's detector
-    160,149 to 160,030; the fill detector 174,424 to 174,225; option B's models lose 254 to 258.
+    *Cost at 1% FPR (recount of 2026-12-17):* the paper's detector certifies 160,027 (before:
+    160,149), the fill detector 174,220 (174,424), option B's models 92.04% on average (92.17%).
+    Detection is unchanged.
     One audit file that Derived-Sums certifies (`04b53827`) is now outside, so Table 3's 817 would
     become 816. The manuscript is unchanged.
 

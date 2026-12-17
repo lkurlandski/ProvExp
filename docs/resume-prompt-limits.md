@@ -47,11 +47,12 @@ Two tables x 5 seeds, with the sweep's settings. Mean (SD), % of the 199,892 tes
 
 | Table | Detected, 1% FPR | Certified, 1% | Detected, 0.1% FPR | Certified, 0.1% |
 |---|---|---|---|---|
-| today's | 93.36 (0.07) | 92.04 (0.06) | 80.22 (0.33) | 79.12 (0.26) |
-| option B | 93.38 (0.09) | 92.17 (0.08) | 80.40 (0.40) | 79.35 (0.36) |
+| today's | 93.36 (0.07) | 91.93 (0.06) | 80.22 (0.33) | 79.02 (0.26) |
+| option B | 93.38 (0.09) | 92.04 (0.08) | 80.40 (0.40) | 79.23 (0.36) |
 
-- Detection does not differ beyond seed noise. B certifies about 226 more files at 1% (203 at 0.1%),
-  only because it admits 239 more test malware (147 complete, 92 incomplete).
+- Detection does not differ beyond seed noise. B admits 195 more test malware
+  and certifies about 183 of them at 1% (160 at 0.1%), on average over its five models. The
+  certified columns are from the recount with decision 21's rules (before them: 239, 226, 203).
 - The gain is that raising the image size is no longer an escape. Lowering it below the sections'
   end still is.
 - In the full table, only the image size changes direction for the whole threat model.
