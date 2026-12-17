@@ -12,15 +12,28 @@ certified file out of it. Raising the header's image size does that to every com
 Part (a), the image size, is measured and adopted (decision 20). The rules for three more layouts
 are written and tested (decision 21, which has the argument for presenting them and the costs).
 
-**To run**, with the new rules (ask the user where; on the workstation use at most 16 CPUs):
+**To submit on tigris once its maintenance ends** (2026-12-17, 20:00), as one batch, both commands
+smoke-tested on the workstation. Push first, pull there, and copy
+`artifacts/scaleup/1-audit/population/all/files.parquet` from the workstation (the recount with the
+new rules). The two jobs do not depend on each other.
 
-1. Derive the option B table again (11 CPU-h) and confirm that it does not change:
-   `VARIANTS=fill-exports-image` in `3-directions/derived`. Keep the old table to compare with.
-2. Recount the certified files (7 CPU-h): `ALL=1` in `1-audit/population`, then `STEP=count` in
-   `4-detectors/seeds`.
-3. `1-audit/certified-check` on an option B model (about 75 min on 4 nodes):
-   `DETECTOR=seeds/fill-exports-image-seed0 TABLE=fill-exports-image IMAGE=1`. It tries one edit
-   per kind; it missed a failure that takes an append and then a section.
+```bash
+# The check on every certified file, now with append-then-insert pairs: 8 tasks, about an hour each.
+DETECTOR=seeds/fill-exports-image-seed0 TABLE=fill-exports-image IMAGE=1 \
+  sbatch pipeline/1-audit/certified-check/run.sh
+# The table again, into its own root, so that it does not replace the one the check reads (19 min).
+OUT_ROOT=artifacts/rederive-2026-12-17 VARIANTS=fill-exports-image CHECK_FILES="" \
+  FILES=artifacts/scaleup/2-features/files/tr.parquet \
+  FILE_STORE=artifacts/scaleup/2-features/files/files.sqlite \
+  sbatch pipeline/3-directions/derived/run.sh
+```
+
+- *Expected:* no violation, against the original or at a pair's second step. Incomplete files may
+  leave the population. Any violation means a layout that the four conditions should have caught.
+- *The table:* compare `M_full_pre` in the two `directions_sums.csv`. It is a union over the training
+  files in the population, and the rules only remove files, so it can only stay or allow less. The
+  current table and the models trained on it are sound either way; a change would mean retraining
+  only to gain detection.
 
 Then part (b): the sweep of every header field, directory entry and section-table field. Agree with
 the user on the fields, the values and the sample before running it. Read what published attacks
