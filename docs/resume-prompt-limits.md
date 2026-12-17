@@ -75,7 +75,8 @@ unchanged:** the count in §5.4 and the description of the population need the u
 - None evaded. On the first 3, an added import lowers the score by at most 0.002; the lowest score
   after it is 0.99 and the threshold is 0.81.
 - Excluding the first two layouts costs at most 71 of the paper's certified files (63 and 8). The
-  third is not counted.
+  third is not counted. The scan behind the 71 and the rerun of the 27 were scratch work, since
+  lost with the node: count both again when the rules are written.
 - Write the first as a general condition (no table the parser reads may overlap bytes our edits
   rewrite), or a reviewer will say that we patch after each failure.
 - `63ede8dd` has sections past 4 GiB, so a section could not be added: untested for those edits.
@@ -107,7 +108,9 @@ approach as a reviewer would be. The constraints are at the end of `docs/limitat
   `1-audit/{population,certified-check,catalogue-image,fill-sequences}/`. All on tigris.
   Copied to the workstation (gcis-mkwics-rl) on 2026-12-17, checked by checksum, without the
   file stores (`files.sqlite`) or `2-features/sums-exports` (45 GB), so training the fill detectors
-  there needs that copied first. Seven older files under `1-audit/population/` and
-  `3-directions/logs/` differ between the machines, and each keeps its own.
+  there needs that copied first. The SLURM logs of these jobs are in its `logs/` too. Seven files
+  under `1-audit/population/` and `3-directions/logs/` differ between the machines: **the
+  workstation's are newer** (2026-12-14 and 16) and hold the paper's 160,219. Do not overwrite them
+  with tigris's.
 - tigris has maintenance on 2026-12-17, 08:00-20:00 (next: 2027-01-05, same hours). No job was
   running or queued when it began.
