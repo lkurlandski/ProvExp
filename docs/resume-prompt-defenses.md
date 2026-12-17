@@ -16,51 +16,14 @@ The papers were weighed by venue, impact and date; the user wants that balance f
 too. Moving ERDALT up changes part of decision 17. None of this is in `docs/decisions.md` yet:
 record it there first, and add this file to `docs/README.md` and `docs/status.md`.
 
-## Next task: PAD benchmarked on our data by the evening of 2026-12-18 (user)
+## Next task: implement PAD
 
-The user wants speed. Take PAD's released code as correct; be careful only where our setting forces
-a change. No more exploration: build, train, attack.
+Implement PAD (Li et al., TDSC 2023, `papers/li2023pad.pdf`) as a detector in Table 3, and benchmark
+it on our data by the evening of 2026-12-18 (user). Authors' code:
+https://github.com/deqangss/pad4amd. How to do it is for that session to work out.
 
-**Code.** https://github.com/deqangss/pad4amd at `79a900a` (GPL 2). Trainer:
-`core/defense/amd_pad_ma.py` (`AMalwareDetectionPAD.fit`),
-networks `core/defense/{md_dnn,amd_icnn}.py`,
-inner attack `core/attack/stepwise_max.py`. Malscan settings (`run-malscan.sh`): beta_1 0.01,
-beta_2 1, lambda 1, 80 epochs, batch 128, lr 1e-3, layers 200-200, dropout 0.6, 50 steps.
-`docs/evidence/pad/pad_asis.py` runs it unmodified on our features (stubs for captum and the
-Android parser; `np.float`/`np.bool` shims; paths in `conf`). `pad_eval.py` and `pad_ref.py` are
-scratch measures (clean TPR at 1% FPR, edited rows, Mimicry x30), not the benchmark.
-
-**Measured (2026-12-17, one L40S).** 13,900 rows, batch 128: ~77 s per epoch of training. Their
-per-epoch validation attack tries 11 lambdas and took >6 min on 4,639 rows; 512 rows take ~35 s
-and leave training identical (losses equal to 4 decimals). Single precision is no faster. Two runs
-share a GPU with <10% slowdown. **Use one GPU only (user).**
-
-**The four adjustments, and nothing else.**
-1. Inputs to [0, 1] by rank (share of training rows below; smallest 0, largest 1). Their attack
-   treats <= 0.5 as absent; min-max leaves 70% of values at 0 and 8% above 0.5.
-2. Movable features from our past attacks (material + retraining rows against their originals):
-   2,177 raised, 1,037 lowered, 324 never. Patch the raise/lower rule in `stepwise_max.py`
-   (`one_iteration`), marked `# PATCH (ProvExp)`.
-3. No rounding to 0/1 (`round_x` in `tools/utils.py`, imported by name in `stepwise_max.py`).
-4. The 1% FPR shared equally by the detector and the adversary detector, as Either does
-   (`provexp.models.either.equal_share_rate`); score = sigmoid of the larger margin.
-
-**Scale.** Full training split, batch 4,096, 20 epochs (about their 8,700 updates), lr 1e-3,
-validation attack on 512 rows. Expect ~2.5 h on GPU 0.
-
-**Steps.**
-1. Vendor into `third_party/pad4amd` (pristine commit, then patches; README row).
-2. `src/provexp/models/pad.py`: scaler, and `PADDetector` with `predict`, `num_feature`,
-   `sensitivity` (as `ERDALTDetector`); a directory with `pad.json` is PAD. Hook it where ERDALT
-   is recognized: `padded_booster` and `target_buckets` (`attacks/adaptive.py`), `_load`
-   (`attacks/toolkit.py`), `load_detector` (`models/erdalt.py`, used by MAB-Malware). Tests.
-3. `pipeline/4-detectors/pad/`: train, write `vl_predictions`/`ts_predictions`; registry name `pad`.
-4. Table 3's attacks on PAD on the workstation: adaptive first, then toolkit, MAB-Malware.
-
-Do not push: the limits jobs on tigris use `attacks/adaptive.py`. The loader cleanup waits until
-after the benchmark.
-
-**Tian et al. and ERDALT** come after PAD (see below).
+The user's terms: take the released code as correct, and be careful only where our setting forces
+a change to the method. Use one GPU. Do not push (the limits jobs on tigris).
 
 ## What we know about each
 
