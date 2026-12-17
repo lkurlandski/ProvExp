@@ -1,9 +1,4 @@
-from core.defense.dataset import Dataset
+# PATCH (ProvExp): only the models PAD's training uses (the rest are not vendored)
 from core.defense.md_dnn import MalwareDetectionDNN
-from core.defense.md_at_ma import MaxAdvTraining
-from core.defense.md_at_pgd import PGDAdvTraining
 from core.defense.amd_icnn import AdvMalwareDetectorICNN
-from core.defense.amd_kde import KernelDensityEstimation
-from core.defense.amd_dnn_plus import AMalwareDetectionDNNPlus
-from core.defense.amd_dla import AMalwareDetectionDLA
 from core.defense.amd_pad_ma import AMalwareDetectionPAD

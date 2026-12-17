@@ -28,8 +28,19 @@ class StepwiseMax(BaseAttack):
     """
 
     def __init__(self, use_random=False, rounding_threshold=0.5,
-                 is_attacker=True, oblivion=False, kappa=1., manipulation_x=None, omega=None, device=None):
-        super(StepwiseMax, self).__init__(is_attacker, oblivion, kappa, manipulation_x, omega, device)
+                 is_attacker=True, oblivion=False, kappa=1., manipulation_x=None, omega=None, device=None,
+                 api_flag=None, move_rule='binary', rounding=True):
+        # PATCH (ProvExp): api_flag passed on (see BaseAttack); two switches for features in [0, 1] that are not
+        # binary, whose defaults are upstream's behavior:
+        #   move_rule 'binary' (upstream): a value <= 0.5 may rise, a value > 0.5 may fall if its feature is in
+        #             manipulation_x. 'box': a value < 1 may rise, a value > 0 may fall if its feature is in
+        #             manipulation_x (the box [u, u-bar] of the paper's Eq. (8b)).
+        #   rounding  True (upstream): perturbations are rounded to {0, 1} (round_x) where upstream rounds them.
+        #             False: never rounded.
+        super(StepwiseMax, self).__init__(is_attacker, oblivion, kappa, manipulation_x, omega, device, api_flag)
+        assert move_rule in ('binary', 'box')
+        self.move_rule = move_rule
+        self.rounding = rounding
         self.use_random = use_random
         assert 0 < rounding_threshold < 1
         self.round_threshold = rounding_threshold
@@ -96,7 +107,7 @@ class StepwiseMax(BaseAttack):
                     n_attacks = len(pertb_x_list)
                     pertbx = torch.vstack(pertb_x_list)
                     label_ext = torch.cat([label[~done]] * n_attacks)
-                    if (not self.is_attacker) and (not is_score_round):
+                    if ((not self.is_attacker) and (not is_score_round)) or not self.rounding:  # PATCH (ProvExp)
                         scores, _done = self.get_scores(model, pertbx, label_ext)
                     else:
                         scores, _done = self.get_scores(model, round_x(pertbx, self.round_threshold), label_ext)
@@ -106,12 +117,13 @@ class StepwiseMax(BaseAttack):
                     scores = scores.reshape(n_attacks, num_sample_red).permute(1, 0)
                     _2, s_idx = scores.max(dim=-1)
                     pert_x_cont = pertbx[torch.arange(num_sample_red), s_idx]
-                    adv_x[~done] = pert_x_cont if not self.is_attacker else round_x(pert_x_cont, self.round_threshold)
+                    adv_x[~done] = pert_x_cont if (not self.is_attacker or not self.rounding) \
+                        else round_x(pert_x_cont, self.round_threshold)  # PATCH (ProvExp): rounding switch
             self.lambda_ *= base
 
             if not self.check_lambda(model):
                 break
-        if self.is_attacker:
+        if self.is_attacker and self.rounding:  # PATCH (ProvExp): rounding switch
             adv_x = round_x(adv_x, self.round_threshold)
         with torch.no_grad():
             _, done = self.get_loss(model, adv_x, label, self.lambda_)
@@ -153,10 +165,14 @@ class StepwiseMax(BaseAttack):
             grad = torch.autograd.grad(torch.mean(loss), var_adv_x)[0].data
             # look for allowable position, because only '1--> -' and '0 --> +' are permitted
             # api insertion
-            pos_insertion = (_adv_x <= 0.5) * 1 * (_adv_x >= 0.)
+            # PATCH (ProvExp): the move rule (see __init__)
+            if self.move_rule == 'binary':
+                pos_insertion = (_adv_x <= 0.5) * 1 * (_adv_x >= 0.)
+            else:
+                pos_insertion = (_adv_x < 1.) * 1 * (_adv_x >= 0.)
             grad4insertion = (grad > 0) * pos_insertion * grad
             # api removal
-            pos_removal = (_adv_x > 0.5) * 1
+            pos_removal = (_adv_x > 0.5) * 1 if self.move_rule == 'binary' else (_adv_x > 0.) * 1  # PATCH
             grad4removal = (grad <= 0) * (pos_removal & self.manipulation_x) * grad
             if self.is_attacker:
                 #     2.1 cope with the interdependent apis

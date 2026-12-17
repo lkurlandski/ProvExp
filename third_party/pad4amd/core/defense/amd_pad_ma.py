@@ -120,7 +120,9 @@ class AMalwareDetectionPAD(object):
                                                   max_lambda_=lmda_upper_bound,
                                                   **self.attack_param
                                                   )
-                disc_pertb_mal_x_ = utils.round_x(pertb_mal_x, 0.5)
+                # PATCH (ProvExp): not rounded when the attack's rounding switch is off (StepwiseMax)
+                disc_pertb_mal_x_ = utils.round_x(pertb_mal_x, 0.5) if getattr(self.attack, 'rounding', True) \
+                    else pertb_mal_x
                 total_time += time.time() - start_time
                 x_batch = torch.cat([x_batch, disc_pertb_mal_x_], dim=0)
                 y_batch = torch.cat([y_batch, mal_y_batch])
@@ -210,12 +212,12 @@ class AMalwareDetectionPAD(object):
                 if hasattr(self.model, 'indicator'):
                     indicator_flag = self.model.indicator(x_density_batch)
                 else:
-                    indicator_flag = np.ones([x_density_batch.shape[0], ]).astype(np.bool)
+                    indicator_flag = np.ones([x_density_batch.shape[0], ]).astype(bool)  # PATCH (ProvExp): NumPy 2
                 y_pred = np.argmax(y_cent_batch, axis=-1)
                 res_val.append((~indicator_flag) | ((y_pred == 1.) & indicator_flag))
             assert len(res_val) > 0
             res_val = np.concatenate(res_val)
-            acc_val_adv = np.sum(res_val).astype(np.float) / res_val.shape[0]
+            acc_val_adv = np.sum(res_val).astype(float)  # PATCH (ProvExp): NumPy 2 / res_val.shape[0]
             acc_val = (np.mean(avg_acc_val) + acc_val_adv) / 2.
             # Owing to we look for a new threshold after each epoch, this hinders the convergence of training.
             # We save the model's parameters at last several epochs as a well-trained model may be obtained.

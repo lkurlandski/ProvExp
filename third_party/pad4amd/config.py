@@ -30,7 +30,8 @@ def parser_config():
 
 parser_config()
 
-logging.basicConfig(level=logging.INFO, filename=os.path.join(config_dir, time.strftime("%Y%m%d-%H%M%S") + ".log"), filemode="w",
+# PATCH (ProvExp): log to stderr; upstream wrote a log file into this directory at import
+logging.basicConfig(level=logging.INFO,
                     format='%(asctime)s %(filename)s[line:%(lineno)d] %(levelname)s: %(message)s',
                     datefmt='%Y/%m/%d %H:%M:%S')
 ErrorHandler = logging.StreamHandler()

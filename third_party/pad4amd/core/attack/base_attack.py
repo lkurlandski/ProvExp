@@ -14,7 +14,7 @@ import torch.nn.functional as F
 from torch.nn.modules.module import Module
 import numpy as np
 
-from core.droidfeature import InverseDroidFeature
+# PATCH (ProvExp): the Android feature parser (not vendored) is imported only when no manipulations are given
 from tools import utils
 from config import logging, ErrorHandler
 
@@ -38,27 +38,34 @@ class BaseAttack(Module):
     @param device, 'cpu' or 'cuda'
     """
 
-    def __init__(self, is_attacker=True, oblivion=False, kappa=1., manipulation_x=None, omega=None, device=None):
+    def __init__(self, is_attacker=True, oblivion=False, kappa=1., manipulation_x=None, omega=None, device=None,
+                 api_flag=None):  # PATCH (ProvExp): api_flag may be given, as manipulation_x and omega
         super(BaseAttack, self).__init__()
+        self._api_flag = api_flag  # PATCH (ProvExp)
         self.is_attacker = is_attacker
         self.oblivion = oblivion
         self.kappa = kappa
         self.manipulation_x = manipulation_x
         self.device = device
         self.omega = omega
-        self.inverse_feature = InverseDroidFeature()
+        # PATCH (ProvExp): the parser only when something must come from it; the vocabulary's size is then the
+        # manipulations' length
+        if manipulation_x is None or omega is None or api_flag is None:
+            from core.droidfeature import InverseDroidFeature
+            self.inverse_feature = InverseDroidFeature()
         self.initialize()
 
     def initialize(self):
         if self.manipulation_x is None:
             self.manipulation_x = self.inverse_feature.get_manipulation()
         self.manipulation_x = torch.LongTensor(self.manipulation_x).to(self.device)
+        vocab_size = len(self.manipulation_x)  # PATCH (ProvExp): was len(self.inverse_feature.vocab)
         if self.omega is None:
             self.omega = self.inverse_feature.get_interdependent_apis()
         self.omega = torch.sum(
-            F.one_hot(torch.tensor(self.omega), num_classes=len(self.inverse_feature.vocab)),
+            F.one_hot(torch.tensor(self.omega), num_classes=vocab_size),
             dim=0).to(self.device)
-        api_flag = self.inverse_feature.get_api_flag()
+        api_flag = self.inverse_feature.get_api_flag() if self._api_flag is None else self._api_flag  # PATCH
         self.api_flag = torch.LongTensor(api_flag).bool().to(self.device)
 
     def perturb(self, model, x, adj=None, label=None):

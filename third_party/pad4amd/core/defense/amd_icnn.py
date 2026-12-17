@@ -11,7 +11,7 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 import torch.nn.functional as F
-from captum.attr import IntegratedGradients
+# PATCH (ProvExp): captum is imported where the explanations use it (not vendored, not installed)
 
 import numpy as np
 
@@ -207,6 +207,7 @@ class AdvMalwareDetectorICNN(nn.Module, DetectorTemplate):
             logits = self.forward_f(_x)
             return F.softmax(logits, dim=-1)
 
+        from captum.attr import IntegratedGradients  # PATCH (ProvExp)
         ig_cls = IntegratedGradients(_ig_wrapper_cls)
 
         def _ig_wrapper_de(_x):

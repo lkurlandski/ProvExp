@@ -9,7 +9,7 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 import torch.nn.functional as F
-from captum.attr import IntegratedGradients
+# PATCH (ProvExp): captum is imported where the explanations use it (not vendored, not installed)
 import numpy as np
 
 from config import config, logging, ErrorHandler
@@ -123,6 +123,7 @@ class MalwareDetectionDNN(nn.Module):
         def _ig_wrapper(_x):
             logits = self.forward(_x)
             return F.softmax(logits, dim=-1)
+        from captum.attr import IntegratedGradients  # PATCH (ProvExp)
         ig = IntegratedGradients(_ig_wrapper)
 
         for i, (x, y) in enumerate(test_data_producer):
