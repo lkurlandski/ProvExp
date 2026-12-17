@@ -9,25 +9,26 @@
 #SBATCH --cpus-per-task=32
 #SBATCH --time=0-02:00:00
 #SBATCH --mem=120G
-#SBATCH --array=0-3
+#SBATCH --array=0-7
 #
 # One edit of each kind on every file a detector certifies (certified_check.py): layouts too rare to
 # be among the catalogue check's 2,000 files. Every edited file is compared with its original against
-# the M_full column, and scored.
+# the M_full column, and scored. Operations that insert bytes are also applied after an append.
 # Needs 1-audit/population with ALL=1.
 # Output: $OUT_ROOT/1-audit/certified-check/<detector>/ (files-<k>.parquet, shard-<k>.parquet).
 # Knobs: DETECTOR and TABLE (default the fill population's: monotone-sums-fill, fill-exports),
 # IMAGE=1 (option B's population, and SizeOfImage raised among the edits), LIMIT (files per shard;
-# smoke tests), SHARDS (default 4, the array's size).
+# smoke tests), SHARDS (default 8, the array's size).
 # Cost (job 1432620, 2026-12-16, 174,424 files): 4 tasks of 75 min, 27 CPU-h each on 72 cores (one
-# process reads the shards, so the workers wait: 30% busy; 32 cores should do), peak 101 GiB.
+# process reads the shards, so the workers wait: 30% busy; 32 cores should do), peak 101 GiB. The
+# pairs, added since, take 38% longer (smoke test, 240 files), hence 8 tasks: expect about an hour.
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh
 
 DETECTOR="${DETECTOR:-monotone-sums-fill}"
 TABLE="${TABLE:-fill-exports}"
-SHARDS="${SHARDS:-4}"
+SHARDS="${SHARDS:-8}"
 OUT=$OUT_ROOT/1-audit/certified-check/${DETECTOR//\//-}
 mkdir -p "$OUT/logs"
 EXTRA=()

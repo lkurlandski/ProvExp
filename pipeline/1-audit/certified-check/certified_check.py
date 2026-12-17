@@ -7,9 +7,14 @@ layout that occurs in one of several thousand files can be missing from them: se
 512-byte grid (70 of 160,219 certified files) were. This check trades instances for files: for each
 operation and each place it can write (before or after the overlay), one instance, on all the files.
 
+Some layouts break only on a longer file (docs/evidence/closure-options/header_tail.py), so each
+operation that inserts bytes is also applied after an append (`pairs`). The result is compared with
+the original, and with the appended file: on a complete file the table must hold at every step.
+
 Outputs, in `{outdir}/`:
-    shard-<k>.parquet   one row per edited file that broke the table, left the population, or
-                        scored lower than the original
+    shard-<k>.parquet   one row per edited file that broke the table (against the original, or, for
+                        a pair, against the appended file), left the population, or scored lower
+                        than the original
     files-<k>.parquet   one row per file: the edits applied, the original's score, the lowest score
 
 Usage (a smoke test on 16 files of each of two shards):
@@ -40,6 +45,11 @@ from provexp.data.simpledb import SimpleDB
 from provexp.data.simpledb import SimpleDBIterator
 from provexp.detectors import model_threshold
 from provexp.featuresets.ember2024.catalogue import passes_precondition
+from provexp.featuresets.ember2024.edits import DATA_CHARACTERISTICS
+from provexp.featuresets.ember2024.edits import add_imports
+from provexp.featuresets.ember2024.edits import add_section
+from provexp.featuresets.ember2024.edits import grow_headers
+from provexp.featuresets.ember2024.edits import insert_gap
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import fix_quirks
 from provexp.featuresets.ember2024.instances import Instance
@@ -62,6 +72,8 @@ KEEP = {
 }
 # NOTE: as in the sequence check, operations that pad to a FileAlignment past this are skipped.
 MAX_ALIGNMENT = 1 << 20
+# The bytes a pair appends, in runs of one value: any shift of the windows over them changes counts.
+APPEND = 20_000
 
 
 ################################################################################
@@ -81,10 +93,31 @@ def _init(directions: Path, model: Path, image: bool) -> None:
               merged=fix_quirks(PEFeatureExtractor()), booster=lgb.Booster(model_file=str(model)))
 
 
+def pairs(z: bytes, fa: int, rng: np.random.Generator) -> list[tuple[str, str, bytes]]:
+    """
+    An append, then each operation that inserts bytes: (operations, label, edited file), with the
+    appended file first. The sections hold one byte, so one FileAlignment is inserted: a multiple of
+    the windows' 1,024-byte step would leave them in place and test nothing.
+    """
+    lengths = rng.integers(50, 900, APPEND // 50)
+    runs = (bytes([int(v)]) * int(n) for v, n in zip(rng.integers(0, 256, lengths.size), lengths))
+    y = z + b"".join(runs)[:APPEND]
+    gap = b"\x00" * fa
+    out: list[tuple[str, str, bytes | None]] = [("app", "runs", y)]
+    for place, before in (("before_overlay", True), ("at_end", False)):
+        section = add_section(y, b".pv0", b"\x01", DATA_CHARACTERISTICS, before)
+        out.append(("app>sec", place, section[0] if section else None))
+    out.append(("app>imp", "before_overlay", add_imports(y, b"pvext.dll", [b"PvFunctionOne"], True)))
+    out.append(("app>ext", "zeros", insert_gap(y, True, gap)))
+    out.append(("app>shf", "zeros", insert_gap(y, False, gap)))
+    out.append(("app>hgr", "zeros", grow_headers(y, gap)))
+    return [(op, label, new) for op, label, new in out if new is not None]
+
+
 def check_file(task: tuple[str, bytes]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """One file's row, and the rows of its edited files that went wrong."""
     name, z = task
-    info: dict[str, Any] = {"name": name, "edits": 0, "score": None, "lowest": None, "error": None}
+    info: dict[str, Any] = {"name": name, "edits": 0, "complete": None, "score": None, "lowest": None, "error": None}
     rows: list[dict[str, Any]] = []
     try:
         pe = parse_pe(z)
@@ -96,18 +129,24 @@ def check_file(task: tuple[str, bytes]) -> tuple[dict[str, Any], list[dict[str, 
         todo += ent_instances(z, pe, rng) + (image_instances(z, pe) if _W["image"] else [])
         new = [(op, label, y) for op, label, y, _, _ in todo
                if (op, label) in KEEP and y is not None and y != z]
+        single = len(new)
+        if padded:
+            new += pairs(z, int(pe.OPTIONAL_HEADER.FileAlignment) or 0x200, rng)
+        complete = passes_precondition(_W["merged"], z, loose=True, image=_W["image"])
         x = [np.asarray(_W["sums"].feature_vector(y)) for y in (z, *(y for _, _, y in new))]
         scores = _W["booster"].predict(np.stack(x), num_threads=1)
-        info |= {"edits": len(new), "score": scores[0], "lowest": min(scores)}
-        for (op, label, y), features, score in zip(new, x[1:], scores[1:]):
+        info |= {"edits": len(new), "complete": complete, "score": scores[0], "lowest": min(scores)}
+        for i, ((op, label, y), features, score) in enumerate(zip(new, x[1:], scores[1:])):
             bad = violations(observed_signs(x[0], features), _W["full"])
+            # A pair's second step, from the appended file. An incomplete file has no such guarantee.
+            step = violations(observed_signs(x[1 + single], features), _W["full"]) if i > single and complete else []
             stays = passes_precondition(_W["merged"], y, fill=True, image=_W["image"])
             # The scores are sums over the trees: a difference within rounding is none.
             lower = score < scores[0] * (1 - 1e-9)
-            if bad or lower or not stays:
-                names = [_W["sums"].feature_names[i] + s for i, s, _ in bad]
+            if bad or step or lower or not stays:
+                names, step_names = ([_W["sums"].feature_names[j] + s for j, s, _ in b] for b in (bad, step))
                 rows.append({"name": name, "op": op, "label": label, "violations": names,
-                             "stays": stays, "score_before": scores[0], "score": score})
+                             "step_violations": step_names, "complete": complete, "stays": stays, "score_before": scores[0], "score": score})
     except Exception:  # noqa: BLE001
         info["error"] = traceback.format_exc()[-1000:]
     return info, rows
@@ -159,13 +198,15 @@ def main() -> None:
                 rows += bad
     schema: dict[str, Any] = {"name": pl.String, "op": pl.String, "label": pl.String,
                               "violations": pl.List(pl.String),
+                              "step_violations": pl.List(pl.String), "complete": pl.Boolean,
                               "stays": pl.Boolean, "score_before": pl.Float64, "score": pl.Float64}
     out = pl.DataFrame(files, infer_schema_length=None)
     out.write_parquet(args.outdir / f"files-{args.task}.parquet")
     pl.DataFrame(rows, schema=schema).write_parquet(args.outdir / f"shard-{args.task}.parquet")
     print(f"{len(files)} files, {sum(f['edits'] for f in files)} edits, "
           f"{sum(f['error'] is not None for f in files)} errors, {len(rows)} edits with a problem "
-          f"({sum(bool(r['violations']) for r in rows)} violations, {sum(not r['stays'] for r in rows)} left, "
+          f"({sum(bool(r['violations']) for r in rows)} violations, "
+          f"{sum(bool(r['step_violations']) for r in rows)} at a pair's second step, {sum(not r['stays'] for r in rows)} left, "
           f"{sum(r['score'] < r['score_before'] * (1 - 1e-9) for r in rows)} scored lower) in "
           f"{time.perf_counter() - t0:.0f} s")
 
