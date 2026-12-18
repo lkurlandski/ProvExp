@@ -410,3 +410,18 @@ packing and code edits.
 - *Our port* (`provexp.models.pad`, `third_party/pad4amd`): scaling to [0, 1], the box read for
   non-binary values, no rounding, and thresholds sharing the FPR budget; the pilot
   (`pipeline/4-detectors/pad/pilot.sh`) tests each change against the literal port.
+- *Pilot* (2026-12-17; 13,918 training files, their settings; validation; 1% FPR shared by f
+  and g). Clean TPR: A (minmax, binary rule, rounding) 68.3%, B (rank) 68.4%, C (rank, no
+  rounding) 74.9%, D (rank, box rule) 75.2%, the plain 200-200 network 82.2%. Edited files still
+  flagged, toolkit / adaptive: A 91.6 / 25.3%, B 83.4 / 23.2%, C 84.1 / 25.0%, D 84.2 / 23.9%,
+  plain 84.4 / 24.3%. Their own attack (SMA, knowing g, box rule, 100 steps) keeps 3-8% flagged
+  in every version, the plain network 3.5%. By the pilot's rule: minmax (rank loses toolkit
+  detection), no rounding (their rounding binarizes the whole input, not just the edit: +6.5
+  points clean), binary rule (box loses 1.2 points adaptive, within noise). The full run trains
+  minmax and rank with binary, no rounding, and keeps one by the same rule on validation.
+- *Not a bad port.* At their operating point (f's argmax; g rejecting 5% of validation) their
+  attack keeps 90% of A's malware flagged (rounded, as A trained; their log: 83%) and 70-80% of
+  C's (unrounded), and an attack that ignores g is caught by g (95% on A). But that point costs
+  5-10% FPR in f alone (A 5.4%, C 9.8%) plus 2-8% of benign files rejected by g, as their paper's
+  own FPR (8.6% on Malscan) suggests. At 1% FPR the margin they buy is gone, and PAD is no harder
+  to evade than the plain network.
