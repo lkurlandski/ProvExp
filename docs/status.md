@@ -22,10 +22,10 @@ the manuscript.
 
 ## Next
 
-`docs/resume-prompt-defenses.md`: PAD is trained, and 98.6% of files evade it
-under the adaptive attack. Left: its other attacks, on tigris. Meanwhile, here: Tian et al.
+`docs/resume-prompt-defenses.md`, on tigris: the last three attacks on PAD (98.6% of files evade
+the adaptive one) and all attacks on Tian et al.'s density boosting, now trained. Then ERDALT.
 
-The paper's other limitations are for later sessions. An assessment and proposals, none decided, are
+The paper's other limitations come later. An assessment and proposals, none decided, are
 in `docs/resume-prompt-pivot.md`.
 
 ## Waiting on the user

@@ -15,47 +15,41 @@ probably follow, so make the next one cheap to add).
 The papers were weighed by venue, impact and date; the user wants that balance for later additions
 too. Moving ERDALT up changes part of decision 17. Recorded as decision 28.
 
-**Two sessions run at once.** On the workstation: Tian et al. (next section). On tigris: PAD's last
-attacks (the section after it); that session adds only its numbers to the PAD notes in
-`docs/literature-defenses.md`, and leaves this file and `docs/status.md` to the workstation.
+**What is left is on tigris:** all of Tian et al.'s attacks (next section) and PAD's last three (the
+section after it). Then Gimenez et al.
 
-## Next task, on the workstation: Tian et al. (density boosting)
+## On tigris: all attacks on Tian et al. (density boosting)
 
-Follow what worked for PAD. The paper's method and the authors' code are read: notes at the end of
-`docs/literature-defenses.md`. The code is public, so it can be vendored as PAD's was.
+Implemented, tested and trained on the workstation: `src/provexp/models/density.py`,
+`third_party/density_boosting`, `pipeline/4-detectors/density/`, registry name `density`. Our
+training loop was checked against the authors'; that, the pilot and the settings are in
+`docs/literature-defenses.md`. Test TPR 97.8% at 1% FPR, 90.4% at 0.1%.
 
-1. **Plan, and show the user before building** (see "For each defense" below), settling the open
-   questions here.
-2. **Vendor** the parts training needs into `third_party/`: the pristine commit first, then patches
-   marked `# PATCH (ProvExp)`, and a row in its `README.md`.
-3. **Model module** `src/provexp/models/<name>.py` with the interface of `PADDetector` (`predict`,
-   `num_feature`, `sensitivity`), recognized by its own JSON file, with tests. Hook it in where PAD
-   is: `grep -rn "is_pad\|PADDetector" src`. Add the registry name.
-4. **Pilot at the authors' own size**, so that nothing is rescaled: 600K of our training files, the
-   literal port first, then one change at a time, next to the plain network. Fix the rule for
-   choosing a version before the run, and choose on validation.
-5. **Full run** on the training split, rescaled by the number of updates (theirs: about 88,000).
-   Time a slice first.
-6. **Attacks**, with `TAG=<name>`: the adaptive attack (full, additions only, the three escapes) on
-   the workstation; then MAB-Malware and the two toolkit runs, on tigris as for PAD. PAD's adaptive
-   runs took one night: shards run side by side at `NUM_WORKERS=4`, each pinned with
-   `SLURM_ARRAY_TASK_ID`, within 16 CPUs. Do not edit or merge code while shards are running: each
-   one loads it afresh.
+1. **Bring the code and the model.** The code is on `main`. The model is the workstation's
+   `artifacts/scaleup/4-detectors/density/` (44 MB), to copy to the same place.
+2. **Smoke test on tigris**, not on the head node: density boosting has not run on aarch64. Start
+   with `pytest tests/test_density.py` (two tests need a GPU and are skipped without one). Then use
+   a separate `OUT_ROOT` with symlinks to `2-features` and `4-detectors`, because a finished report
+   makes the full run skip. The same smoke test on the workstation gave:
 
-**Open questions for the plan**
-- *H:* 8% (paper) or 16% (released script)? Candidates for the pilot.
-- *Cost of the compression:* bundling rescans columns for each feature it bundles. Time it, and
-  decide whether to fit it on a draw of the rows.
-- *The adaptive attack needs its own adaptation.* Binning makes the score flat between steps:
-  (a) the gradient that ranks the section-hash buckets (`target_buckets`) is zero, so rank them
-  another way, such as by the change in score when a feature moves to a neighboring bin; (b) many
-  candidates tie, so check that the beam search still finds its way. Files kept because the search
-  is blind are not evidence of robustness.
-- *Threshold:* 1% FPR on validation, as for the others; theirs is 0.5.
+   | Attack | Files | Evaded |
+   |---|---|---|
+   | Adaptive, plain (`SHARDS=1`) | 20 | 20, at a median of 600 candidates |
+   | Adaptive after `image_size` | 20 | 20, the same searches |
+   | MAB-Malware | 20 | 1 |
+   | Toolkit, main and `image_size` | 12 | 5 in each, all by `gamma_api` |
 
-**Expected:** weak, by their own numbers. If it keeps about as many files as Either flags (771 of
-948), that counts against our claim and is reported. If nearly all evade, first show that our
-version is no weaker than theirs.
+   One file (`00ea5241`) breaks `format_exploit`, as it does against PAD.
+
+3. **Run the attacks**, with `TAG=density`: the adaptive attack (full; additions only, with
+   `THREAT_MODEL=M_add`; and after `cert_entry`, `debug_entry` and `image_size`), MAB-Malware, the
+   toolkit, and the toolkit after `image_size`. The shards of the plain search must add up to 956
+   detected malware of 1,000, as here (an escape leaves out the files it does not apply to).
+4. **Expect** nearly all files to evade the adaptive attack, and the runs after `image_size` to
+   match the plain ones almost exactly: the write usually adds 4,096 bytes, less than a level of
+   the compressed feature. If it keeps about as many files as Either flags (771 of 948), that
+   counts against our claim and is reported.
+5. Add the numbers to `docs/literature-defenses.md`.
 
 ## On tigris: PAD's last three attacks
 
@@ -99,7 +93,7 @@ updates the code there.
    1.9 h and 63.5 GiB).
 3. **Check** that each log says PAD detects 906 of 1,000, as here. Outputs, under
    `5-attacks/`: `mab-malware/ours-pad/`, `toolkit/main/pad/`, `toolkit/escape/image_size-pad/`.
-4. **Bring the results together.** The adaptive results (`5-attacks/adaptive/**/shard-*-pad/`) are
+4. **Bring the results together.** PAD's adaptive results (`5-attacks/adaptive/**/shard-*-pad/`) are
    only on the workstation, so copy tigris's three directories here. Then `6-results` reads PAD
    beside the rest, and its Table 3 cells follow. Add the numbers to
    `docs/literature-defenses.md`.
@@ -117,14 +111,18 @@ only when asked.
 3. **Plan the integration and show the user** before building: what we keep, what we change and why,
    how the settings are rescaled to our data (CLAUDE.md), and the cost. Say what result we expect
    and what would count against us.
-4. **Build, pilot, train and attack**, as listed for Tian et al. above. Smoke-test each step on a
-   small slice, and ask before any run much longer than 10 minutes.
+4. **Build, pilot, train and attack**, as for Tian et al.: vendor the authors' code (pristine
+   commit, then marked patches), a model module with `PADDetector`'s interface hooked in where PAD
+   is (`grep -rn "is_pad\|PADDetector" src pipeline`), a pilot at the authors' size with the rule
+   fixed before it, the full run rescaled by the number of updates, and the attacks with
+   `TAG=<name>`. Smoke-test each step on a small slice, and ask before any run much longer than 10
+   minutes.
 
 ## What we know about each
 
 **Chen et al.** was replaced by PAD (decision 28); notes in `docs/literature-defenses.md`.
 
-**Tian et al.** (`papers/tian2025density.pdf`): the next task, above; notes in
+**Tian et al.** (`papers/tian2025density.pdf`): trained, attacks above; notes in
 `docs/literature-defenses.md`.
 
 **Gimenez et al.** (`papers/gimenez2025certifiably.pdf`; already implemented)
@@ -146,14 +144,14 @@ places:
 - `padded_booster` in `src/provexp/attacks/adaptive.py`, `_load` in `attacks/toolkit.py`,
   `load_detector` in `models/erdalt.py` (used by the toolkit and MAB-Malware steps).
 - The kind is recognized by a file in the model directory (`erdalt.json`, `either.json`,
-  `pad.json`, `smoothing.json`).
+  `pad.json`, `density.json`, `smoothing.json`).
 - Smoothing has branches of its own in the adaptive attack and in MAB-Malware, and the toolkit
   cannot attack it.
 
 A natural target is one loader and one small interface (`predict`, `num_feature`, and a ranking of
-features for the attack), which `EitherDetector` already nearly follows. It would
-come most cheaply before Tian's hooks; if not approved, hook Tian in as PAD is. Names and
-descriptions are in `src/provexp/registry.py`.
+features for the attack), which `EitherDetector` already nearly follows. Tian et al. was hooked in
+as PAD is, so the same edits now exist twice. Names and descriptions are in
+`src/provexp/registry.py`.
 
 ## Limits on this work
 
@@ -169,5 +167,5 @@ descriptions are in `src/provexp/registry.py`.
 
 ## Start here
 
-On the workstation: the plan for Tian et al. On tigris: the smoke test of PAD's attacks. After both:
-Gimenez et al. (ERDALT).
+On tigris: the smoke test of density boosting, then its attacks and PAD's, submitted together. After
+them: Gimenez et al. (ERDALT).

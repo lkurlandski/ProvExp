@@ -437,8 +437,8 @@ packing and code edits.
 
 ## Read: Tian et al. 2025 (density boosting), method, EMBER setup; code at 64cb3f2
 
-Code: https://github.com/IanWE/Density-Boosts-Robustness-Code (Apache 2.0). The
-compression was run on our data; the training loop was only prototyped (last three items).
+Code: https://github.com/IanWE/Density-Boosts-Robustness-Code (Apache 2.0);
+vendored in `third_party/density_boosting`. Our version: `provexp.models.density`.
 
 - *Compression* (`process_data_bundle.py`), fitted on the training set, per feature: (1) clip to
   Q1 - 3 IQR and Q3 + 3 IQR, or, if Q1 = Q3, set that value to 0 and every other to 1; (2) cut into
@@ -462,19 +462,31 @@ compression was run on our data; the training loop was only prototyped (last thr
   rules as theirs on 20,000 files, at H = 8% and 16%. It takes 2 minutes on 600K files and 6 on all
   1.76M, so no draw of the rows is needed. At 8% on all files: 1,807 of 2,568 features become
   two-valued in step 1, 964 are bundled away, and 1,572 are left, 893 of them two-valued.
-- *Prototype* (2026-12-18; scratch code, one seed, 600K training files, their settings, 300 epochs,
-  epoch chosen by validation F1). Their loop rewritten to keep the data on the GPU, so not yet the
-  literal port. Validation, in %: malware detected, and edited training malware still flagged, of
-  that whose original is. The search is our adaptive one (M_full, 5,000 candidates) on the detected
-  files among 48 of the evaluation set: too few to separate the versions.
+- *Our port* changes three things: the compression works on counts, the training loop keeps the data
+  and the draws on the GPU (3 s per epoch on 600K files, against ~40 s), and the epoch and the
+  threshold (1% FPR) are chosen on validation. Their loop and ours give the same weights when given
+  the same draws (`tests/test_density.py`).
+- *Loops compared* (2026-12-18; 100K training files, 60 epochs, ten seeds each; validation, %):
+  malware detected at 1% FPR 91.90 +- 0.38 (ours) and 91.86 +- 0.53 (theirs); no measure differs
+  (Welch, p > 0.18). With the first five seeds, our first rule (each of their runs within 3 standard
+  deviations of ours) had failed on that measure: our five runs happened to lie close together.
+- *Pilot* (2026-12-18; 600K training files, 300 epochs; validation, %). Edited rows are training
+  malware whose original is flagged; the columns give the share still flagged, at 1% FPR.
 
-  | Version | Clean, 1% FPR | Clean, 0.1% | Toolkit, 1% | Adaptive rows, 1% | Search evades |
-  |---|---|---|---|---|---|
-  | Plain network | 95.1 | 75.1 | 82.4 | 61.5 | 45 of 46 |
-  | Compression only, 8% | 96.4 | 81.3 | 86.8 | 53.0 | 47 of 47 |
-  | Compression and boosting, 8% | 96.8 | 86.2 | 86.6 | 60.1 | 46 of 47 |
-  | Compression and boosting, 16% | 96.6 | 85.8 | 91.3 | 57.3 | 44 of 47 |
+  | Version | Clean, 1% FPR | Clean, 0.1% | Toolkit rows | Adaptive rows |
+  |---|---|---|---|---|
+  | Plain network | 95.1 | 75.1 | 82.4 | 61.5 |
+  | Compression only, H = 8% | 96.4 | 80.5 | 86.0 | 58.5 |
+  | Compression and boosting, H = 8%, seed 0 | 96.6 | 85.6 | 88.8 | 54.5 |
+  | Compression and boosting, H = 8%, seed 1 | 96.8 | 85.7 | 88.5 | 57.8 |
 
-  As in their paper, each step raises clean detection. Against our search it adds nothing visible.
-- *The search is not blind.* Ranking the section-hash buckets by the effect of adding a section, or
-  drawing them at random, evades 46 and 47 of the same 47 files (median 420 candidates for both).
+  As in their paper, each step raises clean detection. H = 8%, the paper's value: in an earlier
+  one-seed prototype 16% kept fewer adaptive rows (57.3 against 60.1), and the rule fixed before it
+  asked for 2 points more.
+- *Full run* (2026-12-18; 1.76M files, 102 epochs, as many updates as theirs; 25 min). Test TPR
+  97.8% at 1% FPR and 90.4% at 0.1%; 956 of the 1,000 evaluation malware detected.
+- *The adaptive search is not blind.* On the prototype, ranking the section-hash buckets by the
+  effect of adding a section, or drawing them at random, evaded 46 and 47 of the same 47 files.
+- *The `image_size` escape hardly touches it.* The write adds one section alignment (usually 4,096
+  bytes), and the compression leaves SizeOfImage 8 levels. In the smoke test the score of none of 20
+  files moved (PAD's moves on all 20), so that run should come out almost as the plain one.
