@@ -22,9 +22,9 @@ the manuscript.
 
 ## Next
 
-`docs/resume-prompt-defenses.md`, on tigris: collect the attacks on density boosting (jobs 1454257
-to 1454260) and ERDALT (1454396 to 1454398). PAD is finished and on the workstation: the adaptive
-attack evades 98.6% of files, the toolkit 35.2%, MAB-Malware 11.8%.
+`docs/resume-prompt-defenses.md`: when the attacks on density boosting (jobs 1454257 to 1454260) and
+ERDALT (1454396 to 1454398) finish on tigris, analyze them together with PAD, whose attacks are
+done, and get the three rows of Table 3.
 
 Other limitations come later. Undecided proposals:
 `docs/resume-prompt-pivot.md`.

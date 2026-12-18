@@ -15,108 +15,110 @@ probably follow, so make the next one cheap to add).
 The papers were weighed by venue, impact and date; the user wants that balance for later additions
 too. Moving ERDALT up changes part of decision 17. Recorded as decision 28.
 
-## Start here (on tigris)
+## Start here: analyze PAD, Tian et al. and ERDALT together
 
-Both defenses' attacks are queued. Check them once at the start:
+Every attack on the three is finished (PAD) or submitted (2026-12-18). The next task is to collect
+the results, get their Table 3 cells, and tell the user what they mean.
+
+**1. Check the jobs** (on tigris):
 
     sacct -X -j 1454257,1454258,1454259,1454260,1454396,1454397,1454398 \
       -o JobID,JobName%20,State,Elapsed
 
-Collect each defense when all of its jobs have finished (the next two sections).
-
-## Gimenez et al. (ERDALT): last attacks submitted
-
-`papers/gimenez2025certifiably.pdf`. Steps 1 and 2 of the procedure below are done: the paper and
-the code were read, and ERDALT is implemented and trained. Its last five attacks bring it up to the
-other rows of Table 3.
-
-- **Code:** `src/provexp/models/erdalt.py`, trained by `pipeline/4-detectors/learned/run.sh` (about
-  6.7 h on a GH200), registry name `erdalt`. Our changes and rescaling are in Appendix E and
-  `docs/evidence/erdalt-diagnosis.md`. The settings were fixed before the run and are not retuned
-  (user, session 100).
-- **Result so far** (1% FPR; 598 of the 1,000 files detected). Files that evade:
-
-  | Adaptive, full threat model | Toolkit | MAB-Malware |
-  |---|---|---|
-  | 592/598 (99.0%) | 3/598 (0.5%) | 426/598 (71.2%) |
-
-- **Submitted 2026-12-18** (user), on today's model, not a retrained one: ERDALT learns from attacks
-  on the unconstrained detector, which will itself be retrained (decision 26). The numbers are
-  provisional until that rerun. Output under `artifacts/scaleup/5-attacks/`:
-
-  | Job | Attack | Output |
-  |---|---|---|
-  | 1454396_0-29 | Adaptive: `cert_entry`, `debug_entry`, `image_size` | `adaptive/<escape>/shard-*-erdalt/` |
-  | 1454397_0-9 | Adaptive, additions only | `adaptive/M_add/none/shard-*-erdalt/` |
-  | 1454398_0 | Toolkit after `image_size` | `toolkit/escape/image_size-erdalt/` |
-
-- **Smoke test passed** (`artifacts/smoke-erdalt`, deletable like the other two): scores equal
-  November's exactly. The adaptive attack evades 13 of 14 detected files in each of its four
-  settings, additions only included; the toolkit evades 0 of 10.
-- **When done:** the additions shards must add up to 598 detected files (an escape leaves out the
-  files it does not apply to). Add the numbers to `docs/literature-defenses.md`, and copy them to
-  the workstation with density boosting's.
-- **Expected before the smoke test:** 150 to 400 files kept under additions only, and at most 5
-  after the writes. The smoke test suggests fewer under additions. If ERDALT keeps nearly all, it
-  is a real defense against additions, and the text must say so.
-- **In the text:** ERDALT is shown because it is the method they propose. Their PV keeps more
-  malware under attack (53 of 1,000, against 5), and the text says so. PV stays in Appendix E.
-
-## Tian et al. (density boosting): all attacks submitted
-
-Trained: `src/provexp/models/density.py`, `third_party/density_boosting`,
-`pipeline/4-detectors/density/`, registry `density`. Test TPR 97.8% at 1% FPR, 90.4% at 0.1%. The
-smoke test on tigris is done; its results, and the toolkit's unexplained 7 of 12 against 5 on the
-workstation, are in `docs/literature-defenses.md`.
-
-Submitted 2026-12-18, writing to `artifacts/scaleup/5-attacks/`:
-
-| Job | Attack | Output |
+| Job | Attack | Output, under `artifacts/scaleup/5-attacks/` |
 |---|---|---|
-| 1454257_0-39 | Adaptive: plain, `cert_entry`, `debug_entry`, `image_size` | `adaptive/<escape>/shard-*-density/` |
-| 1454258_0-9 | Adaptive, additions only | `adaptive/M_add/none/shard-*-density/` |
-| 1454259_0 | MAB-Malware | `mab-malware/ours-density/` |
-| 1454260_0-1 | Toolkit, and after `image_size` | `toolkit/main/density/`, `toolkit/escape/image_size-density/` |
+| 1454257_0-39 | Tian, adaptive: plain and after the 3 writes | `adaptive/<escape>/shard-*-density/` |
+| 1454258_0-9 | Tian, adaptive, additions only | `adaptive/M_add/none/shard-*-density/` |
+| 1454259_0 | Tian, MAB-Malware | `mab-malware/ours-density/` |
+| 1454260_0-1 | Tian, toolkit: plain, after `image_size` | `toolkit/main/density/`, `toolkit/escape/image_size-density/` |
+| 1454396_0-29 | ERDALT, adaptive after the 3 writes | `adaptive/<escape>/shard-*-erdalt/` |
+| 1454397_0-9 | ERDALT, adaptive, additions only | `adaptive/M_add/none/shard-*-erdalt/` |
+| 1454398_0 | ERDALT, toolkit after `image_size` | `toolkit/escape/image_size-erdalt/` |
 
-1. Check that every task completed, and that the plain shards add up to 956 detected malware of
-   1,000, as on the workstation (an escape leaves out the files it does not apply to).
-2. **Expect** nearly all files to evade the adaptive attack, and the runs after `image_size` to
-   match the plain ones almost exactly. If it keeps about as many files as Either flags (771 of
-   948), that counts against our claim and is reported.
-3. Add the numbers to `docs/literature-defenses.md`.
-4. Copy the results to the workstation (`gcis-mkwics-rl.gccis.rit.edu`, under
-   `/scratch/lk3591/provexp/scaleup/5-attacks/`), without `mab-malware/ours-density/work/`, which
-   holds malware.
+The 3 writes are `cert_entry`, `debug_entry` and `image_size`. If jobs are still waiting, say so and
+stop. If one failed, read its log before resubmitting: finished shards are skipped.
 
-The first two plain shards: 188 of 193 detected files evade (97.4%), half of them within 420
-candidates.
+**2. Check the results.** Every task says COMPLETED. `lost.parquet` is empty, or its files are
+reported. Detected files: 956 for Tian (plain shards) and 598 for ERDALT (additions shards); an
+escape leaves out the files it does not apply to.
 
-## PAD: attacks finished
+**3. Bring them together on the workstation** (`gcis-mkwics-rl.gccis.rit.edu`), which alone has
+PAD's adaptive results. Copy the directories above to `/scratch/lk3591/provexp/scaleup/5-attacks/`,
+without `mab-malware/ours-density/work/`, which holds malware. Compare checksums. ERDALT's three
+earlier attacks (plain adaptive, toolkit, MAB-Malware) must be there too: they sit beside the other
+detectors' in the untagged directories.
 
-Trained (`src/provexp/models/pad.py`, `third_party/pad4amd`, `pipeline/4-detectors/pad/`, registry
-`pad`); test TPR 94.7% at 1% FPR, 83.9% at 0.1%. Files that evade, of the 906 detected (895 for the
-two entry writes):
+**4. Make the cells:** `PARTS=tables bash pipeline/6-results/run.sh`. They are in
+`6-results/tables/main_table.csv`, and each attack's in `still_detected.csv`. Check that `ran` lists
+the same attacks for all three, and that the rows already in Table 3 have not changed. The column
+`other_edits` (Beyond) reads `image_size` only: report the runs after `cert_entry` and `debug_entry`
+from `still_detected.csv`.
 
-| Adaptive | Additions only | `cert_entry` | `debug_entry` | `image_size` |
-|---|---|---|---|---|
-| 893 (98.6%) | 649 (71.6%) | 883 (98.7%) | 881 (98.4%) | 893 (98.6%) |
+**5. Analyze.** Files that evade, of those detected at 1% FPR (known so far):
 
-| MAB-Malware | Toolkit | Toolkit after `image_size` |
-|---|---|---|
-| 107 (11.8%) | 319 (35.2%) | 319 (35.2%), the same files |
+| | PAD | Tian et al. | ERDALT |
+|---|---|---|---|
+| Detected, of 1,000 | 906 | 956 | 598 |
+| Adaptive, full threat model | 893 (98.6%) | 188 of the first 193 | 592 (99.0%) |
+| Adaptive, additions only | 649 (71.6%) | ? | ? |
+| Adaptive after `cert_entry` | 883 of 895 | ? | ? |
+| Adaptive after `debug_entry` | 881 of 895 | ? | ? |
+| Adaptive after `image_size` | 893 (98.6%) | ? | ? |
+| MAB-Malware | 107 (11.8%) | ? | 426 (71.2%) |
+| Toolkit | 319 (35.2%) | ? | 3 (0.5%) |
+| Toolkit after `image_size` | 319, the same files | ? | ? |
 
-All of PAD's results are on the workstation (copied 2026-12-18, checksums compared). tigris lacks
-the adaptive ones. **Left:** run `6-results` on the workstation, which reads PAD beside the rest and
-gives its Table 3 cells.
+Questions to answer, in plain words:
+- *Does any of them hold?* Compare files kept, out of 1,000, with Derived-Sums (817 under every
+  attack), Either flags (771) and adversarial retraining (387 under full). If one keeps about as
+  many as Either flags, that counts against our claim and is reported.
+- *Does any hold against additions only?* Compare with Derived-Additions (917 of 917) and the
+  unconstrained detector (349 kept). Expected for ERDALT before its smoke test: 150 to 400 kept.
+  The smoke test (13 of 14 evade) suggests far fewer.
+- *Do the writes matter?* Expected: almost the same as the plain runs, for all three. Raising
+  the image size barely moves Tian's scores.
+- *Which attack evades which defense, and why?* PAD falls to the toolkit more than to MAB-Malware,
+  ERDALT the other way round: it learned from the toolkit's outputs.
+- *What does each cost in detection?* Test TPR, 1% and 0.1% FPR: PAD 94.7 and 83.9, Tian 97.8 and
+  90.4, ERDALT 72.4 at 1% (Appendix E).
 
-`artifacts/smoke-pad` and `artifacts/smoke-density` on tigris can be deleted. Their `2-features` and
-`4-detectors` are links: remove the links, not what they point to.
+Compare toolkit results only within one machine (GAMMA's donor order depends on it; see
+`docs/literature-defenses.md`). All of the toolkit runs to compare here are tigris's.
+
+**6. Report and record.** Show the user the three rows, what they mean, and what goes in the text.
+Put the numbers in `docs/literature-defenses.md`. They are provisional until the Table 3 rerun, so
+ask before anything enters the manuscript.
+
+## The three defenses
+
+**PAD** (Li et al.): `src/provexp/models/pad.py`, `third_party/pad4amd`,
+`pipeline/4-detectors/pad/`, registry `pad`. All of its results are on the workstation; tigris lacks
+the adaptive ones.
+
+**Tian et al.**, density boosting (`papers/tian2025density.pdf`): `src/provexp/models/density.py`,
+`third_party/density_boosting`, `pipeline/4-detectors/density/`, registry `density`. In the smoke
+test the toolkit evaded 7 of 12 on tigris against 5 on the workstation, not explained.
+
+**ERDALT** (Gimenez et al., `papers/gimenez2025certifiably.pdf`): `src/provexp/models/erdalt.py`,
+`pipeline/4-detectors/learned/run.sh` (6.7 h on a GH200), registry `erdalt`.
+- Our changes and rescaling are in Appendix E and `docs/evidence/erdalt-diagnosis.md`. The settings
+  were fixed before the run and are not retuned (user, session 100).
+- Attacked as it is today (user, 2026-12-18): it learns from attacks on the unconstrained detector,
+  which will itself be retrained (decision 26), so it is retrained then.
+- It is shown because it is the method they propose. Their PV keeps more malware under attack (53
+  of 1,000, against 5), and the text says so. PV stays in Appendix E.
+
+Chen et al. was replaced by PAD (decision 28). Notes on PAD, Tian et al. and Chen et al. are in
+`docs/literature-defenses.md`.
+
+`artifacts/smoke-pad`, `smoke-density` and `smoke-erdalt` on tigris can be deleted. Their
+`2-features` and `4-detectors` are links: remove the links, not what they point to.
 
 The user's terms, still in force: take the released code as correct, and be careful only where our
 setting forces a change to the method. On the workstation, no more than 2 GPUs and 16 CPUs. Push
 only when asked.
 
-## For each defense, in this order
+## For each further defense, in this order
 
 1. **Read the paper** in `papers/`: method, what it assumes about the edits, training setup, and
    what it claims. Add notes to `docs/literature-defenses.md`.
@@ -131,15 +133,6 @@ only when asked.
    fixed before it, the full run rescaled by the number of updates, and the attacks with
    `TAG=<name>`. Smoke-test each step on a small slice, and ask before any run much longer than 10
    minutes.
-
-## What we know about each
-
-**Chen et al.** was replaced by PAD (decision 28); notes in `docs/literature-defenses.md`.
-
-**Tian et al.** (`papers/tian2025density.pdf`): attacks running, above; notes in
-`docs/literature-defenses.md`.
-
-**Gimenez et al.** (`papers/gimenez2025certifiably.pdf`): last attacks queued, above.
 
 ## Improving the code for existing defenses
 

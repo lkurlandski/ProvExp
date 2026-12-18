@@ -505,3 +505,16 @@ vendored in `third_party/density_boosting`. Our version: `provexp.models.density
   order, which the filesystem decides. Reversing it on tigris moved the final score of all 10 files
   attacked, though the same 7 evaded, so this is not shown to explain the 5. Compare toolkit
   results only within one machine until the listing is sorted, which changes every toolkit result.
+
+## Run: Gimenez et al. 2025 (ERDALT), for Table 3
+
+Code: `provexp.models.erdalt`; port and rescaling in `docs/evidence/erdalt-diagnosis.md` and
+Appendix E. Why the attacks were submitted on today's model: `docs/resume-prompt-defenses.md`.
+
+- *Earlier attacks* (1% FPR; 598 of the 1,000 evaluation malware detected). The adaptive search
+  evades 592 (99.0%), MAB-Malware 426 (71.2%), the toolkit 3 (0.5%).
+- *Smoke test on tigris* (2026-12-18; 20 files, 14 detected). Scores and threshold equal November's
+  exactly. The adaptive search evades 13 of 14 under additions only (at most 448 candidates) and
+  after each of `cert_entry`, `debug_entry` and `image_size`; the plain search evaded 13 of the same
+  14. `debug_entry` alone evades 3. The toolkit after `image_size` evades 0 of 10 detected files;
+  two outputs below the threshold, both of `00ea5241`, are broken files and do not count.
