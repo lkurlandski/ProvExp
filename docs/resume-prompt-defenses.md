@@ -37,14 +37,18 @@ updates the code there.
    workstation's to 1e-15 and its 21 tests pass. MAB-Malware evaded 2 of 20, as there. The toolkit
    evaded 3 of 12, against 4 there: not explained. One file ended at 0.5018 against a threshold of
    0.5, so a randomized attack falling on either side of it is the likely cause.
-2. **Submitted** (2026-12-18): 1452993 (`mab-pad`, 2-3 h) and 1452994 (`toolkit-pad`, tasks 0-1,
-   about 2 h each).
-3. **Check** that each log says PAD detects 906 of 1,000, as here. Outputs, under
-   `5-attacks/`: `mab-malware/ours-pad/`, `toolkit/main/pad/`, `toolkit/escape/image_size-pad/`.
+2. **Running** (submitted 2026-12-18; check with `sacct -j 1452993,1452994`): 1452993_0
+   (`mab-pad`), 1452994_0 (toolkit) and 1452994_1 (toolkit after the image-size write). Each log
+   says PAD detects 906 of 1,000, as here, and by 12:12 every attack that failed had failed on the
+   same file against Either flags and adversarial retraining.
+3. **When all three say COMPLETED**, each directory under `5-attacks/` has a `table.json`:
+   `mab-malware/ours-pad/`, `toolkit/main/pad/`, `toolkit/escape/image_size-pad/`.
 4. **Bring the results together.** The adaptive results (`5-attacks/adaptive/**/shard-*-pad/`) are
-   only on the workstation, so copy tigris's three directories here. Then `6-results` reads PAD
-   beside the rest, and its Table 3 cells follow. Add the numbers to
-   `docs/literature-defenses.md`.
+   only on the workstation, so copy tigris's three directories here (leave out
+   `mab-malware/ours-pad/work/`, several GB of malware). Then `6-results` reads PAD beside the
+   rest, and its Table 3 cells follow. Add the numbers to `docs/literature-defenses.md`.
+   `artifacts/smoke-pad` on tigris can then be deleted: its `2-features` and `4-detectors` are
+   links, so remove the links, not what they point to.
 
 After that: Tian et al.
 
