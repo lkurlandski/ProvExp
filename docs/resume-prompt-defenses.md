@@ -16,14 +16,31 @@ The papers were weighed by venue, impact and date; the user wants that balance f
 too. Moving ERDALT up changes part of decision 17. None of this is in `docs/decisions.md` yet:
 record it there first, and add this file to `docs/README.md` and `docs/status.md`.
 
-## Next task: implement PAD
+## Next task: finish PAD's attacks, then Tian et al.
 
-Implement PAD (Li et al., TDSC 2023, `papers/li2023pad.pdf`) as a detector in Table 3, and benchmark
-it on our data by the evening of 2026-12-18 (user). Authors' code:
-https://github.com/deqangss/pad4amd. How to do it is for that session to work out.
+PAD is implemented and benchmarked (decision 27; `src/provexp/models/pad.py`,
+`third_party/pad4amd`, `pipeline/4-detectors/pad/`, registry `pad`). The model is trained on the
+full split (rank scaling, binary move rule, no rounding; test TPR 94.7% at 1% FPR, 83.9% at 0.1%).
+The adaptive attack is done for the full threat model (893/906 evade, 98.6%), M_add (649/906,
+71.6%), and the cert_entry (883/895, 98.7%) and debug_entry (881/895, 98.4%) escapes. Notes and
+numbers in `docs/literature-defenses.md` (section "Read: Li et al. 2023 (PAD)"). Committed;
+nothing pushed.
 
-The user's terms: take the released code as correct, and be careful only where our setting forces
-a change to the method. Use one GPU. Do not push (the limits jobs on tigris).
+**Left for PAD**, in order:
+1. The **image_size escape** against PAD (`ESCAPE_DETECTORS=pad ESCAPES=image_size`); it was
+   stopped before running (user, 2026-12-18). The driver that ran the escapes concurrently is
+   `/tmp/.../esc_driver.sh` (scratch, gone); re-run it for image_size alone, 4 shards at a time at
+   `NUM_WORKERS=4` to stay within 16 CPUs, `SLURM_ARRAY_TASK_ID` pinning each shard. Other
+   detectors' `image_size/shard-*` are already there; do not touch them.
+2. The **toolkit attack** against PAD, then **MAB-Malware**, both via the scaleup protocol. Smoke-
+   test each on a small slice and size it before the full run. The toolkit and MAB-Malware load a
+   PAD directory through `models/erdalt.load_detector` (already wired).
+3. Then `6-results` reads `shard-*-pad` beside the rest (TAG=pad), and the Table 3 cells follow.
+
+The user's terms, still in force: take the released code as correct, and be careful only where our
+setting forces a change to the method. No more than 2 GPUs and 16 CPUs. Do not push (the limits
+jobs on tigris). The full adaptive run took the night; M_add and the escapes are the slow parts
+because their searches run to the query budget.
 
 ## For each defense, in this order
 
@@ -96,4 +113,5 @@ Chen's and Tian's detectors. Names and descriptions are in `src/provexp/registry
 
 ## Start here
 
-Implement PAD (the next task above).
+Finish PAD's attacks (the next task above): the image_size escape, then the toolkit and
+MAB-Malware. Then Tian et al.

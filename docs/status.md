@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-17. At most 500 words. Rewrite it each session; git has the history.
+Updated 2026-12-18. At most 500 words. Rewrite it each session; git has the history.
 
 ## Where things stand
 
@@ -26,7 +26,11 @@ the manuscript.
 (written and smoke-tested) and the two checks, all approved. The text is drafted. Nothing is
 running.
 
-`docs/resume-prompt-defenses.md`: PAD by 12-18 evening.
+`docs/resume-prompt-defenses.md`: PAD is implemented and trained on the full split (test TPR 94.7%
+at 1% FPR) and reads as Table 3's class-1b row (registry `pad`). Its adaptive attack is done (full
+threat model 98.6% evaded, additions-only 71.6%, cert_entry and debug_entry escapes ~98.5%). Left:
+the image_size escape (stopped before running, user), then the toolkit attack and MAB-Malware, then
+Tian et al. Within 2 GPUs and 16 CPUs; nothing pushed.
 
 The paper's other limitations are for later sessions. An assessment and proposals, none decided, are
 in `docs/resume-prompt-pivot.md`.
