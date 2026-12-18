@@ -434,3 +434,28 @@ packing and code edits.
   gradient-guided search, and g, an input-convex score, adds no margin our search cannot cross.
   Li et al. report 83-97% accuracy under their attacks and Jafari et al. evade PAD 94.6% of the
   time; our broader threat model and higher query budget give 98.6%. PAD joins Table 3's class 1b.
+
+## Read: Tian et al. 2025 (density boosting), method, evasion, appendices B-E; code at 64cb3f2
+
+- *Code.* github.com/IanWE/Density-Boosts-Robustness-Code at
+  `64cb3f22d870819dc044b4b9d3e7b9007c7fbe8d`, Apache 2.0, the authors' own (read, not run).
+  Compression: `process_data_bundle.py`; density boosting: `train` in `core/utils.py`; network:
+  `core/nn.py`; compression of a new file: `Processor` in `core/data_utils.py`.
+- *Compression (SCB).* Per feature: clip at 3 IQRs beyond the quartiles, or, if the quartiles are
+  equal, split into "the common value" and "anything else"; cut into at most 100 bins; merge the
+  rarest bin into its sparser neighbor until every bin holds 8% of the training files or two are
+  left. A two-valued feature still below 8% is bundled: its rare value is written as the rarest
+  value of another feature, the one it conflicts with least.
+- *Density boosting (DB).* Each batch is trained with a copy of itself in which 1-15% of the
+  features (drawn per batch and class) take values drawn inversely to their frequency. Same
+  labels.
+- *Network and training.* 1024-512-256, ReLU, batch norm, dropout 0.5, standardized inputs;
+  AdamW, lr 0.01, weight decay 1e-5, batch 2,048, 300 epochs on 600,000 files (~88,000 updates).
+- *Edits assumed.* None: it is not built against evasion, and they call its effect there marginal.
+- *Claims on EMBER.* F1 99.488%, against 99.470% for LightGBM and 99.302% for the plain network.
+  MAB-Malware at 6,000 queries in all evades 37% (LightGBM 96%, plain 100%); with more attempts,
+  over 90% for most models. GAMMA evades 87% (Table IX). With PAD: GAMMA 26%, MAB 81%.
+- *Code against the paper.* The epoch that is kept is the best on the *test* set. The released
+  training calls pass 300 in the place of `x_test`, so they cannot run as they stand; 300 epochs
+  and `density0` are what they evidently mean. `train_models.py` passes density 16 where its
+  comment, `app.py` and the paper's figures say 8.

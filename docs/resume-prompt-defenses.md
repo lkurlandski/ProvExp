@@ -33,29 +33,12 @@ adversarial retraining have that third run too). The user runs them in a session
 The trained model is already on tigris (`4-detectors/pad`, a link to `pad-rank`), and the user
 updates the code there.
 
-1. **Smoke test on tigris**, not on the head node. PAD has not run on aarch64. Use a separate
-   `OUT_ROOT` with symlinks to `2-features` and `4-detectors`, because a finished
-   `table.json` makes the full run skip. On the workstation, the toolkit with `NUM_MALWARE=12`
-   evaded 4 of 12 (one file breaks `gamma_shift`, `content_shift` and `format_exploit`, as it does
-   against the other detectors), and MAB-Malware with `NUM_MALWARE=20` evaded 2 of 20.
-2. **Submit**, from the repository root. The resources are `pipeline/submit-evaluation.sh`'s for
-   one detector:
-
-       SETTINGS=ours DETECTORS=pad TAG=pad sbatch \
-         --job-name=mab-pad \
-         --array=0 \
-         --cpus-per-task=2 \
-         --mem=24G \
-         --time=1-00:00:00 \
-         pipeline/5-attacks/mab-malware/run.sh
-       PARTS="main escape" DETECTORS=pad ESCAPES=image_size ESCAPE_DETECTORS=pad TAG=pad sbatch \
-         --job-name=toolkit-pad \
-         --array=0-1 \
-         pipeline/5-attacks/toolkit/run.sh
-
-   Expect 2-3 h for MAB-Malware: its bandit learns from file to file, so it cannot be split. Expect
-   about 2 h per toolkit task on 36 cores (smoke test: about 50 CPU-h each; Either flags took
-   1.9 h and 63.5 GiB).
+1. **Smoke test on tigris: passed** (2026-12-18; `artifacts/smoke-pad`). PAD's scores equal the
+   workstation's to 1e-15 and its 21 tests pass. MAB-Malware evaded 2 of 20, as there. The toolkit
+   evaded 3 of 12, against 4 there: not explained. One file ended at 0.5018 against a threshold of
+   0.5, so a randomized attack falling on either side of it is the likely cause.
+2. **Submitted** (2026-12-18): 1452993 (`mab-pad`, 2-3 h) and 1452994 (`toolkit-pad`, tasks 0-1,
+   about 2 h each).
 3. **Check** that each log says PAD detects 906 of 1,000, as here. Outputs, under
    `5-attacks/`: `mab-malware/ours-pad/`, `toolkit/main/pad/`, `toolkit/escape/image_size-pad/`.
 4. **Bring the results together.** The adaptive results (`5-attacks/adaptive/**/shard-*-pad/`) are
@@ -89,8 +72,8 @@ only when asked.
 - Two parts: merge rarely seen values of each feature until every bin is dense, and, in training,
   add copies of each sample with some features set to rare values. Their model is a neural network
   (SCBNN-DB). They compare it with LightGBM, and evaluate on EMBER, with GAMMA and MAB-Malware.
-- No code link found in the paper's text; search for one, and for their earlier work that the
-  compression extends.
+- The authors' code is public (Apache 2.0). URL, commit, settings and its quirks:
+  `docs/literature-defenses.md`. Next: the user's approval of the integration plan.
 - They report that MAB-Malware evades their models more than 90% of the time at large query
   budgets. Expect a weak rival, and make sure that our version is not weaker than theirs.
 - Binning is a step function, so its gradient is zero. The adaptive attack ranks a neural model's
