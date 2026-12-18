@@ -49,6 +49,8 @@ from provexp.featuresets.ember2024.smoothing import smoothed_probability
 from provexp.featuresets.ember2024.smoothing import smoothed_vectors
 from provexp.featuresets.ember2024.sums import extractor_for_table
 from provexp.items import ItemTable
+from provexp.models.density import DensityDetector
+from provexp.models.density import is_density
 from provexp.models.either import is_either
 from provexp.models.either import load_either
 from provexp.models.erdalt import ERDALTDetector
@@ -338,15 +340,16 @@ def bucket_names() -> dict[tuple[int, int], str]:
     return table
 
 
-def target_buckets(booster: lightgbm.Booster | ERDALTDetector | PADDetector, feature_names: list[str], k: int,
-                   X: Optional[np.ndarray] = None) -> list[int]:
+def target_buckets(booster: lightgbm.Booster | ERDALTDetector | PADDetector | DensityDetector,
+                   feature_names: list[str], k: int, X: Optional[np.ndarray] = None) -> list[int]:
     """The k section-hash buckets the defense relies on most (split gain summed over the size/vsize/entropy hashes).
 
     The adaptive attacker knows the defense (white-box, the strongest adaptive setting); a name in a bucket moves that
     bucket's three features together, by the section's size, virtual size, and entropy, with the name's sign. A neural
-    defense (ERDALT, PAD) has no split gain; its importance is the mean gradient magnitude over `X` (the pilot malware).
+    defense (ERDALT, PAD, density boosting) has no split gain; its importance is its `sensitivity` over `X` (the pilot
+    malware): the mean gradient magnitude, or, for density boosting's step function, the change between levels.
     """
-    if isinstance(booster, (ERDALTDetector, PADDetector)):
+    if isinstance(booster, (ERDALTDetector, PADDetector, DensityDetector)):
         if X is None:
             raise ValueError("A neural defense needs X to rank the buckets.")
         gain = dict(zip(booster.feature_names, booster.sensitivity(X)))
@@ -1386,6 +1389,12 @@ def padded_booster(mdir: Path, dim: int, feature_names: Optional[Sequence[str]] 
             raise ValueError(f"{mdir.as_posix()}: the PAD model takes {len(pad.feature_names)} features, the "
                              f"vectors have {dim}; pass the vectors' feature_names to select its columns.")
         return pad
+    if is_density(mdir):  # as PAD
+        density = DensityDetector(mdir, feature_names)
+        if density.num_feature() != dim:
+            raise ValueError(f"{mdir.as_posix()}: the density-boosting model takes {len(density.feature_names)} "
+                             f"features, the vectors have {dim}; pass the vectors' feature_names to select its columns.")
+        return density
     booster = lightgbm.Booster(model_file=str(mdir / "model.txt"))
     n = booster.num_feature()
     if n == dim:

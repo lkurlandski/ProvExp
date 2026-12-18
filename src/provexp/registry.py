@@ -49,6 +49,7 @@ DESCRIPTIONS: dict[str, str] = {
     "smoothing": "unconstrained, smoothed by deletion in the slack and overlay (Bostani et al.)",
     "either": "flags when unconstrained or monotone-sums does, equal shares of FPR (Incer et al.)",
     "pad": "Li et al.'s PAD: f and an input-convex g trained against their feature-space attack, equal shares of FPR",
+    "density": "Tian et al.'s density boosting: a network on compressed features, trained with sparse values drawn in",
     # Tong et al.'s adversarial retraining (4-detectors/iterated with its defaults; the evaluation plan).
     **{f"retraining-{k}": f"adversarial-training retrained on the adaptive search's outputs, all"
        f" fourteen operations, round {k}" for k in range(1, 11)},

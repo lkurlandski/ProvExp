@@ -461,11 +461,15 @@ def load_detector(mdir: Path, feature_names: Optional[Sequence[str]] = None) -> 
         return load_either(Path(mdir), lambda m: load_detector(m, feature_names))
     if is_erdalt(mdir):
         return ERDALTDetector(mdir, feature_names)
+    from provexp.models.density import DensityDetector
+    from provexp.models.density import is_density
     from provexp.models.pad import PADDetector
     from provexp.models.pad import is_pad
 
     if is_pad(mdir):
         return PADDetector(mdir, feature_names)
+    if is_density(mdir):
+        return DensityDetector(mdir, feature_names)
     import lightgbm
 
     return lightgbm.Booster(model_file=str(Path(mdir) / "model.txt"))

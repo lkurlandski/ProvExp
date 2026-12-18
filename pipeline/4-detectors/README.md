@@ -12,6 +12,8 @@ Plain names in `src/provexp/registry.py`: `unconstrained`, `monotone-features`, 
   as compressed binaries.
 - `learned/`: PV, ERDALT, adversarial training and the leave-one-out folds, all from that material.
   Paper: §5.3, Table 4; Appendix D, Table 10.
+- `density/`: density boosting (Tian et al., NDSS 2025; decision 28). `pilot.sh` checks our GPU loop
+  against the authors' trainer at their size; `run.sh` trains on the full split. Paper: Table 3.
 - `iterated/`: iterated adversarial training, two rounds of the adaptive search (`ent` held out) on
   training malware (`adaptive.py --save_rows`), each followed by retraining. Paper: Table 4.
 - `sweep/`: model selection for the LightGBM detectors (unconstrained, Derived-Sums,
