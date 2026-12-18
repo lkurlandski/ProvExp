@@ -434,3 +434,24 @@ packing and code edits.
   gradient-guided search, and g, an input-convex score, adds no margin our search cannot cross.
   Li et al. report 83-97% accuracy under their attacks and Jafari et al. evade PAD 94.6% of the
   time; our broader threat model and higher query budget give 98.6%. PAD joins Table 3's class 1b.
+
+## Read: Tian et al. 2025 (density boosting), method, EMBER setup; code at 64cb3f2
+
+Code: https://github.com/IanWE/Density-Boosts-Robustness-Code (Apache 2.0), read, not run.
+
+- *Compression* (`process_data_bundle.py`), fitted on the training set, per feature: (1) clip to
+  Q1 - 3 IQR and Q3 + 3 IQR, or, if Q1 = Q3, set that value to 0 and every other to 1; (2) cut into
+  at most 100 bins and merge the rarest into a neighbor until each holds a share H of the rows or
+  two are left; (3) bundle each two-valued feature still below H into the rarest value of the
+  feature it conflicts with least, and zero the original. H = 8% in the paper.
+- *Density boosting* (`train` and `fill_density`, `core/utils.py`): each batch is trained on with a
+  copy in which 1-15% of the features (drawn per batch and class) take values drawn with
+  probability inverse to their frequency.
+- *Network* (`core/nn.py`): 1024-512-256, ReLU, batch norm, dropout 0.5; standardized inputs;
+  AdamW, lr 0.01, weight decay 1e-5, batch 2,048 (4,096 with the copies).
+- *Setup*: EMBER v2, 600K training files, 2,381 features, threshold 0.5. GAMMA evades 86.9%
+  (Table IX); MAB-Malware more than 90% at large budgets. They claim no guarantee.
+- *Code against the paper.* `train_models.py` trains the boosted model with H = 16%, not 8%. The
+  calls in `core/models.py` pass 300 where `train_model` expects the test set, so they fail as
+  released; 300 epochs is the evident intent. Given a test set, `train` keeps the epoch with the
+  best F1 on it: ours must use validation.

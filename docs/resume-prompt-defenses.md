@@ -16,7 +16,49 @@ The papers were weighed by venue, impact and date; the user wants that balance f
 too. Moving ERDALT up changes part of decision 17. Recorded as
 decision 28.
 
-## Next task: PAD's last three attacks, on tigris
+**Two sessions run at once.** On the workstation: Tian et al. (next section). On tigris: PAD's last
+attacks (the section after it); that session adds only its numbers to the PAD notes in
+`docs/literature-defenses.md`, and leaves this file and `docs/status.md` to the workstation.
+
+## Next task, on the workstation: Tian et al. (density boosting)
+
+Follow what worked for PAD. The paper's method and the authors' code are read: notes at the end of
+`docs/literature-defenses.md`. The code is public, so it can be vendored as PAD's was.
+
+1. **Plan, and show the user before building** (see "For each defense" below), settling the open
+   questions here.
+2. **Vendor** the parts training needs into `third_party/`: the pristine commit first, then patches
+   marked `# PATCH (ProvExp)`, and a row in its `README.md`.
+3. **Model module** `src/provexp/models/<name>.py` with the interface of `PADDetector` (`predict`,
+   `num_feature`, `sensitivity`), recognized by its own JSON file, with tests. Hook it in where PAD
+   is: `grep -rn "is_pad\|PADDetector" src`. Add the registry name.
+4. **Pilot at the authors' own size**, so that nothing is rescaled: 600K of our training files, the
+   literal port first, then one change at a time, next to the plain network. Fix the rule for
+   choosing a version before the run, and choose on validation.
+5. **Full run** on the training split, rescaled by the number of updates (theirs: about 88,000).
+   Time a slice first.
+6. **Attacks**, with `TAG=<name>`: the adaptive attack (full, additions only, the three escapes) on
+   the workstation; then MAB-Malware and the two toolkit runs, on tigris as for PAD. PAD's adaptive
+   runs took one night: shards run side by side at `NUM_WORKERS=4`, each pinned with
+   `SLURM_ARRAY_TASK_ID`, within 16 CPUs. Do not edit or merge code while shards are running: each
+   one loads it afresh.
+
+**Open questions for the plan**
+- *H:* 8% (paper) or 16% (released script)? Candidates for the pilot.
+- *Cost of the compression:* bundling rescans columns for each feature it bundles. Time it, and
+  decide whether to fit it on a draw of the rows.
+- *The adaptive attack needs its own adaptation.* Binning makes the score flat between steps:
+  (a) the gradient that ranks the section-hash buckets (`target_buckets`) is zero, so rank them
+  another way, such as by the change in score when a feature moves to a neighboring bin; (b) many
+  candidates tie, so check that the beam search still finds its way. Files kept because the search
+  is blind are not evidence of robustness.
+- *Threshold:* 1% FPR on validation, as for the others; theirs is 0.5.
+
+**Expected:** weak, by their own numbers. If it keeps about as many files as Either flags (771 of
+948), that counts against our claim and is reported. If nearly all evade, first show that our
+version is no weaker than theirs.
+
+## On tigris: PAD's last three attacks
 
 PAD is implemented and trained (`src/provexp/models/pad.py`, `third_party/pad4amd`,
 `pipeline/4-detectors/pad/`, registry `pad`): rank scaling, binary move rule, no rounding; test TPR
@@ -63,8 +105,6 @@ updates the code there.
    beside the rest, and its Table 3 cells follow. Add the numbers to
    `docs/literature-defenses.md`.
 
-After that: Tian et al.
-
 The user's terms, still in force: take the released code as correct, and be careful only where our
 setting forces a change to the method. On the workstation, no more than 2 GPUs and 16 CPUs. Push
 only when asked.
@@ -78,23 +118,15 @@ only when asked.
 3. **Plan the integration and show the user** before building: what we keep, what we change and why,
    how the settings are rescaled to our data (CLAUDE.md), and the cost. Say what result we expect
    and what would count against us.
-4. **Build and smoke-test** on a small slice on the workstation, with tests. Then hand over the
-   cluster script.
+4. **Build, pilot, train and attack**, as listed for Tian et al. above. Smoke-test each step on a
+   small slice, and ask before any run much longer than 10 minutes.
 
 ## What we know about each
 
 **Chen et al.** was replaced by PAD (decision 28); notes in `docs/literature-defenses.md`.
 
-**Tian et al.** (`papers/tian2025density.pdf`; abstract and parts of sections 5 and 6 read)
-- Two parts: merge rarely seen values of each feature until every bin is dense, and, in training,
-  add copies of each sample with some features set to rare values. Their model is a neural network
-  (SCBNN-DB). They compare it with LightGBM, and evaluate on EMBER, with GAMMA and MAB-Malware.
-- No code link found in the paper's text; search for one, and for their earlier work that the
-  compression extends.
-- They report that MAB-Malware evades their models more than 90% of the time at large query
-  budgets. Expect a weak rival, and make sure that our version is not weaker than theirs.
-- Binning is a step function, so its gradient is zero. The adaptive attack ranks a neural model's
-  features by gradient (`target_buckets`), so it needs another ranking here.
+**Tian et al.** (`papers/tian2025density.pdf`): the next task, above; notes in
+`docs/literature-defenses.md`.
 
 **Gimenez et al.** (`papers/gimenez2025certifiably.pdf`; already implemented)
 - ERDALT is in `src/provexp/models/erdalt.py`, trained by `pipeline/4-detectors/learned/run.sh`.
@@ -115,13 +147,13 @@ places:
 - `padded_booster` in `src/provexp/attacks/adaptive.py`, `_load` in `attacks/toolkit.py`,
   `load_detector` in `models/erdalt.py` (used by the toolkit and MAB-Malware steps).
 - The kind is recognized by a file in the model directory (`erdalt.json`, `either.json`,
-  `smoothing.json`).
+  `pad.json`, `smoothing.json`).
 - Smoothing has branches of its own in the adaptive attack and in MAB-Malware, and the toolkit
   cannot attack it.
 
 A natural target is one loader and one small interface (`predict`, `num_feature`, and a ranking of
-features for the attack), which `EitherDetector` already nearly follows. Do this before adding
-Chen's and Tian's detectors. Names and descriptions are in `src/provexp/registry.py`.
+features for the attack), which `EitherDetector` already nearly follows. It would
+come most cheaply before Tian's hooks; if not approved, hook Tian in as PAD is. Names and descriptions are in `src/provexp/registry.py`.
 
 ## Limits on this work
 
@@ -132,10 +164,10 @@ Chen's and Tian's detectors. Names and descriptions are in `src/provexp/registry
   use that table. This track gets them ready for that rerun.
 - **Every defense gets a fair chance:** tuned as ours are, and attacked as hard, with the attack
   adapted to it. One paper's negative result does not rule out a class of defenses.
-- Other candidates considered, with reasons to cite only: `docs/literature-defenses.md`. Runner-up
-  for 1b: PAD (`papers/li2023pad.pdf`). Stripping gets no row: it is the limit of smoothing
+- Other candidates considered, with reasons to cite only: `docs/literature-defenses.md`. Stripping gets no row: it is the limit of smoothing
   (Bostani et al., section 6.2.2).
 
 ## Start here
 
-PAD's last three attacks, on tigris (the next task above). Then Tian et al.
+On the workstation: the plan for Tian et al. On tigris: the smoke test of PAD's attacks. After both:
+Gimenez et al. (ERDALT).
