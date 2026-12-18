@@ -450,12 +450,17 @@ vendored in `third_party/density_boosting`. Our version: `provexp.models.density
   probability inverse to their frequency.
 - *Network* (`core/nn.py`): 1024-512-256, ReLU, batch norm, dropout 0.5; standardized inputs;
   AdamW, lr 0.01, weight decay 1e-5, batch 2,048 (4,096 with the copies).
-- *Setup*: EMBER v2, 600K training files, 2,381 features, threshold 0.5. GAMMA evades 86.9%
-  (Table IX); MAB-Malware more than 90% at large budgets. They claim no guarantee.
-- *Code against the paper.* `train_models.py` trains the boosted model with H = 16%, not 8%. The
-  calls in `core/models.py` pass 300 where `train_model` expects the test set, so they fail as
-  released; 300 epochs is the evident intent. Given a test set, `train` keeps the epoch with the
-  best F1 on it: ours must use validation.
+- *Setup*: EMBER v2, 600K training files, 2,381 features, 300 epochs (~88,000 updates), threshold
+  0.5.
+- *Edits assumed.* None: it is not built against evasion, and they call its effect there marginal.
+  They claim no guarantee.
+- *Claims on EMBER.* F1 99.488%, against 99.470% for LightGBM and 99.302% for the plain network.
+  MAB-Malware at 6,000 queries in all evades 37% (LightGBM 96%, plain 100%); with more attempts,
+  over 90% for most models. GAMMA evades 87% (Table IX). With PAD: GAMMA 26%, MAB 81%.
+- *Code against the paper.* `train_models.py` trains the boosted model with H = 16%, where its
+  comment, `app.py` and the paper's figures say 8%. The calls in `core/models.py` pass 300 where
+  `train_model` expects the test set, so they fail as released; 300 epochs is the evident intent.
+  Given a test set, `train` keeps the epoch with the best F1 on it: ours must use validation.
 - *Cost of the compression* (2026-12-18). The released merge rescans every row at each step (over
   140 CPU-minutes on 600K of our files, stopped unfinished). Its decisions depend only on the count
   of each value, and a version that works on counts gives the same matrix and the same bundling

@@ -22,11 +22,12 @@ the manuscript.
 
 ## Next
 
-`docs/resume-prompt-defenses.md`, on tigris: the last three attacks on PAD (98.6% of files evade
-the adaptive one) and all attacks on Tian et al.'s density boosting, now trained. Then ERDALT.
+`docs/resume-prompt-defenses.md`, on tigris: PAD (98.6% of files evade the adaptive attack; three
+more are running, jobs 1452993 and 1452994) and all attacks on Tian et al.'s density boosting, now
+trained. Then ERDALT.
 
-The paper's other limitations come later. An assessment and proposals, none decided, are
-in `docs/resume-prompt-pivot.md`.
+Other limitations come later. Proposals, none decided:
+`docs/resume-prompt-pivot.md`.
 
 ## Waiting on the user
 

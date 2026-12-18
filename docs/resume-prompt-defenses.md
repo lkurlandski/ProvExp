@@ -25,7 +25,8 @@ Implemented, tested and trained on the workstation: `src/provexp/models/density.
 training loop was checked against the authors'; that, the pilot and the settings are in
 `docs/literature-defenses.md`. Test TPR 97.8% at 1% FPR, 90.4% at 0.1%.
 
-1. **Bring the code and the model.** The code is on `main`. The model is the workstation's
+1. **Bring the code and the model.** The code is on `main`. Do not pull while PAD's jobs run from
+   that checkout: a process they start would load the changed code. The model is the workstation's
    `artifacts/scaleup/4-detectors/density/` (44 MB), to copy to the same place.
 2. **Smoke test on tigris**, not on the head node: density boosting has not run on aarch64. Start
    with `pytest tests/test_density.py` (two tests need a GPU and are skipped without one). Then use
@@ -68,35 +69,22 @@ adversarial retraining have that third run too). The user runs them in a session
 The trained model is already on tigris (`4-detectors/pad`, a link to `pad-rank`), and the user
 updates the code there.
 
-1. **Smoke test on tigris**, not on the head node. PAD has not run on aarch64. Use a separate
-   `OUT_ROOT` with symlinks to `2-features` and `4-detectors`, because a finished
-   `table.json` makes the full run skip. On the workstation, the toolkit with `NUM_MALWARE=12`
-   evaded 4 of 12 (one file breaks `gamma_shift`, `content_shift` and `format_exploit`, as it does
-   against the other detectors), and MAB-Malware with `NUM_MALWARE=20` evaded 2 of 20.
-2. **Submit**, from the repository root. The resources are `pipeline/submit-evaluation.sh`'s for
-   one detector:
-
-       SETTINGS=ours DETECTORS=pad TAG=pad sbatch \
-         --job-name=mab-pad \
-         --array=0 \
-         --cpus-per-task=2 \
-         --mem=24G \
-         --time=1-00:00:00 \
-         pipeline/5-attacks/mab-malware/run.sh
-       PARTS="main escape" DETECTORS=pad ESCAPES=image_size ESCAPE_DETECTORS=pad TAG=pad sbatch \
-         --job-name=toolkit-pad \
-         --array=0-1 \
-         pipeline/5-attacks/toolkit/run.sh
-
-   Expect 2-3 h for MAB-Malware: its bandit learns from file to file, so it cannot be split. Expect
-   about 2 h per toolkit task on 36 cores (smoke test: about 50 CPU-h each; Either flags took
-   1.9 h and 63.5 GiB).
-3. **Check** that each log says PAD detects 906 of 1,000, as here. Outputs, under
-   `5-attacks/`: `mab-malware/ours-pad/`, `toolkit/main/pad/`, `toolkit/escape/image_size-pad/`.
+1. **Smoke test on tigris: passed** (2026-12-18; `artifacts/smoke-pad`). PAD's scores equal the
+   workstation's to 1e-15 and its 21 tests pass. MAB-Malware evaded 2 of 20, as there. The toolkit
+   evaded 3 of 12, against 4 there: not explained. One file ended at 0.5018 against a threshold of
+   0.5, so a randomized attack falling on either side of it is the likely cause.
+2. **Running** (submitted 2026-12-18; check with `sacct -j 1452993,1452994`): 1452993_0
+   (`mab-pad`), 1452994_0 (toolkit) and 1452994_1 (toolkit after the image-size write). Each log
+   says PAD detects 906 of 1,000, as here, and by 12:12 every attack that failed had failed on the
+   same file against Either flags and adversarial retraining.
+3. **When all three say COMPLETED**, each directory under `5-attacks/` has a `table.json`:
+   `mab-malware/ours-pad/`, `toolkit/main/pad/`, `toolkit/escape/image_size-pad/`.
 4. **Bring the results together.** PAD's adaptive results (`5-attacks/adaptive/**/shard-*-pad/`) are
-   only on the workstation, so copy tigris's three directories here. Then `6-results` reads PAD
-   beside the rest, and its Table 3 cells follow. Add the numbers to
-   `docs/literature-defenses.md`.
+   only on the workstation, so copy tigris's three directories here (leave out
+   `mab-malware/ours-pad/work/`, several GB of malware). Then `6-results` reads PAD beside the
+   rest, and its Table 3 cells follow. Add the numbers to `docs/literature-defenses.md`.
+   `artifacts/smoke-pad` on tigris can then be deleted: its `2-features` and `4-detectors` are
+   links, so remove the links, not what they point to.
 
 The user's terms, still in force: take the released code as correct, and be careful only where our
 setting forces a change to the method. On the workstation, no more than 2 GPUs and 16 CPUs. Push
@@ -167,5 +155,5 @@ as PAD is, so the same edits now exist twice. Names and descriptions are in
 
 ## Start here
 
-On tigris: the smoke test of density boosting, then its attacks and PAD's, submitted together. After
-them: Gimenez et al. (ERDALT).
+On tigris: collect PAD's attacks when they finish, smoke-test density boosting, and submit its
+attacks. After them: Gimenez et al. (ERDALT).
