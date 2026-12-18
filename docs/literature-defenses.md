@@ -437,7 +437,8 @@ packing and code edits.
 
 ## Read: Tian et al. 2025 (density boosting), method, EMBER setup; code at 64cb3f2
 
-Code: https://github.com/IanWE/Density-Boosts-Robustness-Code (Apache 2.0), read, not run.
+Code: https://github.com/IanWE/Density-Boosts-Robustness-Code (Apache 2.0). The
+compression was run on our data; the training loop was only prototyped (last three items).
 
 - *Compression* (`process_data_bundle.py`), fitted on the training set, per feature: (1) clip to
   Q1 - 3 IQR and Q3 + 3 IQR, or, if Q1 = Q3, set that value to 0 and every other to 1; (2) cut into
@@ -455,3 +456,25 @@ Code: https://github.com/IanWE/Density-Boosts-Robustness-Code (Apache 2.0), read
   calls in `core/models.py` pass 300 where `train_model` expects the test set, so they fail as
   released; 300 epochs is the evident intent. Given a test set, `train` keeps the epoch with the
   best F1 on it: ours must use validation.
+- *Cost of the compression* (2026-12-18). The released merge rescans every row at each step (over
+  140 CPU-minutes on 600K of our files, stopped unfinished). Its decisions depend only on the count
+  of each value, and a version that works on counts gives the same matrix and the same bundling
+  rules as theirs on 20,000 files, at H = 8% and 16%. It takes 2 minutes on 600K files and 6 on all
+  1.76M, so no draw of the rows is needed. At 8% on all files: 1,807 of 2,568 features become
+  two-valued in step 1, 964 are bundled away, and 1,572 are left, 893 of them two-valued.
+- *Prototype* (2026-12-18; scratch code, one seed, 600K training files, their settings, 300 epochs,
+  epoch chosen by validation F1). Their loop rewritten to keep the data on the GPU, so not yet the
+  literal port. Validation, in %: malware detected, and edited training malware still flagged, of
+  that whose original is. The search is our adaptive one (M_full, 5,000 candidates) on the detected
+  files among 48 of the evaluation set: too few to separate the versions.
+
+  | Version | Clean, 1% FPR | Clean, 0.1% | Toolkit, 1% | Adaptive rows, 1% | Search evades |
+  |---|---|---|---|---|---|
+  | Plain network | 95.1 | 75.1 | 82.4 | 61.5 | 45 of 46 |
+  | Compression only, 8% | 96.4 | 81.3 | 86.8 | 53.0 | 47 of 47 |
+  | Compression and boosting, 8% | 96.8 | 86.2 | 86.6 | 60.1 | 46 of 47 |
+  | Compression and boosting, 16% | 96.6 | 85.8 | 91.3 | 57.3 | 44 of 47 |
+
+  As in their paper, each step raises clean detection. Against our search it adds nothing visible.
+- *The search is not blind.* Ranking the section-hash buckets by the effect of adding a section, or
+  drawing them at random, evades 46 and 47 of the same 47 files (median 420 candidates for both).
