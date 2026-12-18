@@ -1,6 +1,6 @@
 import os
 
-import ember
+# PATCH (ProvExp): `import ember` dropped; we pass our own features.
 import joblib
 import numpy as np
 import pandas as pd
@@ -11,7 +11,7 @@ from sklearn.svm import LinearSVC
 from sklearn.metrics import accuracy_score
 from sklearn.feature_selection import SelectFromModel
 
-from core import ember_feature_utils, constants
+from core import constants  # PATCH (ProvExp): ember_feature_utils is not vendored
 from logger import logger
 from multiprocessing import Pool
 

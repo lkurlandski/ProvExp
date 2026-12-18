@@ -9,6 +9,7 @@ first commit adding each directory is the pristine upstream source; the patches 
 | `secml_malware/` | github.com/pralab/secml_malware at `81f6bd901db4cbcd17beffe7f7af3b586028f033` | 0.4.2 | GPL 3.0 |
 | `mab_malware/` | github.com/bitsecurerlab/MAB-malware at `91a518a49ae14d8eccb382cd7f8b704f9b8fce8e` | (2021-05-08) | none stated |
 | `pad4amd/` | github.com/deqangss/pad4amd at `79a900a5f48923e45203641c2e9387eea9bb1579` | (2023-04-27) | GPL 2.0 |
+| `density_boosting/` | github.com/IanWE/Density-Boosts-Robustness-Code at `64cb3f22d870819dc044b4b9d3e7b9007c7fbe8d` | (2025-08-26) | Apache 2.0 |
 
 Omitted from `secml_malware/`: notebooks, Dockerfile, docs, examples, and the pretrained MalConv weights
 (`secml_malware/data/trained/pretrained_malconv.pth`). Omitted from `secml/`: `update/` and the egg-info.
@@ -42,3 +43,11 @@ adapt it to features in [0, 1] that are not binary: `StepwiseMax(move_rule='box'
 The trainer and its noise and rounding helpers follow the model's dtype instead of forcing double
 precision (identical for their double-precision models), so that a model can train in single
 precision, ~3x faster at batch 4,096 on an L40S.
+
+`density_boosting/` (Tian et al., NDSS 2025) keeps only what its training needs: the compression
+(`process_data_bundle.py`), the training loop (`core/utils.py`), the network (`core/nn.py`), the
+processor of new files and its imports (`core/{data_utils,constants}.py`, `logger.py`). Omitted: the
+backdoor and drift experiments, the other models, and its copies of PAD, MAB-Malware and Mimicus. It
+is not installed; `provexp.models.density` imports it apart from `pad4amd/`, whose top-level package
+is also called `core`. Patches, each marked `# PATCH (ProvExp)`: the `ember` imports dropped, and no
+directory or log file made in the current directory at import.

@@ -2,7 +2,7 @@ import lightgbm as lgb
 import numpy as np
 from sklearn.metrics import f1_score,recall_score,precision_score,accuracy_score,roc_auc_score
 import pickle
-import ember
+# PATCH (ProvExp): `import ember` dropped; we pass our own features.
 import sklearn
 import random
 import tqdm
@@ -26,8 +26,8 @@ from core import constants
 from core import data_utils
 from logger import logger
 
-if not os.path.exists("tmp/"):
-    os.mkdir("tmp/")
+# PATCH (ProvExp): no tmp/ made in the current directory at import; the checkpoints go to
+# `tempfile.mktemp()`, whose absolute path replaces the "tmp/" prefix in os.path.join.
 
 def aut_score(f1_list):
     aut = 0
