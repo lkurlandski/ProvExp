@@ -22,9 +22,9 @@ the manuscript.
 
 ## Next
 
-`docs/resume-prompt-defenses.md`, on tigris: PAD (98.6% of files evade the adaptive attack; three
-more are running, jobs 1452993 and 1452994) and all attacks on Tian et al.'s density boosting, now
-trained. Then ERDALT.
+`docs/resume-prompt-defenses.md`, on tigris: collect all attacks on Tian et al.'s density boosting
+(jobs 1454257 to 1454260) and PAD's last one (1452994_1; 98.6% of files evade the adaptive attack,
+35.2% the toolkit, 11.8% MAB-Malware). Then ERDALT.
 
 Other limitations come later. Proposals, none decided:
 `docs/resume-prompt-pivot.md`.

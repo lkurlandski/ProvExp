@@ -434,6 +434,8 @@ packing and code edits.
   gradient-guided search, and g, an input-convex score, adds no margin our search cannot cross.
   Li et al. report 83-97% accuracy under their attacks and Jafari et al. evade PAD 94.6% of the
   time; our broader threat model and higher query budget give 98.6%. PAD joins Table 3's class 1b.
+- *Attacks we did not write* (2026-12-18, tigris). MAB-Malware evades 107 of 906 (11.8%), and the
+  toolkit 319 of 906 (35.2%).
 
 ## Read: Tian et al. 2025 (density boosting), method, EMBER setup; code at 64cb3f2
 
@@ -495,3 +497,10 @@ vendored in `third_party/density_boosting`. Our version: `provexp.models.density
 - *The `image_size` escape hardly touches it.* The write adds one section alignment (usually 4,096
   bytes), and the compression leaves SizeOfImage 8 levels. In the smoke test the score of none of 20
   files moved (PAD's moves on all 20), so that run should come out almost as the plain one.
+- *Smoke test on tigris* (2026-12-18). Scores equal the workstation's to 5e-8. The adaptive search
+  (20 of 20, median 600 candidates, with and without `image_size`) and MAB-Malware (1 of 20) match.
+  The toolkit does not: `gamma_api` evades 7 of 12, against 5 there. It repeats exactly on tigris.
+- *The toolkit's donors depend on the machine.* secml-malware takes GAMMA's donors in `os.listdir`
+  order, which the filesystem decides. Reversing it on tigris moved the final score of all 10 files
+  attacked, though the same 7 evaded, so this is not shown to explain the 5. Compare toolkit
+  results only within one machine until the listing is sorted, which changes every toolkit result.

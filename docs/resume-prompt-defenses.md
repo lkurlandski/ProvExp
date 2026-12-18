@@ -17,119 +17,54 @@ too. Moving ERDALT up changes part of decision 17. Recorded as decision 28.
 
 ## Start here (on tigris)
 
-Check PAD's jobs: `sacct -X -j 1452993,1452994 -o JobID,JobName%20,State,Elapsed`.
+Check the jobs:
+`sacct -X -j 1452994,1454257,1454258,1454259,1454260 -o JobID,JobName%20,State,Elapsed`.
+Work on density boosting and PAD until both are finished. Gimenez et al. (ERDALT) comes after.
 
-- **All done:** finish PAD ("PAD's last three attacks", from step 3), then density boosting.
-- **Not done:** smoke-test density boosting in the interactive session and submit its attacks with
-  `sbatch` (next section). Finish PAD when its jobs are done.
+## Tian et al. (density boosting): all attacks submitted
 
-After both: Gimenez et al. (ERDALT).
+Trained: `src/provexp/models/density.py`, `third_party/density_boosting`,
+`pipeline/4-detectors/density/`, registry `density`. Test TPR 97.8% at 1% FPR, 90.4% at 0.1%. The
+smoke test on tigris is done; its results, and the toolkit's unexplained 7 of 12 against 5 on the
+workstation, are in `docs/literature-defenses.md`.
 
-## Tian et al. (density boosting): smoke test, then all attacks
+Submitted 2026-12-18, writing to `artifacts/scaleup/5-attacks/`:
 
-Implemented, tested and trained on the workstation: `src/provexp/models/density.py`,
-`third_party/density_boosting`, `pipeline/4-detectors/density/`, registry name `density`. Our
-training loop was checked against the authors'; that, the pilot and the settings are in
-`docs/literature-defenses.md`. Test TPR 97.8% at 1% FPR, 90.4% at 0.1%. The trained model is already
-on tigris, in `artifacts/scaleup/4-detectors/density/` (checksums compared).
+| Job | Attack | Output |
+|---|---|---|
+| 1454257_0-39 | Adaptive: plain, `cert_entry`, `debug_entry`, `image_size` | `adaptive/<escape>/shard-*-density/` |
+| 1454258_0-9 | Adaptive, additions only | `adaptive/M_add/none/shard-*-density/` |
+| 1454259_0 | MAB-Malware | `mab-malware/ours-density/` |
+| 1454260_0-1 | Toolkit, and after `image_size` | `toolkit/main/density/`, `toolkit/escape/image_size-density/` |
 
-1. **Smoke test** in the interactive session, not on the head node: density boosting has not run
-   on aarch64. First `env/bin/pytest -q tests/test_density.py` (two tests need a GPU and are
-   skipped without one). Then the attacks, in a separate `OUT_ROOT`, because a finished report
-   makes the full run skip:
-
-       export OUT_ROOT=artifacts/smoke-density NUM_WORKERS=14
-       mkdir -p $OUT_ROOT
-       ln -s /shared/rc/admalware/provexp/scaleup/{2-features,4-detectors} $OUT_ROOT/
-       NUM_MALWARE=20 SHARDS=1 ESCAPES="none image_size" EXPERT=0 \
-         DETECTORS=density ESCAPE_DETECTORS=density bash pipeline/5-attacks/adaptive/run.sh
-       NUM_MALWARE=20 SETTINGS=ours DETECTORS=density TAG=density \
-         bash pipeline/5-attacks/mab-malware/run.sh
-       NUM_MALWARE=12 PARTS="main escape" DETECTORS=density ESCAPES=image_size \
-         ESCAPE_DETECTORS=density TAG=density bash pipeline/5-attacks/toolkit/run.sh
-       unset OUT_ROOT NUM_WORKERS
-
-   The same runs on the workstation took about 20, 5 and 7 minutes (the first with 5 workers) and
-   gave:
-
-   | Attack | Files | Evaded |
-   |---|---|---|
-   | Adaptive, plain | 20 | 20, at a median of 600 candidates |
-   | Adaptive after `image_size` | 20 | 20, the same searches |
-   | MAB-Malware | 20 | 1 |
-   | Toolkit, main and `image_size` | 12 | 5 in each, all by `gamma_api` |
-
-   One file (`00ea5241`) breaks `format_exploit`, as it does against PAD. Randomized attacks may
-   differ by a file (PAD's toolkit did).
-2. **Submit** together, from the repository root, with `OUT_ROOT` and `NUM_WORKERS` unset. The
-   resources are `pipeline/submit-evaluation.sh`'s for one detector:
-
-       ESCAPES="none cert_entry debug_entry image_size" SHARDS=10 EXPERT=0 TAG=density \
-         DETECTORS=density ESCAPE_DETECTORS=density sbatch \
-         --job-name=adaptive-density \
-         --array=0-39 \
-         --cpus-per-task=8 \
-         --mem=32G \
-         --time=0-12:00:00 \
-         pipeline/5-attacks/adaptive/run.sh
-       THREAT_MODEL=M_add ESCAPES=none SHARDS=10 EXPERT=0 TAG=density DETECTORS=density sbatch \
-         --job-name=additions-density \
-         --array=0-9 \
-         --cpus-per-task=8 \
-         --mem=32G \
-         --time=0-12:00:00 \
-         pipeline/5-attacks/adaptive/run.sh
-       SETTINGS=ours DETECTORS=density TAG=density sbatch \
-         --job-name=mab-density \
-         --array=0 \
-         --cpus-per-task=2 \
-         --mem=24G \
-         --time=1-00:00:00 \
-         pipeline/5-attacks/mab-malware/run.sh
-       PARTS="main escape" DETECTORS=density ESCAPES=image_size ESCAPE_DETECTORS=density \
-         TAG=density sbatch \
-         --job-name=toolkit-density \
-         --array=0-1 \
-         pipeline/5-attacks/toolkit/run.sh
-
-   The shards of the plain search must add up to 956 detected malware of 1,000, as on the
-   workstation (an escape leaves out the files it does not apply to).
-3. **Expect** nearly all files to evade the adaptive attack, and the runs after `image_size` to
-   match the plain ones almost exactly: the write usually adds 4,096 bytes, less than a level of
-   the compressed feature. If it keeps about as many files as Either flags (771 of 948), that
-   counts against our claim and is reported.
-4. Add the numbers to `docs/literature-defenses.md`.
+1. Check that every task completed, and that the plain shards add up to 956 detected malware of
+   1,000, as on the workstation (an escape leaves out the files it does not apply to).
+2. **Expect** nearly all files to evade the adaptive attack, and the runs after `image_size` to
+   match the plain ones almost exactly. If it keeps about as many files as Either flags (771 of
+   948), that counts against our claim and is reported.
+3. Add the numbers to `docs/literature-defenses.md`.
 
 ## PAD's last three attacks
 
-PAD is implemented and trained (`src/provexp/models/pad.py`, `third_party/pad4amd`,
-`pipeline/4-detectors/pad/`, registry `pad`): rank scaling, binary move rule, no rounding; test TPR
-94.7% at 1% FPR, 83.9% at 0.1%. The adaptive attack is finished, on the workstation. Files that
-evade, of those detected:
+PAD is trained (`src/provexp/models/pad.py`, `third_party/pad4amd`, `pipeline/4-detectors/pad/`,
+registry `pad`); test TPR 94.7% at 1% FPR, 83.9% at 0.1%. Files that evade, of those detected:
 
 | Full threat model | Additions only | `cert_entry` | `debug_entry` | `image_size` |
 |---|---|---|---|---|
 | 893/906 (98.6%) | 649/906 (71.6%) | 883/895 (98.7%) | 881/895 (98.4%) | 893/906 (98.6%) |
 
-**Left:** MAB-Malware, the toolkit, and the toolkit after the image-size write (Either flags and
-adversarial retraining have that third run too).
+| MAB-Malware | Toolkit | Toolkit after `image_size` |
+|---|---|---|
+| 107/906 (11.8%) | 319/906 (35.2%) | running, 1452994_1 |
 
-1. **Smoke test on tigris: passed** (2026-12-18; `artifacts/smoke-pad`). PAD's scores equal the
-   workstation's to 1e-15 and its 21 tests pass. MAB-Malware evaded 2 of 20, as there. The toolkit
-   evaded 3 of 12, against 4 there: not explained. One file ended at 0.5018 against a threshold of
-   0.5, so a randomized attack falling on either side of it is the likely cause.
-2. **Running** (submitted 2026-12-18; check with `sacct -j 1452993,1452994`): 1452993_0
-   (`mab-pad`), 1452994_0 (toolkit) and 1452994_1 (toolkit after the image-size write). Each log
-   says PAD detects 906 of 1,000, as here, and by 12:12 every attack that failed had failed on the
-   same file against Either flags and adversarial retraining.
-3. **When all three say COMPLETED**, each directory under `5-attacks/` has a `table.json`:
-   `mab-malware/ours-pad/`, `toolkit/main/pad/`, `toolkit/escape/image_size-pad/`.
-4. **Bring the results together.** PAD's adaptive results (`5-attacks/adaptive/**/shard-*-pad/`) are
-   only on the workstation, so copy tigris's three directories here (leave out
-   `mab-malware/ours-pad/work/`, several GB of malware). Then `6-results` reads PAD beside the
-   rest, and its Table 3 cells follow. Add the numbers to `docs/literature-defenses.md`.
-   `artifacts/smoke-pad` on tigris can then be deleted: its `2-features` and `4-detectors` are
-   links, so remove the links, not what they point to.
+1. When 1452994_1 says COMPLETED, read `toolkit/escape/image_size-pad/table.json`.
+2. **Bring the results together.** PAD's adaptive results (`5-attacks/adaptive/**/shard-*-pad/`) are
+   only on the workstation, so copy tigris's three directories there: `mab-malware/ours-pad/`
+   (without `work/`, several GB of malware), `toolkit/main/pad/` and
+   `toolkit/escape/image_size-pad/`. Then `6-results` reads PAD beside the rest, and its Table 3
+   cells follow. Add the numbers to `docs/literature-defenses.md`.
+3. `artifacts/smoke-pad` and `artifacts/smoke-density` on tigris can then be deleted: their
+   `2-features` and `4-detectors` are links, so remove the links, not what they point to.
 
 The user's terms, still in force: take the released code as correct, and be careful only where our
 setting forces a change to the method. On the workstation, no more than 2 GPUs and 16 CPUs. Push
@@ -155,7 +90,7 @@ only when asked.
 
 **Chen et al.** was replaced by PAD (decision 28); notes in `docs/literature-defenses.md`.
 
-**Tian et al.** (`papers/tian2025density.pdf`): trained, attacks above; notes in
+**Tian et al.** (`papers/tian2025density.pdf`): attacks running, above; notes in
 `docs/literature-defenses.md`.
 
 **Gimenez et al.** (`papers/gimenez2025certifiably.pdf`; already implemented)
