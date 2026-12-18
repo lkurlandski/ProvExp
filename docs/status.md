@@ -31,8 +31,6 @@ in `docs/resume-prompt-pivot.md`.
 
 - When to retrain the detectors with the improved settings (decision 26; the cost falls from 8.8 to
   4.7 points at 1% FPR) and rerun Table 3: a session of its own.
-- Three certified complete files can leave the population by one insertion (decision 27): exclude
-  them, or leave them.
 - Whether the 0.1% FPR cells stay in Table 3 (if so, Either may need its own 0.1% thresholds).
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
@@ -43,8 +41,9 @@ in `docs/resume-prompt-pivot.md`.
   1,024-byte sentence (5.4), the evidence on incomplete files (6.3), the layout rules (D.3).
 - With the Table 3 rerun: 6.1's "fourteen operations", and the Beyond column, whose attacks that
   first raise the image size are now inside the threat model. 6.3's placeholders: run
-  `5-attacks/incomplete` on the retrained detector (`DETECTOR=...`), after copying the workstation's
-  `1-audit/population/all/files.parquet` to tigris, whose copy predates the last rules.
+  `5-attacks/incomplete` on the retrained detector (`DETECTOR=...`), with
+  `1-audit/population/all/files.parquet` replaced by the one under `artifacts/recount-2026-12-18/`:
+  both machines' copies predate decision 27's rule.
 - Appendix E's moved text needs its own pass.
 - Section 4: how to present training on the sums (TODO in `_d2_detectors.tex`), and its last
   sentence about section 6.

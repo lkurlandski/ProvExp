@@ -185,9 +185,10 @@ which the parser maps exports and relocations through the file's layout.
 
 \paragraph{The bytes an edit writes or moves hold nothing else.} The headers hold only headers. The
 PE header starts past the DOS header, no section's data starts before the PE header, and no import,
-export, or relocation table lies in the headers, so that writing or moving a header field changes
-nothing else. The section table ends within the headers; otherwise it runs into the section data,
-and an insertion that raises the table's pointers writes there.
+export, or relocation table lies in the headers or where an insertion could extend them, so that
+writing or moving a header field changes nothing else. The section table ends within the headers;
+otherwise it runs into the section data, and an insertion that raises the table's pointers writes
+there.
 
 \paragraph{Inserted bytes land between two pieces.} No section's data spans the point where a gap is
 inserted, as happens when a section starts in the headers and runs past the start of the next one;

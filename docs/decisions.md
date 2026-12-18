@@ -509,9 +509,12 @@ task touches one of them; do not read it every session.
     0 of 389 certified incomplete files, and evades 5 of 345 on the paper's detector, whose table
     does not cover them. One edit of each kind on all 184,016 certified files breaks the table
     nowhere, and the table derived again is the same. The incomplete files stay, as decision 24
-    says. *Open, for the user:* on 3 of the 168,984 complete files an insertion before the PE header
-    takes the file out of the population. It broke no table, but §5.4 says that no edit does this.
-    Numbers: `docs/number-sources.md`.
+    says. *One rule extended (user, 2026-12-18):* on 3 of the 168,984 complete files an insertion
+    before the PE header took the file out of the population, against §5.4's closure, though it
+    broke no table. `table_in_headers` now also excludes a file with a table where growing headers
+    could reach it. Cost: 4 files. The paper's detector certifies 160,023 (before: 160,027), still
+    80.1%; Table 3's counts and the incomplete files do not change. Numbers:
+    `docs/number-sources.md`.
 
 27. **Three published defenses join Table 3 (user, 2026-12-17, "for now").** At least one published
     technique per class of defense, weighed by venue, impact and date; more will probably follow.
