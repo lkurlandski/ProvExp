@@ -16,31 +16,65 @@ The papers were weighed by venue, impact and date; the user wants that balance f
 too. Moving ERDALT up changes part of decision 17. None of this is in `docs/decisions.md` yet:
 record it there first, and add this file to `docs/README.md` and `docs/status.md`.
 
-## Next task: finish PAD's attacks, then Tian et al.
+## Next task: PAD's last three attacks, on tigris
 
-PAD is implemented and benchmarked (decision 27; `src/provexp/models/pad.py`,
-`third_party/pad4amd`, `pipeline/4-detectors/pad/`, registry `pad`). The model is trained on the
-full split (rank scaling, binary move rule, no rounding; test TPR 94.7% at 1% FPR, 83.9% at 0.1%).
-The adaptive attack is done for the full threat model (893/906 evade, 98.6%), M_add (649/906,
-71.6%), and the cert_entry (883/895, 98.7%) and debug_entry (881/895, 98.4%) escapes. Notes and
-numbers in `docs/literature-defenses.md` (section "Read: Li et al. 2023 (PAD)"). Committed;
-nothing pushed.
+PAD is implemented and trained (`src/provexp/models/pad.py`, `third_party/pad4amd`,
+`pipeline/4-detectors/pad/`, registry `pad`): rank scaling, binary move rule, no rounding; test TPR
+94.7% at 1% FPR, 83.9% at 0.1%. The adaptive attack is finished, on the workstation. Files that
+evade, of those detected:
 
-**Left for PAD**, in order:
-1. The **image_size escape** against PAD (`ESCAPE_DETECTORS=pad ESCAPES=image_size`); it was
-   stopped before running (user, 2026-12-18). The driver that ran the escapes concurrently is
-   `/tmp/.../esc_driver.sh` (scratch, gone); re-run it for image_size alone, 4 shards at a time at
-   `NUM_WORKERS=4` to stay within 16 CPUs, `SLURM_ARRAY_TASK_ID` pinning each shard. Other
-   detectors' `image_size/shard-*` are already there; do not touch them.
-2. The **toolkit attack** against PAD, then **MAB-Malware**, both via the scaleup protocol. Smoke-
-   test each on a small slice and size it before the full run. The toolkit and MAB-Malware load a
-   PAD directory through `models/erdalt.load_detector` (already wired).
-3. Then `6-results` reads `shard-*-pad` beside the rest (TAG=pad), and the Table 3 cells follow.
+| Full threat model | Additions only | `cert_entry` | `debug_entry` | `image_size` |
+|---|---|---|---|---|
+| 893/906 (98.6%) | 649/906 (71.6%) | 883/895 (98.7%) | 881/895 (98.4%) | 893/906 (98.6%) |
+
+**Left:** MAB-Malware, the toolkit, and the toolkit after the image-size write (Either flags and
+adversarial retraining have that third run too). The user runs them in a session on tigris.
+
+1. **Code.** tigris needs the PAD commits: they must be pushed from the workstation first (ask the
+   user). Then pull on tigris, with none of our jobs running there.
+2. **Model.** Git does not track it. From the workstation, 98 MB (`pad` is a symlink to `pad-rank`,
+   so both are named):
+
+       rsync -av \
+         artifacts/scaleup/4-detectors/pad \
+         artifacts/scaleup/4-detectors/pad-rank \
+         lk3591@tigris.rc.rit.edu:/shared/rc/admalware/provexp/scaleup/4-detectors/
+
+3. **Smoke test on tigris**, in a job, not on the head node. PAD has not run on aarch64. Use a
+   separate `OUT_ROOT` with symlinks to `2-features` and `4-detectors`, because a finished
+   `table.json` makes the full run skip. On the workstation, the toolkit with `NUM_MALWARE=12`
+   evaded 4 of 12 (one file breaks `gamma_shift`, `content_shift` and `format_exploit`, as it does
+   against the other detectors), and MAB-Malware with `NUM_MALWARE=20` evaded 2 of 20.
+4. **Submit**, from the repository root. The resources are `pipeline/submit-evaluation.sh`'s for
+   one detector:
+
+       SETTINGS=ours DETECTORS=pad TAG=pad sbatch \
+         --job-name=mab-pad \
+         --array=0 \
+         --cpus-per-task=2 \
+         --mem=24G \
+         --time=1-00:00:00 \
+         pipeline/5-attacks/mab-malware/run.sh
+       PARTS="main escape" DETECTORS=pad ESCAPES=image_size ESCAPE_DETECTORS=pad TAG=pad sbatch \
+         --job-name=toolkit-pad \
+         --array=0-1 \
+         pipeline/5-attacks/toolkit/run.sh
+
+   Expect 2-3 h for MAB-Malware: its bandit learns from file to file, so it cannot be split. Expect
+   about 2 h per toolkit task on 36 cores (smoke test: about 50 CPU-h each; Either flags took
+   1.9 h and 63.5 GiB).
+5. **Check** that each log says PAD detects 906 of 1,000, as here. Outputs, under
+   `5-attacks/`: `mab-malware/ours-pad/`, `toolkit/main/pad/`, `toolkit/escape/image_size-pad/`.
+6. **Bring the results together.** The adaptive results (`5-attacks/adaptive/**/shard-*-pad/`) are
+   only on the workstation, so copy tigris's three directories here. Then `6-results` reads PAD
+   beside the rest, and its Table 3 cells follow. Add the numbers to
+   `docs/literature-defenses.md`.
+
+After that: Tian et al.
 
 The user's terms, still in force: take the released code as correct, and be careful only where our
-setting forces a change to the method. No more than 2 GPUs and 16 CPUs. Do not push (the limits
-jobs on tigris). The full adaptive run took the night; M_add and the escapes are the slow parts
-because their searches run to the query budget.
+setting forces a change to the method. On the workstation, no more than 2 GPUs and 16 CPUs. Push
+only when asked.
 
 ## For each defense, in this order
 
@@ -113,5 +147,4 @@ Chen's and Tian's detectors. Names and descriptions are in `src/provexp/registry
 
 ## Start here
 
-Finish PAD's attacks (the next task above): the image_size escape, then the toolkit and
-MAB-Malware. Then Tian et al.
+PAD's last three attacks, on tigris (the next task above). Then Tian et al.

@@ -427,9 +427,10 @@ packing and code edits.
   to evade than the plain network.
 - *Full run and adaptive attack* (2026-12-18; rank scaling, binary rule, no rounding; 1.76M
   training files; thresholds on validation, 1% FPR shared by f and g). Test TPR 94.7% (f alone
-  94.6%, g adds 0.1); at 0.1% FPR, 83.9%. Our adaptive beam search (M_full, 5,000 candidates):
+  94.65%, both 94.68%); at 0.1% FPR, 83.9%. Our adaptive beam search (M_full, 5,000 candidates):
   893 of 906 detected evaluation files evade (98.6%), median 240 queries; under the additions-only
-  threat model (M_add) 649 of 906 (71.6%). PAD's f collapses to the plain network under a
+  threat model (M_add) 649 of 906 (71.6%). After an escape write: `cert_entry` 883 of 895,
+  `debug_entry` 881 of 895, `image_size` 893 of 906. PAD's f collapses to the plain network under a
   gradient-guided search, and g, an input-convex score, adds no margin our search cannot cross.
   Li et al. report 83-97% accuracy under their attacks and Jafari et al. evade PAD 94.6% of the
   time; our broader threat model and higher query budget give 98.6%. PAD joins Table 3's class 1b.

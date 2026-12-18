@@ -26,11 +26,10 @@ the manuscript.
 (written and smoke-tested) and the two checks, all approved. The text is drafted. Nothing is
 running.
 
-`docs/resume-prompt-defenses.md`: PAD is implemented and trained on the full split (test TPR 94.7%
-at 1% FPR) and reads as Table 3's class-1b row (registry `pad`). Its adaptive attack is done (full
-threat model 98.6% evaded, additions-only 71.6%, cert_entry and debug_entry escapes ~98.5%). Left:
-the image_size escape (stopped before running, user), then the toolkit attack and MAB-Malware, then
-Tian et al. Within 2 GPUs and 16 CPUs; nothing pushed.
+`docs/resume-prompt-defenses.md`: PAD, Table 3's class-1b row, is trained (test TPR 94.7% at 1% FPR)
+and its adaptive attack is finished (98.6% evade; 71.6% with additions only; 98.4-98.7% after an
+escape write). Left: MAB-Malware and two toolkit runs, in a session on tigris (instructions there;
+the code must be pushed and the model copied first). Then Tian et al.
 
 The paper's other limitations are for later sessions. An assessment and proposals, none decided, are
 in `docs/resume-prompt-pivot.md`.
