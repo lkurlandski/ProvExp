@@ -22,8 +22,8 @@ the manuscript.
 
 ## Next
 
-`docs/resume-prompt-defenses.md`, on tigris: plan ERDALT's missing Table 3 attacks, and collect
-density boosting's (jobs 1454257 to 1454260). PAD is finished and on the workstation: the adaptive
+`docs/resume-prompt-defenses.md`, on tigris: collect density boosting's attacks (jobs 1454257 to
+1454260) and ERDALT's last five (1454396 to 1454398), all submitted. PAD is finished and on the workstation: the adaptive
 attack evades 98.6% of files, the toolkit 35.2%, MAB-Malware 11.8%.
 
 Other limitations come later. Proposals, none decided:

@@ -17,15 +17,17 @@ too. Moving ERDALT up changes part of decision 17. Recorded as decision 28.
 
 ## Start here (on tigris)
 
-1. **The next defense: Gimenez et al. (ERDALT)**, next section. Start with its plan.
-2. Density boosting's attacks run in the meantime. Check them once at the start:
-   `sacct -X -j 1454257,1454258,1454259,1454260 -o JobID,JobName%20,State,Elapsed`. Collect them
-   when all have finished ("Tian et al.", below).
+Both defenses' attacks are queued. Check them once at the start:
 
-## Gimenez et al. (ERDALT): the next defense
+    sacct -X -j 1454257,1454258,1454259,1454260,1454396,1454397,1454398 \
+      -o JobID,JobName%20,State,Elapsed
+
+Collect each defense when all of its jobs have finished (the next two sections).
+
+## Gimenez et al. (ERDALT): last attacks submitted
 
 `papers/gimenez2025certifiably.pdf`. Steps 1 and 2 of the procedure below are done: the paper and
-the code were read, and ERDALT is implemented and trained. What is left is to bring it up to the
+the code were read, and ERDALT is implemented and trained. Its last five attacks bring it up to the
 other rows of Table 3.
 
 - **Code:** `src/provexp/models/erdalt.py`, trained by `pipeline/4-detectors/learned/run.sh` (about
@@ -38,17 +40,25 @@ other rows of Table 3.
   |---|---|---|
   | 592/598 (99.0%) | 3/598 (0.5%) | 426/598 (71.2%) |
 
-- **Attacks it lacks,** which the published rows have: the adaptive attack limited to additions, the
-  adaptive attack after `image_size`, and the toolkit after `image_size`. PAD and density boosting
-  also have the adaptive attack after `cert_entry` and `debug_entry`.
-- **First step: a short plan for the user,** before running anything. The question to settle is
-  whether to run these attacks on today's model or wait for a retrained one. ERDALT learns from
-  toolkit attacks on the unconstrained detector, which will itself be retrained (decision 26), and
-  Table 3 is rerun then in any case. Give a recommendation and the cost.
-- **If they run now:** the commands are density boosting's
-  (`git show fe4f29a^:docs/resume-prompt-defenses.md`) with `erdalt` for `density`. Leave out
-  MAB-Malware, `none` from the escapes and `main` from the toolkit's `PARTS`: `6-results` stops if
-  it finds a (detector, file) pair twice. Smoke-test first, in a separate `OUT_ROOT`.
+- **Submitted 2026-12-18** (user), on today's model, not a retrained one: ERDALT learns from attacks
+  on the unconstrained detector, which will itself be retrained (decision 26). The numbers are
+  provisional until that rerun. Output under `artifacts/scaleup/5-attacks/`:
+
+  | Job | Attack | Output |
+  |---|---|---|
+  | 1454396_0-29 | Adaptive: `cert_entry`, `debug_entry`, `image_size` | `adaptive/<escape>/shard-*-erdalt/` |
+  | 1454397_0-9 | Adaptive, additions only | `adaptive/M_add/none/shard-*-erdalt/` |
+  | 1454398_0 | Toolkit after `image_size` | `toolkit/escape/image_size-erdalt/` |
+
+- **Smoke test passed** (`artifacts/smoke-erdalt`, deletable like the other two): scores equal
+  November's exactly. The adaptive attack evades 13 of 14 detected files in each of its four
+  settings, additions only included; the toolkit evades 0 of 10.
+- **When done:** the additions shards must add up to 598 detected files (an escape leaves out the
+  files it does not apply to). Add the numbers to `docs/literature-defenses.md`, and copy them to
+  the workstation with density boosting's.
+- **Expected before the smoke test:** 150 to 400 files kept under additions only, and at most 5
+  after the writes. The smoke test suggests fewer under additions. If ERDALT keeps nearly all, it
+  is a real defense against additions, and the text must say so.
 - **In the text:** ERDALT is shown because it is the method they propose. Their PV keeps more
   malware under attack (53 of 1,000, against 5), and the text says so. PV stays in Appendix E.
 
@@ -129,7 +139,7 @@ only when asked.
 **Tian et al.** (`papers/tian2025density.pdf`): attacks running, above; notes in
 `docs/literature-defenses.md`.
 
-**Gimenez et al.** (`papers/gimenez2025certifiably.pdf`): next, above.
+**Gimenez et al.** (`papers/gimenez2025certifiably.pdf`): last attacks queued, above.
 
 ## Improving the code for existing defenses
 
