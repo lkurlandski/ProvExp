@@ -17,9 +17,40 @@ too. Moving ERDALT up changes part of decision 17. Recorded as decision 28.
 
 ## Start here (on tigris)
 
-Check the jobs:
-`sacct -X -j 1454257,1454258,1454259,1454260 -o JobID,JobName%20,State,Elapsed`.
-Work on density boosting and PAD until both are finished (PAD's jobs are). Gimenez et al. (ERDALT) comes after.
+1. **The next defense: Gimenez et al. (ERDALT)**, next section. Start with its plan.
+2. Density boosting's attacks run in the meantime. Check them once at the start:
+   `sacct -X -j 1454257,1454258,1454259,1454260 -o JobID,JobName%20,State,Elapsed`. Collect them
+   when all have finished ("Tian et al.", below).
+
+## Gimenez et al. (ERDALT): the next defense
+
+`papers/gimenez2025certifiably.pdf`. Steps 1 and 2 of the procedure below are done: the paper and
+the code were read, and ERDALT is implemented and trained. What is left is to bring it up to the
+other rows of Table 3.
+
+- **Code:** `src/provexp/models/erdalt.py`, trained by `pipeline/4-detectors/learned/run.sh` (about
+  6.7 h on a GH200), registry name `erdalt`. Our changes and rescaling are in Appendix E and
+  `docs/evidence/erdalt-diagnosis.md`. The settings were fixed before the run and are not retuned
+  (user, session 100).
+- **Result so far** (1% FPR; 598 of the 1,000 files detected). Files that evade:
+
+  | Adaptive, full threat model | Toolkit | MAB-Malware |
+  |---|---|---|
+  | 592/598 (99.0%) | 3/598 (0.5%) | 426/598 (71.2%) |
+
+- **Attacks it lacks,** which the published rows have: the adaptive attack limited to additions, the
+  adaptive attack after `image_size`, and the toolkit after `image_size`. PAD and density boosting
+  also have the adaptive attack after `cert_entry` and `debug_entry`.
+- **First step: a short plan for the user,** before running anything. The question to settle is
+  whether to run these attacks on today's model or wait for a retrained one. ERDALT learns from
+  toolkit attacks on the unconstrained detector, which will itself be retrained (decision 26), and
+  Table 3 is rerun then in any case. Give a recommendation and the cost.
+- **If they run now:** the commands are density boosting's
+  (`git show fe4f29a^:docs/resume-prompt-defenses.md`) with `erdalt` for `density`. Leave out
+  MAB-Malware, `none` from the escapes and `main` from the toolkit's `PARTS`: `6-results` stops if
+  it finds a (detector, file) pair twice. Smoke-test first, in a separate `OUT_ROOT`.
+- **In the text:** ERDALT is shown because it is the method they propose. Their PV keeps more
+  malware under attack (53 of 1,000, against 5), and the text says so. PV stays in Appendix E.
 
 ## Tian et al. (density boosting): all attacks submitted
 
@@ -43,27 +74,33 @@ Submitted 2026-12-18, writing to `artifacts/scaleup/5-attacks/`:
    match the plain ones almost exactly. If it keeps about as many files as Either flags (771 of
    948), that counts against our claim and is reported.
 3. Add the numbers to `docs/literature-defenses.md`.
+4. Copy the results to the workstation (`gcis-mkwics-rl.gccis.rit.edu`, under
+   `/scratch/lk3591/provexp/scaleup/5-attacks/`), without `mab-malware/ours-density/work/`, which
+   holds malware.
 
-## PAD: attacks finished, results to bring together
+The first two plain shards: 188 of 193 detected files evade (97.4%), half of them within 420
+candidates.
 
-PAD is trained (`src/provexp/models/pad.py`, `third_party/pad4amd`, `pipeline/4-detectors/pad/`,
-registry `pad`); test TPR 94.7% at 1% FPR, 83.9% at 0.1%. Files that evade, of those detected:
+## PAD: attacks finished
 
-| Full threat model | Additions only | `cert_entry` | `debug_entry` | `image_size` |
+Trained (`src/provexp/models/pad.py`, `third_party/pad4amd`, `pipeline/4-detectors/pad/`, registry
+`pad`); test TPR 94.7% at 1% FPR, 83.9% at 0.1%. Files that evade, of the 906 detected (895 for the
+two entry writes):
+
+| Adaptive | Additions only | `cert_entry` | `debug_entry` | `image_size` |
 |---|---|---|---|---|
-| 893/906 (98.6%) | 649/906 (71.6%) | 883/895 (98.7%) | 881/895 (98.4%) | 893/906 (98.6%) |
+| 893 (98.6%) | 649 (71.6%) | 883 (98.7%) | 881 (98.4%) | 893 (98.6%) |
 
 | MAB-Malware | Toolkit | Toolkit after `image_size` |
 |---|---|---|
-| 107/906 (11.8%) | 319/906 (35.2%) | 319/906 (35.2%), the same files |
+| 107 (11.8%) | 319 (35.2%) | 319 (35.2%), the same files |
 
-1. **Bring the results together.** PAD's adaptive results (`5-attacks/adaptive/**/shard-*-pad/`) are
-   only on the workstation, so copy tigris's three directories there: `mab-malware/ours-pad/`
-   (without `work/`, several GB of malware), `toolkit/main/pad/` and
-   `toolkit/escape/image_size-pad/`. Then `6-results` reads PAD beside the rest, and its Table 3
-   cells follow.
-2. `artifacts/smoke-pad` and `artifacts/smoke-density` on tigris can then be deleted: their
-   `2-features` and `4-detectors` are links, so remove the links, not what they point to.
+All of PAD's results are on the workstation (copied 2026-12-18, checksums compared). tigris lacks
+the adaptive ones. **Left:** run `6-results` on the workstation, which reads PAD beside the rest and
+gives its Table 3 cells.
+
+`artifacts/smoke-pad` and `artifacts/smoke-density` on tigris can be deleted. Their `2-features` and
+`4-detectors` are links: remove the links, not what they point to.
 
 The user's terms, still in force: take the released code as correct, and be careful only where our
 setting forces a change to the method. On the workstation, no more than 2 GPUs and 16 CPUs. Push
@@ -92,14 +129,7 @@ only when asked.
 **Tian et al.** (`papers/tian2025density.pdf`): attacks running, above; notes in
 `docs/literature-defenses.md`.
 
-**Gimenez et al.** (`papers/gimenez2025certifiably.pdf`; already implemented)
-- ERDALT is in `src/provexp/models/erdalt.py`, trained by `pipeline/4-detectors/learned/run.sh`.
-  Our changes and rescaling are in Appendix E and `docs/evidence/erdalt-diagnosis.md`.
-- ERDALT is shown because it is the method they propose. Their PV keeps more malware under attack
-  (53 of 1,000, against 5), and the text should say so. PV stays in Appendix E.
-- To do: check which Table 3 attacks it lacks (the additions column, the attacks after raising the
-  image size), and whether it must be retrained. It learns from toolkit attacks on the unconstrained
-  detector, which will itself be retrained (decision 26). About 6.7 h per model on a GH200.
+**Gimenez et al.** (`papers/gimenez2025certifiably.pdf`): next, above.
 
 ## Improving the code for existing defenses
 
