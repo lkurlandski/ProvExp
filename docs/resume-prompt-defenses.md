@@ -18,8 +18,8 @@ too. Moving ERDALT up changes part of decision 17. Recorded as decision 28.
 ## Start here (on tigris)
 
 Check the jobs:
-`sacct -X -j 1452994,1454257,1454258,1454259,1454260 -o JobID,JobName%20,State,Elapsed`.
-Work on density boosting and PAD until both are finished. Gimenez et al. (ERDALT) comes after.
+`sacct -X -j 1454257,1454258,1454259,1454260 -o JobID,JobName%20,State,Elapsed`.
+Work on density boosting and PAD until both are finished (PAD's jobs are). Gimenez et al. (ERDALT) comes after.
 
 ## Tian et al. (density boosting): all attacks submitted
 
@@ -44,7 +44,7 @@ Submitted 2026-12-18, writing to `artifacts/scaleup/5-attacks/`:
    948), that counts against our claim and is reported.
 3. Add the numbers to `docs/literature-defenses.md`.
 
-## PAD's last three attacks
+## PAD: attacks finished, results to bring together
 
 PAD is trained (`src/provexp/models/pad.py`, `third_party/pad4amd`, `pipeline/4-detectors/pad/`,
 registry `pad`); test TPR 94.7% at 1% FPR, 83.9% at 0.1%. Files that evade, of those detected:
@@ -55,15 +55,14 @@ registry `pad`); test TPR 94.7% at 1% FPR, 83.9% at 0.1%. Files that evade, of t
 
 | MAB-Malware | Toolkit | Toolkit after `image_size` |
 |---|---|---|
-| 107/906 (11.8%) | 319/906 (35.2%) | running, 1452994_1 |
+| 107/906 (11.8%) | 319/906 (35.2%) | 319/906 (35.2%), the same files |
 
-1. When 1452994_1 says COMPLETED, read `toolkit/escape/image_size-pad/table.json`.
-2. **Bring the results together.** PAD's adaptive results (`5-attacks/adaptive/**/shard-*-pad/`) are
+1. **Bring the results together.** PAD's adaptive results (`5-attacks/adaptive/**/shard-*-pad/`) are
    only on the workstation, so copy tigris's three directories there: `mab-malware/ours-pad/`
    (without `work/`, several GB of malware), `toolkit/main/pad/` and
    `toolkit/escape/image_size-pad/`. Then `6-results` reads PAD beside the rest, and its Table 3
-   cells follow. Add the numbers to `docs/literature-defenses.md`.
-3. `artifacts/smoke-pad` and `artifacts/smoke-density` on tigris can then be deleted: their
+   cells follow.
+2. `artifacts/smoke-pad` and `artifacts/smoke-density` on tigris can then be deleted: their
    `2-features` and `4-detectors` are links, so remove the links, not what they point to.
 
 The user's terms, still in force: take the released code as correct, and be careful only where our

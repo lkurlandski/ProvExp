@@ -435,7 +435,8 @@ packing and code edits.
   Li et al. report 83-97% accuracy under their attacks and Jafari et al. evade PAD 94.6% of the
   time; our broader threat model and higher query budget give 98.6%. PAD joins Table 3's class 1b.
 - *Attacks we did not write* (2026-12-18, tigris). MAB-Malware evades 107 of 906 (11.8%), and the
-  toolkit 319 of 906 (35.2%).
+  toolkit 319 of 906 (35.2%). After `image_size` the toolkit evades the same 319 files, though the
+  write moves nearly every starting score.
 
 ## Read: Tian et al. 2025 (density boosting), method, EMBER setup; code at 64cb3f2
 
