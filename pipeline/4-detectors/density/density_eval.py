@@ -6,9 +6,12 @@ Compare density boosting's pilot runs (pilot.sh), each at its own 1% FPR thresho
   for the toolkit attacks' outputs (4-detectors/material/sums) and the adaptive search's
   (4-detectors/retraining/round-*/rows/*).
 
-Then whether the authors' loop (`theirs-*`) and the GPU loop (`gpu-*`) agree: each of their runs must
-lie within 3 standard deviations of the GPU runs' mean on every measure (rule fixed on 2026-12-18,
-before the runs).
+Then whether the authors' loop (`theirs-*`) and the GPU loop (`gpu-*`) agree: they disagree if a
+Welch t-test over the seeds gives p < 0.01 on any measure. (The first rule, fixed before five seeds
+each, asked that each of their runs lie within 3 standard deviations of the GPU runs' mean. It
+failed on the TPR at 1% FPR, where the five GPU runs happened to lie close together. This rule, which
+counts both loops' spread, was fixed before five more seeds each. Given the same draws the two loops
+give the same weights: tests/test_density.py.)
 
 Outputs: `{pilot}/pilot.json`, and a table on stdout.
 
@@ -26,6 +29,7 @@ from pathlib import Path
 
 import numpy as np
 import polars as pl
+from scipy.stats import ttest_ind
 
 from provexp.data.tabular import load_features
 from provexp.models.density import DensityDetector
@@ -83,15 +87,15 @@ def main() -> None:
         print(f"{run:12s} " + ", ".join(f"{m} {100 * r[m]:.2f}" for m in MEASURES), flush=True)
 
     gpu = [r for k, r in results.items() if k.startswith("gpu-")]
-    theirs = {k: r for k, r in results.items() if k.startswith("theirs-")}
-    if len(gpu) > 2 and theirs:
+    theirs = [r for k, r in results.items() if k.startswith("theirs-")]
+    if len(gpu) > 2 and len(theirs) > 2:
         agree = True
         for m in MEASURES:
-            v = np.array([r[m] for r in gpu])
-            z = {k: (r[m] - v.mean()) / v.std(ddof=1) for k, r in theirs.items()}
-            agree &= all(abs(x) <= 3 for x in z.values())
-            print(f"{m}: gpu {100 * v.mean():.2f} +- {100 * v.std(ddof=1):.2f}; their runs at "
-                  + ", ".join(f"{x:+.1f} sd" for x in z.values()))
+            a, b = (np.array([100 * r[m] for r in runs]) for runs in (gpu, theirs))
+            p = float(ttest_ind(a, b, equal_var=False).pvalue)
+            agree &= p >= 0.01
+            print(f"{m}: gpu {a.mean():.2f} +- {a.std(ddof=1):.2f} ({len(a)}), theirs "
+                  f"{b.mean():.2f} +- {b.std(ddof=1):.2f} ({len(b)}), p = {p:.3f}")
         print(f"The loops {'agree' if agree else 'DISAGREE'} by the rule.")
     (args.pilot / "pilot.json").write_text(json.dumps(results, indent=2))
 

@@ -142,7 +142,77 @@ class TestLoop:
         torch.manual_seed(0)
         ours = build_network(20)
         assert str(ours) == str(theirs)
+        for k, v in theirs.state_dict().items():
+            torch.testing.assert_close(ours.state_dict()[k], v)
         assert ours.state_dict().keys() == theirs.state_dict().keys()
+
+    @pytest.mark.skipif(not torch.cuda.is_available(), reason="their trainer needs a GPU")
+    def test_same_weights_as_theirs_given_the_same_draws(self, monkeypatch: pytest.MonkeyPatch
+                                                         ) -> None:
+        """Both loops from one seed, with the order and the sparse draws replaced by one recorded
+        stream: initialization, dropout, the batches, the steps and the kept epoch must agree."""
+        X, y = _rows(rows=6000)
+        compression, L = fit_compression(X, 0.08)
+        gap = 1.0 / compression.sizes
+        plain = L * gap
+        mean, scale = plain.mean(0), plain.std(0)
+        scale[scale < 1e-12] = 1
+        draws, usable = sparse_draws(torch.from_numpy(np.ascontiguousarray(L)))
+        most = int(0.15 * len(usable))
+
+        class Stream:
+            """The draws both loops read, in the order they ask for them."""
+
+            def __init__(self) -> None:
+                self.gen = torch.Generator().manual_seed(7)
+
+            def order(self, n: int) -> torch.Tensor:
+                return real_randperm(n, generator=self.gen)
+
+            def size(self) -> int:
+                return int(real_randint(0, most + 1, (), generator=self.gen))
+
+            def levels(self, f: torch.Tensor, n: int) -> torch.Tensor:
+                return real_multinomial(draws[f], n, replacement=True, generator=self.gen)
+
+        real_randperm, real_randint = torch.randperm, torch.randint
+        real_multinomial = torch.multinomial
+        stream = Stream()
+        with monkeypatch.context() as m:
+            m.setattr(torch, "randperm", lambda n, device=None: stream.order(n).to(device))
+            m.setattr(torch, "randint", lambda low, high, size: torch.tensor(stream.size()))
+            m.setattr(torch, "multinomial", lambda q, n, replacement: real_multinomial(
+                q.cpu(), n, replacement=replacement, generator=stream.gen).to(q.device))
+            ours, *_ = train_gpu(L, y, L[:500], y[:500], 4, True, seed=3)
+
+        other = Stream()
+
+        def data_iter(size: int, features: Any, labels: Any = None, shuffle: bool = True) -> Any:
+            order = (other.order(len(features)).numpy() if labels is not None
+                     else np.arange(len(features)))
+            for i in range(0, len(order), size):
+                j = order[i:i + size]
+                x = torch.FloatTensor(features[j])
+                yield x if labels is None else (x, torch.LongTensor(labels[j]))
+
+        def fill(x: torch.Tensor, core: Any, ratio: float) -> torch.Tensor:
+            size = other.size()
+            if len(x) and size:
+                f = usable[other.order(len(usable))[:size]]
+                v = other.levels(f, len(x)).T.numpy() * gap[f]
+                x[:, f] = torch.FloatTensor((v - mean[f]) / scale[f])
+            return x
+
+        with vendored():
+            from core.nn import NN
+        shared = NN.fit.__globals__["utils"]
+        torch.manual_seed(3)
+        model = NN(L.shape[1], "ember")
+        monkeypatch.setattr(shared, "data_iter", data_iter)
+        monkeypatch.setattr(shared, "fill_density", fill)
+        model.fit(plain, y, plain[:500], y[:500], 4, "density0")
+        for k, v in model.net.state_dict().items():
+            np.testing.assert_allclose(ours[k], v.cpu(), atol=2e-3, err_msg=k)
 
     @pytest.mark.parametrize("boost", [False, True])
     def test_tiny_run(self, boost: bool) -> None:
