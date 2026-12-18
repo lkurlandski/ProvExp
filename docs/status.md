@@ -22,7 +22,7 @@ the manuscript.
 
 ## Next
 
-`docs/resume-prompt-defenses.md`: PAD (Table 3, class 1b) is trained, and 98.6% of files evade it
+`docs/resume-prompt-defenses.md`: PAD is trained, and 98.6% of files evade it
 under the adaptive attack. Left: MAB-Malware and two toolkit runs on tigris. Then Tian et al.
 
 The paper's other limitations are for later sessions. An assessment and proposals, none decided, are
