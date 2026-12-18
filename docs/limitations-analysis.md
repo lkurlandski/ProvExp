@@ -5,8 +5,8 @@ user agreed with the assessment. Part 1 is that recap, lightly compressed. Part 
 the limitations, proposed by Claude, whose elements are taken in order, each in its own session.
 Details: `docs/evidence/closure-options.md`, `docs/evaluation-plan.md` (*The population hole*).
 
-**Being closed (decisions 24 and 25, 2026-12-17).** Part 1 is background. Part 2 is replaced by the
-four tasks in `docs/resume-prompt-limits.md`: element 4 in a small form, element 5 only as an attack
+**Closed (decisions 24, 25 and 27).** Part 1 is background. Part 2 is replaced by the
+tasks of decision 25, now done: element 4 in a small form, element 5 only as an attack
 on the incomplete files, and element 6. Elements 2 and 3 are not pursued. Do not work from Part 2.
 
 # Part 1: the recap
@@ -172,7 +172,7 @@ files that fail only this clause. In the small sample, files that start with too
 moved other features, so expect fewer than 839.
 
 *Result (2026-12-16):* B has no measurable cost over five seeds, and admits 239 more test malware,
-not 839. The numbers and the open questions are in `docs/resume-prompt-limits.md`.
+not 839. The outcome is decision 20.
 
 **Part (b): every other header write.** *Stopped (decision 22); kept as the record.* Our
 list of escapes has six hand-picked writes. Replace it

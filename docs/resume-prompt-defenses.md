@@ -23,7 +23,7 @@ it on our data by the evening of 2026-12-18 (user). Authors' code:
 https://github.com/deqangss/pad4amd. How to do it is for that session to work out.
 
 The user's terms: take the released code as correct, and be careful only where our setting forces
-a change to the method. Use one GPU. Do not push (the limits jobs on tigris).
+a change to the method. Use one GPU. Push only when asked.
 
 ## For each defense, in this order
 
@@ -81,12 +81,10 @@ Chen's and Tian's detectors. Names and descriptions are in `src/provexp/registry
 
 ## Limits on this work
 
-- **Do not disturb the limits track** (`docs/resume-prompt-limits.md`). Its three tigris jobs use
-  `attacks/adaptive.py`, and its instructions say to push and pull first. Ask the user where those
-  jobs stand before pushing any code, and never pull on tigris while they run. Leave sections 5.2,
+- **The limits track is closed** (decision 27), and its tigris jobs are done. Leave sections 5.2,
   5.4, 6.3 and Appendix D.3 alone.
 - **No final numbers yet.** Table 3 is rerun once, with the improved training settings (decision
-  26), after the limits jobs, which may change our direction table. The published defenses do not
+  26). The limits jobs left our direction table unchanged. The published defenses do not
   use that table. This track gets them ready for that rerun.
 - **Every defense gets a fair chance:** tuned as ours are, and attacked as hard, with the attack
   adapted to it. One paper's negative result does not rule out a class of defenses.

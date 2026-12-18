@@ -19,8 +19,8 @@ document. Nothing is run before the user agrees.
    classifier), a Derived-Shifts detector (the missing middle threat model), the cost by file type,
    and which constraints (import buckets, the entry write, the checksum) could be relaxed or
    modelled more finely without losing soundness.
-3. **Which files the guarantee covers.** Its own track, now being closed
-   (`docs/resume-prompt-limits.md`; decisions 24 and 25). Not this session's work.
+3. **Which files the guarantee covers.** Closed (decisions 24, 25 and 27).
+   Not this session's work.
 4. **Expanding Table 3 is gated on item 2.** Weigh it before scheduling. New *rows* that do not
    depend on the derived detectors (feature-space adversarial training; a raw-byte certified
    detector such as DRSM or RS-Del; stripping) do not need rerunning if the price work changes

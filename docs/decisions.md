@@ -474,7 +474,7 @@ task touches one of them; do not read it every session.
     user judged that recent sessions lost sight of the project and went deep into low-impact
     questions. Element 4 was not run, and the rest of the plan in `docs/limitations-analysis.md` is
     on hold, with its two cluster jobs. The next session assesses the project and its limitations
-    and proposes at most three targets (`docs/resume-prompt-limits.md`). *Not decided:* whether the
+    and proposes at most three targets. *Not decided:* whether the
     incomplete files stay covered, and whether the longer training is adopted.
 
 24. **The incomplete files stay covered, as a second group (user, 2026-12-17).** The paper presents
@@ -496,13 +496,22 @@ task touches one of them; do not read it every session.
     stopped (decision 22). The stored results add one fact: its most frequent field, Subsystem,
     evaded on 27 of the 100 files, and on 25 of those the write turned a windowed program (2) into
     a native one (1). Other writes evaded on 44 files. No file was run. The tasks that close the
-    track: `docs/resume-prompt-limits.md`.
+    track are done (decision 27).
 
 26. **The detectors will be retrained with the improved settings (user, 2026-12-17).** The exact
     settings and the Table 3 rerun are a separate goal from the attack on the incomplete files. The
     user left it to Claude how to combine them. Claude's choice: that attack runs first on
     `seeds/fill-exports-image-seed0`, to find errors early, and again on the retrained detector,
     which is the run the paper reports.
+
+27. **The coverage work is closed (2026-12-18).** Decision 24's condition is met: on
+    `seeds/fill-exports-image-seed0`, the adaptive attack that builds the missing tables evades on
+    0 of 389 certified incomplete files, and evades 5 of 345 on the paper's detector, whose table
+    does not cover them. One edit of each kind on all 184,016 certified files breaks the table
+    nowhere, and the table derived again is the same. The incomplete files stay, as decision 24
+    says. *Open, for the user:* on 3 of the 168,984 complete files an insertion before the PE header
+    takes the file out of the population. It broke no table, but §5.4 says that no edit does this.
+    Numbers: `docs/number-sources.md`.
 
 27. **Three published defenses join Table 3 (user, 2026-12-17, "for now").** At least one published
     technique per class of defense, weighed by venue, impact and date; more will probably follow.
