@@ -425,3 +425,11 @@ packing and code edits.
   5-10% FPR in f alone (A 5.4%, C 9.8%) plus 2-8% of benign files rejected by g, as their paper's
   own FPR (8.6% on Malscan) suggests. At 1% FPR the margin they buy is gone, and PAD is no harder
   to evade than the plain network.
+- *Full run and adaptive attack* (2026-12-18; rank scaling, binary rule, no rounding; 1.76M
+  training files; thresholds on validation, 1% FPR shared by f and g). Test TPR 94.7% (f alone
+  94.6%, g adds 0.1); at 0.1% FPR, 83.9%. Our adaptive beam search (M_full, 5,000 candidates):
+  893 of 906 detected evaluation files evade (98.6%), median 240 queries; under the additions-only
+  threat model (M_add) 649 of 906 (71.6%). PAD's f collapses to the plain network under a
+  gradient-guided search, and g, an input-convex score, adds no margin our search cannot cross.
+  Li et al. report 83-97% accuracy under their attacks and Jafari et al. evade PAD 94.6% of the
+  time; our broader threat model and higher query budget give 98.6%. PAD joins Table 3's class 1b.
