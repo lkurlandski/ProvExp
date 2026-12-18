@@ -29,57 +29,42 @@ cost, Table 3's rows, a second extractor and the rest belong to other sessions
 that share their start differ afterwards. One sentence is in §5.4. The user finds it unimportant
 and will decide later whether it stays. Numbers: `docs/number-sources.md`.
 
-**2. Attack the incomplete files. Written and smoke-tested; to run on tigris.** No full attack has
-run on a detector trained for both groups.
-- *The step:* `pipeline/5-attacks/incomplete/run.sh`. It picks 391 files (the audit set's 91, and
-  300 more with different starts and a table that a fill reaches), builds their file store, and
-  attacks DETECTOR, then CONTROL (`monotone-sums`, which does not cover these files).
-- *New edits* (threat model `M_full_fill` in `src/provexp/attacks/adaptive.py`): a valid import or
-  export table appended where the headers expect one, whole or cut; a section holding one, whole,
-  cut, or cut and then completed by an append; and the image size raised. `M_full` searches as
-  before.
-- *Two goals, kept apart (the user left this to Claude):* retraining with the better settings
-  belongs to the Table 3 rerun. The run here does not wait for it: it attacks
-  `seeds/fill-exports-image-seed0` to find errors in the table and the code early. The retrained
-  detector then goes through the same step (`DETECTOR=...`), and the paper reports only that run.
-- *Success:* no file evaded, and `lowest_net_logit` in `adaptive.json` not below -1e-6. *Against
-  us:* either one. Find the cause first; if it is real, the paper reports only the complete files
-  (decision 24).
-- *When:* after tigris's maintenance (user). Push and pull first, and copy
-  `artifacts/scaleup/1-audit/population/all/files.parquet` to tigris.
+**2 and 3. Three experiments on tigris. Submitted 2026-12-17; read their results next.** All three
+test the table we now keep, `fill-exports-image`. Each was running cleanly five minutes in. Logs
+are under `logs/` on tigris; each step's own log is under its output directory.
 
-```bash
-sbatch pipeline/5-attacks/incomplete/run.sh  # about 1.5 h on 36 cores
-```
+| Job | What it does | Output | Expected |
+|---|---|---|---|
+| 1438172 `incomplete` | Adaptive search on incomplete files: DETECTOR (`seeds/fill-exports-image-seed0`), then CONTROL (`monotone-sums`, which does not cover them) | `artifacts/scaleup/5-attacks/incomplete/seeds-fill-exports-image-seed0/` | No file evaded, `lowest_net_logit` in `adaptive.json` not below -1e-6 on DETECTOR; the new edits lower CONTROL |
+| 1438173 `certified-check` (8 tasks) | One edit of each kind, with append-then-insert pairs, on all 184,278 certified files | `artifacts/scaleup/1-audit/certified-check/seeds-fill-exports-image-seed0/` | No violation |
+| 1438174 `directions` | The table derived again under the last layout rules | `artifacts/rederive-2026-12-17/3-directions/` | The same `M_full_pre` column of `directions_sums.csv` as `artifacts/scaleup/3-directions/fill-exports-image` |
 
-**3. The two checks on tigris (approved, user, 2026-12-17).** Submit them in one batch with task 2's
-attack, three experiments in all, once tigris is back from maintenance. They test the table that we
-now keep. Push and pull first, and copy `artifacts/scaleup/1-audit/population/all/files.parquet` to
-tigris from the workstation.
+- *The attack* (`pipeline/5-attacks/incomplete/run.sh`, threat model `M_full_fill` in
+  `src/provexp/attacks/adaptive.py`): a valid import or export table appended where the headers
+  expect one, whole or cut; a section holding one, whole, cut, or cut and then completed by an
+  append; and the image size raised. `M_full` searches as before. All 392 start files were
+  detected at tau 0.7755.
+- *Two loose ends from its log, to settle when reading the results:* it kept 92 files of the audit
+  set, not 91 (392 attacked, not 391, which matters for the "none of 391" placeholder in §6.3); and
+  it counts 15,166 certified incomplete files for this detector, against 15,032 in the facts table
+  below. Find which count is right and why they differ.
+- *Against us:* any evasion, any net logit below -1e-6, any violation, or a different
+  `M_full_pre` column. Find the cause first; a violation means a layout that the rules should have
+  excluded. If the problem is real, the paper reports only the complete files (decision 24).
+- *Two goals, kept apart:* this attack finds errors in the table and the code early. The detector
+  retrained for the Table 3 rerun then goes through the same step (`DETECTOR=...`), and the paper
+  reports only that run.
+- On the tigris head node use at most 2 CPUs (`POLARS_MAX_THREADS=2` when reading results).
 
-```bash
-# One edit of each kind on every certified file, with append-then-insert pairs: 8 tasks, about 1 h.
-DETECTOR=seeds/fill-exports-image-seed0 TABLE=fill-exports-image IMAGE=1 \
-  sbatch pipeline/1-audit/certified-check/run.sh
-# The table derived again under the last layout rules, into its own root (19 min).
-OUT_ROOT=artifacts/rederive-2026-12-17 VARIANTS=fill-exports-image CHECK_FILES="" \
-  FILES=artifacts/scaleup/2-features/files/tr.parquet \
-  FILE_STORE=artifacts/scaleup/2-features/files/files.sqlite \
-  sbatch pipeline/3-directions/derived/run.sh
-```
-
-- *Expect* no violation from the first, and the same `M_full_pre` column of `directions_sums.csv`
-  from the second. A violation means a layout that the rules should have excluded.
-
-**4. The paper's text. Drafted and committed (2026-12-17).** 5.2, 5.4, 6.3 and Appendix D.3. The user
-accepts 5.4 for the drafting stage, and will review the rest when polishing: some of it may be too
-much information. Do not add to it. The placeholders in 6.3 (14,287 files, 7.1%, and none of 391)
-stay until the Table 3 rerun fills them from the retrained detector, and this track does not wait
-for that. Task 2's run only decides whether the incomplete files stay in the paper.
+**4. The paper's text. Drafted and committed (2026-12-17).** 5.2, 5.4, 6.3 and Appendix D.3. The
+user accepts 5.4 for the drafting stage, and will review the rest when polishing: some of it may be
+too much information. Do not add to it. The placeholders in 6.3 (14,287 files, 7.1%, and none of
+391) stay until the Table 3 rerun fills them from the retrained detector, and this track does not
+wait for that. The attack only decides whether the incomplete files stay in the paper.
 
 ## When this is done
 
-All four tasks finished, or the user drops one. Then delete this
+All tasks finished, or the user drops one. Then delete this
 file and its mentions in `docs/` (`docs/limitations-analysis.md` stays, since several scripts cite
 it). Open no new question on this track: a loose end goes to the user as one sentence.
 
