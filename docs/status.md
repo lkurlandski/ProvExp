@@ -13,23 +13,17 @@ last.
 evaded. Kept under every attack: Derived-Sums 817 of 817, Either flags 771 of 948, adversarial
 retraining 387 of 954, smoothing 46 of 868.
 
-**Which files the guarantee covers: being closed.** The paper will present two groups (decision 24):
-complete files, about 80% of the test malware, for any number of edits; and incomplete files, about
-7% more, on weaker evidence. One detector serves both. Only runs on tigris are left (decision 25).
+**Which files the guarantee covers: closed (decision 27).** The paper presents two groups: complete
+files, about 80% of the test malware, for any number of edits; and incomplete files, about 7% more,
+on weaker evidence. One detector serves both.
 
 **Theory.** Bounds on size are worked out (`docs/evidence/theory-analysis.md`, part H) and not in
 the manuscript.
 
 ## Next
 
-`docs/resume-prompt-limits.md`: after tigris's maintenance, run the attack on the incomplete files
-(written and smoke-tested) and the two checks, all approved. The text is drafted. Nothing is
-running.
-
-`docs/resume-prompt-defenses.md`: PAD, Table 3's class-1b row, is trained (test TPR 94.7% at 1% FPR)
-and its adaptive attack is finished (98.6% evade; 71.6% with additions only; 98.4-98.7% after an
-escape write). Left: MAB-Malware and two toolkit runs, in a session on tigris (instructions there;
-the code must be pushed and the model copied first). Then Tian et al.
+`docs/resume-prompt-defenses.md`: PAD (Table 3, class 1b) is trained, and 98.6% of files evade it
+under the adaptive attack. Left: MAB-Malware and two toolkit runs on tigris. Then Tian et al.
 
 The paper's other limitations are for later sessions. An assessment and proposals, none decided, are
 in `docs/resume-prompt-pivot.md`.
@@ -48,7 +42,9 @@ in `docs/resume-prompt-pivot.md`.
   1,024-byte sentence (5.4), the evidence on incomplete files (6.3), the layout rules (D.3).
 - With the Table 3 rerun: 6.1's "fourteen operations", and the Beyond column, whose attacks that
   first raise the image size are now inside the threat model. 6.3's placeholders: run
-  `5-attacks/incomplete` on the retrained detector.
+  `5-attacks/incomplete` on the retrained detector (`DETECTOR=...`), with
+  `1-audit/population/all/files.parquet` replaced by the one under `artifacts/recount-2026-12-18/`:
+  both machines' copies predate decision 27's rule.
 - Appendix E's moved text needs its own pass.
 - Section 4: how to present training on the sums (TODO in `_d2_detectors.tex`), and its last
   sentence about section 6.

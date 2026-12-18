@@ -38,14 +38,14 @@ it; this block holds what changed since.
   174,510 certified (87.3%). Table: `docs/evaluation-plan.md`.
 - **The sequence check at scale (2026-12-16).** 0 net violations in 610,376 edited files from 1,347
   certified incomplete files, up to nine edits deep (`pipeline/1-audit/fill-sequences`). It replaces
-  the exploratory `sequences.py` and `deep.py`. The strengths and weaknesses as they now stand are
-  in `docs/resume-prompt-limits.md`.
+  the exploratory `sequences.py` and `deep.py`. The outcome: decisions 24
+  and 27.
 - **In the manuscript (approved 2026-12-16):** Proposition 3 (Net changes) in §3.3. Propositions 2
   and 3 both conclude that D is sound for the sequences, and Corollary 1 assumes only that.
 
-The analysis behind the decision the user takes next (`docs/resume-prompt-limits.md`): take option
-(c), or do nothing. Written to be reread cold. Decision 19 and `docs/evaluation-plan.md` (*The
-population hole*) hold the earlier steps.
+The analysis behind decision 24: take option (c), or do nothing. Written to be
+reread cold. Decision 19 and `docs/evaluation-plan.md` (*The population hole*) hold the earlier
+steps.
 
 ## The problem in one paragraph
 

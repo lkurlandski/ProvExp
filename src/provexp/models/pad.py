@@ -5,7 +5,7 @@ against a stepwise mixture of PGD attacks in feature space (their `AMalwareDetec
 
 Training runs the authors' code (`third_party/pad4amd`, at 79a900a) with their Malscan settings
 (`run-malscan.sh`). Their features are binary; ours are not, which forces four changes, each a
-switch here so that the pilot can show none of them weakens PAD (decision 27):
+switch here so that the pilot can show none of them weakens PAD (decision 28):
 
 - `scale`: features are mapped to [0, 1], by min-max (the literal port) or by rank (the share of
   reference rows strictly below a value, divided by that share at the largest value, so the

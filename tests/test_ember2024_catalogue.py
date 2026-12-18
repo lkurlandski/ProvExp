@@ -23,9 +23,11 @@ from provexp.featuresets.ember2024.catalogue import plain_layout
 from provexp.featuresets.ember2024.catalogue import predict_add_imports
 from provexp.featuresets.ember2024.catalogue import predict_add_section
 from provexp.featuresets.ember2024.catalogue import gap_inside_section
+from provexp.featuresets.ember2024.catalogue import headers_reach
 from provexp.featuresets.ember2024.catalogue import misaligned_data
 from provexp.featuresets.ember2024.catalogue import overlay_inside_run
 from provexp.featuresets.ember2024.catalogue import precondition
+from provexp.featuresets.ember2024.catalogue import read_below_sections
 from provexp.featuresets.ember2024.catalogue import section_table_cut
 from provexp.featuresets.ember2024.catalogue import size_wraps
 from provexp.featuresets.ember2024.catalogue import table_in_headers
@@ -38,6 +40,7 @@ from provexp.featuresets.ember2024.catalogue import grow_headers_for
 from provexp.featuresets.ember2024.catalogue import import_table
 from provexp.featuresets.ember2024.catalogue import import_table_libraries
 from provexp.featuresets.ember2024.catalogue import section_slots
+from provexp.featuresets.ember2024.catalogue import write_gap
 from provexp.featuresets.ember2024.catalogue import write_header_growth
 from provexp.featuresets.ember2024.catalogue import write_import_libraries
 from provexp.featuresets.ember2024.catalogue import write_section
@@ -204,6 +207,35 @@ class TestPlainLayout:
             pytest.skip("pefile reads no export from the edited table.")
         assert table_in_headers(edited, table)
         assert not precondition(edited, table, fill=True, image=True)
+
+    def test_table_the_headers_can_reach(self, sample: bytes, extractor: PEFeatureExtractor) -> None:
+        # The load configuration at the headers' end, below the first section: one gap puts headers there.
+        pe = pefile.PE(data=sample)
+        oh = pe.OPTIONAL_HEADER
+        directories, end = oh.DATA_DIRECTORY, oh.SizeOfHeaders
+        if len(directories) < 11 or headers_reach(pe) <= end or end + 0x100 > len(sample):
+            pytest.skip("Needs a load configuration entry, and room for the headers to grow.")
+        assert not read_below_sections(pe)
+        at = directories[10].get_file_offset()
+        z = _put(_put(sample, at, end), at + 4, 0x100)
+        edited = pefile.PE(data=z)
+        assert (end, end + 0x100) in read_below_sections(edited)
+        assert table_in_headers(edited, extractor.item_table(z))
+        # At the first section's address it is read through the section, which the headers never reach.
+        inside = _put(z, at, min(s.VirtualAddress for s in pe.sections))
+        assert not table_in_headers(pefile.PE(data=inside), extractor.item_table(inside))
+
+    def test_headers_reach_is_kept(self, sample: bytes) -> None:
+        # The largest gap that `ext` accepts takes the headers exactly to their reach, and then none fits.
+        pe = _pe(sample)
+        fa = pe.OPTIONAL_HEADER.FileAlignment or 0x200
+        room = headers_reach(pe) - pe.OPTIONAL_HEADER.SizeOfHeaders
+        if room > 0:
+            written = write_gap(sample, True, b"\x00" * room)
+            assert written is not None
+            assert _pe(written.new).OPTIONAL_HEADER.SizeOfHeaders == headers_reach(pe)
+            assert headers_reach(_pe(written.new)) == headers_reach(pe)
+        assert write_gap(sample, True, b"\x00" * (room + fa)) is None
 
     def test_image_admitted(self, sample: bytes) -> None:
         pe = _pe(sample)

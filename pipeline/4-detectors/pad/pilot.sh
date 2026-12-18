@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# PAD's pilot (decision 27; docs/resume-prompt-defenses.md): their Malscan settings on a slice of
+# PAD's pilot (decision 28; docs/resume-prompt-defenses.md): their Malscan settings on a slice of
 # our training split the size of their Malscan training set (13,918 files; 80 epochs, batch 128,
 # lr 1e-3), so nothing is rescaled. Each version adds one change to the one before:
 #   A  literal: min-max scale, their move rule, rounding

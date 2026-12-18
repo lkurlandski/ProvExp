@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# PAD (Li et al., TDSC 2023; decision 27) on the full training split's complete files, with the
+# PAD (Li et al., TDSC 2023; decision 28) on the full training split's complete files, with the
 # version the pilot kept (pilot.sh, pilot_eval.py). Their Malscan settings, rescaled to our data:
 # theirs is ~13,900 files at batch 128 for 80 epochs (~8,700 updates); ours is 1.76M files, so
 # batch 4,096 and 20 epochs (~8,600 updates), lr 1e-3 as theirs. Their model selection every epoch

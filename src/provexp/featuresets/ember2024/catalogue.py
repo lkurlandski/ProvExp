@@ -74,6 +74,8 @@ __all__ = [
     "misaligned_data",
     "overlay_inside_run",
     "size_wraps",
+    "headers_reach",
+    "read_below_sections",
     "table_in_headers",
     "plain_layout",
     "precondition",
@@ -299,6 +301,7 @@ FILL_APPEAR = (("imports", "import"), ("imports", "library"), ("exports", "expor
 LOADED_KINDS = ("import", "library", "export", "relocs", "certificate_table")
 # Those of them read through addresses in memory, which no operation updates if the bytes move (`table_in_headers`).
 PARSED_TABLE_KINDS = ("import", "library", "export", "relocs")
+PARSED_ENTRIES = (0, 1, 5, 10)  # their data directory entries: exports, imports, relocations, load configuration
 DIRECTORY_HEADS = {0: 40, 1: 20}  # the export and import directories: what pefile reads first, whatever Size says
 
 
@@ -573,6 +576,47 @@ def size_wraps(pe: pefile.PE) -> bool:
     return any(v >= (1 << 32) - HEADROOM for v in values)
 
 
+def headers_reach(pe: pefile.PE) -> int:
+    """
+    How far `ext` and `hgr` can grow the headers, over any number of edits: by multiples of FileAlignment, up to the
+    first section's address (`write_gap`, `write_header_growth`). Neither edits a low-alignment image.
+    """
+    oh = pe.OPTIONAL_HEADER
+    room = min((s.VirtualAddress for s in pe.sections), default=1 << 32) - oh.SizeOfHeaders
+    if oh.SectionAlignment < PAGE or room <= 0:
+        return int(oh.SizeOfHeaders)
+    fa = oh.FileAlignment or 0x200
+    return int(oh.SizeOfHeaders + room // fa * fa)
+
+
+def read_below_sections(pe: pefile.PE) -> list[Range]:
+    """
+    Where the parser reads the imports, the exports, the relocations and the load configuration at addresses below the
+    first section. No section covers them, so such an address is also the file offset, and stays so when an insertion
+    moves the bytes there. An address of 0 stands for none.
+    """
+    first = min((s.VirtualAddress for s in pe.sections), default=1 << 32)
+    size = 8 if pe.PE_TYPE == pefile.OPTIONAL_HEADER_MAGIC_PE_PLUS else 4
+    reads = [(d.VirtualAddress, max(d.Size, DIRECTORY_HEADS.get(i, 0)))
+             for i, d in enumerate(pe.OPTIONAL_HEADER.DATA_DIRECTORY) if i in PARSED_ENTRIES]
+    for entry in getattr(pe, "DIRECTORY_ENTRY_IMPORT", []):
+        thunks = size * (len(entry.imports) + 1)
+        reads += [(entry.struct.Name, len(entry.dll or b"") + 1), (entry.struct.OriginalFirstThunk, thunks),
+                  (entry.struct.FirstThunk, thunks)]
+        reads += [(i.hint_name_table_rva, 2 + len(i.name or b"") + 1) for i in entry.imports if i.hint_name_table_rva]
+    if hasattr(pe, "DIRECTORY_ENTRY_EXPORT"):
+        d, symbols = pe.DIRECTORY_ENTRY_EXPORT.struct, pe.DIRECTORY_ENTRY_EXPORT.symbols
+        reads += [(d.AddressOfFunctions, 4 * d.NumberOfFunctions), (d.AddressOfNames, 4 * d.NumberOfNames),
+                  (d.AddressOfNameOrdinals, 2 * d.NumberOfNames)]
+        # NOTE: pefile keeps a name's file offset, not its address. Only an offset below the first section's address can
+        # be such an address; whether it is one is read from the name table, in the symbols' order.
+        if any(s.name and s.name_offset is not None and s.name_offset < first for s in symbols):
+            named = range(min(d.NumberOfNames, len(symbols)))
+            rvas = [pe.get_dword_at_rva(d.AddressOfNames + 4 * i) for i in named]
+            reads += [(rva, 1) for rva in rvas if rva]
+    return [(rva, rva + length) for rva, length in reads if 0 < rva < first and length]
+
+
 def table_in_headers(pe: pefile.PE, table: ItemTable) -> bool:
     """
     True if a table the parser reads (imports, exports, relocations) lies over header bytes that the operations
@@ -580,6 +624,10 @@ def table_in_headers(pe: pefile.PE, table: ItemTable) -> bool:
     section headers are, and the DOS header's pointer to it. Each such item is located through its own header fields,
     which the catalogue declares; every other byte it is read from or located through counts. So do the import and
     export directories the file declares but pefile reads nothing from: an edit can make them readable.
+
+    Also true if the headers can grow over such a table: one read at an address below the first section stays at its file
+    offset while the insertions move the headers' end past it (`headers_reach`). 4 of the 168,984 complete files that a
+    detector certified had one (on 3, the load configuration at 0x400, where the headers ended; 2026-12-18).
     """
     oh = pe.OPTIONAL_HEADER
     own = set(section_locating(pe)) | {field_range(oh, "SizeOfImage")}
@@ -598,6 +646,8 @@ def table_in_headers(pe: pefile.PE, table: ItemTable) -> bool:
             read |= set(item.locating) - own
             # NOTE: the relocation item's members are its directory entries, which are its own fields.
             read |= set(item.members) if item.kind != "relocs" else set()
+    if any(lo < headers_reach(pe) and hi > start for lo, hi in read_below_sections(pe)):
+        return True
     return any(lo < hi_w and hi > lo_w for lo, hi in read for lo_w, hi_w in written)
 
 

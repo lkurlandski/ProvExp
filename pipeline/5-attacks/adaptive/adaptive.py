@@ -318,7 +318,9 @@ def main() -> None:
             r.pop("phi")
     print(f"Searched {len(tasks)} (defense, file) pairs in {time.time() - t0:.0f}s.", flush=True)
 
-    results = pl.DataFrame(rows) if rows else pl.DataFrame(schema={"defense": pl.Utf8})  # nothing detected
+    # Every row decides the types: `queries_to_evade` is null on each file not evaded, often the first hundred.
+    results = (pl.DataFrame(rows, infer_schema_length=None) if rows
+               else pl.DataFrame(schema={"defense": pl.Utf8}))  # nothing detected
     results.write_parquet(args.outdir / "adaptive.parquet")
     report: dict[str, Any] = {"threat_model": args.threat_model, "operations": list(ops), "fpr": args.fpr,
                               "queries": args.queries, "target_buckets": args.target_buckets,

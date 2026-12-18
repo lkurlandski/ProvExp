@@ -13,8 +13,8 @@ probably follow, so make the next one cheap to add).
 | 4. Combine detectors | Either flags (Incer et al. 2018) | - |
 
 The papers were weighed by venue, impact and date; the user wants that balance for later additions
-too. Moving ERDALT up changes part of decision 17. None of this is in `docs/decisions.md` yet:
-record it there first, and add this file to `docs/README.md` and `docs/status.md`.
+too. Moving ERDALT up changes part of decision 17. Recorded as
+decision 28.
 
 ## Next task: PAD's last three attacks, on tigris
 
@@ -90,7 +90,7 @@ only when asked.
 
 ## What we know about each
 
-**Chen et al.** was replaced by PAD (decision 27); notes in `docs/literature-defenses.md`.
+**Chen et al.** was replaced by PAD (decision 28); notes in `docs/literature-defenses.md`.
 
 **Tian et al.** (`papers/tian2025density.pdf`; abstract and parts of sections 5 and 6 read)
 - Two parts: merge rarely seen values of each feature until every bin is dense, and, in training,
@@ -132,12 +132,10 @@ Chen's and Tian's detectors. Names and descriptions are in `src/provexp/registry
 
 ## Limits on this work
 
-- **Do not disturb the limits track** (`docs/resume-prompt-limits.md`). Its three tigris jobs use
-  `attacks/adaptive.py`, and its instructions say to push and pull first. Ask the user where those
-  jobs stand before pushing any code, and never pull on tigris while they run. Leave sections 5.2,
+- **The limits track is closed** (decision 27), and its tigris jobs are done. Leave sections 5.2,
   5.4, 6.3 and Appendix D.3 alone.
 - **No final numbers yet.** Table 3 is rerun once, with the improved training settings (decision
-  26), after the limits jobs, which may change our direction table. The published defenses do not
+  26). The limits jobs left our direction table unchanged. The published defenses do not
   use that table. This track gets them ready for that rerun.
 - **Every defense gets a fair chance:** tuned as ours are, and attacked as hard, with the attack
   adapted to it. One paper's negative result does not rule out a class of defenses.

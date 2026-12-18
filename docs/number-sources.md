@@ -248,14 +248,36 @@ user, session 114 (future work: reduce the gap).
 
 **Where the guarantee holds**
 
-Current (2026-12-17, decision 21's rules): 160,027 complete of 177,159 detected, 80.1%; audit set
+Current (2026-12-18, decision 27's rule): 160,023 complete of 177,159 detected, 80.1%, from
+artifacts/recount-2026-12-18/1-audit/population/files.parquet (160,027 before that rule); audit set
 714 (Derived-Sums), 800 (Derived-Additions), 673 (the Derived-Sums half of Either flags, threshold
 0.8784). Synthetic until the Table 3 rerun: 14,287 incomplete (`monotone-sums-fill`), and the attack
 on 391 incomplete files (`5-attacks/incomplete`). **Evidence on incomplete files:**
 1-audit/fill-sequences/check-image/report.json: 1,431 files, 668,380 states, net_full 0, step_full
 16,298; the longest sequences are the `chunks` (9 edits). The attacks after one of the three writes:
-5-attacks/adaptive/{cert_entry,debug_entry,image_size}, 0 evaded of 806, 805 and 817. The older
-counts follow.
+5-attacks/adaptive/{cert_entry,debug_entry,image_size}, 0 evaded of 806, 805 and 817.
+
+Checks of the table for both groups (2026-12-17 and 18, `seeds/fill-exports-image-seed0`, not the
+paper's detector; it certified 168,984 complete and 15,032 incomplete files, and 168,980 and 15,032
+under decision 27's rule):
+- 5-attacks/incomplete/seeds-fill-exports-image-seed0: 392 files attacked, 0 evaded,
+  `lowest_net_logit` 0. Three of the 392 are outside the population under the last layout rules
+  (one of the audit set's 92), because tigris's 1-audit/population/all/files.parquet was from
+  12-16: 389 count, 91 of them of the audit set. That list also gave the log's 15,166. The control,
+  `monotone-sums`, whose table does not cover these files: of the 345 of the 389 that it detects,
+  the edits lower 21 (by up to 3.6 logits) and evade 5, each with an appended table.
+- 1-audit/certified-check/seeds-fill-exports-image-seed0: 184,016 files, 3,545,656 edits, 0
+  violations, none scored lower. The 262 "errors" are the files that the old list has too many.
+  An edit took 233 incomplete files and 3 complete ones out of the population. The 3 (`18fcf7fa`,
+  `bc85f32e`, `d4b99d3b`): the load configuration entry is at RVA 0x400, in no section, so `ext`
+  moves header bytes to where it is read (`table_in_headers`). It decides only `has_relocs` and
+  `has_dynamic_relocs`, which every M_full_pre table lets move both ways. 69 gaps inserted in each
+  file broke no table. Decision 27's rule excludes the 3 and `6598bff4`, which a larger gap reaches.
+  Under it, 14,743 insertions in the audit set's files, up to the largest gap that fits, take none
+  out of the population.
+- artifacts/rederive-2026-12-17: `M_full_pre` is identical in all 3,911 rows.
+
+The older counts follow.
 
 SCALE-UP: 1-audit/population/detected-monotone-sums/clauses/report.json, `counts_loose`: of the
 177,159 detected test malware, population 160,219, incomplete 15,546, unusual layout 1,394 (strict:
