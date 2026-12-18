@@ -13,8 +13,7 @@ probably follow, so make the next one cheap to add).
 | 4. Combine detectors | Either flags (Incer et al. 2018) | - |
 
 The papers were weighed by venue, impact and date; the user wants that balance for later additions
-too. Moving ERDALT up changes part of decision 17. Recorded as
-decision 28.
+too. Moving ERDALT up changes part of decision 17. Recorded as decision 28.
 
 **Two sessions run at once.** On the workstation: Tian et al. (next section). On tigris: PAD's last
 attacks (the section after it); that session adds only its numbers to the PAD notes in
@@ -153,7 +152,8 @@ places:
 
 A natural target is one loader and one small interface (`predict`, `num_feature`, and a ranking of
 features for the attack), which `EitherDetector` already nearly follows. It would
-come most cheaply before Tian's hooks; if not approved, hook Tian in as PAD is. Names and descriptions are in `src/provexp/registry.py`.
+come most cheaply before Tian's hooks; if not approved, hook Tian in as PAD is. Names and
+descriptions are in `src/provexp/registry.py`.
 
 ## Limits on this work
 
@@ -164,8 +164,8 @@ come most cheaply before Tian's hooks; if not approved, hook Tian in as PAD is. 
   use that table. This track gets them ready for that rerun.
 - **Every defense gets a fair chance:** tuned as ours are, and attacked as hard, with the attack
   adapted to it. One paper's negative result does not rule out a class of defenses.
-- Other candidates considered, with reasons to cite only: `docs/literature-defenses.md`. Stripping gets no row: it is the limit of smoothing
-  (Bostani et al., section 6.2.2).
+- Other candidates considered, with reasons to cite only: `docs/literature-defenses.md`.
+  Stripping gets no row: it is the limit of smoothing (Bostani et al., section 6.2.2).
 
 ## Start here
 
