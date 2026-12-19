@@ -528,7 +528,7 @@ Table 3. Provisional until the Table 3 rerun. Source: `scaleup_tables.py` on all
 |---|---|---|---|---|---|
 | Unconstrained (Table 3) | 97.4 | 953 | 349 | 20 | 19 |
 | PAD | 94.7 | 906 | 232 | 14 | 13 |
-| Density boosting | 97.8 | 956 | 331 | 15 | at most 15 (MAB-Malware running) |
+| Density boosting | 97.8 | 956 | 331 | 15 | 15 |
 | ERDALT | 72.4 | 598 | 29 | 6 | 5 |
 | Derived-Sums (Table 3) | 88.6 | 817 | 817 | 817 | 817 |
 
@@ -541,7 +541,7 @@ Files evaded by each attack, of those detected (invalid outputs do not count):
 | Adaptive after `cert_entry` | 882 | 921 | 588 |
 | Adaptive after `debug_entry` | 881 | 926 | 587 |
 | Adaptive after `image_size` | 892 | 933 | 592 |
-| MAB-Malware | 107 | running (job 1454259) | 426 |
+| MAB-Malware | 107 | 113 | 426 |
 | Toolkit | 319 | 471 | 3 |
 | Toolkit after `image_size` | 319 | 470 | 3 |
 
@@ -553,6 +553,7 @@ Files evaded by each attack, of those detected (invalid outputs do not count):
   on 92 (the unconstrained detector: 192). Appending alone evades ERDALT on 80, renaming on 62.
 - *MAB-Malware and ERDALT.* 425 of the 426 minimal evasions are section renames only, an edit that
   none of the toolkit attacks ERDALT learned from makes. Against PAD it mostly appends and renames.
+  Against density boosting, 90 of the 113 only append, and other attacks already evaded all 113.
 - *The toolkit* evades PAD and density boosting mainly through GAMMA imports (221 and 442 files; the
   unconstrained detector 523).
 - *0.1% FPR.* PAD's 83.9% refits the thresholds of f and g for that rate. `detection.csv` says 87.6%

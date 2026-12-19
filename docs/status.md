@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-18. At most 500 words; rewritten each session.
+Updated 2026-12-19. At most 500 words; rewritten each session.
 
 ## Where things stand
 
@@ -23,8 +23,7 @@ the manuscript.
 ## Next
 
 `docs/resume-prompt-defenses.md`: PAD, density boosting and ERDALT are attacked, and none holds (14,
-15 and 6 of 1,000 files kept under full). When the last attack ends (tigris job 1454259), remake the
-tables and settle the three rows with the user.
+15 and 6 of 1,000 files kept under full). The tables are remade. The user decides on the three rows.
 
 Other limitations come later. Undecided proposals:
 `docs/resume-prompt-pivot.md`.

@@ -15,31 +15,26 @@ probably follow, so make the next one cheap to add).
 The papers were weighed by venue, impact and date; the user wants that balance for later additions
 too. Moving ERDALT up changes part of decision 17. Recorded as decision 28.
 
-## Start here: one attack left, then report
+## Start here: the three rows wait for the user
 
-The results of PAD, Tian et al. and ERDALT are in `docs/literature-defenses.md` ("Results: PAD,
-density boosting and ERDALT against every attack"). None of the three holds: under the full threat
-model they keep 14, 15 and 6 files of 1,000. All attacks are done and copied to the workstation with
-matching checksums, except MAB-Malware on Tian et al. (tigris job 1454259_0, running on 2026-12-18;
-the others took 2.3 to 2.9 h).
+All attacks on PAD, Tian et al. and ERDALT are done, and `6-results/tables/` on the workstation
+(`gcis-mkwics-rl.gccis.rit.edu`, `/scratch/lk3591/provexp/scaleup/`) was remade with them on
+2026-12-19. No other detector's row changed, and the three faced the same attacks. The rows, in
+Table 3's columns (none is certified):
 
-1. Check it: `sacct -M tigris -X -j 1454259 -o JobID,State,Elapsed`. If it failed, read
-   `artifacts/scaleup/5-attacks/mab-malware/logs/mab-ours-density.log` before resubmitting.
-2. On tigris, copy `results.parquet`, `table.json` and `unreadable.parquet` from
-   `artifacts/scaleup/5-attacks/mab-malware/ours-density/` to the same place on the workstation
-   (`gcis-mkwics-rl.gccis.rit.edu`, `/scratch/lk3591/provexp/scaleup/`). Leave out `work/`, which
-   holds malware. Compare checksums.
-3. On the workstation: `PARTS=tables bash pipeline/6-results/run.sh`. So far the tables were only
-   made in a temporary folder there (`/tmp/provexp-tables-partial`), so `6-results/tables/` is still
-   the one of 2026-12-14. Check that no row already in Table 3 changes (none did in the temporary
-   one), and that `ran` lists the same attacks for all three.
-4. Fill in Tian et al.'s two missing cells in `docs/literature-defenses.md`: MAB-Malware and Beyond
-   (at most 15).
-5. Show the user the three final rows. Nothing enters the manuscript before the runs finish (user,
-   2026-12-18), and the numbers stay provisional until the Table 3 rerun (decision 26), so confirm
-   with the user before adding the rows. Text proposed, not yet approved: one short paragraph saying
-   that each defense helps against the edits it was built for or trained on, and that an attack
-   using other edits gets past it.
+| Detector | TPR 1% | TPR 0.1% | None | Add. | Full | Beyond |
+|---|---|---|---|---|---|---|
+| PAD | 94.7 | 83.9 | 906 | 232 | 14 | 13 |
+| Density boosting | 97.8 | 90.4 | 956 | 331 | 15 | 15 |
+| ERDALT | 72.4 | 28.9 | 598 | 29 | 6 | 5 |
+
+Per attack, with caveats (PAD's 0.1% cell among them): `docs/literature-defenses.md`, "Results: PAD,
+density boosting and ERDALT against every attack".
+
+The numbers are provisional until the Table 3 rerun (decision 26), so confirm with the user before
+adding the rows. Text proposed, not yet approved: one short paragraph saying that each defense helps
+against the edits it was built for or trained on, and that an attack using other edits gets past it.
+Adding the rows also touches Appendix E, which shows ERDALT today, and the per-attack table there.
 
 Compare toolkit results only within one machine: GAMMA's donor order depends on it. All three
 defenses' toolkit runs are tigris's.
