@@ -109,6 +109,41 @@ Derived-Sums and the unconstrained detector) are attacked again, and adversarial
 from the chosen unconstrained setting. The price list (`tab:ember:price`) is retrained with
 Derived-Sums' chosen setting.
 
+### A2: training settings and where the cost lies (approved by the user, 2026-12-19; decision 29)
+
+**What the sweep already says.** Validation picks one setting for all three detectors: up to 10,000
+trees, feature fractions 1, and the intermediate method where there are constraints. No run hit the
+tree limit. For Unconstrained and Derived-Additions the choice is close to a tie. On the paper's new
+table (`fill-exports-image`, five seeds) Derived-Sums detects 93.4% of the test malware at 1% FPR
+(sd 0.09) and 80.4% at 0.1% (sd 0.40). Unconstrained (one run) detects 98.3% and 93.6%, so the
+guarantee costs about 4.9 and 13.2 points.
+
+**Step 1, `4-detectors/seeds`.** First 256 leaves per tree instead of 64, for Unconstrained and
+Derived-Sums, one run each (tasks 20-21). More trees add up more small rules, while more leaves let
+one rule combine more features. The user doubts that it matters when there are already more trees.
+No rule is fixed in advance: read both rates, validation first, next to the spread over seeds, the
+training time and the gap between the two detectors. Then five seeds each of Unconstrained and
+Derived-Additions (tasks 11-19), with the leaves chosen. Table 3 uses seed 0.
+
+**Step 2, `4-detectors/price-list/breakdown.sh`.** 13 variants of Derived-Sums on the new table,
+three seeds each:
+- one operation or group left out: `imp`, `ext`, `dos`, `hdr`, `chk`, `ren`, `ent`, the overwrites;
+- one feature group's constraints lifted: import buckets, byte and string content, exports (this
+  accounts for the cost; these are not sound detectors);
+- the import buckets, the entry write and the overwrites lifted together; and the two-sided features
+  dropped with nothing constrained.
+
+*Why groups of features.* On the new table every operation that adds bytes can complete an
+incomplete file's import table, so all six raise the 1,282 import buckets. Leaving out import
+addition lifts no constraint on them. Section 6.4's 3.8 points for import addition, and its reason,
+hold only on the old table.
+
+**What I expect.** Import buckets, the entry write and the checksum still lead, each at about half
+its old cost. **Against us:** the three together recover little of the cost. It is then spread out,
+and section 6.4's claim that a few operations cause most of it is wrong.
+
+**After both:** Table 3 is rerun once (decision 26). Finer constraints stay out (decision 18).
+
 ### The population hole (approved by the user, 2026-12-14)
 
 **Approach.** Leaving the population takes an edit outside the threat model (closure), and what it

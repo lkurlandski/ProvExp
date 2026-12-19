@@ -545,3 +545,9 @@ task touches one of them; do not read it every session.
 - Dropped, with reasons, in `docs/graveyard.md`: explanation provenance (2026-10-22) and A'
   (2026-11-02). Coupling (old claim C2) and reachable regions (C3) were left out of the paper on
   2026-11-02 (the paper mock); the region's soundness survives inside A (run 111).
+
+29. **The price: settle the training, then break down the cost, then rerun Table 3 (user,
+    2026-12-19).** The plan is in `docs/evaluation-plan.md`, A2. The user left the 256-leaf test to
+    Claude's judgment, and does not want hard decision rules set in advance: the results are read
+    together and weighed as a whole. The cost breakdown moves to the new direction table and, for
+    the import buckets, from operations to feature groups.

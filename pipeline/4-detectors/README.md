@@ -19,5 +19,8 @@ Plain names in `src/provexp/registry.py`: `unconstrained`, `monotone-features`, 
 - `sweep/`: model selection for the LightGBM detectors (unconstrained, Derived-Sums,
   Derived-Additions): tree budget with early stopping, and LightGBM's monotone methods; one
   configuration per detector chosen on validation (decision 18).
-- `price-list/`: detectors with one operation's declaration left out: the price of soundness per
+- `seeds/`: Table 3's LightGBM detectors with several seeds, and with 256 leaves per tree.
+- `price-list/`: `breakdown.sh`, where Derived-Sums' cost lies on the paper's new direction table
+  (three seeds per variant). `run.sh`, the earlier one-seed version on the old table:
+  detectors with one operation's declaration left out: the price of soundness per
   operation. Paper: §5.4.

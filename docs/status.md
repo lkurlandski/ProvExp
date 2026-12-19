@@ -22,17 +22,17 @@ the manuscript.
 
 ## Next
 
-PAD, density boosting and ERDALT are in Table 3, and none holds (6 to 15 of 1,000 files kept under
-full). That track is done for now. Proposed next: the price of the guarantee
-(`docs/resume-prompt-pivot.md`, priority 2), then one Table 3 rerun.
+The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. Two training runs are
+on tigris (job 1459884). Then seeds, the cost breakdown, and one Table 3 rerun. The defenses track
+is done for now: PAD, density boosting and ERDALT are in Table 3, and none holds.
 
 Other limitations come later. Undecided proposals:
 `docs/resume-prompt-pivot.md`.
 
 ## Waiting on the user
 
-- When to retrain the detectors with the improved settings (decision 26; the cost falls from 8.8 to
-  4.7 points at 1% FPR) and rerun Table 3: a session of its own.
+- When to rerun Table 3 with the improved settings (decision 26; the cost falls from 8.8 to about
+  4.9 points at 1% FPR).
 - Whether the 0.1% FPR cells stay in Table 3 (if so, Either may need its own 0.1% thresholds).
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
