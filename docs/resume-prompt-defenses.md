@@ -15,26 +15,18 @@ probably follow, so make the next one cheap to add).
 The papers were weighed by venue, impact and date; the user wants that balance for later additions
 too. Moving ERDALT up changes part of decision 17. Recorded as decision 28.
 
-## Start here: the three rows wait for the user
+## State: done for now (2026-12-19)
 
-All attacks on PAD, Tian et al. and ERDALT are done, and `6-results/tables/` on the workstation
-(`gcis-mkwics-rl.gccis.rit.edu`, `/scratch/lk3591/provexp/scaleup/`) was remade with them on
-2026-12-19. No other detector's row changed, and the three faced the same attacks. The rows, in
-Table 3's columns (none is certified):
+The three rows are in Table 3 (section 6.2), with a short description in 6.1, one paragraph in 6.2,
+and their counts in Appendix E's per-attack table (user: the minimum, the rest in a writing
+session). Results and caveats: `docs/literature-defenses.md`, "Results: PAD, density boosting and
+ERDALT against every attack". The tables are in `6-results/tables/` on the workstation
+(`gcis-mkwics-rl.gccis.rit.edu`, `/scratch/lk3591/provexp/scaleup/`).
 
-| Detector | TPR 1% | TPR 0.1% | None | Add. | Full | Beyond |
-|---|---|---|---|---|---|---|
-| PAD | 94.7 | 83.9 | 906 | 232 | 14 | 13 |
-| Density boosting | 97.8 | 90.4 | 956 | 331 | 15 | 15 |
-| ERDALT | 72.4 | 28.9 | 598 | 29 | 6 | 5 |
-
-Per attack, with caveats (PAD's 0.1% cell among them): `docs/literature-defenses.md`, "Results: PAD,
-density boosting and ERDALT against every attack".
-
-The numbers are provisional until the Table 3 rerun (decision 26), so confirm with the user before
-adding the rows. Text proposed, not yet approved: one short paragraph saying that each defense helps
-against the edits it was built for or trained on, and that an attack using other edits gets past it.
-Adding the rows also touches Appendix E, which shows ERDALT today, and the per-attack table there.
+What is left, none of it urgent:
+- The numbers are provisional until the Table 3 rerun (decision 26). ERDALT is retrained then.
+- The shared loader below would make that rerun, and each further defense, cheaper.
+- Further defenses, if the user wants them: the procedure is below.
 
 Compare toolkit results only within one machine: GAMMA's donor order depends on it. All three
 defenses' toolkit runs are tigris's.

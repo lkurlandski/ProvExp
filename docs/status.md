@@ -5,7 +5,7 @@ Updated 2026-12-19. At most 500 words; rewritten each session.
 ## Where things stand
 
 **Manuscript.** Sections 2-7 and Appendices A-E are drafted, and every number is from the scale-up.
-Section 6 evaluates a defense (decision 17) around Table 3: six detectors, with attack columns by
+Section 6 evaluates a defense (decision 17) around Table 3: nine detectors, with attack columns by
 threat model. The introduction, discussion, abstract, ethics and open science are empty, and come
 last.
 
@@ -22,8 +22,9 @@ the manuscript.
 
 ## Next
 
-`docs/resume-prompt-defenses.md`: PAD, density boosting and ERDALT are attacked, and none holds (14,
-15 and 6 of 1,000 files kept under full). The tables are remade. The user decides on the three rows.
+PAD, density boosting and ERDALT are in Table 3 with minimal text, and none holds (14, 15 and 6 of
+1,000 files kept under full). That track is done for now. Proposed next, for the user to decide: the
+price of the guarantee (`docs/resume-prompt-pivot.md`, priority 2), then one Table 3 rerun.
 
 Other limitations come later. Undecided proposals:
 `docs/resume-prompt-pivot.md`.

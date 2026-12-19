@@ -33,13 +33,13 @@ dominates. The attacks use only the malicious files, and every detector is attac
 1,000.
 
 \subsubsection{Detectors}
-We compare six detectors. Our baseline, the \emph{unconstrained} detector, is trained on EMBER's
-features without any adversarial hardening. Two defenses from prior work make a detector robust
-without constraining it, one by training on adversarial examples and one by averaging its scores
-over random deletions, and three are built from our derived table. All classifiers are
-LightGBM~\cite{ke2017lightgbm} gradient-boosted decision trees. We tune each detector's threshold at
-a 1\% false-positive rate on the benign validation files and report its true-positive rate (TPR)
-over the malicious files in the test set, at that rate and at 0.1\%.
+We compare nine detectors. Our baseline, the \emph{unconstrained} detector, is trained on EMBER's
+features without any adversarial hardening. Five are defenses from prior work, and three are built
+from our derived table. PAD, density boosting, and ERDALT are neural networks, as their authors
+built them, and all other classifiers are LightGBM~\cite{ke2017lightgbm} gradient-boosted decision
+trees. We tune each detector's threshold at a 1\% false-positive rate on the benign validation files
+and report its true-positive rate (TPR) over the malicious files in the test set, at that rate and
+at 0.1\%.
 
 \emph{Adversarial retraining}~\cite{tong2019improving} attacks the detector, adds the attack's
 outputs to its training malware, and retrains it, round after round. Like Tong et al., we start from
@@ -56,6 +56,16 @@ detector averages the unconstrained detector's scores over 100 copies, each miss
 those bytes. Its certificate covers a bounded number of byte edits within these regions, whereas
 every attack below edits the headers, the sections, or the imports, so it certifies no file against
 them.
+
+The other three defenses work on the features. \emph{PAD}~\cite{li2023pad} trains a malware detector
+together with a second network that recognizes adversarial examples, both against attacks that
+perturb the features directly, and flags a file if either network does. \emph{Density
+boosting}~\cite{tian2025density} merges rare feature values into common ones and trains on copies of
+the files in which some features take rare values, so that the detector also learns in the sparse
+regions that an attack can otherwise exploit. \emph{ERDALT}~\cite{gimenez2025certifiably} places a
+learned layer before a monotone network and trains it so that the feature changes of observed
+attacks, here the eight toolkit attacks, do not lower its output. We train all three with their
+authors' released code, adapted to our data.
 
 The three detectors from the extractor are monotone with respect to our derived table, and differ in
 their threat models (\Cref{sec:instances:catalogue}). \emph{Derived-Sums} is built for the full
@@ -74,10 +84,10 @@ each detector's threshold is stricter than when it stands alone.
 We call a file \emph{certified} for a detector if the detector detects it and the file lies in the
 population (\Cref{sec:instances:population}), where, by Corollary~\ref{cor:fw:robustness}, no
 sequence of edits in the threat model lowers its score. For Either flags, the Derived-Sums half must
-detect the file at its stricter threshold. Appendix~\ref{sec:attacks:others} evaluates six more
+detect the file at its stricter threshold. Appendix~\ref{sec:attacks:others} evaluates five more
 defenses, which learn how edits move the features from hand analysis or from observed edits, among
-them the monotone detectors of Gimenez et al.~\cite{gimenez2025certifiably}. Our attacks leave none
-of them more than 143 of the 1,000 malware.
+them the other two monotone detectors of Gimenez et al.~\cite{gimenez2025certifiably}. Our attacks
+leave none of them more than 143 of the 1,000 malware.
 
 \subsubsection{Attacks}
 To attack the models, we start with the 1,000 malicious files from the audit set. Of these, a file
@@ -99,13 +109,13 @@ entries, and zero the checksum. A multi-armed bandit learns, across the files it
 actions and which benign content lead to evasion. We omit its eighth action, code randomization,
 which lies outside our threat model (\Cref{sec:instances:catalogue}). The third is a custom
 white-box \emph{adaptive} attack in the spirit of Tramèr et al.~\cite{tramer2020adaptive}. It uses
-the detector's trees to choose its edits, combines any operations it is allowed
-(\Cref{tab:instances:catalogue}), and scores up to 5,000 candidate files for each malware. Against
-Either flags, it lowers whichever of the two scores lies further above its threshold. Against
-smoothing, it scores 10 copies of each candidate, and we count an evasion only if the detector's
-own 100 copies miss the file. The toolkit attacks score feature vectors, which the smoothed detector
-does not take, so we do not run them against it. Appendix~\ref{sec:attacks} gives the attacks'
-hyperparameters and implementation details.
+the detector's trees, or a neural network's sensitivity to each feature, to choose its edits,
+combines any operations it is allowed (\Cref{tab:instances:catalogue}), and scores up to 5,000
+candidate files for each malware. Against Either flags, it lowers whichever of the two scores lies
+further above its threshold. Against smoothing, it scores 10 copies of each candidate, and we count
+an evasion only if the detector's own 100 copies miss the file. The toolkit attacks score feature
+vectors, which the smoothed detector does not take, so we do not run them against it.
+Appendix~\ref{sec:attacks} gives the attacks' hyperparameters and implementation details.
 
 We group the attacks by the threat model their edits stay within, so that each detector meets
 attacks both inside and outside its guarantee. The \emph{additions} attacks are padding, GAMMA
@@ -138,6 +148,9 @@ further file of Derived-Sums and 24 further files of adversarial retraining, whi
     Unconstrained          & 97.4 & 91.5 & 953 & 349 & 20 & 19 & 0 \\
     Adv.\ retraining       & 97.3 & 91.2 & 954 & 840 & 387 & 382 & 0 \\
     Smoothing              & 91.6 & 82.5 & 868 & 475 & 46 & 45 & 0 \\
+    PAD                    & 94.7 & 83.9 & 906 & 232 & 14 & 13 & 0 \\
+    Density boosting       & 97.8 & 90.4 & 956 & 331 & 15 & 15 & 0 \\
+    ERDALT                 & 72.4 & 28.9 & 598 & 29 & 6 & 5 & 0 \\
     \midrule
     Derived-Sums           & 88.6 & 70.6 & 817 & \textbf{817} & \textbf{817} & \textbf{817} & 714 \\
     Derived-Additions      & 95.0 & 85.5 & 917 & \textbf{917} & 16 & 16 & 800 \\
@@ -146,10 +159,10 @@ further file of Derived-Sums and 24 further files of adversarial retraining, whi
   \end{tabular*}
 \end{table}
 
-\Cref{tab:eval:main} gives each detector's detection before and after the attacks. The defenses that
-do not constrain their detector lose much of what they detect. Our attacks evade the unconstrained
-detector on 933 of the 953 malware it detects, and the additions attacks alone on 604. Nearly all of
-the evasions use the entry write, with which malware can carry a benign program's certificate
+\Cref{tab:eval:main} gives each detector's detection before and after the attacks. The defenses from
+prior work lose much of what they detect. Our attacks evade the unconstrained detector on 933 of the
+953 malware it detects, and the additions attacks alone on 604. Nearly all of the evasions use the
+entry write, with which malware can carry a benign program's certificate
 (\Cref{sec:instances:catalogue}), and 192 need no other edit. MAB-Malware, which has no such edit,
 still evades the unconstrained detector on 151. Derived-Sums keeps all 817 of the malware it
 detects, against every attack, and Derived-Additions keeps all 917 of its own against the additions
@@ -175,6 +188,14 @@ only 475 of the 868 malware it detects, and the full attacks only 46. The adapti
 evades it on 820, after a median of 420 candidates. Smoothing also costs detection, 5.8 points at a
 1\% false-positive rate, two thirds of what the guarantee costs Derived-Sums
 (\Cref{sec:eval:price}).
+
+\paragraph{PAD, density boosting, and ERDALT} Each of these defenses resists some published attacks
+better than the unconstrained detector does, but the adaptive attack evades all three on nearly
+every file they detect. GAMMA imports evades the unconstrained detector on 523 files, density
+boosting on 442, PAD on 221, and ERDALT, which learned from that attack, on none. The adaptive
+attack evades them on 935 of 956, 892 of 906, and 592 of 598. ERDALT also detects the least malware
+before any attack. PV, the simpler of Gimenez et al.'s two defenses that learn from observed
+attacks, keeps more malware than ERDALT, 53 files against 5 (Appendix~\ref{sec:attacks:others}).
 
 \subsection{The Certificate Holds}
 \label{sec:eval:certificate}

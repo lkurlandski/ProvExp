@@ -14,6 +14,9 @@ Appendix E.2 (*Constraints Written by Hand*). The next round of experiments is b
 2. Appendix E needs its own pass. E.2 (hand analysis) and E.4 (*Defenses That Learn from Edits*,
    with Table 8, the former Table 4) were moved there mechanically from the old section 6. The
    per-attack table now has Table 3's detectors first.
+   PAD, density boosting and ERDALT joined Table 3 with minimal text (2026-12-19). Still to write:
+   how PAD and density boosting were adapted to our data (nothing in Appendix E yet; notes in
+   `docs/literature-defenses.md`), and whether ERDALT's row stays in Table 8 as well.
 3. Section 4's TODO on training on the sums (`_d2_detectors.tex`). Section 4's last paragraph still
    says section 6 measures "both costs for each source", which no longer describes section 6.
 4. The introduction, discussion and abstract come last.

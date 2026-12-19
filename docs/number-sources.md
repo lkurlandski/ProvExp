@@ -334,6 +334,11 @@ and median 420, Either's 177, test-set certified counts: docs/resume-prompt-pivo
 far". Unconstrained's entry-write and MAB counts (933, 192, 151) and Derived-Sums' 26 MAB drops are
 the earlier protocol's, unchanged (same detector, same attacks).
 
+SCALE-UP, provisional until the Table 3 rerun (decision 26): the PAD, density boosting and ERDALT
+rows are 6-results/tables of 2026-12-19, main_table.csv and still_detected.csv (as above). PAD's
+83.9% at 0.1% FPR refits both thresholds for that rate (docs/literature-defenses.md, "Read: Li et
+al. 2023"); detection.csv's 87.6% does not.
+
 ## _g_related_work.tex
 
 **Monotone and verified detectors**
