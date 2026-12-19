@@ -22,9 +22,9 @@ the manuscript.
 
 ## Next
 
-PAD, density boosting and ERDALT are in Table 3 with minimal text, and none holds (14, 15 and 6 of
-1,000 files kept under full). That track is done for now. Proposed next, for the user to decide: the
-price of the guarantee (`docs/resume-prompt-pivot.md`, priority 2), then one Table 3 rerun.
+PAD, density boosting and ERDALT are in Table 3, and none holds (6 to 15 of 1,000 files kept under
+full). That track is done for now. Proposed next: the price of the guarantee
+(`docs/resume-prompt-pivot.md`, priority 2), then one Table 3 rerun.
 
 Other limitations come later. Undecided proposals:
 `docs/resume-prompt-pivot.md`.
