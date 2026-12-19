@@ -35,8 +35,11 @@ the others took 2.3 to 2.9 h).
    one), and that `ran` lists the same attacks for all three.
 4. Fill in Tian et al.'s two missing cells in `docs/literature-defenses.md`: MAB-Malware and Beyond
    (at most 15).
-5. Show the user the three rows and what goes in the text. The numbers are provisional until the
-   Table 3 rerun, so ask before anything enters the manuscript.
+5. Show the user the three final rows. Nothing enters the manuscript before the runs finish (user,
+   2026-12-18), and the numbers stay provisional until the Table 3 rerun (decision 26), so confirm
+   with the user before adding the rows. Text proposed, not yet approved: one short paragraph saying
+   that each defense helps against the edits it was built for or trained on, and that an attack
+   using other edits gets past it.
 
 Compare toolkit results only within one machine: GAMMA's donor order depends on it. All three
 defenses' toolkit runs are tigris's.
