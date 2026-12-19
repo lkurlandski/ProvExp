@@ -42,8 +42,8 @@ Work out its cost and get the user's approval first. It includes:
   leaves, Derived-Sums is `seeds/fill-exports-image-seed0`, the model that the attack on incomplete
   files already ran on (decision 27).
 - Adversarial retraining from the new unconstrained detector, with more than ten rounds (it was
-still
-  improving), smoothing, and PAD, density boosting and ERDALT (`docs/resume-prompt-defenses.md`).
+  still improving), smoothing, and PAD, density boosting and ERDALT
+  (`docs/resume-prompt-defenses.md`).
 - First, with the user's approval, one shared loader for all defenses (same file, "Improving the
   code for existing defenses").
 
