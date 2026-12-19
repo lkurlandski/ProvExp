@@ -518,3 +518,44 @@ Appendix E. Why the attacks were submitted on today's model: `docs/resume-prompt
   after each of `cert_entry`, `debug_entry` and `image_size`; the plain search evaded 13 of the same
   14. `debug_entry` alone evades 3. The toolkit after `image_size` evades 0 of 10 detected files;
   two outputs below the threshold, both of `00ea5241`, are broken files and do not count.
+
+## Results: PAD, density boosting and ERDALT against every attack (2026-12-18)
+
+Audit malware still detected, of 1,000, at 1% FPR; each column includes the attacks before it, as in
+Table 3. Provisional until the Table 3 rerun. Source: `scaleup_tables.py` on all the outputs.
+
+| Detector | TPR 1% | None | Additions | Full | Beyond |
+|---|---|---|---|---|---|
+| Unconstrained (Table 3) | 97.4 | 953 | 349 | 20 | 19 |
+| PAD | 94.7 | 906 | 232 | 14 | 13 |
+| Density boosting | 97.8 | 956 | 331 | 15 | at most 15 (MAB-Malware running) |
+| ERDALT | 72.4 | 598 | 29 | 6 | 5 |
+| Derived-Sums (Table 3) | 88.6 | 817 | 817 | 817 | 817 |
+
+Files evaded by each attack, of those detected (invalid outputs do not count):
+
+| Attack | PAD (906) | Density (956) | ERDALT (598) |
+|---|---|---|---|
+| Adaptive, full | 892 | 935 | 592 |
+| Adaptive, additions only | 649 | 495 | 569 |
+| Adaptive after `cert_entry` | 882 | 921 | 588 |
+| Adaptive after `debug_entry` | 881 | 926 | 587 |
+| Adaptive after `image_size` | 892 | 933 | 592 |
+| MAB-Malware | 107 | running (job 1454259) | 426 |
+| Toolkit | 319 | 471 | 3 |
+| Toolkit after `image_size` | 319 | 470 | 3 |
+
+- *None holds.* Under additions all three keep fewer files than the unconstrained detector (349),
+  and under full, 6 to 15 against its 20.
+- PAD's adaptive count is 892, not the 893 noted above: one evading output is not a valid file. The
+  `cert_entry` and `debug_entry` runs leave out 11 files (PAD, density) and 4 (ERDALT).
+- *Single edits that evade.* The entry write alone evades density boosting on 212 files and ERDALT
+  on 92 (the unconstrained detector: 192). Appending alone evades ERDALT on 80, renaming on 62.
+- *MAB-Malware and ERDALT.* 425 of the 426 minimal evasions are section renames only, an edit that
+  none of the toolkit attacks ERDALT learned from makes. Against PAD it mostly appends and renames.
+- *The toolkit* evades PAD and density boosting mainly through GAMMA imports (221 and 442 files; the
+  unconstrained detector 523).
+- *0.1% FPR.* PAD's 83.9% refits the thresholds of f and g for that rate. `detection.csv` says 87.6%
+  because it moves one threshold on the score fitted at 1%, at 0.17% test FPR. Either flags has the
+  same question. ERDALT's scores lie close together (median margin 0.06 logits), so at 0.1% it
+  detects 28.9% of the test malware and 77 of the audit set.

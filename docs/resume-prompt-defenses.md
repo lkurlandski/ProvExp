@@ -15,79 +15,31 @@ probably follow, so make the next one cheap to add).
 The papers were weighed by venue, impact and date; the user wants that balance for later additions
 too. Moving ERDALT up changes part of decision 17. Recorded as decision 28.
 
-## Start here: analyze PAD, Tian et al. and ERDALT together
+## Start here: one attack left, then report
 
-Every attack on the three is finished (PAD) or submitted (2026-12-18). The next task is to collect
-the results, get their Table 3 cells, and tell the user what they mean.
+The results of PAD, Tian et al. and ERDALT are in `docs/literature-defenses.md` ("Results: PAD,
+density boosting and ERDALT against every attack"). None of the three holds: under the full threat
+model they keep 14, 15 and 6 files of 1,000. All attacks are done and copied to the workstation with
+matching checksums, except MAB-Malware on Tian et al. (tigris job 1454259_0, running on 2026-12-18;
+the others took 2.3 to 2.9 h).
 
-**1. Check the jobs** (on tigris):
+1. Check it: `sacct -M tigris -X -j 1454259 -o JobID,State,Elapsed`. If it failed, read
+   `artifacts/scaleup/5-attacks/mab-malware/logs/mab-ours-density.log` before resubmitting.
+2. On tigris, copy `results.parquet`, `table.json` and `unreadable.parquet` from
+   `artifacts/scaleup/5-attacks/mab-malware/ours-density/` to the same place on the workstation
+   (`gcis-mkwics-rl.gccis.rit.edu`, `/scratch/lk3591/provexp/scaleup/`). Leave out `work/`, which
+   holds malware. Compare checksums.
+3. On the workstation: `PARTS=tables bash pipeline/6-results/run.sh`. So far the tables were only
+   made in a temporary folder there (`/tmp/provexp-tables-partial`), so `6-results/tables/` is still
+   the one of 2026-12-14. Check that no row already in Table 3 changes (none did in the temporary
+   one), and that `ran` lists the same attacks for all three.
+4. Fill in Tian et al.'s two missing cells in `docs/literature-defenses.md`: MAB-Malware and Beyond
+   (at most 15).
+5. Show the user the three rows and what goes in the text. The numbers are provisional until the
+   Table 3 rerun, so ask before anything enters the manuscript.
 
-    sacct -X -j 1454257,1454258,1454259,1454260,1454396,1454397,1454398 \
-      -o JobID,JobName%20,State,Elapsed
-
-| Job | Attack | Output, under `artifacts/scaleup/5-attacks/` |
-|---|---|---|
-| 1454257_0-39 | Tian, adaptive: plain and after the 3 writes | `adaptive/<escape>/shard-*-density/` |
-| 1454258_0-9 | Tian, adaptive, additions only | `adaptive/M_add/none/shard-*-density/` |
-| 1454259_0 | Tian, MAB-Malware | `mab-malware/ours-density/` |
-| 1454260_0-1 | Tian, toolkit: plain, after `image_size` | `toolkit/main/density/`, `toolkit/escape/image_size-density/` |
-| 1454396_0-29 | ERDALT, adaptive after the 3 writes | `adaptive/<escape>/shard-*-erdalt/` |
-| 1454397_0-9 | ERDALT, adaptive, additions only | `adaptive/M_add/none/shard-*-erdalt/` |
-| 1454398_0 | ERDALT, toolkit after `image_size` | `toolkit/escape/image_size-erdalt/` |
-
-The 3 writes are `cert_entry`, `debug_entry` and `image_size`. If jobs are still waiting, say so and
-stop. If one failed, read its log before resubmitting: finished shards are skipped.
-
-**2. Check the results.** Every task says COMPLETED. `lost.parquet` is empty, or its files are
-reported. Detected files: 956 for Tian (plain shards) and 598 for ERDALT (additions shards); an
-escape leaves out the files it does not apply to.
-
-**3. Bring them together on the workstation** (`gcis-mkwics-rl.gccis.rit.edu`), which alone has
-PAD's adaptive results. Copy the directories above to `/scratch/lk3591/provexp/scaleup/5-attacks/`,
-without `mab-malware/ours-density/work/`, which holds malware. Compare checksums. ERDALT's three
-earlier attacks (plain adaptive, toolkit, MAB-Malware) must be there too: they sit beside the other
-detectors' in the untagged directories.
-
-**4. Make the cells:** `PARTS=tables bash pipeline/6-results/run.sh`. They are in
-`6-results/tables/main_table.csv`, and each attack's in `still_detected.csv`. Check that `ran` lists
-the same attacks for all three, and that the rows already in Table 3 have not changed. The column
-`other_edits` (Beyond) reads `image_size` only: report the runs after `cert_entry` and `debug_entry`
-from `still_detected.csv`.
-
-**5. Analyze.** Files that evade, of those detected at 1% FPR (known so far):
-
-| | PAD | Tian et al. | ERDALT |
-|---|---|---|---|
-| Detected, of 1,000 | 906 | 956 | 598 |
-| Adaptive, full threat model | 893 (98.6%) | 188 of the first 193 | 592 (99.0%) |
-| Adaptive, additions only | 649 (71.6%) | ? | ? |
-| Adaptive after `cert_entry` | 883 of 895 | ? | ? |
-| Adaptive after `debug_entry` | 881 of 895 | ? | ? |
-| Adaptive after `image_size` | 893 (98.6%) | ? | ? |
-| MAB-Malware | 107 (11.8%) | ? | 426 (71.2%) |
-| Toolkit | 319 (35.2%) | ? | 3 (0.5%) |
-| Toolkit after `image_size` | 319, the same files | ? | ? |
-
-Questions to answer, in plain words:
-- *Does any of them hold?* Compare files kept, out of 1,000, with Derived-Sums (817 under every
-  attack), Either flags (771) and adversarial retraining (387 under full). If one keeps about as
-  many as Either flags, that counts against our claim and is reported.
-- *Does any hold against additions only?* Compare with Derived-Additions (917 of 917) and the
-  unconstrained detector (349 kept). Expected for ERDALT before its smoke test: 150 to 400 kept.
-  The smoke test (13 of 14 evade) suggests far fewer.
-- *Do the writes matter?* Expected: almost the same as the plain runs, for all three. Raising
-  the image size barely moves Tian's scores.
-- *Which attack evades which defense, and why?* PAD falls to the toolkit more than to MAB-Malware,
-  ERDALT the other way round: it learned from the toolkit's outputs.
-- *What does each cost in detection?* Test TPR, 1% and 0.1% FPR: PAD 94.7 and 83.9, Tian 97.8 and
-  90.4, ERDALT 72.4 at 1% (Appendix E).
-
-Compare toolkit results only within one machine (GAMMA's donor order depends on it; see
-`docs/literature-defenses.md`). All of the toolkit runs to compare here are tigris's.
-
-**6. Report and record.** Show the user the three rows, what they mean, and what goes in the text.
-Put the numbers in `docs/literature-defenses.md`. They are provisional until the Table 3 rerun, so
-ask before anything enters the manuscript.
+Compare toolkit results only within one machine: GAMMA's donor order depends on it. All three
+defenses' toolkit runs are tigris's.
 
 ## The three defenses
 
