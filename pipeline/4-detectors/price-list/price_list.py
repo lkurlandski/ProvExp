@@ -6,7 +6,13 @@ group of operations), and the table of their test metrics.
 `op_<op>_pre`), composes each variant's threat model with `a_directions.direction`, and writes
 `{variant}.neutralize.txt` and `{variant}.monotone.tsv` as `a_directions.py` does. It checks that the full catalogue
 reproduces the table's own `M_full_pre` column and the files training used, and skips variants whose training inputs
-equal the full catalogue's. `table` prints AUC and TPR at 1% and 0.1% FPR for the trained models.
+equal the full catalogue's. With `--breakdown` it adds variants that lift the monotone constraints of a group of
+features (`FREED`): they account for where the cost lies and are not sound detectors. They are needed on the tables that
+cover incomplete files, where every operation that adds bytes can complete an import table, so that leaving out import
+addition alone lifts no constraint on the import buckets.
+
+`table` prints AUC and TPR at 1% and 0.1% FPR for the trained models. A label given several times (one model per
+seed) becomes one row with the mean and the standard deviation.
 """
 
 from __future__ import annotations
@@ -33,6 +39,14 @@ __all__ = ["variants", "derive", "table"]
 
 # Operations that overwrite header bytes in place (the DOS header and stub, header fields, the checksum).
 OVERWRITES = ("dos", "hdr", "chk")
+
+# `--breakdown`: variant -> (the operations left out, the feature groups whose monotone constraints are lifted).
+FREED: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
+    "free-imports": ((), ("imports",)),
+    "free-content": ((), ("body_byteentropy", "body_histogram", "body_strings")),
+    "free-exports": ((), ("exports", "exports_split")),
+    "free-imports-no-ent-overwrites": (("ent", *OVERWRITES), ("imports",)),
+}
 
 
 def variants() -> dict[str, tuple[str, ...]]:
@@ -62,7 +76,7 @@ def _files(rows: list[dict[str, str]], ops: tuple[str, ...]) -> tuple[list[str],
     return drop, mono
 
 
-def derive(directions: Path, reference: Path, outdir: Path) -> list[str]:
+def derive(directions: Path, reference: Path, outdir: Path, breakdown: bool = False) -> list[str]:
     """
     Write the training inputs of every variant that differs from the full catalogue.
 
@@ -70,6 +84,8 @@ def derive(directions: Path, reference: Path, outdir: Path) -> list[str]:
         directions: a `directions_sums.csv` with `op_<op>_pre` and `M_full_pre` columns.
         reference: the directory holding the `M_full-pre.{neutralize.txt,monotone.tsv}` training used.
         outdir: where the variants' files go.
+        breakdown: also write the variants of `FREED`, and `droponly` (the full catalogue's two-sided features
+            dropped, nothing constrained: an empty monotone file).
 
     Returns:
         The variants written, the full catalogue first.
@@ -87,8 +103,16 @@ def derive(directions: Path, reference: Path, outdir: Path) -> list[str]:
         raise RuntimeError(f"The composed full catalogue differs from {reference}'s training inputs")
     outdir.mkdir(parents=True, exist_ok=True)
     written, summary = [], {}
-    for name, ops in variants().items():
-        drop, mono = _files(rows, ops)
+    inputs = {name: _files(rows, ops) for name, ops in variants().items()}
+    if breakdown:
+        for name, (without, groups_freed) in FREED.items():
+            drop, mono = _files(rows, tuple(o for o in OPS if o not in without))
+            kept = [m for m in mono if m.split(":")[0] not in groups_freed]
+            if len(kept) == len(mono):
+                raise RuntimeError(f"{name}: no monotone feature in {groups_freed}")
+            inputs[name] = (drop, kept)
+        inputs["droponly"] = (full_drop, [])
+    for name, (drop, mono) in inputs.items():
         if name != "M_full" and drop == full_drop and mono == full_mono:
             print(f"{name}: same training inputs as M_full, skipped")
             continue
@@ -125,18 +149,29 @@ def _metrics(model: Path, protocol: str = "pilot") -> dict[str, Any]:
 
 def table(models: list[tuple[str, Path]], out: Path, protocol: str = "pilot") -> None:
     """Print and save the metrics of each (label, model directory), with the TPR difference from the first."""
-    rows = []
+    runs: dict[str, list[dict[str, Any]]] = {}
     for label, path in models:
         if not (path / "metrics.json").exists():
             print(f"{label}: missing ({path})")
             continue
-        rows.append({"variant": label, **_metrics(path, protocol)})
+        runs.setdefault(label, []).append(_metrics(path, protocol))
+    rows: list[dict[str, Any]] = []
+    for label, found in runs.items():
+        row: dict[str, Any] = {"variant": label}
+        for key in ("auc", "tpr_1", "tpr_01"):
+            row[key] = float(np.mean([m[key] for m in found])) if len(found) > 1 else found[0][key]
+        if len(found) > 1:
+            row |= {"models": len(found)}
+            row |= {f"{key}_sd": float(np.std([m[key] for m in found], ddof=1)) for key in ("tpr_1", "tpr_01")}
+        rows.append(row)
     base = rows[0]["tpr_1"] if rows else 0.0
     print(f"{'variant':28s} {'AUC':>7s} {'TPR@1%':>7s} {'vs first':>8s} {'TPR@0.1%':>8s}")
     for r in rows:
         r["delta_tpr_1"] = r["tpr_1"] - base
         print(f"{r['variant']:28s} {r['auc']:7.4f} {100 * r['tpr_1']:6.1f}% {100 * r['delta_tpr_1']:+7.1f} "
-              f"{100 * r['tpr_01']:7.1f}%")
+              f"{100 * r['tpr_01']:7.1f}%"
+              + (f"  ({r['models']} seeds; sd {100 * r['tpr_1_sd']:.2f}, {100 * r['tpr_01_sd']:.2f})"
+                 if "models" in r else ""))
     out.write_text(json.dumps(rows, indent=2) + "\n")
 
 
@@ -151,6 +186,7 @@ def main() -> None:
     p.add_argument("--directions", type=Path, required=True)
     p.add_argument("--reference", type=Path, required=True)
     p.add_argument("--outdir", type=Path, required=True)
+    p.add_argument("--breakdown", action="store_true", help="also the variants that lift a feature group's constraints")
     p = sub.add_parser("table")
     p.add_argument("--model", action="append", required=True, help="label=path, the first is the baseline")
     p.add_argument("--out", type=Path, required=True)
@@ -158,7 +194,7 @@ def main() -> None:
                    help="pilot: TPR from the test ROC; scaleup: at the thresholds set on the validation split.")
     args = parser.parse_args()
     if args.command == "derive":
-        derive(args.directions, args.reference, args.outdir)
+        derive(args.directions, args.reference, args.outdir, args.breakdown)
     else:
         models = []
         for item in args.model:
