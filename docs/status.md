@@ -22,24 +22,23 @@ the manuscript.
 
 ## Next
 
-The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. Trees keep
-64 leaves. The seed runs and the cost breakdown are on tigris (jobs 1464139 and 1464140). Then one
-Table 3 rerun. The defenses track
-is done for now: PAD, density boosting and ERDALT are in Table 3, and none holds.
+The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. Trees keep 64 leaves.
+- On tigris: seed runs and cost breakdown (jobs 1464139, 1464140). Leave that checkout alone until
+  they finish.
+- On the workstation: one shared loader for all defenses, then the Table 3 rerun's plan and cost.
 
 Other limitations come later. Undecided proposals:
 `docs/resume-prompt-pivot.md`.
 
 ## Waiting on the user
 
-- When to rerun Table 3 with the improved settings (decision 26; the cost falls from 8.8 to about
-  4.9 points at 1% FPR).
-- Whether the 0.1% FPR cells stay in Table 3 (if so, Either may need its own 0.1% thresholds).
+- Approval of the loader's design, then of the Table 3 rerun's cost.
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
 
 ## Open items in the manuscript
 
+- Whether Table 3 keeps its 0.1% FPR cells (Either may need its own thresholds).
 - When polishing, the user reviews the population text for too much detail. Candidates to cut: the
   1,024-byte sentence (5.4), the evidence on incomplete files (6.3), the layout rules (D.3).
 - With the Table 3 rerun: 6.1's "fourteen operations", and the Beyond column, whose attacks that

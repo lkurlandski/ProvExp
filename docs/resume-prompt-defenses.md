@@ -25,8 +25,8 @@ ERDALT against every attack". The tables are in `6-results/tables/` on the works
 
 What is left, none of it urgent:
 - The numbers are provisional until the Table 3 rerun (decision 26). ERDALT is retrained then.
-- The shared loader below would make that rerun, and each further defense, cheaper.
-- Further defenses, if the user wants them: the procedure is below.
+- The shared loader below is next, on the workstation (`docs/resume-prompt-experiments.md`).
+- Further defenses: the user decides after the rerun (2026-12-20). The procedure is below.
 
 Compare toolkit results only within one machine: GAMMA's donor order depends on it. All three
 defenses' toolkit runs are tigris's.
@@ -85,6 +85,9 @@ Today each attack loads detectors in its own way, so a new kind of detector mean
 places:
 - `padded_booster` in `src/provexp/attacks/adaptive.py`, `_load` in `attacks/toolkit.py`,
   `load_detector` in `models/erdalt.py` (used by the toolkit and MAB-Malware steps).
+- They are called from `attacks/{adaptive,toolkit,mab}.py`, `pipeline/5-attacks/{adaptive,toolkit,
+  mab-malware}/` and `pipeline/6-results/{scaleup_tables,trial_audit}.py`. Tests use them too
+  (`test_pad.py`, `test_density.py`, `test_erdalt.py`).
 - The kind is recognized by a file in the model directory (`erdalt.json`, `either.json`,
   `pad.json`, `density.json`, `smoothing.json`).
 - Smoothing has branches of its own in the adaptive attack and in MAB-Malware, and the toolkit
