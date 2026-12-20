@@ -4,35 +4,18 @@
 (decisions 26 and 29). The plan, with what we expect and what would count against us:
 `docs/evaluation-plan.md`, section A2. Everything below runs on tigris.
 
-## Start here: read the two 256-leaf runs
+## Start here: read the seed runs and the breakdown
 
-Job 1459884, tasks 20 and 21 (submitted 2026-12-19): Unconstrained and Derived-Sums, seed 0, with
-256 leaves per tree instead of 64.
+The user keeps 64 leaves per tree (2026-12-20; the numbers are in the plan). Submitted that day:
+job 1464139 (`seeds`, tasks 11-19: Unconstrained seeds 1-4, Derived-Additions seeds 0-4) and job
+1464140 (`breakdown`, tasks 0-38: 13 variants, three seeds).
 
-1. `sacct -M tigris -j 1459884 -o JobID,State,Elapsed,TotalCPU,MaxRSS`. Logs:
-   `artifacts/scaleup/4-detectors/seeds/logs/train-*leaves256*.log`.
-2. `STEP=leaves bash pipeline/4-detectors/seeds/run.sh` compares them with the 64-leaf models on
-   validation and test (`seeds/leaves.json`).
-3. Recommend 64 or 256 leaves to the user. They want no fixed cutoff: weigh both false-positive
-   rates (validation decides, test is only reported), the spread over seeds, the training time, and
-   whether the gap between the two detectors changes. They doubt that more leaves help when there
-   are already more trees.
-
-   For Derived-Sums with 64 leaves, five seeds, validation TPR: 92.49% at 1% FPR (sd 0.13) and
-   77.56% at 0.1% (sd 0.40). Unconstrained, one run: 98.38% and 93.17%.
-
-## Then, once the user has seen that result
-
-4. **Seeds.** With 64 leaves: `sbatch -M tigris --array=11-19 pipeline/4-detectors/seeds/run.sh`
-   (Unconstrained seeds 1-4, Derived-Additions seeds 0-4). Derived-Sums has its five, and
-   Unconstrained's seed 0 is the sweep's model. With 256 leaves the script needs the other seeds
-   added, Derived-Sums' included, and `breakdown.sh` needs the setting.
-5. **Where the cost lies.** The variants' inputs are already derived (`4-detectors/breakdown/`).
-   `sbatch -M tigris pipeline/4-detectors/price-list/breakdown.sh` trains 39 models (13 variants,
-   three seeds). Then `STEP=table bash pipeline/4-detectors/price-list/breakdown.sh`.
-6. Set both scripts' time, cores and memory from job 1459884's `sacct` first. They ask for 36 cores
-   and 128 GB; the earlier runs used 72 cores but kept only about 26 busy.
-7. Show the user the breakdown and what it changes in section 6.4: its 3.8 points for import
+1. `sacct -M tigris -j 1464139,1464140 -o JobID,State,Elapsed,TotalCPU,MaxRSS`, then correct both
+   scripts' time, cores and memory. Logs: `artifacts/scaleup/4-detectors/{seeds,breakdown}/logs/`.
+   Check that no constrained run fell back to LightGBM's basic method.
+2. `STEP=table bash pipeline/4-detectors/price-list/breakdown.sh`, once both jobs are done. The
+   mean and spread of the seed runs are its reference rows; Derived-Additions is not in it.
+3. Show the user the breakdown and what it changes in section 6.4: its 3.8 points for import
    addition, and the reason given, hold only on the old table. Writing waits for a writing session.
 
 ## After that: the Table 3 rerun

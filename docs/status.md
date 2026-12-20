@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-19. At most 500 words; rewritten each session.
+Updated 2026-12-20. At most 500 words; rewritten each session.
 
 ## Where things stand
 
@@ -22,8 +22,9 @@ the manuscript.
 
 ## Next
 
-The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. Two training runs are
-on tigris (job 1459884). Then seeds, the cost breakdown, and one Table 3 rerun. The defenses track
+The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. Trees keep
+64 leaves. The seed runs and the cost breakdown are on tigris (jobs 1464139 and 1464140). Then one
+Table 3 rerun. The defenses track
 is done for now: PAD, density boosting and ERDALT are in Table 3, and none holds.
 
 Other limitations come later. Undecided proposals:
