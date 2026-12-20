@@ -150,6 +150,9 @@ and section 6.4's claim that a few operations cause most of it is wrong.
 
 ### A3: the Table 3 rerun (draft, 2026-12-20; not approved)
 
+**Not reviewed.** The user wants every item here assessed before anything goes to tigris. The steps
+and costs were put together from the scripts' headers, not checked against the code or a dry run.
+
 On tigris, under a new output root with links to today's features and file lists, so that the old
 results stay. Costs are today's runs', or their scripts' estimates; the total is a rough sum.
 
@@ -166,16 +169,28 @@ About 5,000-6,000 CPU-hours in all. PAD and density boosting do not learn from t
 detector, so they are attacked again but not retrained.
 
 **To settle or build first:**
-- *Rounds.* `2-features/files/tr.parquet` has 10,000 malware, and ten rounds of 1,000 use them all.
-  More rounds need more training malware, in the list and in the file store.
+- *MAB-Malware's edits* (user, 2026-12-20; first). It does not always edit a file as our operations
+  declare, and the paper only gives examples. Work out from its code what each action writes, and
+  document it against our operations. The Beyond column waits for this.
+- *The Beyond column.* It holds MAB-Malware, and the full attacks repeated after raising the image
+  size. Raising it is now an operation (decision 20), so the second part tests nothing outside the
+  guarantee. Nor would our other single-field writes: on 147 audit malware in the fill-image
+  population, none of the six in `escapes.py` took a file out of it. Keeping only MAB-Malware was
+  proposed and not accepted.
+- *The edits of incomplete files* (agreed, but how they fit our operations is not clear to the
+  user). `M_full_fill` adds two entries to the adaptive attack's menu. `img` is the operation "raise
+  the image size", on any file. `fil` is not in the paper's table of operations: the code treats it
+  as a case of appending bytes or adding a section, whose content is a valid import or export table
+  placed where the headers expect one. Check that claim, and settle how the paper says it.
+- *Operation counts.* Section 5's table (`tab:instances:catalogue`) lists fifteen operations, 6.1 says fourteen, and
+  adversarial retraining's `OPERATIONS` has fourteen, without `img` or `fil`. Decide whether
+  retraining learns from the same attack that it is tested with.
+- *Rounds: 20* (user, 2026-12-20). `2-features/files/tr.parquet` has 10,000 malware, and ten rounds
+  of 1,000 use them all, so ten more rounds need 10,000 more, in the list and in the file store.
 - *Either flags.* Derived-Sums now reads `sums-exports` (3,911 features), and the sweep's
   unconstrained detector `sums` (3,655), the first 3,655 of the same columns. The loader refuses
-  rows wider than a LightGBM model. It must take the model's columns by name, or the unconstrained
-  detector must be retrained on `sums-exports`. `registry.py` gives every detector one store.
-- *The Beyond column* (user). Its second part raises the image size first, which is now inside the
-  threat model. Either another write outside it takes its place, or only MAB-Malware stays.
-- *The adaptive attack's operations* (user). With `M_full_fill` it also makes the edits that only
-  incomplete files admit, which the new Derived-Sums covers.
+  rows wider than a LightGBM model. It must take the model's columns, or the unconstrained detector
+  must be retrained on `sums-exports`. `registry.py` gives every detector of a set one store.
 
 ### The population hole (approved by the user, 2026-12-14)
 

@@ -25,14 +25,16 @@ the manuscript.
 The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. Trees keep 64 leaves.
 - On tigris: seed runs and cost breakdown (jobs 1464139, 1464140). Leave that checkout alone until
   they finish.
-- The shared loader is done. The Table 3 rerun has a draft plan (`docs/evaluation-plan.md`, A3).
+- First: review the draft plan of the Table 3 rerun with the user, item by item
+  (`docs/evaluation-plan.md`, A3), starting with what MAB-Malware's edits are. Nothing goes to
+  tigris before that.
 
 Other limitations come later. Undecided proposals:
 `docs/resume-prompt-pivot.md`.
 
 ## Waiting on the user
 
-- The Table 3 rerun: the number of retraining rounds, the Beyond column, and the cost.
+- The Table 3 rerun: the plan as a whole, the Beyond column, and the cost.
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
 

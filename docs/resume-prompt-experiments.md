@@ -4,8 +4,19 @@
 (decisions 26 and 29). The plan, with what we expect and what would count against us:
 `docs/evaluation-plan.md`, section A2.
 
-The shared loader is done (`src/provexp/models/loader.py`, 2026-12-20). What is left: on tigris,
-reading the two jobs; anywhere, settling the rerun's plan with the user; then the rerun on tigris.
+**Next task: finish planning the Table 3 rerun with the user**, before anything moves to tigris. The
+draft is in `docs/evaluation-plan.md`, A3. The user was not satisfied with how it was made, so take
+none of it as settled except what is marked as the user's decision:
+1. Read A3, and check each step, cost and claim against the code and the past runs' outputs.
+2. Document what MAB-Malware's actions do, next to our operations (the user: a fundamental issue).
+   Start from its code, `third_party/mab_malware`, not from the paper's summary in 6.3. Known so
+   far: `docs/number-sources.md`, the entry on the 26 files whose score it lowers. For each action
+   say: what it writes, which of our operations that is, if any, and where the two differ.
+3. Show how the edits of incomplete files relate to our fifteen operations.
+4. List what else is open, and settle it with the user one question at a time.
+
+Explain each item from the start: what it is, why it matters, an example. Test a claim before
+recommending anything that rests on it.
 
 **Do not edit, pull or switch branches in tigris's checkout until jobs 1464139 and 1464140 are
 done.** Each array task imports the code when it starts, so a change would reach the tasks still
@@ -28,8 +39,8 @@ still queued when this was written, so no log has been checked yet:
 
 ## The Table 3 rerun
 
-The draft plan, its cost and what must be settled first: `docs/evaluation-plan.md`, A3. The user has
-not approved it. Run it on tigris once both jobs are done: it has more cores, the new models are
+The draft, which needs the review above and then the user's approval: `docs/evaluation-plan.md`, A3.
+Run it on tigris once both jobs are done: it has more cores, the new models are
 there, and toolkit results compare only within one machine. PAD's adaptive results are on the
 workstation only. With 64 leaves, Derived-Sums is `seeds/fill-exports-image-seed0`, the model that
 the attack on incomplete files already ran on (decision 27).
@@ -39,12 +50,11 @@ decides), and whether to add more defenses (decided after the rerun).
 
 **Not to do:** finer constraints to lower the cost (decision 18; the user: hacky or a dead end).
 
-## Checked in the last session
+## The shared loader (done)
 
-- The loader changes no result. Scores and feature rankings of ten detectors, slices of the three
-  attacks (182 rows) and `scaleup_tables.py`'s tables are identical before and after. Tests pass.
-- Not run: `trial_audit.py`'s replay, which also uses the loader.
-- `mypy` reports one unused `type: ignore` in `src/provexp/attacks/mab.py:161`. Not fixed.
+`src/provexp/models/loader.py` loads every detector. It changes no result: scores of ten detectors,
+small slices of the three attacks, and `scaleup_tables.py`'s tables are identical before and after.
+`trial_audit.py`'s replay, which also uses it, was not run.
 
 ## Running things
 
