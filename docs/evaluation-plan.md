@@ -182,9 +182,9 @@ detector, so they are attacked again but not retrained.
   the image size", on any file. `fil` is not in the paper's table of operations: the code treats it
   as a case of appending bytes or adding a section, whose content is a valid import or export table
   placed where the headers expect one. Check that claim, and settle how the paper says it.
-- *Operation counts.* Section 5's table (`tab:instances:catalogue`) lists fifteen operations, 6.1 says fourteen, and
-  adversarial retraining's `OPERATIONS` has fourteen, without `img` or `fil`. Decide whether
-  retraining learns from the same attack that it is tested with.
+- *Operation counts.* Section 5's table (`tab:instances:catalogue`) lists fifteen operations, 6.1
+  says fourteen, and adversarial retraining's `OPERATIONS` has fourteen, without `img` or `fil`.
+  Decide whether retraining learns from the same attack that it is tested with.
 - *Rounds: 20* (user, 2026-12-20). `2-features/files/tr.parquet` has 10,000 malware, and ten rounds
   of 1,000 use them all, so ten more rounds need 10,000 more, in the list and in the file store.
 - *Either flags.* Derived-Sums now reads `sums-exports` (3,911 features), and the sweep's
