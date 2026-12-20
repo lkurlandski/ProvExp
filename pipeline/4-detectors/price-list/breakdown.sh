@@ -7,7 +7,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=36
-#SBATCH --time=0-02:00:00
+#SBATCH --time=0-01:30:00
 #SBATCH --mem=128G
 #SBATCH --array=0-38
 #
@@ -24,7 +24,8 @@
 # Inputs: 2-features/sums-exports, 3-directions/fill-exports-image, 4-detectors/{sweep,seeds} (the
 # table's reference rows: the unconstrained detector and Derived-Sums, five seeds each).
 # Output: $OUT_ROOT/4-detectors/breakdown/. A model that exists is skipped.
-# Cost: not measured; a close variant took 18-20 min and 7-8 CPU-h on 72 cores, peak 95 GiB.
+# Cost: not measured; a close variant took 18-20 min and 7-8 CPU-h on 72 cores, peak 95 GiB. The
+# unconstrained detector took 19 CPU-h, so droponly may take close to 1 h on 36 cores.
 # Knobs: TASKS (indices to run without an array, e.g. "0 5"), LIMIT (files per split; smoke tests),
 # MAX_TREES and PATIENCE (defaults 10000 and 200), BREAKDOWN_OUT (default 4-detectors/breakdown).
 set -euo pipefail

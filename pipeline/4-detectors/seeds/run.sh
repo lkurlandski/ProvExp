@@ -7,7 +7,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=36
-#SBATCH --time=0-01:00:00
+#SBATCH --time=0-01:30:00
 #SBATCH --mem=128G
 #SBATCH --array=0-9
 #
@@ -27,7 +27,9 @@
 # Inputs: 2-features/{sums,sums-exports}, 3-directions/{loose,fill-exports,fill-exports-image}.
 # Output: $OUT_ROOT/4-detectors/seeds/<name>/ (as train_classic.py), and seeds/table.json.
 # Cost (job 1432595, 2026-12-16): 18-20 min and 7-8 CPU-h per model on 72 cores, peak 54-95 GiB; the
-# unconstrained detector 30 min and 19 CPU-h (the sweep). 256 leaves: not measured.
+# unconstrained detector 30 min and 19 CPU-h (the sweep). 256 leaves on 36 cores (job 1459884):
+# unconstrained 44 min and 15.6 CPU-h, Derived-Sums 15 min and 3 CPU-h, peak 93-96 GiB. 64 leaves
+# on 36 cores: not measured; from the CPU-hours, the unconstrained detector may take close to 1 h.
 # A model that exists is skipped.
 # Knobs: TASKS (indices to run without an array, e.g. "0 5"), LIMIT (files per split; smoke tests),
 # MAX_TREES and PATIENCE (defaults 10000 and 200), SEEDS_OUT (default 4-detectors/seeds).
