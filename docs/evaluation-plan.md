@@ -169,19 +169,19 @@ About 5,000-6,000 CPU-hours in all. PAD and density boosting do not learn from t
 detector, so they are attacked again but not retrained.
 
 **To settle or build first:**
-- *MAB-Malware's edits* (user, 2026-12-20; first). It does not always edit a file as our operations
-  declare, and the paper only gives examples. Work out from its code what each action writes, and
-  document it against our operations. The Beyond column waits for this.
+- *MAB-Malware's edits: documented* (`docs/evidence/mab-actions.md`). Append, rename and checksum
+  equal our operations. Debug and certificate removal also zero the data, the slack action can write
+  past the slack, and the added section starts unaligned. Debug removal alone evades the new
+  Derived-Sums on one audit file that it covers, so expect its Beyond cell to fall below its full
+  one, and 6.3's "never below its threshold" to change.
 - *The Beyond column.* It holds MAB-Malware, and the full attacks repeated after raising the image
   size. Raising it is now an operation (decision 20), so the second part tests nothing outside the
   guarantee. Nor would our other single-field writes: on 147 audit malware in the fill-image
   population, none of the six in `escapes.py` took a file out of it. Keeping only MAB-Malware was
   proposed and not accepted.
-- *The edits of incomplete files* (agreed, but how they fit our operations is not clear to the
-  user). `M_full_fill` adds two entries to the adaptive attack's menu. `img` is the operation "raise
-  the image size", on any file. `fil` is not in the paper's table of operations: the code treats it
-  as a case of appending bytes or adding a section, whose content is a valid import or export table
-  placed where the headers expect one. Check that claim, and settle how the paper says it.
+- *The edits of incomplete files: checked* (same document). `fil` is an append or an added section,
+  byte for byte, with a valid table as content; `img` is the operation "raise the image size". How
+  the paper says it is still to be settled.
 - *Operation counts.* Section 5's table (`tab:instances:catalogue`) lists fifteen operations, 6.1
   says fourteen, and adversarial retraining's `OPERATIONS` has fourteen, without `img` or `fil`.
   Decide whether retraining learns from the same attack that it is tested with.

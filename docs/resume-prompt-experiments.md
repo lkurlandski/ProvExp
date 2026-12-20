@@ -8,11 +8,10 @@
 draft is in `docs/evaluation-plan.md`, A3. The user was not satisfied with how it was made, so take
 none of it as settled except what is marked as the user's decision:
 1. Read A3, and check each step, cost and claim against the code and the past runs' outputs.
-2. Document what MAB-Malware's actions do, next to our operations (the user: a fundamental issue).
-   Start from its code, `third_party/mab_malware`, not from the paper's summary in 6.3. Known so
-   far: `docs/number-sources.md`, the entry on the 26 files whose score it lowers. For each action
-   say: what it writes, which of our operations that is, if any, and where the two differ.
-3. Show how the edits of incomplete files relate to our fifteen operations.
+2. *Done (2026-12-20):* what MAB-Malware's actions write, next to our operations, and how the edits
+   of incomplete files relate to them: `docs/evidence/mab-actions.md`.
+3. Settle the Beyond column with the user. Proposed: MAB-Malware alone, without the attacks after a
+   single header write.
 4. List what else is open, and settle it with the user one question at a time.
 
 Explain each item from the start: what it is, why it matters, an example. Test a claim before
