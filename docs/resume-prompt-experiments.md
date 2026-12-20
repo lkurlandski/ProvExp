@@ -42,7 +42,7 @@ decides), and whether to add more defenses (decided after the rerun).
 ## Checked in the last session
 
 - The loader changes no result. Scores and feature rankings of ten detectors, slices of the three
-  attacks (182 rows) and `scaleup_tables.py`'s tables are identical before and after. All tests pass.
+  attacks (182 rows) and `scaleup_tables.py`'s tables are identical before and after. Tests pass.
 - Not run: `trial_audit.py`'s replay, which also uses the loader.
 - `mypy` reports one unused `type: ignore` in `src/provexp/attacks/mab.py:161`. Not fixed.
 
