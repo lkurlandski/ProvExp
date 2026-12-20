@@ -37,23 +37,25 @@ from torch.nn import functional as F
 
 from provexp.models.mlp import Standardize
 from provexp.models.mlp import fit_standardize
+from provexp.models.network import NetworkDetector
 
 
 __all__ = [
+    "CONFIG_NAME",
     "ERDALT",
     "ERDALTDetector",
     "project_monotone",
     "num_violations",
     "train_erdalt",
     "save_erdalt",
-    "load_erdalt",
-    "is_erdalt",
     "fit_temperature",
     "fit_quantile_scale",
     "loss_weights",
     "pv_mask",
-    "load_detector",
 ]
+
+
+CONFIG_NAME = "erdalt.json"
 
 
 ################################################################################
@@ -359,60 +361,28 @@ def save_erdalt(model: ERDALT, outdir: Path, feature_names: Sequence[str], summa
     config = {"feature_names": list(feature_names), "hidden": summary["hidden"],
               "temperature": float(summary.get("temperature", 1.0)),
               "training": {k: v for k, v in summary.items() if k != "history"}}
-    (outdir / "erdalt.json").write_text(json.dumps(config, indent=2))
+    (outdir / CONFIG_NAME).write_text(json.dumps(config, indent=2))
 
 
-def is_erdalt(mdir: Path) -> bool:
-    """Whether a model directory holds an ERDALT model (else a LightGBM `model.txt`)."""
-    return (Path(mdir) / "erdalt.json").exists()
-
-
-class ERDALTDetector:
+class ERDALTDetector(NetworkDetector):
     """
     An ERDALT model behind the `predict` interface of a LightGBM booster: raw feature rows in, malware probabilities
     out (float64), on the CPU in one thread per process.
-
-    Rows may be in the model's own feature layout, or in a wider layout (a feature store with extra columns), whose
-    `feature_names` select the model's columns by name.
     """
 
     def __init__(self, mdir: Path, feature_names: Optional[Sequence[str]] = None) -> None:
-        config = json.loads((Path(mdir) / "erdalt.json").read_text())
-        self.feature_names: list[str] = config["feature_names"]
-        d = len(self.feature_names)
+        config = json.loads((Path(mdir) / CONFIG_NAME).read_text())
+        super().__init__(config["feature_names"], feature_names)
         state = torch.load(Path(mdir) / "model.pt", map_location="cpu", weights_only=True)
         std = Standardize(state["standardize.mean"], state["standardize.std"])
         monotone_output = bool(config["training"].get("monotone_output", True)) if "training" in config else True
         self.model = ERDALT(std, int(config["hidden"]), monotone_output)
         self.model.load_state_dict(state)
         self.model.eval()
-        self.width = d
         self.temperature = float(config.get("temperature", 1.0))
-        self.columns: Optional[npt.NDArray[np.int64]] = None
-        if feature_names is not None and list(feature_names) != self.feature_names:
-            index = {name: j for j, name in enumerate(feature_names)}
-            missing = [n for n in self.feature_names if n not in index]
-            if missing:
-                raise ValueError(f"{len(missing)} of the model's features are not in the given layout: {missing[:5]}")
-            self.columns = np.array([index[n] for n in self.feature_names], dtype=np.int64)
-            self.width = len(feature_names)
 
     def _select(self, data: Any) -> Tensor:
-        x = np.asarray(data, dtype=np.float32)
-        if x.ndim != 2:
-            raise ValueError(f"Expected a 2-D array, got shape {x.shape}.")
-        if x.shape[1] == len(self.feature_names):
-            pass
-        elif self.columns is not None and x.shape[1] == self.width:
-            x = x[:, self.columns]
-        else:
-            raise ValueError(f"Rows have {x.shape[1]} features; the model takes {len(self.feature_names)}"
-                             f"{f' or {self.width}' if self.columns is not None else ''}.")
-        return torch.from_numpy(np.ascontiguousarray(x))
-
-    def num_feature(self) -> int:
-        """The row width `predict` accepts in the given layout (LightGBM's name)."""
-        return self.width
+        return torch.from_numpy(np.ascontiguousarray(self.own_columns(data, np.float32)))
 
     def logit(self, data: Any) -> npt.NDArray[np.float64]:
         torch.set_num_threads(1)
@@ -438,38 +408,3 @@ class ERDALTDetector:
         w = self.model.layer1.weight.detach() / self.model.standardize.std  # type: ignore[operator]
         return np.asarray(w.double().numpy(), dtype=np.float64)
 
-
-def load_erdalt(mdir: Path, feature_names: Optional[Sequence[str]] = None) -> ERDALTDetector:
-    """Load an ERDALT model directory for scoring (see `ERDALTDetector`)."""
-    if not is_erdalt(mdir):
-        raise ValueError(f"{Path(mdir).as_posix()} has no erdalt.json.")
-    return ERDALTDetector(mdir, feature_names)
-
-
-
-def load_detector(mdir: Path, feature_names: Optional[Sequence[str]] = None) -> Any:
-    """A model directory's detector with LightGBM's `predict`: ERDALT if it has erdalt.json, PAD if pad.json,
-    else `model.txt`."""
-    from provexp.models.either import is_either
-    from provexp.models.either import load_either
-
-    if (Path(mdir) / "smoothing.json").exists():
-        # NOTE: a smoothed detector scores files, not feature vectors; only the adaptive search
-        # (provexp.attacks.adaptive) attacks it. Refuse rather than score its base unsmoothed.
-        raise ValueError(f"{Path(mdir).as_posix()} is smoothed; its scores need the files.")
-    if is_either(mdir):
-        return load_either(Path(mdir), lambda m: load_detector(m, feature_names))
-    if is_erdalt(mdir):
-        return ERDALTDetector(mdir, feature_names)
-    from provexp.models.density import DensityDetector
-    from provexp.models.density import is_density
-    from provexp.models.pad import PADDetector
-    from provexp.models.pad import is_pad
-
-    if is_pad(mdir):
-        return PADDetector(mdir, feature_names)
-    if is_density(mdir):
-        return DensityDetector(mdir, feature_names)
-    import lightgbm
-
-    return lightgbm.Booster(model_file=str(Path(mdir) / "model.txt"))

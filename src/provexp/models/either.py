@@ -26,7 +26,6 @@ __all__ = [
     "CONFIG_NAME",
     "EitherDetector",
     "equal_share_rate",
-    "is_either",
     "load_either",
     "member_threshold",
 ]
@@ -65,9 +64,9 @@ class EitherDetector:
         return np.stack([_logit(m.predict(X)) - a for m, a in zip(self.members, self.offsets)],
                         axis=1)
 
-    def predict(self, X: Any, *args: Any, **kwargs: Any) -> Any:
+    def predict(self, data: Any, *args: Any, **kwargs: Any) -> Any:
         """The sigmoid of the largest margin: above one half where some member flags."""
-        return _sigmoid(self.margins(X).max(axis=1))
+        return _sigmoid(self.margins(data).max(axis=1))
 
     def num_feature(self) -> int:
         """The row width `predict` accepts, which every member shares (LightGBM's name)."""
@@ -86,6 +85,11 @@ class EitherDetector:
             total = g if total is None else total + g
         assert total is not None
         return total
+
+    def importance(self, feature_names: Sequence[str], X: np.ndarray | None = None
+                   ) -> dict[str, float]:
+        """`feature_importance` by feature name (`X` is not needed)."""
+        return dict(zip(feature_names, self.feature_importance("gain").tolist()))
 
 
 def equal_share_rate(benign: Sequence[np.ndarray], fpr: float, steps: int = 50) -> float:
@@ -116,11 +120,6 @@ def member_threshold(benign: np.ndarray, rate: float) -> float:
     """The threshold at which a member flags `rate` of the benign files (as calibrate_threshold)."""
     good = np.sort(np.asarray(benign))[::-1]
     return float(good[min(int(rate * good.size), good.size - 1)])
-
-
-def is_either(mdir: Path) -> bool:
-    """Whether a model directory holds a combination."""
-    return (Path(mdir) / CONFIG_NAME).exists()
 
 
 def load_either(mdir: Path, loader: Callable[[Path], Any]) -> EitherDetector:

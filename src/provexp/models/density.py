@@ -41,6 +41,7 @@ from torch import Tensor
 from torch import nn
 
 from provexp.models.erdalt import fit_temperature
+from provexp.models.network import NetworkDetector
 
 __all__ = [
     "CONFIG_NAME",
@@ -48,7 +49,6 @@ __all__ = [
     "DensityDetector",
     "build_network",
     "fit_compression",
-    "is_density",
     "load_compression",
     "margins",
     "sparse_draws",
@@ -482,12 +482,7 @@ def margins(state: State, mean: Tensor, std: Tensor, X: npt.NDArray[Any], device
     return np.concatenate(out)
 
 
-def is_density(mdir: Path) -> bool:
-    """Whether a model directory holds a density-boosting detector."""
-    return (Path(mdir) / CONFIG_NAME).exists()
-
-
-class DensityDetector:
+class DensityDetector(NetworkDetector):
     """
     The detector behind the `predict` interface of a LightGBM booster: raw feature rows in, scores
     out, on the CPU in one thread. The score is sigmoid((margin - offset) / T), above one half where
@@ -499,7 +494,7 @@ class DensityDetector:
 
     def __init__(self, mdir: Path, feature_names: Optional[Sequence[str]] = None) -> None:
         config = json.loads((Path(mdir) / CONFIG_NAME).read_text())
-        self.feature_names: list[str] = config["feature_names"]
+        super().__init__(config["feature_names"], feature_names)
         self.offset = float(config["offset"])
         self.temperature = float(config["temperature"])
         saved = torch.load(Path(mdir) / "model.pt", map_location="cpu", weights_only=True)
@@ -510,36 +505,10 @@ class DensityDetector:
         self.state: State = saved["state"]
         path = Path(mdir) / "compression.npz"
         self.compression = load_compression(path) if path.exists() else None
-        self.width = len(self.feature_names)
-        self.columns: Optional[npt.NDArray[np.int64]] = None
-        if feature_names is not None and list(feature_names) != self.feature_names:
-            index = {name: j for j, name in enumerate(feature_names)}
-            missing = [n for n in self.feature_names if n not in index]
-            if missing:
-                raise ValueError(f"{len(missing)} of the model's features are not in the given "
-                                 f"layout: {missing[:5]}")
-            self.columns = np.array([index[n] for n in self.feature_names], dtype=np.int64)
-            self.width = len(feature_names)
-
-    def _select(self, data: Any) -> npt.NDArray[np.float64]:
-        x = np.asarray(data, dtype=np.float64)
-        if x.ndim != 2:
-            raise ValueError(f"Expected a 2-D array, got shape {x.shape}.")
-        if x.shape[1] == len(self.feature_names):
-            return x
-        if self.columns is not None and x.shape[1] == self.width:
-            return x[:, self.columns]
-        raise ValueError(f"Rows have {x.shape[1]} features; the model takes "
-                         f"{len(self.feature_names)}"
-                         f"{f' or {self.width}' if self.columns is not None else ''}.")
-
-    def num_feature(self) -> int:
-        """The row width `predict` accepts in the given layout (LightGBM's name)."""
-        return self.width
 
     def encode(self, data: Any) -> npt.NDArray[Any]:
         """What the network takes: the levels, or the raw rows for the plain network."""
-        x = self._select(data)
+        x = self.own_columns(data)
         return x if self.compression is None else self.compression(x)
 
     def _margin(self, encoded: npt.NDArray[Any]) -> npt.NDArray[np.float64]:
@@ -565,7 +534,7 @@ class DensityDetector:
         """
         if self.compression is None:
             raise ValueError("The plain network has no levels to move between.")
-        L = self.compression.bin(self._select(data)[:max_rows])
+        L = self.compression.bin(self.own_columns(data)[:max_rows])
         base = self._margin(self.compression.bundle(L.copy()))
         out = np.zeros(L.shape[1])
         for j in np.flatnonzero(self.compression.sizes > 1):

@@ -55,7 +55,6 @@ from provexp.attacks.adaptive import _attack_file
 from provexp.attacks.adaptive import _init_worker
 from provexp.attacks.adaptive import _lost
 from provexp.attacks.adaptive import _parse_defenses
-from provexp.attacks.adaptive import padded_booster
 from provexp.attacks.adaptive import prepare_files
 from provexp.attacks.adaptive import target_buckets
 from provexp.attacks.validity import unreadable
@@ -71,10 +70,9 @@ from provexp.featuresets.ember2024.escapes import WRITES as ESCAPES
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import fix_quirks
 from provexp.featuresets.ember2024.smoothing import load_config
+from provexp.featuresets.ember2024.smoothing import stored_scores
 from provexp.featuresets.ember2024.sums import extractor_for_table
-from provexp.models.density import DensityDetector
-from provexp.models.erdalt import ERDALTDetector
-from provexp.models.pad import PADDetector
+from provexp.models.loader import load_detector
 from provexp.parallel import map_watchdog
 
 __all__: list[str] = []
@@ -262,10 +260,11 @@ def main() -> None:
               "protocol": args.protocol, "donors": args.donors, "smooth_copies": args.smooth_copies,
               "groups": groups}
     tasks: list[tuple[str, str, float, list[tuple[int, int]], str, bytes, float, bool, bool]] = []
+    # The rows a neural defense's features are ranked on.
+    Xp = np.stack([a[4] for a in attacks]) if attacks else None
     for d, mdir in defenses.items():
-        booster = padded_booster(mdir, vector.dim, vector.feature_names)
+        booster = load_detector(mdir, vector.feature_names, smoothed_base=True)
         tau = model_threshold(mdir, args.fpr, PROTOCOLS[args.protocol])
-        Xp = np.stack([v_start for _, _, _, _, v_start, _, _ in attacks]) if isinstance(booster, (ERDALTDetector, PADDetector, DensityDetector)) else None
         targets = [(b, sign) for b in target_buckets(booster, extractor.feature_names, args.target_buckets, Xp)
                    for sign in (-1, 1)]
         detected = 0
@@ -274,11 +273,9 @@ def main() -> None:
             # A smoothed detector's score on the originals is its stored one (4-detectors/smoothing).
             if args.score != "real" or args.save_rows:
                 raise ValueError(f"{d} is smoothed: it needs --score real and no --save_rows.")
-            stored = pl.read_parquet(mdir / "ts_predictions.parquet")
-            smoothed = dict(zip(stored["name"].to_list(), stored["prob"].to_list()))
+            names = [a[0] for a in attacks]
+            smoothed = dict(zip(names, stored_scores(mdir, names).tolist()))
         for name, start, original, v_orig, _, in_pop, start_in_pop in attacks:
-            if smoothed and name not in smoothed:
-                raise RuntimeError(f"{d}: no stored smoothed score for {name}.")
             p_orig = (smoothed[name] if smoothed
                       else float(booster.predict(v_orig.reshape(1, -1))[0]))
             if p_orig > tau and name in unread:

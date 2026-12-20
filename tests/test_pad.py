@@ -15,7 +15,6 @@ from provexp.models.pad import PADDetector
 from provexp.models.pad import PADSettings
 from provexp.models.pad import fit_offsets
 from provexp.models.pad import fit_scale
-from provexp.models.pad import is_pad
 from provexp.models.pad import load_scale
 from provexp.models.pad import margins
 from provexp.models.pad import observed_moves
@@ -195,7 +194,6 @@ class TestDetector:
 
     def test_flags_where_either_flags(self, tmp_path: Path) -> None:
         mdir, (f, g, (a_f, a_g)), X = self._write(tmp_path)
-        assert is_pad(mdir)
         d = PADDetector(mdir)
         p = d.predict(X)
         np.testing.assert_array_equal(p > 0.5, (f > a_f) | (g > a_g))
@@ -234,15 +232,13 @@ class TestTraining:
 class TestLoaders:
 
     def test_attacks_load_a_pad_directory(self, tmp_path: Path) -> None:
-        from provexp.attacks.adaptive import padded_booster
         from provexp.attacks.adaptive import target_buckets
-        from provexp.models.erdalt import load_detector
+        from provexp.models.loader import load_detector
 
         model = _model()
         X = np.random.default_rng(7).exponential(3.0, (100, D))
         names = [f"f{j}" for j in range(D)]
         write_pad(tmp_path, model.state_dict(), fit_scale(X, "rank"), names, (0.0, 0.0), 1.0, {})
-        assert isinstance(load_detector(tmp_path, names), PADDetector)
-        d = padded_booster(tmp_path, D, names)
+        d = load_detector(tmp_path, names)
         assert isinstance(d, PADDetector)
         assert len(target_buckets(d, names, 3, X)) == 3

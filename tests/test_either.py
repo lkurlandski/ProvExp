@@ -13,7 +13,6 @@ import pytest
 from provexp.models.either import CONFIG_NAME
 from provexp.models.either import EitherDetector
 from provexp.models.either import equal_share_rate
-from provexp.models.either import is_either
 from provexp.models.either import load_either
 from provexp.models.either import member_threshold
 
@@ -85,7 +84,6 @@ class TestLoad:
         (tmp_path / "either").mkdir()
         (tmp_path / "either" / CONFIG_NAME).write_text(
             json.dumps({"members": ["a", "b"], "offsets": [0.0, 1.0]}))
-        assert is_either(tmp_path / "either") and not is_either(tmp_path)
         seen: list[Path] = []
 
         def loader(m: Path) -> _Column:

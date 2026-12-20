@@ -30,7 +30,7 @@ from provexp.detectors import make_extractor
 from provexp.detectors import precondition_holds
 from provexp.featuresets.ember2024.smoothing import load_config
 from provexp.featuresets.ember2024.smoothing import smoothed_probability
-from provexp.models.erdalt import load_detector
+from provexp.models.loader import load_detector
 
 __all__ = ["ATTACK", "MABChannel", "MAB_DIR", "checked_os", "checked_system", "donor_contents", "final_file",
            "hash_evasive", "import_upstream", "run_sync", "trace", "trace_run", "write_config"]
@@ -349,9 +349,7 @@ def _run_defense(task: dict[str, Any]) -> list[dict[str, Any]]:
     tau = float(task["tau"])
     if smoothing is not None:
         # A smoothed detector: the black-box attack queries the detector itself, its own copies.
-        import lightgbm
-
-        base = lightgbm.Booster(model_file=str(Path(task["model"]) / "model.txt"))
+        base = load_detector(Path(task["model"]), extractor.feature_names, smoothed_base=True)
         vectors = None if copy_pool is None else (
             lambda blobs: copy_pool.map(_copy_vector, blobs, chunksize=1))
 

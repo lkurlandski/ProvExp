@@ -14,7 +14,6 @@ from typing import Callable
 from typing import Optional
 from typing import Sequence
 
-import lightgbm
 import numpy as np
 import pefile
 from sklearn.utils import murmurhash3_32
@@ -49,14 +48,8 @@ from provexp.featuresets.ember2024.smoothing import smoothed_probability
 from provexp.featuresets.ember2024.smoothing import smoothed_vectors
 from provexp.featuresets.ember2024.sums import extractor_for_table
 from provexp.items import ItemTable
-from provexp.models.density import DensityDetector
-from provexp.models.density import is_density
-from provexp.models.either import is_either
-from provexp.models.either import load_either
-from provexp.models.erdalt import ERDALTDetector
-from provexp.models.erdalt import is_erdalt
-from provexp.models.pad import PADDetector
-from provexp.models.pad import is_pad
+from provexp.models.loader import Detector
+from provexp.models.loader import load_detector
 from provexp.reach import ByteEdit
 from provexp.reach import Prediction
 from provexp.reach import predict
@@ -64,7 +57,7 @@ from provexp.reach import predict
 __all__ = ["Donors", "Engine", "FILLS", "HDR_FIELDS", "Operation", "POPULATIONS", "RealEngine", "SmoothedBooster",
            "SmoothedEngine", "THREAT", "add_imports", "add_section",
            "beam_search", "bucket_names", "engine_predictors", "full_menu", "greedy_search", "lief_preserves", "menu",
-           "padded_booster", "prepare_files", "rename_section", "section_bucket", "set_header_fields",
+           "prepare_files", "rename_section", "section_bucket", "set_header_fields",
            "target_buckets", "zero_directory_entry"]
 
 
@@ -340,8 +333,7 @@ def bucket_names() -> dict[tuple[int, int], str]:
     return table
 
 
-def target_buckets(booster: lightgbm.Booster | ERDALTDetector | PADDetector | DensityDetector,
-                   feature_names: list[str], k: int, X: Optional[np.ndarray] = None) -> list[int]:
+def target_buckets(detector: Detector, feature_names: list[str], k: int, X: Optional[np.ndarray] = None) -> list[int]:
     """The k section-hash buckets the defense relies on most (split gain summed over the size/vsize/entropy hashes).
 
     The adaptive attacker knows the defense (white-box, the strongest adaptive setting); a name in a bucket moves that
@@ -349,12 +341,7 @@ def target_buckets(booster: lightgbm.Booster | ERDALTDetector | PADDetector | De
     defense (ERDALT, PAD, density boosting) has no split gain; its importance is its `sensitivity` over `X` (the pilot
     malware): the mean gradient magnitude, or, for density boosting's step function, the change between levels.
     """
-    if isinstance(booster, (ERDALTDetector, PADDetector, DensityDetector)):
-        if X is None:
-            raise ValueError("A neural defense needs X to rank the buckets.")
-        gain = dict(zip(booster.feature_names, booster.sensitivity(X)))
-    else:
-        gain = dict(zip(feature_names, booster.feature_importance("gain")))
+    gain = detector.importance(feature_names, X)
     score = [sum(float(gain.get(f"{g}{b}", 0.0)) for g in BUCKET_GROUPS) for b in range(SECTION_BUCKETS)]
     return [int(b) for b in np.argsort(score, kind="stable")[::-1][:k]]
 
@@ -981,7 +968,7 @@ def _logit(p: float) -> float:
     return float(np.log(p / (1 - p)))
 
 
-def greedy_search(booster: lightgbm.Booster, engine: Engine, z: bytes, tau: float,
+def greedy_search(booster: Detector, engine: Engine, z: bytes, tau: float,
                   make_menu: Callable[[np.random.Generator], list[Candidate]], queries: int, seed: int, cap: int
                   ) -> dict[str, Any]:
     """
@@ -1054,7 +1041,7 @@ def _tie_order(logits: Sequence[float], rng: np.random.Generator, rtol: float = 
     return out
 
 
-def beam_search(booster: lightgbm.Booster, engine: Engine, z: bytes, tau: float,
+def beam_search(booster: Detector, engine: Engine, z: bytes, tau: float,
                 make_menu: Callable[[np.random.Generator], list[Candidate]], queries: int, seed: int, cap: int,
                 beam: int = 3, draws: int = 2, patience: int = 3, checkpoints: Sequence[int] = (200, 1000, 5000)
                 ) -> dict[str, Any]:
@@ -1282,7 +1269,7 @@ def _attack_file(task: tuple[str, str, float, list[tuple[int, int]], str, bytes,
     defense, mdir, tau, targets, name, data, p_orig, in_pop, start_in_pop = task
     cfg, engine = _W["config"], _W["engine"]
     if mdir not in _W["boosters"]:
-        _W["boosters"][mdir] = padded_booster(Path(mdir), engine.dim, engine.feature_names)
+        _W["boosters"][mdir] = load_detector(Path(mdir), engine.feature_names, smoothed_base=True)
     base = _W["boosters"][mdir]
     booster: Any = base
     smoothing = load_config(Path(mdir))
@@ -1350,61 +1337,6 @@ def _headers_grew(start: bytes, end: bytes) -> bool:
     except Exception:
         return False
     return bool(b > a)
-
-
-class _Padded(lightgbm.Booster):
-    """A booster on a store that extends the thrember features with neutralized columns, scored on thrember vectors."""
-
-    def __init__(self, model_file: str, dim: int) -> None:
-        super().__init__(model_file=model_file)
-        self.pad = self.num_feature() - dim
-
-    def predict(self, data: Any, *args: Any, **kwargs: Any) -> Any:
-        x = np.asarray(data, dtype=np.float64)
-        return super().predict(np.hstack([x, np.zeros((x.shape[0], self.pad))]), *args, **kwargs)
-
-
-def padded_booster(mdir: Path, dim: int, feature_names: Optional[Sequence[str]] = None) -> Any:
-    """Load a defense; a model on more than the `dim` thrember features must have every extra column neutralized.
-
-    `train_classic.py --neutralize` sets those columns to zero in every split, so padding the engine's vectors with
-    zeros reproduces exactly what the model saw (e.g. the `seed-0-s10-*` models on the sums store, whose 1,087 sums
-    columns are neutralized), and the search can score them.
-
-    An ERDALT model takes the thrember features only (train_erdalt.py drops the rest); on a wider layout (`--score
-    real`, the sums extractor's 3,655 columns) it selects its columns by name, so `feature_names` (the layout of the
-    vectors it will score) is required whenever `dim` differs from the model's width.
-    """
-    if is_either(mdir):
-        return load_either(mdir, lambda m: padded_booster(m, dim, feature_names))
-    if is_erdalt(mdir):
-        detector = ERDALTDetector(mdir, feature_names)
-        if detector.num_feature() != dim:
-            raise ValueError(f"{mdir.as_posix()}: the ERDALT model takes {len(detector.feature_names)} features, the "
-                             f"vectors have {dim}; pass the vectors' feature_names to select its columns.")
-        return detector
-    if is_pad(mdir):  # as ERDALT: EMBER's features, selected by name from a wider layout
-        pad = PADDetector(mdir, feature_names)
-        if pad.num_feature() != dim:
-            raise ValueError(f"{mdir.as_posix()}: the PAD model takes {len(pad.feature_names)} features, the "
-                             f"vectors have {dim}; pass the vectors' feature_names to select its columns.")
-        return pad
-    if is_density(mdir):  # as PAD
-        density = DensityDetector(mdir, feature_names)
-        if density.num_feature() != dim:
-            raise ValueError(f"{mdir.as_posix()}: the density-boosting model takes {len(density.feature_names)} "
-                             f"features, the vectors have {dim}; pass the vectors' feature_names to select its columns.")
-        return density
-    booster = lightgbm.Booster(model_file=str(mdir / "model.txt"))
-    n = booster.num_feature()
-    if n == dim:
-        return booster
-    neutralized = set(json.loads((mdir / "metrics.json").read_text()).get("neutralized") or [])
-    missing = sorted(set(range(dim, n)) - neutralized)
-    if n < dim or missing:
-        raise RuntimeError(f"{mdir.as_posix()}: {n} features, of which {len(missing)} past the {dim} thrember ones are "
-                           "not neutralized; the C1 engine cannot score it.")
-    return _Padded(str(mdir / "model.txt"), dim)
 
 
 def _parse_defenses(specs: list[str]) -> dict[str, Path]:

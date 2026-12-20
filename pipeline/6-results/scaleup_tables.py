@@ -71,7 +71,9 @@ from provexp.data.tabular import load_features
 from provexp.data.tabular import load_manifest
 from provexp.detectors import detection_at
 from provexp.detectors import model_threshold
-from provexp.models.erdalt import load_detector
+from provexp.featuresets.ember2024.smoothing import load_config
+from provexp.featuresets.ember2024.smoothing import stored_scores
+from provexp.models.loader import load_detector
 from provexp.registry import ESCAPES
 from provexp.registry import TOOLKIT_ATTACKS
 from provexp.registry import scaleup_models
@@ -465,14 +467,9 @@ def main() -> None:
     for name, det in models.items():
         mdir = Path(det.model)
         X, names = stores[det.features]
-        if (mdir / "smoothing.json").exists():
+        if load_config(mdir) is not None:
             # A smoothed detector scores files: its scores of the audit malware are in its test predictions.
-            smoothed = pl.read_parquet(mdir / "ts_predictions.parquet")
-            score = dict(zip(smoothed["name"].to_list(), smoothed["prob"].to_list()))
-            missing = [n for n in malware if n not in score]
-            if missing:
-                raise RuntimeError(f"{len(missing)} evaluation malware are not scored in {mdir.as_posix()}.")
-            p = np.array([score[n] for n in malware], dtype=np.float64)
+            p = stored_scores(mdir, malware)
         else:
             p = np.asarray(load_detector(mdir, names).predict(X), dtype=np.float64)
         p_orig = dict(zip(malware, p.tolist()))

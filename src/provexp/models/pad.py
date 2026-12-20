@@ -45,6 +45,7 @@ from torch.nn import functional as F
 from provexp.models.either import equal_share_rate
 from provexp.models.either import member_threshold
 from provexp.models.erdalt import fit_temperature
+from provexp.models.network import NetworkDetector
 
 __all__ = [
     "CONFIG_NAME",
@@ -53,7 +54,6 @@ __all__ = [
     "Scale",
     "fit_scale",
     "fit_offsets",
-    "is_pad",
     "load_scale",
     "margins",
     "observed_moves",
@@ -404,56 +404,22 @@ def fit_offsets(f_benign: npt.NDArray[np.float64], g_benign: npt.NDArray[np.floa
     return member_threshold(f_benign, rate), member_threshold(g_benign, rate), rate
 
 
-def is_pad(mdir: Path) -> bool:
-    """Whether a model directory holds a PAD detector."""
-    return (Path(mdir) / CONFIG_NAME).exists()
-
-
-class PADDetector:
+class PADDetector(NetworkDetector):
     """
     A PAD model behind the `predict` interface of a LightGBM booster: raw feature rows in, scores
     out, on the CPU in one thread. The score is sigmoid(max(f - a_f, g - a_g) / T), above one half
     where f or g flags at its threshold; T only rescales (as ERDALT's temperature).
-
-    Rows may be in the model's own feature layout, or in a wider layout whose `feature_names`
-    select the model's columns by name.
     """
 
     def __init__(self, mdir: Path, feature_names: Optional[Sequence[str]] = None) -> None:
         config = json.loads((Path(mdir) / CONFIG_NAME).read_text())
-        self.feature_names: list[str] = config["feature_names"]
+        super().__init__(config["feature_names"], feature_names)
         self.offsets = (float(config["offset_f"]), float(config["offset_g"]))
         self.temperature = float(config.get("temperature", 1.0))
         self.undefended = bool(config.get("undefended", False))
         state = torch.load(Path(mdir) / "model.pt", map_location="cpu", weights_only=True)
         self.state = {k: v.double() for k, v in state.items()}
         self.scale = load_scale(Path(mdir) / "scale.npz")
-        self.width = len(self.feature_names)
-        self.columns: Optional[npt.NDArray[np.int64]] = None
-        if feature_names is not None and list(feature_names) != self.feature_names:
-            index = {name: j for j, name in enumerate(feature_names)}
-            missing = [n for n in self.feature_names if n not in index]
-            if missing:
-                raise ValueError(f"{len(missing)} of the model's features are not in the given "
-                                 f"layout: {missing[:5]}")
-            self.columns = np.array([index[n] for n in self.feature_names], dtype=np.int64)
-            self.width = len(feature_names)
-
-    def _select(self, data: Any) -> npt.NDArray[np.float64]:
-        x = np.asarray(data, dtype=np.float64)
-        if x.ndim != 2:
-            raise ValueError(f"Expected a 2-D array, got shape {x.shape}.")
-        if x.shape[1] == len(self.feature_names):
-            return x
-        if self.columns is not None and x.shape[1] == self.width:
-            return x[:, self.columns]
-        raise ValueError(f"Rows have {x.shape[1]} features; the model takes "
-                         f"{len(self.feature_names)}"
-                         f"{f' or {self.width}' if self.columns is not None else ''}.")
-
-    def num_feature(self) -> int:
-        """The row width `predict` accepts in the given layout (LightGBM's name)."""
-        return self.width
 
     def _margin(self, Z: Tensor) -> Tensor:
         f, g = pad_logits(self.state, Z)
@@ -466,7 +432,7 @@ class PADDetector:
         """The larger margin, before the temperature."""
         torch.set_num_threads(1)
         with torch.no_grad():
-            Z = torch.from_numpy(self.scale(self._select(data)))
+            Z = torch.from_numpy(self.scale(self.own_columns(data)))
             return np.asarray(self._margin(Z).numpy(), dtype=np.float64)
 
     def predict(self, data: Any, *args: Any, **kwargs: Any) -> npt.NDArray[np.float64]:
@@ -477,7 +443,7 @@ class PADDetector:
     def sensitivity(self, data: Any) -> npt.NDArray[np.float64]:
         """Mean |d margin / d z_j| over the rows, z the scaled features (a white-box importance,
         in the units the networks see; as ERDALT's, which is in standardized units)."""
-        Z = torch.from_numpy(self.scale(self._select(data))).requires_grad_(True)
+        Z = torch.from_numpy(self.scale(self.own_columns(data))).requires_grad_(True)
         self._margin(Z).sum().backward()  # type: ignore[no-untyped-call]
         assert Z.grad is not None
         return np.asarray(Z.grad.abs().mean(dim=0).numpy(), dtype=np.float64)

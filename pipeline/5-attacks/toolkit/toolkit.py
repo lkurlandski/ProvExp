@@ -99,7 +99,7 @@ from provexp.featuresets.ember2024.catalogue import passes_precondition
 from provexp.featuresets.ember2024.escapes import WRITES as ESCAPES
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import fix_quirks
-from provexp.models.erdalt import load_detector
+from provexp.models.loader import load_detector
 from provexp.parallel import map_watchdog
 
 __all__: list[str] = []

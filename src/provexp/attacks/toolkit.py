@@ -54,15 +54,16 @@ def calibrated(p: np.ndarray, tau: float) -> np.ndarray:
 
 def make_wrapper(model_path: Path, extractor: PEFeatureExtractor, fallback: Optional[Path] = None,
                  route: Optional[Callable[[bytes], bool]] = None, taus: Optional[tuple[float, float]] = None) -> Any:
-    """A CWrapperPhi over our LightGBM GBDT that extracts features with our own extractor.
+    """A CWrapperPhi over a detector that extracts features with our own extractor.
 
     With `fallback`, the detector is routed: files for which `route` holds are scored by the model, the others by the
     fallback model, each on one scale, sigmoid(logit(p) - logit(tau)) with its own threshold from `taus` (model,
     fallback), so that a routed file is detected when its score exceeds 0.5. The attack queries the routed detector.
 
     Args:
-        model_path: Path to the LightGBM model text file.
-        extractor: The (quirk-fixed) extractor whose features the GBDT was trained on.
+        model_path: `model.txt` in the detector's directory (the directory decides its kind, so the
+            file need not exist; see provexp.models.loader).
+        extractor: The (quirk-fixed) extractor whose features the detector was trained on.
         fallback: Path to the fallback model (routed detectors only).
         route: Whether a file goes to the model (routed detectors only).
         taus: The two models' thresholds (routed detectors only).
@@ -70,28 +71,17 @@ def make_wrapper(model_path: Path, extractor: PEFeatureExtractor, fallback: Opti
     Returns:
         A secml-malware CWrapperPhi instance wrapping our classifier.
     """
-    import lightgbm
     from secml.array import CArray
     from secml.ml.classifiers import CClassifier
     from secml_malware.attack.blackbox.c_wrapper_phi import CWrapperPhi
 
+    from provexp.models.loader import Detector
+    from provexp.models.loader import load_detector
+
     routed = fallback is not None
 
-    def _load(path: Path) -> Any:
-        # NOTE: an ERDALT model directory (erdalt.json next to the given model.txt path) is scored through the same
-        # predict interface; it selects its columns from the extractor's layout by name. So is a combination
-        # (provexp.models.either), whose directory holds no model.txt, and a PAD or density-boosting
-        # one (provexp.models.pad, provexp.models.density).
-        from provexp.models.density import is_density
-        from provexp.models.either import is_either
-        from provexp.models.erdalt import is_erdalt
-        from provexp.models.erdalt import load_detector
-        from provexp.models.pad import is_pad
-
-        mdir = Path(path).parent
-        if is_erdalt(mdir) or is_either(mdir) or is_pad(mdir) or is_density(mdir):
-            return load_detector(mdir, extractor.feature_names)
-        return lightgbm.Booster(model_file=str(path))
+    def _load(path: Path) -> Detector:
+        return load_detector(Path(path).parent, extractor.feature_names)
 
     if routed and (route is None or taus is None):
         raise ValueError("A routed detector needs `route` and `taus`.")

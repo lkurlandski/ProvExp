@@ -19,9 +19,11 @@ from pathlib import Path
 from typing import Any
 from typing import Callable
 from typing import Iterable
+from typing import Sequence
 
 import numpy as np
 import pefile
+import polars as pl
 
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 
@@ -31,6 +33,7 @@ __all__ = [
     "deletion_start",
     "delete_suffix",
     "load_config",
+    "stored_scores",
     "smoothed_probability",
     "smoothed_vectors",
 ]
@@ -126,6 +129,26 @@ def load_config(model_dir: Path) -> SmoothingConfig | None:
         return None
     raw = json.loads(path.read_text())
     return SmoothingConfig(int(raw["copies"]), float(raw["p"]), int(raw["seed"]))
+
+
+def stored_scores(model_dir: Path, names: Sequence[str]) -> np.ndarray:
+    """
+    A smoothed detector's scores of test files, from its stored test predictions.
+
+    Args:
+        model_dir: The detector's directory (`ts_predictions.parquet`).
+        names: The files' names.
+
+    Returns:
+        The scores, in the order of `names`.
+    """
+    stored = pl.read_parquet(Path(model_dir) / "ts_predictions.parquet")
+    score = dict(zip(stored["name"].to_list(), stored["prob"].to_list()))
+    missing = [n for n in names if n not in score]
+    if missing:
+        raise RuntimeError(f"{Path(model_dir).as_posix()}: no stored smoothed score for "
+                           f"{len(missing)} files.")
+    return np.array([score[n] for n in names], dtype=np.float64)
 
 
 def smoothed_vectors(extractor: PEFeatureExtractor, data: bytes, copies: int, p: float,

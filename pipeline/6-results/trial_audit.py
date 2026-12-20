@@ -51,6 +51,7 @@ from provexp.data.tabular import load_features
 from provexp.data.tabular import load_manifest
 from provexp.detectors import MAX_LENGTH
 from provexp.detectors import make_extractor
+from provexp.models.loader import load_detector
 
 __all__ = ["Recorder", "audit_rows", "explain", "mab_rows", "marking", "saved_rows", "table_marking"]
 
@@ -253,7 +254,7 @@ def main() -> None:
     if args.mab is not None:
         for row in res.iter_rows(named=True):
             d, name = row["defense"], row["name"]
-            booster = A.padded_booster(DEFENSES[d], engine.dim, engine.feature_names)
+            booster = load_detector(DEFENSES[d], engine.feature_names)
             found = [p for p in (args.mab / "work" / d / "output/minimal").iterdir() if p.name.startswith(name)]
             if len(found) != 1:
                 print(f"!! {d} {name[:12]}: {len(found)} minimal files")
@@ -268,7 +269,7 @@ def main() -> None:
         return
     for row in res.iter_rows(named=True):
         d, name = row["defense"], row["name"]
-        booster = A.padded_booster(DEFENSES[d], engine.dim, engine.feature_names)
+        booster = load_detector(DEFENSES[d], engine.feature_names)
         targets = [(b, s) for b in A.target_buckets(booster, A._W["extractor"].feature_names, 8, None) for s in (-1, 1)]
         rec = Recorder(engine)
 

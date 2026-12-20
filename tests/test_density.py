@@ -16,7 +16,6 @@ from provexp.models.density import Compression
 from provexp.models.density import DensityDetector
 from provexp.models.density import build_network
 from provexp.models.density import fit_compression
-from provexp.models.density import is_density
 from provexp.models.density import load_compression
 from provexp.models.density import margins
 from provexp.models.density import sparse_draws
@@ -250,7 +249,6 @@ class TestDetector:
 
     def test_flags_at_the_threshold(self, tmp_path: Path) -> None:
         X, m, _, _ = self._write(tmp_path)
-        assert is_density(tmp_path)
         d = DensityDetector(tmp_path)
         np.testing.assert_allclose(d.logit(X), m, atol=1e-5)
         np.testing.assert_array_equal(d.predict(X) > 0.5, d.logit(X) > 0)
@@ -269,13 +267,11 @@ class TestDetector:
         assert np.all(s[compression.sizes == 1] == 0) and s.max() > 0
 
     def test_loaders(self, tmp_path: Path) -> None:
-        from provexp.attacks.adaptive import padded_booster
         from provexp.attacks.adaptive import target_buckets
-        from provexp.models.erdalt import load_detector
+        from provexp.models.loader import load_detector
 
         X, _, names, _ = self._write(tmp_path)
-        assert isinstance(load_detector(tmp_path, names), DensityDetector)
-        d: Any = padded_booster(tmp_path, X.shape[1], names)
+        d = load_detector(tmp_path, names)
         assert isinstance(d, DensityDetector)
         assert len(target_buckets(d, names, 3, X)) == 3
 
