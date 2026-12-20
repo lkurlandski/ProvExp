@@ -78,3 +78,66 @@ for byte one of our operations (`fil.py`, against our own writers):
 
 So `fil` is no sixteenth operation. It chooses the content and length of an append or an added
 section so that a valid table lands where the headers expect one. `img` is the fifteenth operation.
+
+## Other published edits, and our own operations against them (second session, 2026-12-20)
+
+Scripts and data: `artifacts/experiments/uncovered-edits-2026-12-20/` (workstation; `edits.py`
+applies every edit, `read.py` summarizes, `why.py` and `why2.py` diagnose, `cost.py` times the
+redesigned sums). Every edit was applied once or twice to 327 of the 981 audit malware in the
+population (every third file by size), against the same table and detector as above.
+
+**Who else makes the uncovered edits** (code read, not the papers' summaries; clones were made in
+the session's scratch folder, not kept):
+- AMG (Kozák et al., JICV 2024; github.com/matouskozak/AMG): zeroes the data of every debug entry,
+  of any type, and the whole certificate. Its comments report 100 of 100 files working after the
+  debug removal and 90 of 100 after the certificate removal.
+- Abusnaina et al. (2023): an attack that overwrites the unmapped bytes between sections.
+- MAB-Malware's own sandbox test (its Table 3): 13 of 13 files kept their behaviour after RD, 3 of 3
+  after RC.
+- Clearing only the entry, as our operations do: gym-malware and its forks (AIMED, ARMED,
+  Pesidious, malware_rl's `remove_debug`) and MiniMal.
+- `malware_rl` (bfilar) also fills runs of 128 or more zeros inside sections with random bytes
+  (`add_bytes_to_section_cave`). This is outside every threat model we consider: the program may
+  use those zeros. It breaks the table on 258 of 280 files.
+
+**The toolkit's attacks against our operations.**
+
+| Attack | Breaks the table | Why |
+|---|---|---|
+| padding, header_fields, dos_extend, GAMMA (our writers) | 0 | |
+| content_shift | 36 runs on 18 files | inserts its gap where our writer does not (below) |
+| format_exploit | 634 of 648 runs | a bug: it overwrites the first section's content |
+
+- *content_shift and gamma_shift* also leave the certificate offset stale and raise the pointer of
+  sections without raw data, both harmless (the entry write covers the first). The violations are
+  all on files where a section's raw data starts below SizeOfHeaders (24 of the 327, 21 complete;
+  UPX-packed files among them). There the toolkit inserts its gap at that section's data, below
+  SizeOfHeaders, while `catalogue.first_section_data` takes the first section data past
+  SizeOfHeaders. The body regions are clipped at SizeOfHeaders, so the toolkit's gap moves section
+  bytes across the clip and the byte-entropy windows are tiled again: up to 84 byte-entropy features
+  fall. Scores fell by at most 0.0006, on 2 runs; nothing evaded.
+- *format_exploit*: `docs/upstream-issues.md` §16. With the bug fixed, it breaks the table exactly
+  where content_shift does.
+- *A gap before a later section* (Yuste et al., Computers & Security 2022, whose code raises the
+  later sections' pointers): breaks nothing on 293 files.
+
+**The redesigned body sums (alternative 5), tested on the same edits.** Three variants: section
+contents only (`sec`); the same, clipped at the section table's end instead of SizeOfHeaders
+(`secF`); and `secF` with each CodeView record (RSDS or NB10, inside one section's mapped data,
+located through AddressOfRawData) read as zeros (`sec0`).
+- `secF` removes every content_shift violation; `sec` does not.
+- The certificate and the gaps: no fall under any variant (one file whose bytes pefile's rewrite
+  changes, `5bc8369e`, excepted).
+- The debug data, zeroed (RD): 89 files fall under `sec` and `secF`, in all three groups (254
+  byte counts, 208 byte-entropy, 95 string counts). So without the record read as zeros, dropping
+  the overlay saves nothing at the level with this edit. Under `sec0` none falls, apart from
+  `ca22efec`, whose debug pointer is stale: RD zeroes real `.reloc` data there.
+- The debug data with random content: `sec0` still lets 206 byte-entropy features and byte 0 fall.
+- Located through the debug entry alone, the record could be stretched over real content by the
+  entry write. A recognizer must bound it by the record's own contents.
+- Extracting `sec0` costs about 0.02 CPU-seconds per file.
+
+**Pilot, byte-entropy alone** (one seed, 300,000 training files, the pilot's settings, 16
+threads): dropping the 256 body byte-entropy sums and the body count of byte 0 moves detection from
+89.9% to 89.2% at 1% FPR and from 71.5% to 71.3% at 0.1% (thresholds on the validation split; AUC
+0.99388 to 0.99362). Dropping all 683 body sums cost 2.3 and 2.1 points (above).

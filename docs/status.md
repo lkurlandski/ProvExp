@@ -10,30 +10,29 @@ threat model. The introduction, discussion, abstract, ethics and open science ar
 last.
 
 **Experiments.** The first round is finished (`docs/evaluation-plan.md`). No certified file was
-evaded. Kept under every attack: Derived-Sums 817 of 817, Either flags 771 of 948, adversarial
-retraining 387 of 954, smoothing 46 of 868.
+evaded. Its format-exploit runs used a faulty attack (`docs/upstream-issues.md` §16).
 
 **Which files the guarantee covers: closed (decision 27).** The paper presents two groups: complete
 files, about 80% of the test malware, for any number of edits; and incomplete files, about 7% more,
 on weaker evidence. One detector serves both.
 
-**Theory.** Bounds on size are worked out (`docs/evidence/theory-analysis.md`, part H) and not in
+**Theory.** Size bounds are worked out (`docs/evidence/theory-analysis.md`, part H), not in
 the manuscript.
 
 ## Next
 
 The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. Trees keep 64 leaves.
-- On tigris: seed runs and cost breakdown (jobs 1464139, 1464140). Leave that checkout
-  alone until then.
-- **First: `docs/resume-prompt-issues.md`.** MAB-Malware overwrites data that no operation of ours
-  does, and so evades the new Derived-Sums on one covered file. How to treat it is open.
+- On tigris: seed runs and cost breakdown (jobs 1464139, 1464140); leave that checkout alone.
+- **First: `docs/resume-prompt-issues.md` (decision 30).** Unit 1 fixes holes: the content-shift
+  hole, the format exploit's bug, the gap before any section. Unit 2 adds a threat model above
+  full for the overwrites of debug data, certificates and gaps that published attacks make.
 - Then the Table 3 rerun's plan (A3). Nothing to tigris before.
 
 Undecided proposals: `docs/resume-prompt-pivot.md`.
 
 ## Waiting on the user
 
-- How to treat the uncovered edits; then the Table 3 rerun's plan.
+- The content-shift fix (options in the issues prompt); then decision 30; then the rerun's plan.
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
 

@@ -551,3 +551,22 @@ task touches one of them; do not read it every session.
     Claude's judgment, and does not want hard decision rules set in advance: the results are read
     together and weighed as a whole. The cost breakdown moves to the new direction table and, for
     the import buckets, from operations to feature groups.
+
+30. **Published edits beyond the full threat model get a threat model of their own; the bugs come
+    first (user, 2026-12-20).** MAB-Malware, AMG and Abusnaina et al. overwrite the debug data, the
+    certificate and the bytes between sections, which none of our operations does
+    (`docs/evidence/mab-actions.md`). (a) *Chosen, provisionally:* a new threat model above full,
+    with these three overwrites, any content, its own derived table and detector, and its own
+    column in Table 3. The features stay as they are: its detector loses the 683 body sums, and
+    that cost is reported as the price of the step. The user wants a hierarchy of edits documented
+    with how well the approach handles each; packing or code edits could be rungs later. The names
+    of the threat models are poor, and "full" does not mean every edit; new names are open.
+    (b) *Not chosen:* leaving the edits out (they are published, decision 22), adding them to full
+    (every detector pays), and redefining the body sums (alternative 5): it needs a recognizer of
+    debug records to save anything, and it would change every table. It may come back as a cheaper
+    detector for the new rung, as an added feature group. (c) *Order:* first fix the bugs found
+    with it, since they may change (a): the content-shift hole (our writer inserts its gap elsewhere
+    than secml-malware on files whose section data starts below SizeOfHeaders), the format-exploit
+    bug (`docs/upstream-issues.md` §16), and the gap before any section (Yuste et al.), which joins
+    the insertion operation. Then build the new threat model. Plan:
+    `docs/resume-prompt-issues.md`.

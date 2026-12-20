@@ -243,3 +243,16 @@ DOS-extension and format-exploit attacks; 45 of the material's outputs (~25 trai
 a file has no DOS header to extend: our handling (user, session 85) marks these two attacks not
 applicable to it (`provexp.attacks.lief_check.dos_header_extensible`, `dos_check.parquet` beside
 `lief_check.parquet`).
+
+## 16. secml-malware: the format exploit overwrites the first section (found 2026-12-20)
+
+`CBlackBoxFormatExploitEvasionProblem._craft_perturbed_c_array` shifts the sections, then extends
+the DOS header, and offsets the section gap's indices by `len(index_to_perturb_pe)`, the number of
+DOS bytes it may write (58 plus `e_lfanew + extension - 0x40`), instead of by the extension itself.
+The second gap's writes therefore land `e_lfanew - 6` bytes too far: past the inserted gap, over the
+first section's real content. That section held the entry point on all 8 files checked; 122 to 250
+bytes of it are overwritten. On 317 of 324 audit malware the output breaks our direction table.
+Fixed in the session's harness only (`artifacts/experiments/uncovered-edits-2026-12-20/edits.py`,
+`format_exploit_fixed`): the gap's indices are the inserted bytes. Not patched in `third_party/` yet,
+not reported. Every format-exploit result so far, and the material built from its outputs, used the
+faulty attack.

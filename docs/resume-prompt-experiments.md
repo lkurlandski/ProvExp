@@ -4,10 +4,12 @@
 (decisions 26 and 29). The plan, with what we expect and what would count against us:
 `docs/evaluation-plan.md`, section A2.
 
-**Blocked on `docs/resume-prompt-issues.md` (user, 2026-12-20).** MAB-Malware makes edits that our
-threat model does not describe, and one evades the new Derived-Sums on a file that it covers. How
-the paper treats them decides the operations, the direction table, the detector, the attacks and
-Table 3's columns. If `docs/decisions.md` records no outcome, do that session first.
+**Blocked on `docs/resume-prompt-issues.md` (decision 30, 2026-12-20).** Published attacks
+overwrite the debug data, the certificate and the bytes between sections, which no operation of ours
+does. The user chose a new threat model above full for them, but only after the holes found with
+them are fixed: the content-shift hole, the format exploit's bug, the gap before any section. Both
+units change what the rerun runs: the operations, perhaps the sums and the tables, the toolkit's
+format exploit, a new detector and a new column in Table 3. Do that prompt's units first.
 
 **Next task, once that is settled: finish planning the Table 3 rerun with the user**, before
 anything moves to tigris. The draft is in `docs/evaluation-plan.md`, A3. Take none of it as settled
