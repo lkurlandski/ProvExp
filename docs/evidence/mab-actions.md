@@ -55,12 +55,18 @@ checksum, the actions that equal our operations: unconstrained 144 of 151, adver
 of 43, Either flags 49 of 55, smoothing 69 of 78, PAD 102 of 107, density boosting 112 of 113,
 ERDALT 425 of 426. So it is mostly an attack within the threat model, with a few edits outside it.
 
-## Why not add the zeroing to the threat model
+## The features that the uncovered edits move
 
-Argued, not tested. The entry write may point the debug entry anywhere. An operation that zeroes
-whatever the entry points to would then zero any content of the file, and every count could fall.
-Limiting it to the data the original's entry points to would avoid that, but the byte counts of the
-body could still move both ways, and the detector would lose them.
+Every move against the table, over all 488 edits that break it, is in the sums over the file's body:
+`body_histogram`, `body_byteentropy`, `body_strings` (`mab-actions/features.py`). The only exception
+is 9 outputs of SP that lose their imports, which the validity rule rejects. Features seen falling,
+without those files and the 3 that pefile changes: debug data 604, certificate 505, bytes between
+sections 366, unaligned sections 31 (string counts only), of the 683 that the table lets only rise.
+
+Pilot of a detector without the body sums (300,000 training files, two seeds, the `sums` store):
+detection falls from 89.8% to 87.5% at 1% FPR, and from 70.9% to 68.8% at 0.1%.
+
+How the paper treats these edits is open: `docs/resume-prompt-issues.md`.
 
 ## The edits of incomplete files
 

@@ -169,6 +169,8 @@ About 5,000-6,000 CPU-hours in all. PAD and density boosting do not learn from t
 detector, so they are attacked again but not retrained.
 
 **To settle or build first:**
+- *Edits that the threat model misses* (user, 2026-12-20; blocks everything below):
+  `docs/resume-prompt-issues.md`.
 - *MAB-Malware's edits: documented* (`docs/evidence/mab-actions.md`). Append, rename and checksum
   equal our operations. Debug and certificate removal also zero the data, the slack action can write
   past the slack, and the added section starts unaligned. Debug removal alone evades the new

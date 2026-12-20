@@ -4,15 +4,24 @@
 (decisions 26 and 29). The plan, with what we expect and what would count against us:
 `docs/evaluation-plan.md`, section A2.
 
-**Next task: finish planning the Table 3 rerun with the user**, before anything moves to tigris. The
-draft is in `docs/evaluation-plan.md`, A3. The user was not satisfied with how it was made, so take
-none of it as settled except what is marked as the user's decision:
-1. Read A3, and check each step, cost and claim against the code and the past runs' outputs.
-2. *Done (2026-12-20):* what MAB-Malware's actions write, next to our operations, and how the edits
-   of incomplete files relate to them: `docs/evidence/mab-actions.md`.
-3. Settle the Beyond column with the user. Proposed: MAB-Malware alone, without the attacks after a
-   single header write.
-4. List what else is open, and settle it with the user one question at a time.
+**Blocked on `docs/resume-prompt-issues.md` (user, 2026-12-20).** MAB-Malware makes edits that our
+threat model does not describe, and one evades the new Derived-Sums on a file that it covers. How
+the paper treats them decides the operations, the direction table, the detector, the attacks and
+Table 3's columns. If `docs/decisions.md` records no outcome, do that session first.
+
+**Next task, once that is settled: finish planning the Table 3 rerun with the user**, before
+anything moves to tigris. The draft is in `docs/evaluation-plan.md`, A3. Take none of it as settled
+except what is marked as the user's decision:
+1. Apply the outcome to A3: which detectors are retrained, on which table; which operations the
+   adaptive attack and adversarial retraining use; which version of MAB-Malware runs.
+2. Settle the Beyond column. No proposal stands: whether it is needed depends on the outcome. The
+   attacks repeated after a single header write no longer leave the guarantee (A3).
+3. Check A3's remaining steps and costs against the code and the past runs' outputs. Done so far:
+   the total agrees with the step costs; `tr.parquet` holds 10,000 malware (and 10,000 benign), so
+   20 rounds need 10,000 more. Step 3's 700-900 CPU-hours is a pilot estimate, not a measurement.
+4. Settle with the user, one question at a time, what is left in A3: how the paper presents the
+   edits of incomplete files (appends and added sections, checked), fourteen against fifteen
+   operations, and the feature stores of Either flags.
 
 Explain each item from the start: what it is, why it matters, an example. Test a claim before
 recommending anything that rests on it.
@@ -33,16 +42,19 @@ still queued when this was written, so no log has been checked yet:
    Check that no constrained run fell back to LightGBM's basic method.
 2. `STEP=table bash pipeline/4-detectors/price-list/breakdown.sh`, once both jobs are done. The
    mean and spread of the seed runs are its reference rows; Derived-Additions is not in it.
+   The breakdown uses the table from before the issues session. If that table changed, its variants
+   must be derived and trained again; Unconstrained's and Derived-Additions' seeds stay valid unless
+   the features or the additions changed.
 3. Show the user the breakdown and what it changes in section 6.4: its 3.8 points for import
    addition, and the reason given, hold only on the old table. Writing waits for a writing session.
 
 ## The Table 3 rerun
 
 The draft, which needs the review above and then the user's approval: `docs/evaluation-plan.md`, A3.
-Run it on tigris once both jobs are done: it has more cores, the new models are
-there, and toolkit results compare only within one machine. PAD's adaptive results are on the
-workstation only. With 64 leaves, Derived-Sums is `seeds/fill-exports-image-seed0`, the model that
-the attack on incomplete files already ran on (decision 27).
+Run it on tigris once both jobs are done: it has more cores, the new models are there, and toolkit
+results compare only within one machine. PAD's adaptive results are on the workstation only. Unless
+the table changes, Derived-Sums is `seeds/fill-exports-image-seed0`, the model that the attack on
+incomplete files already ran on (decision 27).
 
 **Not before the rerun (user, 2026-12-20):** whether the 0.1% FPR columns stay (a writing session
 decides), and whether to add more defenses (decided after the rerun).

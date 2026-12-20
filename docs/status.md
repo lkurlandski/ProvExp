@@ -23,18 +23,17 @@ the manuscript.
 ## Next
 
 The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. Trees keep 64 leaves.
-- On tigris: seed runs and cost breakdown (jobs 1464139, 1464140). Leave that checkout alone until
-  they finish.
-- First: review the draft plan of the Table 3 rerun with the user, item by item
-  (`docs/evaluation-plan.md`, A3), starting with what MAB-Malware's edits are. Nothing goes to
-  tigris before that.
+- On tigris: seed runs and cost breakdown (jobs 1464139, 1464140). Leave that checkout
+  alone until then.
+- **First: `docs/resume-prompt-issues.md`.** MAB-Malware overwrites data that no operation of ours
+  does, and so evades the new Derived-Sums on one covered file. How to treat it is open.
+- Then the Table 3 rerun's plan (A3). Nothing to tigris before.
 
-Other limitations come later. Undecided proposals:
-`docs/resume-prompt-pivot.md`.
+Undecided proposals: `docs/resume-prompt-pivot.md`.
 
 ## Waiting on the user
 
-- The Table 3 rerun: the plan as a whole, the Beyond column, and the cost.
+- How to treat the uncovered edits; then the Table 3 rerun's plan.
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
 
