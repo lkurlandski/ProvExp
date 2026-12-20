@@ -123,10 +123,11 @@ Derived-Sums, one run each (tasks 20-21). More trees add up more small rules, wh
 one rule combine more features. The user doubts that it matters when there are already more trees.
 No rule is fixed in advance: read both rates, validation first, next to the spread over seeds, the
 training time and the gap between the two detectors. *Result (2026-12-20): 64 leaves stay (user).*
-With 256, validation TPR at 1% and 0.1% FPR is 98.41% and 93.44% for Unconstrained (64 leaves: 98.38%
-and 93.17%), and 92.75% and 77.97% for Derived-Sums (64 leaves, mean of five seeds: 92.49% and
-77.56%). The gap between the two moves by 0.1-0.2 points (`seeds/leaves.json`). Then five seeds each of Unconstrained and
-Derived-Additions (tasks 11-19), with the leaves chosen. Table 3 uses seed 0.
+With 256, validation TPR at 1% and 0.1% FPR is 98.41% and 93.44% for Unconstrained (64 leaves:
+98.38% and 93.17%), and 92.75% and 77.97% for Derived-Sums (64 leaves, mean of five seeds: 92.49%
+and 77.56%). The gap between the two moves by 0.1-0.2 points (`seeds/leaves.json`). Then five seeds
+each of Unconstrained and Derived-Additions (tasks 11-19), with the leaves chosen. Table 3 uses seed
+0.
 
 **Step 2, `4-detectors/price-list/breakdown.sh`.** 13 variants of Derived-Sums on the new table,
 three seeds each:
