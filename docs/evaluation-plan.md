@@ -148,6 +148,35 @@ and section 6.4's claim that a few operations cause most of it is wrong.
 
 **After both:** Table 3 is rerun once (decision 26). Finer constraints stay out (decision 18).
 
+### A3: the Table 3 rerun (draft, 2026-12-20; not approved)
+
+On tigris, under a new output root with links to today's features and file lists, so that the old
+results stay. Costs are today's runs', or their scripts' estimates; the total is a rough sum.
+
+| Step | Needs | Cost |
+|---|---|---|
+| 1. LightGBM detectors, seed 0 | the seed jobs | none |
+| 2. Either flags, smoothing | 1 | 52 CPU-h |
+| 3. Toolkit attacks on 10,000 training malware | 1 | 700-900 CPU-h |
+| 4. Adversarial training, ERDALT | 3 | 25 min; 6.7 h on one GPU |
+| 5. Adversarial retraining | 4 | 625 CPU-h and 20 h for ten rounds, about twice that for 20 |
+| 6. Every attack on the nine detectors | 2, 4, 5 | about 350-400 CPU-h each |
+
+About 5,000-6,000 CPU-hours in all. PAD and density boosting do not learn from the unconstrained
+detector, so they are attacked again but not retrained.
+
+**To settle or build first:**
+- *Rounds.* `2-features/files/tr.parquet` has 10,000 malware, and ten rounds of 1,000 use them all.
+  More rounds need more training malware, in the list and in the file store.
+- *Either flags.* Derived-Sums now reads `sums-exports` (3,911 features), and the sweep's
+  unconstrained detector `sums` (3,655), the first 3,655 of the same columns. The loader refuses
+  rows wider than a LightGBM model. It must take the model's columns by name, or the unconstrained
+  detector must be retrained on `sums-exports`. `registry.py` gives every detector one store.
+- *The Beyond column* (user). Its second part raises the image size first, which is now inside the
+  threat model. Either another write outside it takes its place, or only MAB-Malware stays.
+- *The adaptive attack's operations* (user). With `M_full_fill` it also makes the edits that only
+  incomplete files admit, which the new Derived-Sums covers.
+
 ### The population hole (approved by the user, 2026-12-14)
 
 **Approach.** Leaving the population takes an edit outside the threat model (closure), and what it

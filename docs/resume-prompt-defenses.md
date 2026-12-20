@@ -25,7 +25,6 @@ ERDALT against every attack". The tables are in `6-results/tables/` on the works
 
 What is left, none of it urgent:
 - The numbers are provisional until the Table 3 rerun (decision 26). ERDALT is retrained then.
-- The shared loader below is next, on the workstation (`docs/resume-prompt-experiments.md`).
 - Further defenses: the user decides after the rerun (2026-12-20). The procedure is below.
 
 Compare toolkit results only within one machine: GAMMA's donor order depends on it. All three
@@ -70,33 +69,25 @@ only when asked.
    how the settings are rescaled to our data (CLAUDE.md), and the cost. Say what result we expect
    and what would count against us.
 4. **Build, pilot, train and attack**, as for Tian et al.: vendor the authors' code (pristine
-   commit, then marked patches), a model module with `PADDetector`'s interface hooked in where PAD
-   is (`grep -rn "is_pad\|PADDetector" src pipeline`), a pilot at the authors' size with the rule
-   fixed before it, the full run rescaled by the number of updates, and the attacks with
-   `TAG=<name>`. Smoke-test each step on a small slice, and ask before any run much longer than 10
-   minutes.
+   commit, then marked patches), a model module and its line in the loader (next section), a pilot
+   at the authors' size with the rule fixed before it, the full run rescaled by the number of
+   updates, and the attacks with `TAG=<name>`. Smoke-test each step on a small slice, and ask before
+   any run much longer than 10 minutes.
 
-## Improving the code for existing defenses
+## How detectors are loaded
 
-The user invites a cleanup here. Propose it and get approval before starting; results must not
-change (CLAUDE.md, *Code*).
+`provexp.models.loader.load_detector` loads every kind, recognized by the file in its directory
+(`MARKERS`); a directory with none is a LightGBM model. The attacks and tables use only what its
+`Detector` protocol names: `predict`, `num_feature`, and `importance`, the ranking of features the
+adaptive attack aims at. A new defense needs:
+1. a module with its class. A neural network extends `NetworkDetector` (`models/network.py`), which
+   picks its columns by name, and adds `predict` and `sensitivity`;
+2. its line in `MARKERS`;
+3. its name and description in `src/provexp/registry.py`.
 
-Today each attack loads detectors in its own way, so a new kind of detector means edits in several
-places:
-- `padded_booster` in `src/provexp/attacks/adaptive.py`, `_load` in `attacks/toolkit.py`,
-  `load_detector` in `models/erdalt.py` (used by the toolkit and MAB-Malware steps).
-- They are called from `attacks/{adaptive,toolkit,mab}.py`, `pipeline/5-attacks/{adaptive,toolkit,
-  mab-malware}/` and `pipeline/6-results/{scaleup_tables,trial_audit}.py`. Tests use them too
-  (`test_pad.py`, `test_density.py`, `test_erdalt.py`).
-- The kind is recognized by a file in the model directory (`erdalt.json`, `either.json`,
-  `pad.json`, `density.json`, `smoothing.json`).
-- Smoothing has branches of its own in the adaptive attack and in MAB-Malware, and the toolkit
-  cannot attack it.
-
-A natural target is one loader and one small interface (`predict`, `num_feature`, and a ranking of
-features for the attack), which `EitherDetector` already nearly follows. Tian et al. was hooked in
-as PAD is, so the same edits now exist twice. Names and descriptions are in
-`src/provexp/registry.py`.
+Smoothing scores files, not feature rows, so `load_detector` refuses it unless asked for its base
+(`smoothed_base=True`), and the adaptive attack and MAB-Malware average over the copies themselves.
+The toolkit does not attack it.
 
 ## Limits on this work
 

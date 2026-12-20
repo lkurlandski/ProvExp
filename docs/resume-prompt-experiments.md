@@ -4,23 +4,12 @@
 (decisions 26 and 29). The plan, with what we expect and what would count against us:
 `docs/evaluation-plan.md`, section A2.
 
-There are two pieces of work, on two machines. Check `hostname` to see which one applies:
-- **On the workstation (mkwics):** the shared loader, then the rerun's plan and cost.
-- **On tigris:** reading the two jobs, and later the rerun itself.
+The shared loader is done (`src/provexp/models/loader.py`, 2026-12-20). What is left: on tigris,
+reading the two jobs; anywhere, settling the rerun's plan with the user; then the rerun on tigris.
 
 **Do not edit, pull or switch branches in tigris's checkout until jobs 1464139 and 1464140 are
 done.** Each array task imports the code when it starts, so a change would reach the tasks still
-waiting. The workstation's checkout is separate, so work there cannot affect them.
-
-## On the workstation: the shared loader, then the rerun's plan
-
-1. Pull first (the user pushes from tigris). The user's limits there: 16 CPUs and 2 GPUs.
-2. Propose the shared loader and get approval before changing code. What exists today:
-   `docs/resume-prompt-defenses.md`, "Improving the code for existing defenses".
-3. Show that results do not change: before editing, save every kind of detector's scores on a fixed
-   set of files, and a small slice of each attack. Compare after, on the same machine. First check
-   which models the workstation has; the new ones (`4-detectors/seeds/`) are on tigris only.
-4. Work out the Table 3 rerun's steps, order and cost (below), and get the user's approval.
+waiting. Then pull, to get the loader.
 
 ## On tigris: read the seed runs and the breakdown
 
@@ -39,17 +28,11 @@ still queued when this was written, so no log has been checked yet:
 
 ## The Table 3 rerun
 
-Recommended: run it on tigris, once the loader is merged and both jobs are done. It has more cores,
-the new models are there, and toolkit results compare only within one machine, so every row's
-toolkit attack must run on the same one. PAD's adaptive results are on the workstation only.
-
-It needs the user's approval of the cost first. It includes:
-- The LightGBM detectors at the chosen setting, seed 0, and Either flags built from them. With 64
-  leaves, Derived-Sums is `seeds/fill-exports-image-seed0`, the model that the attack on incomplete
-  files already ran on (decision 27).
-- Adversarial retraining from the new unconstrained detector, with more than ten rounds (it was
-  still improving), smoothing, and PAD, density boosting and ERDALT
-  (`docs/resume-prompt-defenses.md`).
+The draft plan, its cost and what must be settled first: `docs/evaluation-plan.md`, A3. The user has
+not approved it. Run it on tigris once both jobs are done: it has more cores, the new models are
+there, and toolkit results compare only within one machine. PAD's adaptive results are on the
+workstation only. With 64 leaves, Derived-Sums is `seeds/fill-exports-image-seed0`, the model that
+the attack on incomplete files already ran on (decision 27).
 
 **Not before the rerun (user, 2026-12-20):** whether the 0.1% FPR columns stay (a writing session
 decides), and whether to add more defenses (decided after the rerun).
@@ -58,11 +41,10 @@ decides), and whether to add more defenses (decided after the rerun).
 
 ## Checked in the last session
 
-- The old breakdown's inputs and table come out identical with the changed `price_list.py`.
-- Nine small runs (20,000 files per split, 300 trees) have the right constraints, seeds, method and
-  leaves. None fell back to LightGBM's basic method.
-- `mypy` on tigris reports one unused `type: ignore` in `src/provexp/attacks/mab.py:161`, in code
-  last changed on 2026-12-11. Not fixed.
+- The loader changes no result. Scores and feature rankings of ten detectors, slices of the three
+  attacks (182 rows) and `scaleup_tables.py`'s tables are identical before and after. All tests pass.
+- Not run: `trial_audit.py`'s replay, which also uses the loader.
+- `mypy` reports one unused `type: ignore` in `src/provexp/attacks/mab.py:161`. Not fixed.
 
 ## Running things
 
