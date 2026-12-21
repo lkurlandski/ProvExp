@@ -1,14 +1,14 @@
 # Resume: edits our threat model misses
 
-**Goal.** Two units of work, in this order, each over one or more sessions (decision 30):
-1. **Fix the holes** found while studying the published edits: the content-shift hole, the format
-   exploit's bug, the gap before any section, and the search for further holes. Do these first:
-   they may change decision 30.
-2. **Then extend the taxonomy**: a new threat model above full, with three overwrites that
-   published attacks make. Start it only after unit 1 is done and the user has confirmed that
-   decision 30 still stands.
+**Goal.** Unit 2 of decision 30: a new threat model above full, with three overwrites that
+published attacks make. Unit 1, the holes found while studying those attacks, is done (decisions 31
+and 32). The user gave the go-ahead on 2026-12-21. Decision 30 stays provisional until the work is
+nearly finished: if its ideas break down on the way, tell the user and reassess.
 
-The Table 3 rerun (`docs/resume-prompt-experiments.md`) waits for both.
+**Start here:** check the store update (below), then write the proposal of unit 2's step 0 for the
+user. No code before it is approved.
+
+The Table 3 rerun (`docs/resume-prompt-experiments.md`) waits for this.
 
 **How to work.** Explain each item from the start, with an example: what is computed, what it is
 compared with, why it matters. Before changing code, propose the change with its alternatives and
@@ -29,49 +29,38 @@ and scripts: `artifacts/experiments/uncovered-edits-2026-12-20/` (workstation). 
 applies every edit below to the audit malware and compares the features with the table; reuse it
 to check each fix.
 
-## Unit 1: the holes
+## Unit 1: done (2026-12-21)
 
-### 1, 2 and 3. Done (2026-12-21)
+Results: `docs/evidence/mab-actions.md`, from "The content-shift fix, checked" on.
 
-The content-shift fix, the gap before any section, and the format exploit's patch. Results:
-`docs/evidence/mab-actions.md`, "The content-shift fix, checked". Decision 31 records one
-refinement and one refusal, both approved by the user.
+**The store update.** The user started it on the workstation on 2026-12-21, in tmux:
+`APPLY=1 pipeline/2-features/recut-body/run.sh`. It is done when the last line of
+`artifacts/scaleup/2-features/logs/recut-body.log` starts with "Wrote"; `mismatches` must be 0 for
+`tr`, `vl` and `ts`.
+Until then, do not change the package's code, and train or score nothing on the store. After it, do
+not rescore the old detectors from it: they were trained on the old body sums.
 
-**The scale-up store waits (user, 2026-12-21)** until the issues are closed, so that it is updated
-once: after item 4, and before unit 2's detector is trained (its step 2), on each machine that
-trains. About 20 minutes on 16 CPUs; the checks passed on 8 shards. The step compares the old body
-regions with the package's, so it also covers a later change to the regions, but not one to how
-they are counted. Until then the store holds the old body sums: train nothing on it.
+Left for the Table 3 rerun: the full derivation of the table; and whether the adaptive attack
+inserts gaps before later sections and adds unaligned sections. The threat model has both, and the
+attack makes neither. Claude recommends adding the gaps; the user has not decided.
 
-    APPLY=1 pipeline/2-features/recut-body/run.sh
+What AMG's actions showed for unit 2:
+- its debug removal zeroes every debug type, but `pe.write` puts the CodeView records back;
+- its certificate removal breaks the table on 95 of 147 files; on the other 52 the certificate lies
+  past the end of the file;
+- on three files it overwrites the start of the overlay, by accident, through pefile's overlay rule.
 
-Not changed: the adaptive attack still inserts before the first section only (in the rerun's plan),
-and the appendix tables that say "before the first section" describe runs that did just that.
-
-### 4. The rest of the search for holes. Done (2026-12-21)
-
-- AMG's other actions: no new hole. Where they break the table they overwrite what decision 30
-  names, or overwrite other content (`mab-actions.md`, "AMG's other actions"). For unit 2: AMG's
-  debug removal is undone by its own `pe.write` for CodeView records; on three files AMG overwrites
-  the start of the overlay, which is in none of the three overwrites.
-- MAB-Malware's unaligned section: fixed and checked (decision 32).
-- Read, with nothing to do: gym-malware and its forks, and MiniMal, clear only the entries;
-  `malware_rl` fills zero runs inside sections, which no threat model of ours includes (the
-  program may use them).
-
-**What is left of unit 1:** the store update above, then the user confirms decision 30. The table
-and the catalogue check passed on files with an unaligned section; the full derivation comes with
-the rerun. One thing bears on decision 30: its (b) turned down redefining the body sums partly
-because it "would change every table". Decision 31 changes every table anyway; the other reason (no
-saving without a recognizer of debug records) stands.
-
-## Unit 2: the new threat model (after unit 1 and the user's go-ahead)
+## Unit 2: the new threat model
 
 Decision 30 (a), provisional. Three operations, any content: overwrite the debug data (every debug
 entry's data, as AMG does), overwrite the certificate, overwrite the bytes between sections (the
 unclaimed runs that are not the overlay). The features stay as they are, so the new detector loses
 the 683 body sums: 2.3 and 2.1 points at 1% and 0.1% FPR in the pilot. That cost is reported as the
 price of the step. The steps:
+0. A short proposal that defines the three overwrites, for the user to approve: which bytes count as
+   debug data (the entry can point at anything, real code included, so the overwrite needs limits);
+   certificates cut by the end of the file or past it; whether the population stays closed; and the
+   overlay, which Claude recommends leaving out.
 1. The operations in `catalogue.regions` and `REGION_OPS`; whether the population stays closed (a
    malformed debug directory crashes pefile: `docs/upstream-issues.md` §5); the table derived for
    the new level; the catalogue check.

@@ -24,16 +24,15 @@ The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. T
 - On tigris: seed runs and cost breakdown (jobs 1464139, 1464140); leave that checkout alone.
   Decision 31 changes the body sums, so the breakdown is obsolete for Table 3.
 - **First: `docs/resume-prompt-issues.md`.** Unit 1 fixes holes. Done: decision 31, the gap before
-  any section, the format exploit, AMG's actions, the unaligned section (decision 32). Next: the
-  store update, then the user's go-ahead for unit 2: a threat model above full (decision 30).
+  any section, the format exploit, AMG's actions, the unaligned section (decision 32). The store
+  update runs on the workstation (check its log). Next: unit 2, a threat model above full.
 - Then the Table 3 rerun's plan (A3). Nothing to tigris before.
 
 Undecided: `docs/resume-prompt-pivot.md`.
 
 ## Waiting on the user
 
-- Decision 30, once unit 1 is done (decision 31 weakens one of its reasons); then the rerun's
-  plan.
+- Unit 2's proposal, once written (decision 30, still provisional); then the rerun's plan.
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
 

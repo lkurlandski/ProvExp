@@ -569,7 +569,9 @@ task touches one of them; do not read it every session.
     than secml-malware on files whose section data starts below SizeOfHeaders), the format-exploit
     bug (`docs/upstream-issues.md` §16), and the gap before any section (Yuste et al.), which joins
     the insertion operation. Then build the new threat model. Plan:
-    `docs/resume-prompt-issues.md`.
+    `docs/resume-prompt-issues.md`. *Go-ahead (user, 2026-12-21):* the holes are fixed and the work
+    starts. The decision stays provisional until it is nearly finished, and is reassessed if its
+    ideas break down.
 
 31. **The content-shift hole: section data is cut at the section table's end, and the insertion
     goes where the published attacks put it (user, 2026-12-21; option (a)).** On files whose
