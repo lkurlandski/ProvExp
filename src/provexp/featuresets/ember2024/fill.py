@@ -66,8 +66,10 @@ def past_end_slots(pe: pefile.PE, n: int, entries: Sequence[int] = (EXPORT_ENTRY
         pe: The parsed file.
         n: The file's length.
         entries: The directory indices to look at.
-        outside_sections: Also return the directories that lie in no section. pefile reads such an
-            RVA as a file offset, so an append reaches it; nothing bounds the room there.
+        outside_sections: Also return the directories that lie in no section. NOTE: pefile alone
+            reads such an RVA as a file offset, which an append reaches. Under the parser fix
+            (`features.mapped_data`) only an added section that covers the address does, so the
+            attacks that append there gain nothing by it.
 
     Returns:
         One slot per such directory, in the order of `entries`.

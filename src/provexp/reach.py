@@ -712,6 +712,7 @@ class Change:
         entries: Signs given explicitly to entries (e.g., a field set to zero: down), on top of the above.
         keeps: For add, whether the existing items of the kind are known to stay as they are. Otherwise (the default)
             adding an item of a kind whose items are not local may change them (A2).
+        rising: Attributes that can only rise, on top of the above.
     """
 
     how: ChangeHow
@@ -722,6 +723,7 @@ class Change:
     keys: Optional[tuple[str, ...]] = None
     entries: Optional[tuple[tuple[Entry, Signs], ...]] = None
     keeps: bool = False
+    rising: frozenset[str] = frozenset()
 
 
 @dataclass
@@ -845,6 +847,8 @@ def envelope(changes: Sequence[Change], profiles: Mapping[tuple[str, str], KindP
                         delta.attrs[a] = delta.attr(a) | UP
                     elif c.attrs is None or a in c.attrs:
                         delta.attrs[a] = delta.attr(a) | BOTH
+        for a in c.rising:
+            delta.attrs[a] = delta.attr(a) | UP
         for e, s in c.entries or ():
             if how in ("modify", "rewrite") and any(_unconditional(p, e) for p in matched):
                 continue

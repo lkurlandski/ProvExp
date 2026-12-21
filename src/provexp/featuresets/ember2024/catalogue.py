@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from bisect import bisect_right
 from collections.abc import Callable
-from collections.abc import Iterator
+from collections.abc import Collection
 from collections.abc import Mapping
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -25,6 +25,7 @@ import pefile
 
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import SectionInfo
+from provexp.featuresets.ember2024.features import TableRead
 from provexp.featuresets.ember2024.features import clipped
 from provexp.featuresets.ember2024.features import entries_locating
 from provexp.featuresets.ember2024.features import entropy_H
@@ -34,6 +35,7 @@ from provexp.featuresets.ember2024.features import section_data_range
 from provexp.featuresets.ember2024.features import section_locating
 from provexp.featuresets.ember2024.features import section_table_end
 from provexp.featuresets.ember2024.features import structure_range
+from provexp.featuresets.ember2024.features import table_reads
 from provexp.featuresets.ember2024.sums import SUMS_GROUPS
 from provexp.items import Item
 from provexp.items import ItemTable
@@ -82,7 +84,6 @@ __all__ = [
     "overlay_inside_run",
     "size_wraps",
     "headers_reach",
-    "read_below_sections",
     "table_in_headers",
     "table_before_data",
     "plain_layout",
@@ -243,7 +244,7 @@ HDR_FIELDS = (
     ("OPTIONAL_HEADER", "MajorLinkerVersion"), ("OPTIONAL_HEADER", "MinorLinkerVersion"),
     ("OPTIONAL_HEADER", "MajorOperatingSystemVersion"), ("OPTIONAL_HEADER", "MinorOperatingSystemVersion"),
 )
-DEBUG_ENTRY, SECURITY_ENTRY = 6, 4
+DEBUG_ENTRY, SECURITY_ENTRY, RELOC_ENTRY = 6, 4, 5
 DOS_HEADER_SIZE = 64
 DEBUG_ENTRY_SIZE = 28
 SECTOR = 512  # pefile rounds PointerToRawData down to a multiple of it, whatever FileAlignment is
@@ -329,8 +330,6 @@ FILL_APPEAR = (("imports", "import"), ("imports", "library"), ("exports", "expor
 LOADED_KINDS = ("import", "library", "export", "relocs", "certificate_table")
 # Those of them read through addresses in memory, which no operation updates if the bytes move (`table_in_headers`).
 PARSED_TABLE_KINDS = ("import", "library", "export", "relocs")
-PARSED_ENTRIES = (0, 1, 5, 10)  # their data directory entries: exports, imports, relocations, load configuration
-DIRECTORY_HEADS = {0: 40, 1: 20}  # the export and import directories: what pefile reads first, whatever Size says
 
 
 def _mapped(section: pefile.SectionStructure) -> int:
@@ -366,7 +365,8 @@ def regions(pe: pefile.PE, z: bytes, table: ItemTable) -> dict[str, tuple[Range,
     the DOS region are restricted to bytes the loader ignores (domain knowledge inside the experiment, as for the
     loader-safe edit rules): both exclude the headers past the DOS header, other sections' mapped data, directory data,
     and the bytes of the `LOADED_KINDS` items (a section's raw data or the DOS stub can hold them), and the DOS region
-    ends where the PE header starts (it can start inside the DOS header).
+    ends where the PE header starts (it can start inside the DOS header). Every region leaves out each byte the parser
+    reads for the tables (`features.table_reads`), entries it skips and empty names included, which no item records.
 
     The unused data (`dbg`, `crt`, `gap`) leaves out the headers, the tables the parser reads, and the data of every
     directory but the certificate's. `crt` also leaves out the sections' data, slack included (a stale entry can point
@@ -380,6 +380,8 @@ def regions(pe: pefile.PE, z: bytes, table: ItemTable) -> dict[str, tuple[Range,
     e_lfanew = int(pe.DOS_HEADER.e_lfanew)
     directories = pe.OPTIONAL_HEADER.DATA_DIRECTORY
     read: list[Range] = [r for item in table.items if item.kind in LOADED_KINDS for r in item.members + item.locating]
+    parsed = [(r.offset, r.offset + r.size) for r in table_reads(pe) if r.offset is not None and r.size]
+    read += parsed
     holes = list(read)
     read.append((0, int(pe.OPTIONAL_HEADER.SizeOfHeaders)))
     # The loader maps a section from its offset rounded down to 512, which can lie in the slack of the one before.
@@ -389,7 +391,7 @@ def regions(pe: pefile.PE, z: bytes, table: ItemTable) -> dict[str, tuple[Range,
         d = directories[SECURITY_ENTRY]
         read.append((d.VirtualAddress, d.VirtualAddress + d.Size))
     tables = [r for item in table.items if item.kind in PARSED_TABLE_KINDS for r in item.members + item.locating]
-    tables.append((0, int(pe.OPTIONAL_HEADER.SizeOfHeaders)))
+    tables += [*parsed, (0, int(pe.OPTIONAL_HEADER.SizeOfHeaders))]
     tables += [r for i, d in enumerate(directories) if i != SECURITY_ENTRY and d.VirtualAddress and d.Size for r in rva_ranges(pe, d.VirtualAddress, d.Size)]
     mapped = [(section_data_range(s)[0], s.PointerToRawData + _mapped(s)) for s in pe.sections if s.SizeOfRawData]
     certificate: list[Range] = []
@@ -565,6 +567,15 @@ def declared_changes(profiles: Mapping[tuple[str, str], KindProfile], regex_mono
         # entry section, and an added one can become it.
         Change("modify", "entry"),
     ]
+    if "datadirectories" in groups:
+        # The parser drops the relocations if the first block's page or size exceeds SizeOfImage: a larger image can
+        # make them appear, a smaller one disappear. The dynamic ones do not depend on it, but either can appear as
+        # the tables below do.
+        sec.append(Change("modify", "relocs", group="datadirectories", families=frozenset(),
+                          attrs=frozenset({"has_relocs"} if image else ()), rising=frozenset({"has_relocs", "has_dynamic_relocs"})))
+    # A table with an address past the last section is dropped whole (`features.mapped_data`, rule 3) until an added
+    # section covers it. The table then appears, with any content.
+    sec += [Change("add", kind, group=group, keeps=True) for group, kind in FILL_APPEAR if group in groups]
     imp = sec + [
         Change("add", "import"),
         Change("add", "library"),
@@ -670,183 +681,56 @@ def headers_reach(pe: pefile.PE) -> int:
     return int(oh.SizeOfHeaders + room // fa * fa)
 
 
-def _table_reads(pe: pefile.PE, names_below: int = 1 << 32) -> list[Range]:
-    """
-    The addresses where the parser reads the imports, the exports, the relocations and the load configuration, with the
-    length of each read. An address of 0 stands for none. The addresses of the exports' names are read from the name
-    table, one by one, only if some name lies below the file offset `names_below`.
-    """
-    size = 8 if pe.PE_TYPE == pefile.OPTIONAL_HEADER_MAGIC_PE_PLUS else 4
-    reads = [(d.VirtualAddress, max(d.Size, DIRECTORY_HEADS.get(i, 0)))
-             for i, d in enumerate(pe.OPTIONAL_HEADER.DATA_DIRECTORY) if i in PARSED_ENTRIES]
-    for entry in getattr(pe, "DIRECTORY_ENTRY_IMPORT", []):
-        thunks = size * (len(entry.imports) + 1)
-        reads += [(entry.struct.Name, len(entry.dll or b"") + 1), (entry.struct.OriginalFirstThunk, thunks),
-                  (entry.struct.FirstThunk, thunks)]
-        reads += [(i.hint_name_table_rva, 2 + len(i.name or b"") + 1) for i in entry.imports if i.hint_name_table_rva]
-    if hasattr(pe, "DIRECTORY_ENTRY_EXPORT"):
-        d, symbols = pe.DIRECTORY_ENTRY_EXPORT.struct, pe.DIRECTORY_ENTRY_EXPORT.symbols
-        reads += [(d.AddressOfFunctions, 4 * d.NumberOfFunctions), (d.AddressOfNames, 4 * d.NumberOfNames),
-                  (d.AddressOfNameOrdinals, 2 * d.NumberOfNames)]
-        # NOTE: pefile keeps a name's file offset, not its address, which is read from the name table, in the symbols'
-        # order.
-        if any(s.name and s.name_offset is not None and s.name_offset < names_below for s in symbols):
-            named = range(min(d.NumberOfNames, len(symbols)))
-            rvas = [pe.get_dword_at_rva(d.AddressOfNames + 4 * i) for i in named]
-            reads += [(rva, 1) for rva in rvas if rva]
-    load_config = getattr(getattr(pe, "DIRECTORY_ENTRY_LOAD_CONFIG", None), "struct", None)
-    index = getattr(load_config, "DynamicValueRelocTableSection", 0) or 0
-    if 0 < index <= len(pe.sections):
-        offset = getattr(load_config, "DynamicValueRelocTableOffset", 0) or 0
-        reads.append((pe.sections[index - 1].VirtualAddress + offset if offset else 0, 8))
-    return [(rva, rva + length) for rva, length in reads if rva > 0 and length]
-
-
-def read_below_sections(pe: pefile.PE) -> list[Range]:
-    """
-    Where the parser reads the imports, the exports, the relocations and the load configuration at addresses below the
-    first section. No section covers them, so such an address is also the file offset, and stays so when an insertion
-    moves the bytes there.
-    """
-    first = min((s.VirtualAddress for s in pe.sections), default=1 << 32)
-    # Only a name at a file offset below the first section's address can be at such an address.
-    return [(lo, hi) for lo, hi in _table_reads(pe, names_below=first) if lo < first]
-
-
-def _read_starts(pe: pefile.PE) -> Iterator[int]:
-    """
-    The address of every single read pefile makes of the imports, the exports, the relocations and the load
-    configuration, through the entry that ends each array. One read stays in the section it starts in, but pefile walks
-    import descriptors, thunks and relocation blocks one by one, so these arrays can go on in the next section.
-
-    NOTE: walked from the bytes, neither from the size a directory declares, which can be too small or too large, nor
-    from what pefile kept, since it drops the tables it finds damaged and an edit could repair one. Where pefile stops
-    early on a table that looks damaged, this goes on: it may yield addresses pefile does not read, never fewer.
-    """
-    def read(rva: int, size: int) -> bytes:
-        try:
-            data = pe.get_data(rva, size) if rva else b""
-        except pefile.PEFormatError:
-            return b""
-        return bytes(data) if len(data) == size else b""
-
-    directories = [int(d.VirtualAddress) for d in pe.OPTIONAL_HEADER.DATA_DIRECTORY]
-    exports, imports, relocs, config = (directories[i] if i < len(directories) else 0 for i in PARSED_ENTRIES)
-    width = 8 if pe.PE_TYPE == pefile.OPTIONAL_HEADER_MAGIC_PE_PLUS else 4
-
-    at, unreadable = imports, 0
-    while at:
-        yield at
-        descriptor = read(at, 20)
-        if not any(descriptor):
-            break
-        lookup, _, _, name, addresses = struct.unpack("<IIIII", descriptor)
-        yield name
-        found = False
-        for array in {lookup, addresses}:
-            for k in range(pefile.MAX_IMPORT_SYMBOLS + 1):
-                if not array:
-                    break
-                yield array + width * k
-                thunk = int.from_bytes(read(array + width * k, width), "little")
-                if not thunk:
-                    break
-                found = True
-                if not thunk >> (8 * width - 1):  # by name: a two-byte hint, then the string
-                    yield from (thunk & 0x7FFFFFFF, (thunk & 0x7FFFFFFF) + 2)
-        # pefile gives the directory up after its sixth descriptor without a function.
-        unreadable += not found
-        if unreadable > 6:
-            break
-        at += 20
-
-    yield exports
-    table = read(exports, DIRECTORY_HEADS[0])
-    if table:
-        count, functions, names, ordinals = struct.unpack_from("<IIII", table, 24)
-        yield from (functions, names, ordinals)
-        for k in range(min(count, len(pe.__data__) // 4)):
-            pointer = read(names + 4 * k, 4)
-            if not pointer:
-                break
-            yield int.from_bytes(pointer, "little")
-
-    at, end = relocs, relocs + (int(pe.OPTIONAL_HEADER.DATA_DIRECTORY[PARSED_ENTRIES[2]].Size) if relocs else 0)
-    while at < end:
-        yield from (at, at + 8)
-        size = int.from_bytes(read(at, 8)[4:], "little")
-        if not size:
-            break
-        at += size
-
-    yield config
-    layout = pefile.Structure(getattr(pefile.PE, f"__IMAGE_LOAD_CONFIG_DIRECTORY{'64' if width == 8 else ''}_format__"))
-    offset_at, index_at = (layout.get_field_relative_offset(f"DynamicValueRelocTable{f}") for f in ("Offset", "Section"))
-    # pefile reads the fields up to the declared size if that is where a field starts, and all of them otherwise.
-    declared = int.from_bytes(read(config, 4), "little")
-    if declared <= index_at and declared in {layout.get_field_relative_offset(k) for keys in layout.__keys__ for k in keys}:
-        return
-    offset, index = (int.from_bytes(read(config + a, b) if config else b"", "little") for a, b in ((offset_at, 4), (index_at, 2)))
-    if offset and 0 < index <= len(pe.sections):
-        at = pe.sections[index - 1].VirtualAddress + offset
-        yield from (at, at + 8)
-        version, size = struct.unpack("<II", read(at, 8) or bytes(8))
-        # One damaged entry makes pefile drop the load configuration, so every byte of this table counts.
-        for s in pe.sections if version == 1 else ():
-            start = s.get_VirtualAddress_adj()
-            if at < start < at + 8 + size:
-                yield start
-
-
-def table_before_data(pe: pefile.PE) -> bool:
+def table_before_data(pe: pefile.PE, reads: Optional[Collection[TableRead]] = None) -> bool:
     """
     True if the parser reads any part of a table (imports, exports, relocations, the load configuration) from the bytes
     before an unaligned section's declared start. The parser and the loader read such a section from the multiple of 512
     below its start, but an insertion right before the section, or a new section header, changes the bytes there: entries
     can disappear (the program then breaks too), and chosen bytes can write new ones.
 
-    NOTE: decided by the address each entry is read at (`_read_starts`), through the section that contains it, and not
-    by the file offset. The bytes before a section added at the end of the file can hold the tables of the section
-    before it, which are read through that one and stay as they are. An added section's addresses lie past every other
-    section's, so adding one does not fail the clause unless a table is read past every section, or has no end there.
+    NOTE: decided by the address each entry is read at (`features.table_reads`), through the section that contains it,
+    and not by the file offset. The bytes before a section added at the end of the file can hold the tables of the
+    section before it, which are read through that one and stay as they are.
+
+    Args:
+        pe: The parsed file.
+        reads: `table_reads(pe)`, if it is already known.
     """
     before = [(s.get_VirtualAddress_adj(), s.get_VirtualAddress_adj() + s.PointerToRawData - section_data_range(s)[0])
               for s in pe.sections if s.SizeOfRawData and s.PointerToRawData > section_data_range(s)[0]]
-    return bool(before) and any(rva and lo <= rva < hi for rva in _read_starts(pe) for lo, hi in before)
+    if not before:
+        return False
+    return any(lo <= r.rva < hi for r in (table_reads(pe) if reads is None else reads) for lo, hi in before)
 
 
-def table_in_headers(pe: pefile.PE, table: ItemTable) -> bool:
+def table_in_headers(pe: pefile.PE, reads: Optional[Collection[TableRead]] = None) -> bool:
     """
-    True if a table the parser reads (imports, exports, relocations) lies over header bytes that the operations
-    rewrite or move: from the PE header to the end of the headers, where the fields, the directory entries and the
-    section headers are, and the DOS header's pointer to it. Each such item is located through its own header fields,
-    which the catalogue declares; every other byte it is read from or located through counts. So do the import and
-    export directories the file declares but pefile reads nothing from: an edit can make them readable.
+    True if a table the parser reads (imports, exports, relocations, the load configuration) lies over header bytes that
+    the operations rewrite or move: from the PE header to the end of the headers, where the fields, the directory entries
+    and the section headers are, and the DOS header's pointer to it. Every byte the parser reads counts, also in a table
+    it gives up on: an edit can make that one readable.
 
-    Also true if the headers can grow over such a table: one read at an address below the first section stays at its file
-    offset while the insertions move the headers' end past it (`headers_reach`). 4 of the 168,984 complete files that a
-    detector certified had one (on 3, the load configuration at 0x400, where the headers ended; 2026-12-18).
+    Also true if the headers can grow over such a table: an address below the first section is read at that file offset,
+    and only below the headers' end, which the insertions raise and move (`headers_reach`). 4 of the 168,984 complete
+    files that a detector certified had one (on 3, the load configuration at 0x400, where the headers ended;
+    2026-12-18).
+
+    Args:
+        pe: The parsed file.
+        reads: `table_reads(pe)`, if it is already known.
     """
-    oh = pe.OPTIONAL_HEADER
-    own = set(section_locating(pe)) | {field_range(oh, "SizeOfImage")}
-    own |= set(entries_locating(pe, *range(len(oh.DATA_DIRECTORY))))
     start = int(pe.DOS_HEADER.e_lfanew)
     data = [s.PointerToRawData for s in pe.sections if s.SizeOfRawData and s.PointerToRawData]
-    end = max(section_table_end(pe), min([oh.SizeOfHeaders, *data]))
+    end = max(section_table_end(pe), min([pe.OPTIONAL_HEADER.SizeOfHeaders, *data]))
     written = ((start, end), field_range(pe.DOS_HEADER, "e_lfanew"))
-    read: set[Range] = set()
-    for entry, size in DIRECTORY_HEADS.items():
-        if entry < len(oh.DATA_DIRECTORY) and oh.DATA_DIRECTORY[entry].VirtualAddress:
-            d = oh.DATA_DIRECTORY[entry]
-            read |= set(rva_ranges(pe, d.VirtualAddress, max(d.Size, size)))
-    for item in table.items:
-        if item.kind in PARSED_TABLE_KINDS:
-            read |= set(item.locating) - own
-            # NOTE: the relocation item's members are its directory entries, which are its own fields.
-            read |= set(item.members) if item.kind != "relocs" else set()
-    if any(lo < headers_reach(pe) and hi > start for lo, hi in read_below_sections(pe)):
-        return True
-    return any(lo < hi_w and hi > lo_w for lo, hi in read for lo_w, hi_w in written)
+    first = min((s.get_VirtualAddress_adj() for s in pe.sections), default=1 << 32)
+    reach = min(first, headers_reach(pe))
+    for r in table_reads(pe) if reads is None else reads:
+        if r.rva < reach and r.rva + max(r.size, 1) > start:
+            return True
+        if r.offset is not None and any(r.offset < hi and r.offset + r.size > lo for lo, hi in written):
+            return True
+    return False
 
 
 def plain_layout(pe: pefile.PE, image: bool = False) -> bool:
@@ -874,8 +758,8 @@ def plain_layout(pe: pefile.PE, image: bool = False) -> bool:
 
         - content placed before the overlay lands where the last unclaimed run begins (`overlay_inside_run`);
         - no size or address an operation raises can pass 32 bits (`size_wraps`).
-    Two more are in `precondition`: no parsed table lies in the headers (`table_in_headers`, which needs the item table)
-    or before the declared start of the section it is read through (`table_before_data`).
+    Two more are in `precondition`, on what the parser reads (`features.table_reads`): no parsed table lies in the
+    headers (`table_in_headers`) or before the declared start of the section it is read through (`table_before_data`).
 
     With `image`, SizeOfImage may be larger than the sections need (the second clause is dropped): raising it then
     keeps a file in the population, and the tables must let the feature move both ways (`declared_changes`). NOTE: not
@@ -923,7 +807,10 @@ def precondition(pe: pefile.PE, table: ItemTable, loose: bool = False, fill: boo
 
     With `image`, SizeOfImage may be larger than the sections need (`plain_layout`).
     """
-    if not plain_layout(pe, image=image) or table_in_headers(pe, table) or table_before_data(pe):
+    if not plain_layout(pe, image=image):
+        return False
+    reads = table_reads(pe)
+    if table_in_headers(pe, reads) or table_before_data(pe, reads):
         return False
     if fill:
         allowed = set(FILL_PAST_END) | set(LOOSE_PAST_END_KINDS)
@@ -1442,6 +1329,19 @@ def _new_section(extractor: PEFeatureExtractor, pe: pefile.PE, new: bytes, writt
     return _tagged([section.section_item(raw, ranges, section_locating(pe) + ((slot, slot + 40),))], "section")[0]
 
 
+def _relocs_within(pe: pefile.PE, image: int) -> bool:
+    """Whether the parser keeps the relocations if SizeOfImage is `image`: it reads a first block that fits in it."""
+    directories = pe.OPTIONAL_HEADER.DATA_DIRECTORY
+    d = directories[RELOC_ENTRY] if len(directories) > RELOC_ENTRY else None
+    if d is None or not d.VirtualAddress or not d.Size:
+        return False
+    try:
+        block = pe.get_data(d.VirtualAddress, 8)
+    except pefile.PEFormatError:
+        return False
+    return len(block) == 8 and max(struct.unpack("<II", block)) <= image
+
+
 def _declare_section(extractor: PEFeatureExtractor, table: ItemTable, z: bytes, pe: pefile.PE, written: Written
                      ) -> tuple[list[Item], list[Item], list[Item]]:
     """
@@ -1449,7 +1349,8 @@ def _declare_section(extractor: PEFeatureExtractor, table: ItemTable, z: bytes, 
     file's length and no overlay (the section's raw data now ends the file; an old overlay's bytes stay but are no
     longer past every extent); before the overlay, the overlay and the certificate table move with their bytes. The
     entry section is kept if some old section contains the entry point (the new one lies past every old one); otherwise
-    the fallback may pick the new section, which the declaration does not state (flagged).
+    the fallback may pick the new section, which the declaration does not state (flagged). The relocations can appear
+    with the larger SizeOfImage, or disappear with a smaller one (`_relocs_within`).
     """
     new, n = written.new, len(z)
     insertion = written.edits[0] if written.edits and written.edits[0].lo == written.layout["at"] and written.layout["at"] < n else None
@@ -1474,6 +1375,20 @@ def _declare_section(extractor: PEFeatureExtractor, table: ItemTable, z: bytes, 
     aoep = pe.OPTIONAL_HEADER.AddressOfEntryPoint
     if not any(s.contains_rva(aoep) for s in pe.sections):
         excluded += [i for i in table.of_group("section") if i.kind == "entry"]
+    rva, reads = written.layout["rva"], table_reads(pe)
+    if any(r.offset is None and rva <= r.rva < rva + max(written.layout["raw"], 1) for r in reads):
+        # The parser tried an address that the new section makes readable: what it then reads is not declared.
+        excluded += [i for i in table.items if i.kind in PARSED_TABLE_KINDS]
+        return removed, added, excluded
+    for item in table.of_group("datadirectories"):
+        if item.kind == "relocs":
+            image = int.from_bytes(new[slice(*field_range(pe.OPTIONAL_HEADER, "SizeOfImage"))], "little")
+            before, after = (_relocs_within(pe, size) for size in (int(pe.OPTIONAL_HEADER.SizeOfImage), image))
+            if before != bool(item.attrs["has_relocs"]):
+                excluded.append(item)
+            elif before != after:
+                removed.append(item)
+                added.append(replace(item, attrs={**item.attrs, "has_relocs": int(after)}))
     return removed, added, excluded
 
 

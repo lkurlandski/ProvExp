@@ -32,6 +32,7 @@ from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import fix_quirks
 from provexp.featuresets.ember2024.features import rva_ranges
 from provexp.featuresets.ember2024.features import section_data_range
+from provexp.featuresets.ember2024.features import table_reads
 
 __all__ = ["LAYOUT", "PAST_END", "clauses", "has_overrun_section", "population"]
 
@@ -88,8 +89,9 @@ def clauses(z: bytes, extractor: PEFeatureExtractor) -> dict[str, Any]:
     row["misaligned_data"] = misaligned_data(pe)
     row["overlay_inside_run"] = overlay_inside_run(pe)
     row["size_wraps"] = size_wraps(pe)
-    row["table_in_headers"] = table_in_headers(pe, table)
-    row["table_before_data"] = table_before_data(pe)
+    reads = table_reads(pe)
+    row["table_in_headers"] = table_in_headers(pe, reads)
+    row["table_before_data"] = table_before_data(pe, reads)
     overlay = pe.get_overlay_data_start_offset()
     row["overlay_at_directory"] = False
     if overlay is not None:

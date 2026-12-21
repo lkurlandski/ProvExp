@@ -7,6 +7,7 @@ Layout:
     tests/data/
     ├── goodware/<sha256>
     ├── malware/<sha256>
+    ├── parser/<sha256>   (the malware whose parse the parser fix changed; tests/test_ember2024_parser.py)
     └── manifest.csv
 """
 
@@ -24,7 +25,12 @@ from provexp.data.paths import ROOT
 from provexp.data.simpledb import Sample
 from provexp.data.simpledb import SimpleDB
 from provexp.data.simpledb import SimpleDBIterator
+from provexp.data.simpledb import SimpleDBReader
 
+
+# The certified test malware that broke the direction table before the parser fix (docs/evidence/mab-actions.md).
+PARSER_FILES = ("0319da1dc4016b85f598dabf34730f99814bb255106b336821e1f88653514e24",
+                "8117fe4e36cfbe52017da879758c26f49c01191d433a90e0150aa055128f0c34")
 
 # EMBER-2024 binaries are truncated to their first 4,000,000 bytes (not 4 MiB).
 MAX_LENGTH = 4_000_000
@@ -93,6 +99,12 @@ def main() -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(sample.data)
         records.append({"name": sample.name, "label": label, "size": len(sample.data), "categories": " ".join(categories)})
+
+    reader = SimpleDBReader(db)
+    for name in PARSER_FILES:
+        path = args.outdir / "parser" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(reader.get(name).data)
 
     pd.DataFrame(records).to_csv(args.outdir / "manifest.csv", index=False)
     print(f"Wrote {len(records)} files to {args.outdir.as_posix()}.")

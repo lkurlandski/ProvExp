@@ -35,7 +35,6 @@ from provexp.featuresets.ember2024.catalogue import headers_reach
 from provexp.featuresets.ember2024.catalogue import misaligned_data
 from provexp.featuresets.ember2024.catalogue import overlay_inside_run
 from provexp.featuresets.ember2024.catalogue import precondition
-from provexp.featuresets.ember2024.catalogue import read_below_sections
 from provexp.featuresets.ember2024.catalogue import section_table_cut
 from provexp.featuresets.ember2024.catalogue import size_wraps
 from provexp.featuresets.ember2024.catalogue import table_before_data
@@ -63,6 +62,7 @@ from provexp.featuresets.ember2024.catalogue import written_zero_entry
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import field_range
 from provexp.featuresets.ember2024.features import fix_quirks
+from provexp.featuresets.ember2024.features import table_reads
 from provexp.featuresets.ember2024.sums import SumsFeatureExtractor
 from provexp.reach import Prediction
 from provexp.reach import Vocabulary
@@ -357,19 +357,19 @@ class TestPlainLayout:
         directories = pe.OPTIONAL_HEADER.DATA_DIRECTORY
         if len(directories) < 2 or pe.OPTIONAL_HEADER.SizeOfHeaders > pe.sections[0].VirtualAddress:
             pytest.skip("Needs an import entry, and headers mapped at their own offsets.")
-        assert not table_in_headers(pe, extractor.item_table(sample))
+        assert not table_in_headers(pe)
         # An export table that names one function by ordinal, over the directory entries (as in three certified files).
         at = directories[1].get_file_offset()
         z = _put(_put(sample, directories[0].get_file_offset(), at), directories[0].get_file_offset() + 4, 40)
         z = z[:at] + struct.pack("<IIHHIIIIIII", 0, 0, 0, 0, at, 1, 1, 0, at + 20, 0, 0) + z[at + 40:]
         # Declared, but with nothing to read yet: out as well.
         empty = z[:at] + b"\x00" * 40 + z[at + 40:]
-        assert table_in_headers(pefile.PE(data=empty), extractor.item_table(empty))
+        assert table_in_headers(pefile.PE(data=empty))
         edited = pefile.PE(data=z)
         table = extractor.item_table(z)
         if not any(item.kind == "export" for item in table.items):
             pytest.skip("pefile reads no export from the edited table.")
-        assert table_in_headers(edited, table)
+        assert table_in_headers(edited)
         assert not precondition(edited, table, fill=True, image=True)
 
     def test_table_the_headers_can_reach(self, sample: bytes, extractor: PEFeatureExtractor) -> None:
@@ -379,15 +379,15 @@ class TestPlainLayout:
         directories, end = oh.DATA_DIRECTORY, oh.SizeOfHeaders
         if len(directories) < 11 or headers_reach(pe) <= end or end + 0x100 > len(sample):
             pytest.skip("Needs a load configuration entry, and room for the headers to grow.")
-        assert not read_below_sections(pe)
+        assert not table_in_headers(pe)
         at = directories[10].get_file_offset()
         z = _put(_put(sample, at, end), at + 4, 0x100)
         edited = pefile.PE(data=z)
-        assert (end, end + 0x100) in read_below_sections(edited)
-        assert table_in_headers(edited, extractor.item_table(z))
+        assert any(r.rva == end for r in table_reads(edited))
+        assert table_in_headers(edited)
         # At the first section's address it is read through the section, which the headers never reach.
         inside = _put(z, at, min(s.VirtualAddress for s in pe.sections))
-        assert not table_in_headers(pefile.PE(data=inside), extractor.item_table(inside))
+        assert not table_in_headers(pefile.PE(data=inside))
 
     def test_table_before_data(self, sample: bytes, extractor: PEFeatureExtractor) -> None:
         # An import table at the start of a section that is then declared to start 496 bytes later.

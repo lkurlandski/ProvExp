@@ -5,6 +5,7 @@ Most of these tests need real executables in tests/data/ (see pipeline/setup/mak
 """
 
 import collections
+import inspect
 import struct
 from functools import lru_cache
 from pathlib import Path
@@ -386,7 +387,8 @@ class TestDirectoryGuard:
 
     def test_installed(self) -> None:
         for name, parse in features.UNGUARDED_PARSERS.items():
-            assert getattr(pefile.PE, name).__wrapped__ is parse
+            # The tables' parsers are wrapped once more (`features.TABLE_PARSERS`).
+            assert inspect.unwrap(getattr(pefile.PE, name)) is parse
 
 
 ################################################################################

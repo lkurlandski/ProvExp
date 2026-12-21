@@ -13,7 +13,9 @@ import warnings
 import pefile
 import pytest
 
+from provexp.featuresets.ember2024.catalogue import DATA_CHARACTERISTICS
 from provexp.featuresets.ember2024.catalogue import plain_layout
+from provexp.featuresets.ember2024.catalogue import write_section
 from provexp.featuresets.ember2024.fill import EXPORT_ENTRY
 from provexp.featuresets.ember2024.fill import IMPORT_ENTRY
 from provexp.featuresets.ember2024.fill import RELOC_ENTRY
@@ -104,8 +106,14 @@ class TestStructures:
         (slot,) = past_end_slots(pe, len(z), (EXPORT_ENTRY,), outside_sections=True)
         assert slot.offset == rva
         blob = export_blob(rva, b"x.dll", [b"Run"], [], target=0x1000)
+        # Nothing is mapped at such an address, so bytes appended at that file offset are not read as the table
+        # (`features.mapped_data`); an added section that covers the address supplies it.
         filled = pefile.PE(data=append_fill(z, [(rva, blob)], rva + len(blob) + 0x200, b"\x00"))
-        assert [e.name for e in filled.DIRECTORY_ENTRY_EXPORT.symbols] == [b"Run"]
+        assert not hasattr(filled, "DIRECTORY_ENTRY_EXPORT")
+        w = write_section(z, b".pvt", b"", DATA_CHARACTERISTICS, False,
+                          content_at_rva=lambda start: b"\x00" * (rva - start) + blob)
+        if w is not None:
+            assert [e.name for e in pefile.PE(data=w.new).DIRECTORY_ENTRY_EXPORT.symbols] == [b"Run"]
 
     def test_imports(self, sample: bytes) -> None:
         z, rva, offset = _cut(sample, IMPORT_ENTRY)
