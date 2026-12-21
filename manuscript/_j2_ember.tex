@@ -190,13 +190,15 @@ writing or moving a header field changes nothing else. The section table ends wi
 otherwise it runs into the section data, and an insertion that raises the table's pointers writes
 there.
 
-\paragraph{Inserted bytes land between two pieces.} No section's data starts in the slack of another
-section, where a gap inserted before it would push the end of the other section out of it. Where the
-data of two sections overlaps outside the slack, a gap would change what the program loads, so no
-working edit inserts one there. The sections' data and the file's alignment
-are multiples of 512 bytes, to which the parser rounds. Otherwise the bytes it reads as a section
-end before the section does, and content inserted at that end splits what follows. For the same
-reason, the overlay starts where the last bytes that no section claims begin.
+\paragraph{Inserted bytes land between two pieces.} The file's alignment is a multiple of 512 bytes,
+to which the parser rounds the start of a section. Otherwise a gap would move a section by one
+distance and the bytes the parser reads for it by another. A section may itself start between two
+multiples of 512, and the parser then reads it from the lower one. An insertion right before such a
+section changes the bytes in between, so no entry of an import, export, or relocation table is read
+from them, and every operation that can write there declares that the section's entropy can change.
+The body sums count a section from its own start, which no insertion splits. A gap is never inserted
+into the data of another section, whose end it would push out. For the same reason, the overlay
+starts where the last bytes that no section claims begin.
 
 \paragraph{Recomputed values move as declared.} No size or address that an edit raises lies within
 2~GiB of the largest value its field can hold, so it cannot wrap around to a small one. This assumes
