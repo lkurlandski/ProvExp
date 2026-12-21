@@ -493,3 +493,58 @@ garbage. The walk goes on where pefile gives up on a damaged table, so it can ex
 without need. Still open: a table with no end at the last section can run into a section added after
 it, and the holes listed under the second review. Scripts:
 `artifacts/experiments/third-review-2026-12-21/` (workstation).
+
+## The fourth review: findings and measurements (2026-12-21; nothing fixed yet)
+
+**Two real certified files break the table in use.** Both stay in the population after the edit.
+- `0319da1dc4`: its import directory is garbage. Overwriting the DOS header loses its 359 exports
+  (why is not traced), and it evades Derived-Sums at 1% FPR on 4 of 5 seeds.
+- `8117fe4e36`: some import names lie at addresses in no section, which pefile reads from the file
+  at that offset. A 64 KB gap loses 3 imports. The score falls on all seeds; still detected.
+
+They came from 6,073 certified test malware (all that the candidate rules exclude, and 1,000
+controls), with fixed contents, so two is a lower bound. 21 files break the complete-file table.
+
+**Other findings.**
+1. An added section raises SizeOfImage, and a relocation table past it becomes readable:
+   `has_relocs` 0 to 1, undeclared. 209 of 21,983 stored files have one; shown on 7. The exact
+   prediction is wrong on 5 of them. The table in use frees both relocation features already.
+2. Section data past the next section's address: pefile reads an export array on in the first
+   section, `rva_ranges` and `_read_starts` look in the next one (generated files only).
+3. `_read_starts` reads nothing for a load configuration of size 0; pefile reads all of it. Entries
+   past the dynamic table's declared size are missed too (generated files).
+4. `24b21a5961` (training): a relocation table in no section; a gap removes `has_relocs`.
+5. `read_below_sections` uses declared sizes: import descriptors can run from the DOS stub into the
+   PE header (generated; the `hdr` column is wrong, M_full's directions hold).
+6. `_table_reads` skips exports with an empty name, so one named in the headers escapes the header
+   check (cause read from the code; generated).
+7. A table with no end at the last section does leave the population once a section is added.
+
+**Cost of population rules**, Derived-Sums, mean of five seeds, of 199,892 test malware:
+
+| Rule | Certified, 1% FPR | Lost | Certified, 0.1% FPR |
+|---|---|---|---|
+| none (now) | 183,979 | | 158,375 |
+| no section data past the next address | 183,263 | 716 | 157,669 |
+| every read in a section with data | 178,686 | 5,292 | 153,539 |
+| both | 177,980 | 5,999 | 152,843 |
+
+Counting only the reads that return bytes loses about 1,030, but is not closed: an append can make
+an address readable.
+
+**The parser fix instead** (trial: `patchq.py`). No certified file is lost. Of the 6,073, none
+breaks the table in use and one breaks the complete one (`0cdf591107`, unexplained). 31 of 32
+generated breaks hold; the last is broken by a gap. Imports or exports change on 9 test malware and
+no goodware, and no detection changes at 1% or 0.1%. Not measured: relocations, training files.
+
+**Dropping both relocation features from Derived-Additions** (retrained on the current store):
+
+| Seed | Detected 1%, with / without | Detected 0.1%, with / without |
+|---|---|---|
+| 0 | 95.01 / 94.75 | 85.90 / 84.95 |
+| 1 | 94.98 / 94.86 | 86.15 / 85.15 |
+
+Certified, mean: 85.8 to 85.7% at 1%, 77.6 to 76.9% at 0.1%. Derived-Sums uses neither feature.
+
+Scripts: `artifacts/experiments/fourth-review-2026-12-21/` (workstation): `join.py` (costs),
+`hazard.py` (edits on real files), `two.py` (the two files), `retrain/`.

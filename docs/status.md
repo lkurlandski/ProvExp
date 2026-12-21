@@ -10,7 +10,8 @@ threat model. The introduction, discussion, abstract, ethics and open science ar
 last.
 
 **Experiments.** The first round is finished (`docs/evaluation-plan.md`). No certified file was
-evaded. Its format-exploit runs used a faulty attack (`docs/upstream-issues.md` §16, now patched).
+evaded in it, but the fourth review found one that can be. Its format-exploit runs used a faulty
+attack (`docs/upstream-issues.md` §16, now patched).
 
 **Which files the guarantee covers: closed (decision 27).** Complete files (about 80% of the test
 malware) and incomplete ones (about 7% more, weaker evidence); one detector serves both.
@@ -23,9 +24,9 @@ the manuscript.
 The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. Trees keep 64 leaves.
 - On tigris: seed runs and cost breakdown (jobs 1464139, 1464140); leave that checkout alone.
   Decision 31 changes the body sums, so the breakdown is obsolete for Table 3.
-- **First: `docs/resume-prompt-issues.md`**, a fourth review of the work on edits our threat models
-  missed (decisions 30 to 33). Three reviews each found errors, now fixed; they repeat until one
-  finds none. The three overwrites are in a further threat model, checked at small scale only.
+- **First: `docs/resume-prompt-issues.md`.** The fourth review found two real certified files that
+  break the direction table; one evades. Next: a parser fix, a cheaper way to free the relocation
+  features, then a fifth review.
 - Then the hierarchy of edits, in its own session, and the rest of that work.
 - Then the Table 3 rerun's plan (A3). Nothing to tigris before.
 
