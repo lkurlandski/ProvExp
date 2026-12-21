@@ -5,11 +5,12 @@
 `docs/evaluation-plan.md`, section A2.
 
 **Blocked on `docs/resume-prompt-issues.md` (decision 30, 2026-12-20).** Published attacks
-overwrite the debug data, the certificate and the bytes between sections, which no operation of ours
-does. The user chose a new threat model above full for them, but only after the holes found with
-them are fixed: the content-shift hole, the format exploit's bug, the gap before any section. Both
-units change what the rerun runs: the operations, perhaps the sums and the tables, the toolkit's
-format exploit, a new detector and a new column in Table 3. Do that prompt's units first.
+overwrite the debug data, the certificate and the bytes between sections, which no operation of the
+full threat model does. The user chose another threat model for them (decisions 30 and 33), after
+fixes to our own operations and to the format exploit (decisions 31 and 32). All of it changes what
+the rerun runs: the operations, the body sums, the tables, the toolkit's format exploit, a new
+detector and a new column in Table 3. That work is reviewed first; what is open is listed in
+`docs/evaluation-plan.md`, A3.
 
 **Next task, once that is settled: finish planning the Table 3 rerun with the user**, before
 anything moves to tigris. The draft is in `docs/evaluation-plan.md`, A3. Take none of it as settled

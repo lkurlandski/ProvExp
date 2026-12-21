@@ -169,8 +169,22 @@ About 5,000-6,000 CPU-hours in all. PAD and density boosting do not learn from t
 detector, so they are attacked again but not retrained.
 
 **To settle or build first:**
-- *Edits that the threat model misses* (user, 2026-12-20; blocks everything below):
-  `docs/resume-prompt-issues.md`.
+- *Edits that the threat model misses* (user, 2026-12-20; blocks everything below). Decisions 30 to
+  33; evidence in `docs/evidence/mab-actions.md`. The work so far is reviewed first
+  (`docs/resume-prompt-issues.md`). Open, in no order:
+  - the direction table with decisions 31 to 33, from the 20,000 training files, and the catalogue
+    check on the 2,000 evaluation files (earlier runs: about 11 and 116 CPU-hours);
+  - tigris's store brought up to date with `recut-body` (the workstation's is);
+  - a session on the hierarchy of edits: its levels, order and names, and whether instruction
+    transformations and packing can join it (decision 33);
+  - whether overwriting the overlay is listed as an operation;
+  - the detector for the new threat model at full scale (8 to 19 CPU-hours), its column in Table 3,
+    and MAB-Malware's place in the columns;
+  - the adaptive attack's operations: it lacks the three overwrites, raising the image size, gaps
+    before later sections and unaligned sections, all of which the threat models have;
+  - the manuscript: 5.2's table and text, 6.1, 6.3 and 6.4; the layout rules in `_j2_ember.tex`
+    ("Inserted bytes land between two pieces"), which still require aligned section data; a sentence
+    on shared bytes in the body sums' definition (decision 32).
 - *MAB-Malware's edits: documented* (`docs/evidence/mab-actions.md`). Append, rename and checksum
   equal our operations. Debug and certificate removal also zero the data, the slack action can write
   past the slack, and the added section starts unaligned. Debug removal alone evades the new

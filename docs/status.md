@@ -23,18 +23,16 @@ the manuscript.
 The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. Trees keep 64 leaves.
 - On tigris: seed runs and cost breakdown (jobs 1464139, 1464140); leave that checkout alone.
   Decision 31 changes the body sums, so the breakdown is obsolete for Table 3.
-- **First: `docs/resume-prompt-issues.md`.** Unit 1 fixes holes. Done: decision 31, the gap before
-  any section, the format exploit, AMG's actions, the unaligned section (decision 32). The store
-  is updated on the workstation. Unit 2 (decision 33): its three
-  overwrites are built and pass at small scale.
+- **First: `docs/resume-prompt-issues.md`**, a review of the work on edits our threat models missed
+  (decisions 30 to 33), then a discussion of what comes next. Built so far: the fixes of decisions
+  31 and 32, and three overwrites in a further threat model, checked at small scale only.
 - Then the Table 3 rerun's plan (A3). Nothing to tigris before.
 
 Undecided: `docs/resume-prompt-pivot.md`.
 
 ## Waiting on the user
 
-- The full-scale table and check for the three overwrites; a session on the hierarchy of edits
-  (decision 33); then the rerun's plan.
+- After the review: what comes next (open work: `docs/evaluation-plan.md`, A3).
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
 

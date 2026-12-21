@@ -66,7 +66,7 @@ sections 366, unaligned sections 31 (string counts only), of the 683 that the ta
 Pilot of a detector without the body sums (300,000 training files, two seeds, the `sums` store):
 detection falls from 89.8% to 87.5% at 1% FPR, and from 70.9% to 68.8% at 0.1%.
 
-How the paper treats these edits is open: `docs/resume-prompt-issues.md`.
+How the paper treats these edits: decisions 30 and 33.
 
 ## The edits of incomplete files
 
@@ -307,8 +307,9 @@ placement in the add-section operation. The table and detector are the ones used
 | catalogue check, image admitted: 30 of those files, the 2 natural ones included | pass, closed, exact |
 | the same on 42 of them under 100 kB | pass, closed, exact |
 
-- *Old and new code on the 21,983 pilot files.* The 21,884 files without an unaligned section have the same body regions and
-  the same layout verdict. Of the 99 with one, 11 have other body regions and 2 join the population.
+- *Old and new code on the 21,983 pilot files.* The 21,884 files without an unaligned section have
+  the same body regions and the same layout verdict. Of the 99 with one, 11 have other body regions
+  and 2 join the population.
 - *The 352 files* are the 2 that join and 350 audit malware whose length is no multiple of 512, with
   a section added by our writer.
 - *The store step* (`recut-body`) covers this change too: its checks pass on 8 shards.
@@ -349,23 +350,28 @@ relocations, and the data of every directory but the certificate's.
   parsed bytes, code included, the derived table again widens only body sums. Random content there:
   1,309 files, none leaves the population; 328 re-extracted, body sums only.
 
-**In the package** (operations `dbg`, `crt`, `gap`; threat model `M_unused`, a provisional name). Two
-refinements of the definitions above: the certificate edit leaves out all section data, slack
-included, and the debug and gap edits leave out the certificate. Another operation writes those
-bytes, so the threat model loses nothing. The first came from a check that failed: on `0a19c02d` a
-stale certificate entry points into slack, and the edit moved a section's entropy, which the
-certificate's own column ruled out (the threat model's did not).
+**In the package** (operations `dbg`, `crt`, `gap`; threat model `M_unused`, a provisional name).
+Two refinements of the definitions above: the certificate edit leaves out all section data, slack
+included, and the debug and gap edits leave out the certificate. The slack edit leaves out what the
+certificate entry covers too, so slack under a stale entry (3 of the 10 such malware: 320, 1,006 and
+214 bytes) is written only after the entry is removed, in two edits instead of one. The refinement
+came from a check that failed: on `0a19c02d` a stale certificate entry points into slack, and the
+edit moved a section's entropy, which the certificate's own column ruled out (the threat model's did
+not).
 
 | Check | Result |
 |---|---|
 | table from 320 small training files, old and new code | existing columns identical |
 | the same table: features the three operations widen | the 683 body sums, nothing else |
 | catalogue check, all operations, 23 files, before the refinement | the one failure above |
-| catalogue check, the three operations, 90 files and altered copies, 2,337 edits | no violation, closed, exact |
+| catalogue check, the three operations, 90 files and altered copies, 2,337 edits | no violation, closed |
+| the same: debug and gap edits predicted by the engine, 1,719 | exact |
 | one random write per operation, 47 larger files (4 with a stale entry) | no violation, closed |
 
-The new operations' columns come from the small table, the others from the paper's. The certificate
-edits are flagged by the exact engine rather than predicted, as every write to a certificate is.
-Not done: the table from the 20,000 training files, and the check on the 2,000 evaluation files.
+The new operations' columns come from the small table, the others from the paper's. All of the 90
+and 47 files are complete; incomplete files were checked only in the 23-file run (3 of them). The
+certificate edits are flagged by the exact engine rather than predicted, as every write to a
+certificate is. Not done: the table from the 20,000 training files, and the check on the 2,000
+evaluation files.
 
 Scripts and data: `artifacts/experiments/new-rung-2026-12-21/` (workstation).
