@@ -358,8 +358,8 @@ def regions(pe: pefile.PE, z: bytes, table: ItemTable) -> dict[str, tuple[Range,
     ends where the PE header starts (it can start inside the DOS header).
 
     The unused data (`dbg`, `crt`, `gap`) leaves out the headers, the tables the parser reads, and the data of every
-    directory but the certificate's. Each also leaves out what another operation writes: `crt` the sections' data (a
-    stale entry can point into slack), `dbg` and `gap` the certificate. `gap` leaves out the run that ends the file (the
+    directory but the certificate's. `crt` also leaves out the sections' data, slack included (a stale entry can point
+    there; `slk` writes that slack once the entry is removed), and `dbg` and `gap` the certificate. `gap` leaves out the run that ends the file (the
     overlay, which a program can read) and what the loader maps for a section that starts unaligned. The debug data lies
     in mapped sections, so `dbg` cannot leave those out: an entry that points at code makes the code writable. So can
     other edits widen these regions (`ent` sets both entries; a section added at the end makes the overlay a gap). The
