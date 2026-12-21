@@ -257,3 +257,19 @@ extension inserted; `tests/test_toolkit_shifts.py` checks that every section kee
 reported. Every format-exploit result before that, and the material built from its outputs, used the
 faulty attack: the toolkit numbers of Table 3, the leave-one-out table (`_j3_attacks.tex`), and the
 material of PV, ERDALT and adversarial retraining.
+
+## 17. pefile: a table's addresses are read where the loader maps nothing (found 2026-12-21)
+
+`get_data`, `get_string_at_rva` and `get_offset_from_rva` map the addresses in a table. Two of
+their habits let an edit that leaves the program alone change its imports, exports or relocations:
+
+- An address in no section and past the headers is read as a file offset. The loader maps nothing
+  there, and an insertion changes which bytes lie at that offset.
+- A read through a section runs on to the end of the section's data, past the next section's
+  address, where the loader has the next section's bytes.
+
+**Patched here** (`features.mapped_data`, `mapped_string`, `mapped_offset`), installed on pefile at
+import: such an address reads nothing, and a read stops at the next section's address. A table of
+which any read lands at such an address is dropped whole (`features.TABLE_PARSERS`), because an
+added section could supply the missing bytes. Only the four tables that the features use are
+dropped. The patch refuses any pefile version but 2024.8.26. Not reported yet.

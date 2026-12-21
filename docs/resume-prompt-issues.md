@@ -1,73 +1,59 @@
-# Resume: fix what the fourth review found
+# Resume: the fifth review
 
-**Goal.** Implement the parser fix, try the cheaper form of change A, evaluate both, then run a
-fifth review. Rounds repeat until one finds no bug; only then does the hierarchy of edits start.
-The user approved these steps (2026-12-21).
+**Goal.** Settle the open question below, bring the stores and the paper up to the parser fix, then
+run a fifth review. Rounds repeat until one finds no bug; only then does the hierarchy of edits
+start (decision 33).
 
-Read first: `docs/evidence/mab-actions.md`, "The fourth review". Two real certified files break
-the table in use, so the guarantee is false for them until this is fixed.
+Read first: decision 34, and `docs/evidence/mab-actions.md`, "The parser fix, built and checked".
+The parser fix is built, tested and committed. No edit tried on 7,004 real files breaks the table in
+use.
 
-## 1. The parser fix (no new population rule)
+## 1. Ask the user first: are files with a dropped table complete?
 
-1. An address in no section and past the headers reads nothing, as pefile already treats one past
-   the end of the file. pefile instead reads the file at that offset.
-2. A read through a section stops at the next section's address.
-3. The overwrites leave out every byte the parser reads for the tables, skipped entries and empty
-   names included (`catalogue.regions`).
+A table that points where the loader maps nothing is dropped. An added section can supply it, with
+pointers into the headers, and later edits then change it. So one-step closure, which the paper
+claims for complete files, fails on these (5,559 of 196,998 malware in the population have one).
+From the original to the final file nothing broke the table in 868 chains.
 
-The trial is `patchq.py` in `artifacts/experiments/fourth-review-2026-12-21/`. It covers
-`get_data`, `get_string_at_rva` and `get_offset_from_rva`.
+- **Recommended:** count them as incomplete (`precondition` without `fill`: no read at an address of
+  rule 1). Derived-Sums keeps every certified file, since one table serves both groups.
+  Derived-Additions covers complete files only and loses about 2.1 points of certified malware at 1%
+  FPR, unless it is extended to such files by the original-to-final argument.
+- Or keep them complete and weaken the closure claim.
 
-**Where (user, 2026-12-21):** a monkey patch, not a fork: installed on pefile at import in
-`features.py`, like the guard and the overlay rule. Fail on any pefile version but 2024.8.26, and
-test that the patch is active.
+Then change the code, and Appendix D "Population" and 5.4 with it.
 
-- Tests: `0319da1dc4` and `8117fe4e36` (test split; malware, never commit the bytes), and small
-  generated files for each finding.
-- Explain the two remaining breaks: `0cdf591107` (complete-file table) and one generated file.
-- See which clauses and which parts of `_read_starts` are then unneeded: fewer rules is the aim.
-- Note the quirks in `docs/upstream-issues.md` and record a decision.
+## 2. Change A
 
-## 2. Change A, and its cheaper form
+Letting `has_relocs` only rise does not recover the point lost at 0.1% FPR (expected: most of it).
+The relocation features are declared rising in the catalogue. The complete-file table must be
+derived again: it also lacks the export hashes, the export count and decision 32's entropies.
 
-Adding a section or imports can change `has_relocs`, which the catalogue does not declare. The exact
-prediction must recompute it too, not decline every added section.
+## 3. Bring the rest up to the fix
 
-Dropping both relocation features costs Derived-Additions about 1 point of detection at 0.1% FPR.
-**The cheaper form, untested:** keep `has_relocs` as rising-only for the additions threat model. On
-complete files adding content only raises SizeOfImage, so relocations should only appear. Check:
-- that it never falls, on real and generated files, when content is added;
-- that `has_dynamic_relocs` can stay fixed there, now that a size-0 load configuration is read;
-- files whose image is larger than needed: an added section lowers SizeOfImage, and the feature can
-  fall. The complete-file population excludes them; the one with incomplete files does not;
-- insertions, where a table in no section made it fall (the parser fix may end that).
+- Not measured: the training files, and pefile's warning features on all test files (22 of 2,048
+  rows changed; the unconstrained detector uses them).
+- The feature stores, then the direction table on 20,000 files and the catalogue check on 2,000
+  (about 11 and 116 CPU-hours: ask first).
+- `identity_check.sh` hangs with a new `OUT_ROOT` (no file store at the catalogue step): fix it.
 
-Then retrain with `retrain/one.sh` (8 minutes per pair) and compare with the numbers recorded.
+## 4. The fifth review
 
-## 3. Evaluate
-
-- Rerun `hazard.py` and the generators (32- and 64-bit) on the package's code, with load
-  configurations. Vary the contents: the first run used fixed ones.
-- Relocation features, the training files and the direction table under the fix; then the stores.
-- `pipeline/setup/identity_check.sh`: report the files that change.
-- Appendix D, "Population", and the claim that no edit moves a feature against the table.
+Not reviewed so far: the pilot detectors' numbers, the runs of MAB-Malware's and AMG's own code,
+whether edited files run on Windows. Also open:
+- a table read through a section without data; a table with no end at the last section;
+- a file none of whose sections holds data leaves the population when its headers grow;
+- on a file with no string, the exact prediction misses the first one an edit creates;
+- one attack row gained a debug warning in the identity check (cause not traced).
 
 ## Lessons
 
 - Do not call a break "generated files only" before trying the edits on real certified files.
 - Check that a test can fail, and count its errors, before believing a zero.
+- A scan answers only for the features it compares: name the ones left out.
 
-## Open
-
-- A table read through a section without data; a file none of whose sections holds data leaves the
-  population when its headers grow; a table with no end at the last section.
-- Not reviewed: the pilot detectors' numbers, the runs of MAB-Malware's and AMG's own code, whether
-  edited files run on Windows, the 20,000-file table and 2,000-file catalogue check (about 11 and
-  116 CPU-hours: ask first).
-
-**After the last round:** the hierarchy of edits, in its own session (decision 33); the table and
-catalogue check at full scale; the adaptive attack's missing operations, the detector, the
-manuscript. Details: `docs/evaluation-plan.md`, A3.
+**After the last round:** the hierarchy of edits, in its own session; the adaptive attack's missing
+operations, the detector, the manuscript. Details: `docs/evaluation-plan.md`, A3.
 
 ## Constraints
 

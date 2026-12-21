@@ -10,11 +10,13 @@ threat model. The introduction, discussion, abstract, ethics and open science ar
 last.
 
 **Experiments.** The first round is finished (`docs/evaluation-plan.md`). No certified file was
-evaded in it, but the fourth review found one that can be. Its format-exploit runs used a faulty
+evaded in it. The fourth review found one that can be, and the parser fix (decision 34) closes
+that; the stores and detectors predate the fix. Its format-exploit runs used a faulty
 attack (`docs/upstream-issues.md` §16, now patched).
 
 **Which files the guarantee covers: closed (decision 27).** Complete files (about 80% of the test
-malware) and incomplete ones (about 7% more, weaker evidence); one detector serves both.
+malware) and incomplete ones (about 7% more, weaker evidence); one detector serves both. Which
+group holds the files with a dropped table is open (below).
 
 **Theory.** Size bounds: `docs/evidence/theory-analysis.md`, part H; not in
 the manuscript.
@@ -24,9 +26,8 @@ the manuscript.
 The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. Trees keep 64 leaves.
 - On tigris: seed runs and cost breakdown (jobs 1464139, 1464140); leave that checkout alone.
   Decision 31 changes the body sums, so the breakdown is obsolete for Table 3.
-- **First: `docs/resume-prompt-issues.md`.** The fourth review found two real certified files that
-  break the direction table; one evades. Next: a parser fix, a cheaper way to free the relocation
-  features, then a fifth review.
+- **First: `docs/resume-prompt-issues.md`.** The user's answer on the dropped tables, the stores and
+  the paper under the parser fix, then a fifth review.
 - Then the hierarchy of edits, in its own session, and the rest of that work.
 - Then the Table 3 rerun's plan (A3). Nothing to tigris before.
 
@@ -34,6 +35,7 @@ Undecided: `docs/resume-prompt-pivot.md`.
 
 ## Waiting on the user
 
+- Whether files with a dropped table count as complete or incomplete (decision 34).
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
 

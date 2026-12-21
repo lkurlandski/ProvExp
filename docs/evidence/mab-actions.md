@@ -548,3 +548,92 @@ Certified, mean: 85.8 to 85.7% at 1%, 77.6 to 76.9% at 0.1%. Derived-Sums uses n
 
 Scripts: `artifacts/experiments/fourth-review-2026-12-21/` (workstation): `join.py` (costs),
 `hazard.py` (edits on real files), `two.py` (the two files), `retrain/`.
+
+## The parser fix, built and checked (2026-12-21; decision 34)
+
+**What the parser reads is recorded, not described.** `features.table_reads` parses the four tables
+and notes every read, failed ones included. If no edit changes a recorded byte or supplies a missing
+one, the parse stays the same. The header and unaligned-section clauses and the overwrites use it.
+
+**The fourth review's files, explained.**
+- `0319da1dc4`: a junk export name in the DOS stub ends pefile's loop over names. Overwritten with
+  letters it is valid, pefile goes on to a damaged ordinal and drops the directory. Inferred from
+  pefile's code and reproduced on a generated file, not stepped through on this one.
+- `0cdf591107`: its export function array starts at address 0, so the headers are read as addresses.
+  It now leaves the population (`table_in_headers`).
+- With pefile's own reads both real files still break the table; with the fix neither does
+  (`tests/test_ember2024_parser.py`).
+
+**Checks.**
+
+| Check | Result |
+|---|---|
+| 7,073 certified malware, 7,004 in the population, 128,858 edits | table in use: 0 breaks |
+| the same, complete-file table in use before the fix | 10 files, `has_relocs` rises |
+| simulated section at any distance to 2 GB, 3,263 files | in use: 0; complete-file: 13 files |
+| the same before the third rule, 4,478 files | table in use: 24 files |
+| generators, about 65,300 edits | table in use: 0; complete-file: a few added sections |
+| `has_relocs`, `has_dynamic_relocs` in the edits on real files | never fall; the second never moves |
+
+The 6,073 files of the fourth review are 7,073 with its 1,000 controls. The generators' many
+`shf section:entropy` lines are the complete-file table predating decision 32.
+
+**One-step closure fails on files with a dropped table.** An added section can supply the table with
+pointers into the headers, and the file leaves the population (9 of the 7,004, 7 of them complete).
+Chains aimed at this, on 217 such files (4 MB at most, room within 8 MB): the table appeared in 86
+of 868 chains (25 files), 32 left the population (12 files, 7 complete), and 3 broke the table
+between neighbouring steps. None broke it from the original to the final file. This is the argument
+the paper makes for incomplete files. 5,559 of 196,998 malware in the population have such a table.
+
+**All 539,753 test files, old code against new.** Imports change on 114 malware and 4 goodware,
+exports on 11 and 1, `has_relocs` is lost on 23 and 1, the dynamic feature never changes. The
+header clause excludes 136 more malware and 23 more goodware, and admits 8 and 180.
+
+| Certified test malware of 199,892 (Derived-Sums: mean of 5 seeds) | 1% FPR | 0.1% FPR |
+|---|---|---|
+| Derived-Sums, before | 183,975 | 158,371 |
+| Derived-Sums, now | 183,904 | 158,314 |
+| Derived-Sums, files with a dropped table left out | 178,756 | 153,686 |
+| Derived-Additions, before | 171,626 | 154,134 |
+| Derived-Additions, now | 171,563 | 154,080 |
+| Derived-Additions, files with a dropped table left out | 167,281 | 150,087 |
+
+These count the population's clauses only: the stored features and scores predate the fix. On the
+4,478 cached files with such an address, dropping changes the features of 56 and costs at most 1
+detection per seed at 1% FPR and 3 at 0.1%.
+
+**Change A, the cheaper form: it does not help.** Expected: letting `has_relocs` only rise recovers
+most of the point lost at 0.1% FPR. It does not. Derived-Additions, detected (seeds 0 / 1):
+
+| Relocation features | 1% FPR | 0.1% FPR |
+|---|---|---|
+| both kept as before (unsound) | 95.01 / 94.98 | 85.90 / 86.15 |
+| both removed | 94.75 / 94.86 | 84.95 / 85.15 |
+| `has_relocs` may only rise | 94.81 / 94.71 | 85.03 / 85.08 |
+| both may only rise, export count too, signed export hashes removed | 94.69 / 94.89 | 85.13 / 85.09 |
+
+The last row is what the third parser rule requires of a table for complete files, if they include
+those with a dropped table. It costs nothing beyond the first point.
+
+**The identity check** against the code of 2026-12-21, 09:20 (before decision 32's amendments):
+- *Features:* 22 of 2,048 rows change. One changes its imports. The other 21 change only pefile's
+  warnings, since a dropped table no longer logs its later errors. **The scan above does not count
+  the warnings.** The table in use frees all 88 warning features, so Derived-Sums' constraints are
+  unaffected; the unconstrained detector uses them, so its stored features need the update too.
+- *Direction tables:* the table in use lacks no direction of the new one. The stored complete-file
+  table lacks the export hashes (both ways), the export count and the two relocation features
+  (up), and decision 32's section entropies.
+- *Attacks:* the adaptive search's results are identical and MAB-Malware's differ in row order. One
+  stored attack row gains a debug warning (cause not traced). The catalogue check passes on its 5
+  files.
+- With a new `OUT_ROOT`, `identity_check.sh` hangs at the catalogue step: it finds no file store,
+  and the pool restarts the failing workers for ever. The rest was run with `identity_rest.sh`.
+
+**Known limit, older than the fix:** on a file with no string at all, the exact prediction misses
+the first string an edit creates, since it looks only at groups that already have items.
+
+Not done: the training files, a new direction table, the stores.
+
+Scripts: `artifacts/experiments/parser-fix-2026-12-21/` (workstation): `hazard2.py`, `virtual.py`,
+`seq.py` (chains), `scan.py` and `compare.py` (all test files), `drop.py`, `retrain/`,
+`identity_rest.sh`; the check's outputs are in `artifacts/refactor-baseline/id34-new/`.

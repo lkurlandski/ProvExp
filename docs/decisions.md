@@ -643,3 +643,15 @@ task touches one of them; do not read it every session.
     dedicated brainstorming session: nothing about its levels, order or names is settled, and the
     operations are built so that they can be regrouped. *Open:* whether overwriting the overlay is
     listed (Claude recommends not).
+
+34. **The parser fix (user, 2026-12-21).** Three rules, patched onto pefile at import
+    (`docs/upstream-issues.md`, item 17): an address in no section and past the headers reads
+    nothing; a read through a section stops at the next section's address; a table with any read at
+    an address of the first kind is dropped whole. The user chose the third over leaving such files
+    out of the population, which would cost about 2.6 points of certified malware at 1% FPR.
+    `features.table_reads` records every read of the tables, and the population's clauses and the
+    overwrites both use that record, in place of three hand-written accounts of the parser.
+    *Open (user):* whether a file with a dropped table counts as complete. An added section can
+    supply the table with pointers into the headers, which later edits change. So one-step closure
+    fails on such files, and the comparison of the original with the final file holds in our tests.
+    Evidence: `docs/evidence/mab-actions.md`, "The parser fix".
