@@ -23,15 +23,16 @@ the manuscript.
 The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. Trees keep 64 leaves.
 - On tigris: seed runs and cost breakdown (jobs 1464139, 1464140); leave that checkout alone.
   Decision 31 changes the body sums, so the breakdown is obsolete for Table 3.
-- **First: `docs/resume-prompt-issues.md`.** Unit 1 fixes holes. Done: the content-shift fix
-  (decision 31), the gap before any section, the format exploit. Next: AMG's other actions and
-  MAB-Malware's unaligned section. Unit 2 adds a threat model above full (decision 30).
+- **First: `docs/resume-prompt-issues.md`.** Unit 1 fixes holes. Done: decision 31, the gap before
+  any section, the format exploit, AMG's actions (no new hole). Next: MAB-Malware's unaligned
+  section. Unit 2 adds a threat model above full (decision 30).
 - Then the Table 3 rerun's plan (A3). Nothing to tigris before.
 
 Undecided: `docs/resume-prompt-pivot.md`.
 
 ## Waiting on the user
 
+- The fix for the unaligned section (`docs/resume-prompt-issues.md`, item 4).
 - Decision 30, once unit 1 is done (decision 31 weakens one of its reasons); then the rerun's
   plan.
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1

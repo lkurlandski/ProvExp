@@ -229,3 +229,65 @@ section's slack would be harmless to the program and is excluded from the popula
 
 Scripts and data: `artifacts/experiments/content-shift-2026-12-21/` (workstation), and
 `artifacts/refactor-baseline/id31-{head,new}/`.
+
+## AMG's other actions, and MAB-Malware's unaligned section (2026-12-21)
+
+AMG's own code (commit 3f23ad2, unmodified) on the 981 audit malware in the population, against the
+same table and detector as above. Content is random, so four actions ran once or twice per file as
+shown. Three files are left out of the last column: pefile's rewrite changes their section content
+by itself (`5bc8369e`, `b743c388`, `f8af88b4`).
+
+| Action | Outputs scored | Break the table |
+|---|---:|---:|
+| rename, checksum, both timestamps, overlay append | 4,129 | 0 |
+| add_section (two draws) | 1,550 | 16, on 9 files |
+| append_imports (two draws) | 1,440 | 14, on 7 files |
+| append_section (two draws) | 1,558 | 47, on 28 files |
+| remove_debug | 387 | 182 |
+| remove_certificate | 150 | 95 |
+| shuffle_sections | 897 | 0 |
+
+No output is evaded. Every violation is in the body sums. No new hole in our operations:
+
+- *append_section* fills from a section's virtual size to the next header's data: it breaks the
+  table wherever it leaves our slack. That is the bytes between sections on 16 files, other content
+  (headers, another section, the overlay) on the rest.
+- *add_section, append_imports* overwrite content: the last header is not the last data, pefile's
+  overlay rule starts the overlay later than the sections end, or the new header lands on bytes
+  after the section table that are not empty. Our writer refuses the last and avoids the others.
+  The validity rule does not see it, because it does not check section content.
+- *Overwriting the start of the overlay* (`7099bc1a`, `a33d8a07`, `be755c9c`) is in none of
+  decision 30's three overwrites. AMG does it by accident, through pefile's overlay rule.
+- *remove_debug* does less than it says: `pe.write` puts the CodeView record back, unchanged on 43
+  of 44 records sampled (MAB-Malware's comment notes this, and it zeroes the file afterwards). The
+  other types stay zeroed (10, 12, 13, 17, 19). So `c2439c99`, evaded by MAB-Malware's RD, is not
+  evaded by AMG's.
+- *remove_certificate*: the 52 files where the table holds have a certificate past the file's end.
+- *shuffle_sections* is not in AMG's action table; its comment gives 45 of 100 files working.
+
+**The unaligned section.** MAB-Malware's section starts where the file ends. Windows and pefile read
+a section from its start rounded down to 512, so the package's layout takes up to 511 bytes from
+the overlay and cuts its last window or string. SA leaves the population on 342 of 686 files (SA1:
+344 of 690), only through the alignment rule and the rule on gaps inside a section, which then
+fires on the section's own start.
+
+*Prototype* (`proto.py`, not in the package): the bytes a section claims start where it declares
+them, and the shared bytes count for both. Files where a body sum falls:
+
+| Edit | Files | Package | Prototype |
+|---|---:|---:|---:|
+| SA / SA1, without the three files above | 684 / 688 | 5 / 17 | 0 / 0 |
+| SA, append, our section before the overlay | 319 | 218 | 0 |
+| SA, append, a second unaligned section | 319 | 7 | 0 |
+| SA, then two more unaligned sections | 311 | 4 | 0 |
+| 33 other sequences of our operations after SA | 342 | 0 | 0 |
+
+- *Slack needs a change too.* Where a section's slack ends unaligned at the end of the file, the
+  loader maps part of it for an unaligned section added there. Our slack write then lowers a body
+  sum on 6 of 6 such pilot files, and on 0 with those bytes excluded.
+- *A gap before an unaligned section* moves its declared start but puts gap bytes where the loader
+  maps the section from. Not tested as an edit; it should be refused as breaking the program.
+- *Original files:* 99 of the 21,983 pilot files have an unaligned section, 89 of them with a
+  FileAlignment that is no multiple of 512. Allowing the rest adds 2 malware to the population.
+
+Scripts and data: `artifacts/experiments/amg-actions-2026-12-21/` (workstation).

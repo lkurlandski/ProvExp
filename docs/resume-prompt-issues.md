@@ -48,15 +48,18 @@ they are counted. Until then the store holds the old body sums: train nothing on
 Not changed: the adaptive attack still inserts before the first section only (in the rerun's plan),
 and the appendix tables that say "before the first section" describe runs that did just that.
 
-### 4. The rest of the search for holes (next)
+### 4. The rest of the search for holes (measured 2026-12-21; one fix awaits the user's approval)
 
-- AMG's other actions, through `edits.py` (the copy in `content-shift-2026-12-21/` is faster and
-  takes `--actions`): `shuffle_sections`, `append_section`, `add_section`, the overlay appends, the
-  timestamp changes, `append_imports`. Its debug removal zeroes every
-  debug type, not only CodeView: unit 2 needs that.
-- MAB-Malware's added section starts at an unaligned offset, which takes 344 of 688 files out of
-  the population (`misaligned_data`). The operation is covered but the layout is not: fix the rule,
-  or explain why it stays.
+- AMG's other actions: no new hole. Where they break the table they overwrite what decision 30
+  names, or overwrite other content (`mab-actions.md`, "AMG's other actions"). For unit 2: AMG's
+  debug removal is undone by its own `pe.write` for CodeView records; on three files AMG overwrites
+  the start of the overlay, which is in none of the three overwrites.
+- MAB-Malware's unaligned section: a fix is proposed, tested as a prototype, and not implemented.
+  1. `body_layout`: the bytes a section claims start at its declared start, not rounded down.
+  2. `regions`: slack leaves out the bytes the loader maps from another section's rounded start.
+  3. `misaligned_data` keeps only its FileAlignment clause; `gap_inside_section` ignores a
+     section's own start; `gap_breaks_program` refuses a gap before an unaligned section.
+  4. The add-section operation includes the unaligned placement, in the writer and the checks.
 - Read, with nothing to do: gym-malware and its forks, and MiniMal, clear only the entries;
   `malware_rl` fills zero runs inside sections, which no threat model of ours includes (the
   program may use them).
