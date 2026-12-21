@@ -35,7 +35,7 @@ to check each fix.
 
 The content-shift fix, the gap before any section, and the format exploit's patch. Results:
 `docs/evidence/mab-actions.md`, "The content-shift fix, checked". Decision 31 records one
-refinement and one refusal that the user has not reviewed yet.
+refinement and one refusal, both approved by the user.
 
 **The scale-up store waits (user, 2026-12-21)** until the issues are closed, so that it is updated
 once: after item 4, and before unit 2's detector is trained (its step 2), on each machine that

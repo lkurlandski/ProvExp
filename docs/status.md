@@ -32,7 +32,6 @@ Undecided: `docs/resume-prompt-pivot.md`.
 
 ## Waiting on the user
 
-- A look at decision 31's refinement. (The store's update waits for the issues to close.)
 - Decision 30, once unit 1 is done (decision 31 weakens one of its reasons); then the rerun's
   plan.
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
