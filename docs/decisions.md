@@ -592,3 +592,17 @@ task touches one of them; do not read it every session.
     would later be pushed across the cut. The features are the same on all 822 pilot files checked.
     An insertion that would split the section table or another section's loaded data is refused,
     since it breaks the program. Evidence: the same document, "The content-shift fix, checked".
+
+32. **A section may start unaligned, and claims its data from where it declares it (user,
+    2026-12-21).** MAB-Malware puts its added section where the file ends. Windows and pefile read
+    a section from its start rounded down to 512, so our body regions took up to 511 bytes from the
+    overlay: a body sum could fall, and half of the attack's sections left the population. The fix
+    follows the rule already used for overlapping sections: a region added never changes how an
+    existing one is read, and shared bytes count in both. (1) `body_layout` claims a section's data
+    from its declared start. (2) Slack leaves out what the loader maps for a section that starts in
+    it. (3) The population admits unaligned sections (`misaligned_data` checks FileAlignment only),
+    and a gap right before one is refused, since it breaks the program. (4) The add-section
+    operation includes the placement (`write_section(aligned=False)`). *Not chosen:* leaving it out
+    and explaining it, or aligning the section in our copy of the attack. In the paper: one sentence
+    in the definition of the body sums, the rounding in the appendix at most, and no account of how
+    it was found. Evidence: `docs/evidence/mab-actions.md`, "The unaligned section, fixed".

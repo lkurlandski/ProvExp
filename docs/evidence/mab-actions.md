@@ -291,3 +291,24 @@ them, and the shared bytes count for both. Files where a body sum falls:
   FileAlignment that is no multiple of 512. Allowing the rest adds 2 malware to the population.
 
 Scripts and data: `artifacts/experiments/amg-actions-2026-12-21/` (workstation).
+
+## The unaligned section, fixed (2026-12-21; decision 32)
+
+The fix is the prototype above in the package, with slack, the refused gap and the unaligned
+placement in the add-section operation. The table and detector are the ones used above.
+
+| Check | Result |
+|---|---|
+| SA and SA1 on the 981 audit malware: outputs that leave the population | 0 (before: 342 and 344) |
+| the same: outputs that break the table | 2 and 2, the files pefile's rewrite changes |
+| 11,099 edits of 36 kinds after SA, on 342 files: a body sum falls | 0 |
+| slack written next to an unaligned section, 6 pilot files | 0 (before: 6) |
+| table derived on 352 files with an unaligned section, against the paper's | it lacks no move |
+| catalogue check, image admitted: 30 of those files, the 2 natural ones included | pass, closed, exact |
+| the same on 42 of them under 100 kB | pass, closed, exact |
+
+- *Old and new code on the 21,983 pilot files.* The 21,884 files without an unaligned section have the same body regions and
+  the same layout verdict. Of the 99 with one, 11 have other body regions and 2 join the population.
+- *The 352 files* are the 2 that join and 350 audit malware whose length is no multiple of 512, with
+  a section added by our writer.
+- *The store step* (`recut-body`) covers this change too: its checks pass on 8 shards.

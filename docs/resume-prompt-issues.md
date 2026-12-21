@@ -48,26 +48,22 @@ they are counted. Until then the store holds the old body sums: train nothing on
 Not changed: the adaptive attack still inserts before the first section only (in the rerun's plan),
 and the appendix tables that say "before the first section" describe runs that did just that.
 
-### 4. The rest of the search for holes (measured 2026-12-21; one fix awaits the user's approval)
+### 4. The rest of the search for holes. Done (2026-12-21)
 
 - AMG's other actions: no new hole. Where they break the table they overwrite what decision 30
   names, or overwrite other content (`mab-actions.md`, "AMG's other actions"). For unit 2: AMG's
   debug removal is undone by its own `pe.write` for CodeView records; on three files AMG overwrites
   the start of the overlay, which is in none of the three overwrites.
-- MAB-Malware's unaligned section: a fix is proposed, tested as a prototype, and not implemented.
-  1. `body_layout`: the bytes a section claims start at its declared start, not rounded down.
-  2. `regions`: slack leaves out the bytes the loader maps from another section's rounded start.
-  3. `misaligned_data` keeps only its FileAlignment clause; `gap_inside_section` ignores a
-     section's own start; `gap_breaks_program` refuses a gap before an unaligned section.
-  4. The add-section operation includes the unaligned placement, in the writer and the checks.
+- MAB-Malware's unaligned section: fixed and checked (decision 32).
 - Read, with nothing to do: gym-malware and its forks, and MiniMal, clear only the entries;
   `malware_rl` fills zero runs inside sections, which no threat model of ours includes (the
   program may use them).
 
-**Then** derive the table again if anything changed, run the catalogue and closure checks, and tell
-the user whether anything bears on decision 30. One thing already does: decision 30 (b) turned
-down redefining the body sums partly because it "would change every table". Decision 31 changes
-every table anyway; the other reason (no saving without a recognizer of debug records) stands.
+**What is left of unit 1:** the store update above, then the user confirms decision 30. The table
+and the catalogue check passed on files with an unaligned section; the full derivation comes with
+the rerun. One thing bears on decision 30: its (b) turned down redefining the body sums partly
+because it "would change every table". Decision 31 changes every table anyway; the other reason (no
+saving without a recognizer of debug records) stands.
 
 ## Unit 2: the new threat model (after unit 1 and the user's go-ahead)
 
@@ -86,7 +82,9 @@ price of the step. The steps:
    evasion of `c2439c99` becomes a reported result outside its threat model.
 4. Names for the threat models: the user finds the current ones poor, and "full" does not mean
    every edit. A suggestion, not settled: add, move, rewrite filler, discard unused data.
-5. A list of manuscript changes (5.2's table and text, 6.1, 6.3, 6.4) for a writing session.
+5. A list of manuscript changes (5.2's table and text, 6.1, 6.3, 6.4) for a writing session. From
+   decision 32: the layout rules in `_j2_ember.tex` ("Inserted bytes land between two pieces") still
+   require aligned section data; and the body sums' definition gets its sentence on shared bytes.
 
 Not chosen (decision 30 (b)): leaving the edits out, adding them to full, and redefining the body
 sums. If the new rung's price matters later, the redefined sums may come back as an added feature
