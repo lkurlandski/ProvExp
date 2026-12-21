@@ -10,7 +10,7 @@ threat model. The introduction, discussion, abstract, ethics and open science ar
 last.
 
 **Experiments.** The first round is finished (`docs/evaluation-plan.md`). No certified file was
-evaded. Its format-exploit runs used a faulty attack (`docs/upstream-issues.md` §16).
+evaded. Its format-exploit runs used a faulty attack (`docs/upstream-issues.md` §16, now patched).
 
 **Which files the guarantee covers: closed (decision 27).** Complete files (about 80% of the test
 malware) and incomplete ones (about 7% more, weaker evidence); one detector serves both.
@@ -23,15 +23,16 @@ the manuscript.
 The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. Trees keep 64 leaves.
 - On tigris: seed runs and cost breakdown (jobs 1464139, 1464140); leave that checkout alone.
   Decision 31 changes the body sums, so the breakdown is obsolete for Table 3.
-- **First: `docs/resume-prompt-issues.md`.** Unit 1 fixes holes: next, the content-shift fix
-  (decision 31) with the gap before any section; then the format exploit's bug and the rest of
-  the search. Unit 2 adds a threat model above full (decision 30).
+- **First: `docs/resume-prompt-issues.md`.** Unit 1 fixes holes. Done: the content-shift fix
+  (decision 31), the gap before any section, the format exploit. Next: AMG's other actions and
+  MAB-Malware's unaligned section. Unit 2 adds a threat model above full (decision 30).
 - Then the Table 3 rerun's plan (A3). Nothing to tigris before.
 
-Undecided proposals: `docs/resume-prompt-pivot.md`.
+Undecided: `docs/resume-prompt-pivot.md`.
 
 ## Waiting on the user
 
+- The store's body-sum update (`2-features/recut-body`); a look at decision 31's refinement.
 - Decision 30, once unit 1 is done (decision 31 weakens one of its reasons); then the rerun's
   plan.
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
@@ -39,7 +40,7 @@ Undecided proposals: `docs/resume-prompt-pivot.md`.
 
 ## Open items in the manuscript
 
-- Whether Table 3 keeps its 0.1% FPR cells (Either may need its own thresholds).
+- Whether Table 3 keeps its 0.1% FPR cells.
 - When polishing, the user reviews the population text for too much detail. Candidates to cut: the
   1,024-byte sentence (5.4), the evidence on incomplete files (6.3), the layout rules (D.3).
 - With the Table 3 rerun: 6.1's "fourteen operations", and the Beyond column, whose attacks that

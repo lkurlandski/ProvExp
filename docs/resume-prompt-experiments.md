@@ -52,6 +52,13 @@ still queued when this was written, so no log has been checked yet:
 
 ## The Table 3 rerun
 
+It also replaces every result of the faulty format exploit (`docs/upstream-issues.md` §16, patched
+2026-12-21): Table 3's toolkit numbers, the leave-one-out table (`_j3_attacks.tex`), and the material
+of PV, ERDALT and adversarial retraining, which must be generated again. The body sums changed too
+(decision 31), so every detector on them is retrained, on a sums store updated by
+`pipeline/2-features/recut-body`. The adaptive attack inserts its gap before the first section only:
+decide whether its menu gains the later sections.
+
 The draft, which needs the review above and then the user's approval: `docs/evaluation-plan.md`, A3.
 Run it on tigris once both jobs are done: it has more cores, the new models are there, and toolkit
 results compare only within one machine. PAD's adaptive results are on the workstation only. Unless

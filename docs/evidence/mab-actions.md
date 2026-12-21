@@ -188,3 +188,44 @@ earlier run's AUC (0.99388); both detectors here share every setting.
 
 Scripts and data: `artifacts/experiments/content-shift-2026-12-20/` (workstation; `scripts/clip.py`
 holds the layouts and the published writer; `store-a/`, 12 GB, is the (a) store and can go).
+
+## The content-shift fix, checked (2026-12-21)
+
+The fix of decision 31, with the gap allowed before any section, and the format exploit's patch.
+Below, "affected files" are the 822 pilot files (training and test lists) in the population whose
+section data starts below SizeOfHeaders (780) or whose sections' data overlaps (42).
+
+**Where a later gap can land.** Sections' data overlaps on 33 of 10,773 malware and 9 of 10,868
+benign files. On all 42 a later section starts inside bytes the loader maps for another, so a gap
+there breaks the program and `write_gap` refuses it (`gap_breaks_program`). A start in another
+section's slack would be harmless to the program and is excluded from the population
+(`gap_inside_section`): no file has one. One malware has two sections starting below SizeOfHeaders.
+
+| Check | Result |
+|---|---|
+| body sums, 11 edits and 4 pairs of edits, affected files | none falls (old layout: up to 666 of 804) |
+| direction table derived on the affected files, old and new code | identical |
+| the same against the paper's table (`fill-exports-image`) | it lacks no move |
+| catalogue check, the 53 affected evaluation files, image admitted | pass, closed, exact |
+| content_shift, gamma_shift, a later gap, fixed format exploit; all 981 audit malware | below |
+| every action of `edits.py` on the 24 audit files with data below SizeOfHeaders | below |
+| HEAD against the new code, `identity_check.sh`'s computations | only body columns, 42 of 2,048 rows |
+
+- *The refinement of the unclaimed runs* changes no feature on the 822 files. On 11 test files made
+  UPX-like (SizeOfHeaders raised to 4,096), a gap before the second section lowers a body sum on 1
+  under the decision's literal text, on 10 under the old layout, and on none under the package's.
+- *The 981 audit malware* (the earlier session ran 327): 9 of 5,886 runs break the table, on 3
+  files, where none was expected. All 9 outputs are broken programs that the validity rule rejects.
+  On `3104fdd0` the toolkit takes an empty section's pointer, inside the section table, and splits
+  the table. `455f6922` and `fb01a210` (Upack) keep their import's library name in the DOS header,
+  which the format exploit overwrites and our `dos` operation excludes.
+- *The 24 files*: content_shift and the fixed format exploit went from 36 violating runs to 0. The
+  cave fill (21) and the certificate actions (1 each) still break the table: they are not in it.
+- *The format exploit*: the patched package gives the same scores as `format_exploit_fixed` on 120 of
+  120 runs, with no violation.
+- *The 42 rows* all have section data below SizeOfHeaders; one is a `.bss` that declares data at
+  offset 0, outside the population. The identity check itself needed help: with its own `OUT_ROOT`
+  it finds no file store, so its catalogue step was run from the SimpleDB.
+
+Scripts and data: `artifacts/experiments/content-shift-2026-12-21/` (workstation), and
+`artifacts/refactor-baseline/id31-{head,new}/`.
