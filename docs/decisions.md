@@ -586,9 +586,9 @@ task touches one of them; do not read it every session.
     not the work: every table and detector is rerun anyway. Pilot (two seeds): no cost at 1% FPR;
     0.2 and 1.4 points lower at 0.1%, within what one setting moves between seeds (0.6); the
     scale-up decides. Evidence: `docs/evidence/mab-actions.md`, "The content-shift hole, measured".
-    *Implemented 2026-12-21, with a refinement and a refusal, both approved by the user:* the runs no
-    section claims start at the first section's data where that lies below SizeOfHeaders, not always at SizeOfHeaders.
-    Otherwise a gap inserted between two sections that both start below it would later be pushed
-    across the cut. The features are the same on all 822 pilot files checked. An insertion that
-    would split the section table or another section's loaded data is refused, since it breaks the
-    program. Evidence: the same document, "The content-shift fix, checked".
+    *Implemented 2026-12-21, with a refinement and a refusal, both approved by the user:* the runs
+    no section claims start at the first section's data where that lies below SizeOfHeaders, not
+    always at SizeOfHeaders. Otherwise a gap inserted between two sections that both start below it
+    would later be pushed across the cut. The features are the same on all 822 pilot files checked.
+    An insertion that would split the section table or another section's loaded data is refused,
+    since it breaks the program. Evidence: the same document, "The content-shift fix, checked".
