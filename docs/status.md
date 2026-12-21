@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-21. At most 500 words; rewritten each session.
+Updated 2026-12-21. At most 500 words.
 
 ## Where things stand
 
@@ -55,7 +55,7 @@ Undecided: `docs/resume-prompt-pivot.md`.
 - 5.1's overlay paragraph is a candidate for Appendix D (user).
 - Fixes R4, R5, R15 and R21 (`docs/reviews/2026-11-12-triage.md`). The user rejected parts of R4
   and R5: check first.
-- Comparing with Tsingenopoulos et al. is the user's call.
+- Comparing with Tsingenopoulos et al.: user's call.
 
 ## Open items elsewhere
 
