@@ -18,9 +18,9 @@ the table in use, so the guarantee is false for them until this is fixed.
 The trial is `patchq.py` in `artifacts/experiments/fourth-review-2026-12-21/`. It covers
 `get_data`, `get_string_at_rva` and `get_offset_from_rva`.
 
-**Where:** installed on pefile at import in `features.py`, like the guard and the overlay rule. A
-fork was considered: Claude recommends against it, and the user asked but has not decided. Check
-that the pefile version is the one the patch was written for.
+**Where (user, 2026-12-21):** a monkey patch, not a fork: installed on pefile at import in
+`features.py`, like the guard and the overlay rule. Fail on any pefile version but 2024.8.26, and
+test that the patch is active.
 
 - Tests: `0319da1dc4` and `8117fe4e36` (test split; malware, never commit the bytes), and small
   generated files for each finding.
