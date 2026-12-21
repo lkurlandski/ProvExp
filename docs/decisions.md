@@ -608,3 +608,13 @@ task touches one of them; do not read it every session.
     and explaining it, or aligning the section in our copy of the attack. In the paper: one sentence
     in the definition of the body sums, the rounding in the appendix at most, and no account of how
     it was found. Evidence: `docs/evidence/mab-actions.md`, "The unaligned section, fixed".
+
+33. **Start with the three overwrites; the hierarchy should reach further before submission (user,
+    2026-12-21).** The new threat model starts with the three overwrites of decision 30 (definitions
+    and measurements: `docs/evidence/mab-actions.md`, "The three overwrites of decision 30, defined
+    and measured"). If instruction transformations and packing can be incorporated, they are to be
+    added before the paper is submitted anywhere. It is acceptable for the monotone detectors to do
+    poorly under the more permissive threat models: showing where they do is a benefit of the
+    hierarchy. How the hierarchy is organized may be rethought, and "full" at least gets a more
+    accurate name. *Open:* the organization, the names, and whether overwriting the overlay is listed
+    (explained again to the user; Claude recommends not).
