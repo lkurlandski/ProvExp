@@ -66,6 +66,7 @@ __all__ = [
     "FILL_PAST_END",
     "FILL_APPEAR",
     "FILL_GROW_FAMILIES",
+    "SECTION_ENTROPY",
     "UNUSED_BODY_CHANGES",
     "debug_data",
     "regions",
@@ -81,6 +82,7 @@ __all__ = [
     "headers_reach",
     "read_below_sections",
     "table_in_headers",
+    "table_before_data",
     "plain_layout",
     "precondition",
     "passes_precondition",
@@ -307,6 +309,11 @@ FILL_GROW_FAMILIES: dict[tuple[str, str], frozenset[str]] = {
     ("section", "section"): frozenset({"section:entropy_hash"}),
     ("section_split", "section"): frozenset({"section_split:entropy"}),
 }
+# What a structural operation can do to a section that stays where it is declared: its entropy moves, and nothing else.
+# The parser reads a section from the multiple of 512 below its declared start, and those bytes can be the end of an
+# inserted gap, a new section header, or a header field an insertion rewrites (decision 32, the second review).
+SECTION_ENTROPY = tuple(Change("rewrite", kind, group=group, families=families, attrs=frozenset({"entropy"}))
+                        for (group, kind), families in FILL_GROW_FAMILIES.items())
 # The kinds a fill can only add: in the fill population every import and export the parser reads lies inside the file, so
 # a fill brings new ones and leaves those as they are (`Change.keeps`), although the parser reads them in sequence.
 # Checked on the 14,448 incomplete detected test malware (docs/evidence/closure-options/inside.py, 2026-12-16).
@@ -520,7 +527,8 @@ def declared_changes(profiles: Mapping[tuple[str, str], KindProfile], regex_mono
         past_end += [Change("grow", kind, group=group, families=families)
                      for (group, kind), families in FILL_GROW_FAMILIES.items() if group in groups]
         past_end += [Change("add", kind, group=group, keeps=True) for group, kind in FILL_APPEAR if group in groups]
-    insertion = content + in_place + past_end + [
+    entropy = [c for c in SECTION_ENTROPY if c.group in groups]
+    insertion = content + in_place + past_end + entropy + [
         # The gap's content joins the file; every window after it is re-tiled, and strings can merge across it.
         Change("flag", "window"),
         Change("grow", "file"),
@@ -536,7 +544,7 @@ def declared_changes(profiles: Mapping[tuple[str, str], KindProfile], regex_mono
         Change("add", "overlay"),
     ]
     app += body_grow + past_end
-    sec = content + body + body_grow + in_place + past_end + [
+    sec = content + body + body_grow + in_place + past_end + entropy + [
         Change("add", "section"),
         Change("grow", "file"),
         # Placed before the overlay (as LIEF places it), the content moves the overlay and the certificate table in it.
@@ -605,8 +613,10 @@ def misaligned_data(pe: pefile.PE) -> bool:
     """
     True if FileAlignment, which the insertions follow, is no multiple of 512. The parser (as the loader) rounds a
     section's start down to one, so a gap of another size moves a section by another amount than the bytes read from it.
-    A section that starts unaligned is no obstacle: MAB-Malware adds such sections (decision 32). The parser reads its
-    entropy from the multiple of 512 below its start, but its body sums count from the start itself (`sums.body_layout`).
+    A section that starts unaligned is no obstacle: MAB-Malware adds such sections (decision 32). Its body sums count
+    from its declared start (`sums.body_layout`). The parser reads its entropy and its tables from the multiple of 512
+    below: the entropy is declared to change (`SECTION_ENTROPY`), and a table there excludes the file
+    (`table_before_data`).
     """
     return bool((pe.OPTIONAL_HEADER.FileAlignment or SECTOR) % SECTOR)
 
@@ -652,13 +662,12 @@ def headers_reach(pe: pefile.PE) -> int:
     return int(oh.SizeOfHeaders + room // fa * fa)
 
 
-def read_below_sections(pe: pefile.PE) -> list[Range]:
+def _table_reads(pe: pefile.PE, names_below: int = 1 << 32) -> list[Range]:
     """
-    Where the parser reads the imports, the exports, the relocations and the load configuration at addresses below the
-    first section. No section covers them, so such an address is also the file offset, and stays so when an insertion
-    moves the bytes there. An address of 0 stands for none.
+    The addresses where the parser reads the imports, the exports, the relocations and the load configuration, with the
+    length of each read. An address of 0 stands for none. The addresses of the exports' names are read from the name
+    table, one by one, only if some name lies below the file offset `names_below`.
     """
-    first = min((s.VirtualAddress for s in pe.sections), default=1 << 32)
     size = 8 if pe.PE_TYPE == pefile.OPTIONAL_HEADER_MAGIC_PE_PLUS else 4
     reads = [(d.VirtualAddress, max(d.Size, DIRECTORY_HEADS.get(i, 0)))
              for i, d in enumerate(pe.OPTIONAL_HEADER.DATA_DIRECTORY) if i in PARSED_ENTRIES]
@@ -671,13 +680,47 @@ def read_below_sections(pe: pefile.PE) -> list[Range]:
         d, symbols = pe.DIRECTORY_ENTRY_EXPORT.struct, pe.DIRECTORY_ENTRY_EXPORT.symbols
         reads += [(d.AddressOfFunctions, 4 * d.NumberOfFunctions), (d.AddressOfNames, 4 * d.NumberOfNames),
                   (d.AddressOfNameOrdinals, 2 * d.NumberOfNames)]
-        # NOTE: pefile keeps a name's file offset, not its address. Only an offset below the first section's address can
-        # be such an address; whether it is one is read from the name table, in the symbols' order.
-        if any(s.name and s.name_offset is not None and s.name_offset < first for s in symbols):
+        # NOTE: pefile keeps a name's file offset, not its address, which is read from the name table, in the symbols'
+        # order.
+        if any(s.name and s.name_offset is not None and s.name_offset < names_below for s in symbols):
             named = range(min(d.NumberOfNames, len(symbols)))
             rvas = [pe.get_dword_at_rva(d.AddressOfNames + 4 * i) for i in named]
             reads += [(rva, 1) for rva in rvas if rva]
-    return [(rva, rva + length) for rva, length in reads if 0 < rva < first and length]
+    load_config = getattr(getattr(pe, "DIRECTORY_ENTRY_LOAD_CONFIG", None), "struct", None)
+    index = getattr(load_config, "DynamicValueRelocTableSection", 0) or 0
+    if 0 < index <= len(pe.sections):
+        offset = getattr(load_config, "DynamicValueRelocTableOffset", 0) or 0
+        reads.append((pe.sections[index - 1].VirtualAddress + offset if offset else 0, 8))
+    return [(rva, rva + length) for rva, length in reads if rva > 0 and length]
+
+
+def read_below_sections(pe: pefile.PE) -> list[Range]:
+    """
+    Where the parser reads the imports, the exports, the relocations and the load configuration at addresses below the
+    first section. No section covers them, so such an address is also the file offset, and stays so when an insertion
+    moves the bytes there.
+    """
+    first = min((s.VirtualAddress for s in pe.sections), default=1 << 32)
+    # Only a name at a file offset below the first section's address can be at such an address.
+    return [(lo, hi) for lo, hi in _table_reads(pe, names_below=first) if lo < first]
+
+
+def table_before_data(pe: pefile.PE) -> bool:
+    """
+    True if a table the parser reads (imports, exports, relocations, the load configuration) starts in the bytes before
+    an unaligned section's declared start. The parser and the loader read such a section from the multiple of 512 below
+    its start, but an insertion right before the section, or a new section header, changes the bytes there: the table
+    can disappear (the program then breaks too), and where the file declares a table that cannot be read, chosen bytes
+    can write one.
+
+    NOTE: decided by the address, through the section that contains it, and not by the file offset. The bytes before a
+    section added at the end of the file can hold the tables of the section before it, which are read through that one
+    and stay as they are. An added section's addresses lie past every other section's, so adding one does not fail the
+    clause unless a table is declared at an address past every section.
+    """
+    before = [(s.get_VirtualAddress_adj(), s.get_VirtualAddress_adj() + s.PointerToRawData - section_data_range(s)[0])
+              for s in pe.sections if s.SizeOfRawData and s.PointerToRawData > section_data_range(s)[0]]
+    return bool(before) and any(lo <= rva < hi for rva, _ in _table_reads(pe) for lo, hi in before)
 
 
 def table_in_headers(pe: pefile.PE, table: ItemTable) -> bool:
@@ -739,7 +782,8 @@ def plain_layout(pe: pefile.PE, image: bool = False) -> bool:
 
         - content placed before the overlay lands where the last unclaimed run begins (`overlay_inside_run`);
         - no size or address an operation raises can pass 32 bits (`size_wraps`).
-    One more, that no parsed table lies in the headers, needs the item table (`table_in_headers`, in `precondition`).
+    Two more are in `precondition`: no parsed table lies in the headers (`table_in_headers`, which needs the item table)
+    or before the declared start of the section it is read through (`table_before_data`).
 
     With `image`, SizeOfImage may be larger than the sections need (the second clause is dropped): raising it then
     keeps a file in the population, and the tables must let the feature move both ways (`declared_changes`). NOTE: not
@@ -787,7 +831,7 @@ def precondition(pe: pefile.PE, table: ItemTable, loose: bool = False, fill: boo
 
     With `image`, SizeOfImage may be larger than the sections need (`plain_layout`).
     """
-    if not plain_layout(pe, image=image) or table_in_headers(pe, table):
+    if not plain_layout(pe, image=image) or table_in_headers(pe, table) or table_before_data(pe):
         return False
     if fill:
         allowed = set(FILL_PAST_END) | set(LOOSE_PAST_END_KINDS)

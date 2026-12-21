@@ -26,6 +26,7 @@ from provexp.featuresets.ember2024.catalogue import precondition
 from provexp.featuresets.ember2024.catalogue import section_table_cut
 from provexp.featuresets.ember2024.catalogue import section_table_end
 from provexp.featuresets.ember2024.catalogue import size_wraps
+from provexp.featuresets.ember2024.catalogue import table_before_data
 from provexp.featuresets.ember2024.catalogue import table_in_headers
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import fix_quirks
@@ -42,7 +43,7 @@ __all__ = ["LAYOUT", "PAST_END", "clauses", "has_overrun_section", "population"]
 
 LAYOUT = ["vrange_beyond_image", "image_too_large", "lfanew_in_dos", "section_in_headers", "table_past_headers",
           "section_table_cut", "misaligned_data", "overlay_at_directory",
-          "overlay_inside_run", "size_wraps", "table_in_headers"]
+          "overlay_inside_run", "size_wraps", "table_in_headers", "table_before_data"]
 PAST_END = ["item_past_end", "directory_past_end", "section_past_end"]
 
 
@@ -88,6 +89,7 @@ def clauses(z: bytes, extractor: PEFeatureExtractor) -> dict[str, Any]:
     row["overlay_inside_run"] = overlay_inside_run(pe)
     row["size_wraps"] = size_wraps(pe)
     row["table_in_headers"] = table_in_headers(pe, table)
+    row["table_before_data"] = table_before_data(pe)
     overlay = pe.get_overlay_data_start_offset()
     row["overlay_at_directory"] = False
     if overlay is not None:

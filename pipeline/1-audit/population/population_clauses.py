@@ -9,7 +9,7 @@ clauses one by one on every file of a list, so that the files outside it can be 
       headers, the section table past SizeOfHeaders, a declared section that
       pefile does not read, a FileAlignment off the 512-byte grid, the overlay starting at a data
       directory's extent, content placed before the overlay landing inside an unclaimed run, a size or address that
-      could pass 32 bits, a parsed table in the headers).
+      could pass 32 bits, a parsed table in the headers or before the declared start of its section).
 A file can fail both; it counts as incomplete then. Files are read one shard at a time (each shard of the SimpleDB once).
 
 Outputs, in `{outdir}/`:

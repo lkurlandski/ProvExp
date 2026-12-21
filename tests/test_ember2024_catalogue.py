@@ -23,6 +23,7 @@ from provexp.featuresets.ember2024.catalogue import UNUSED_BODY_CHANGES
 from provexp.featuresets.ember2024.catalogue import UNUSED_OPS
 from provexp.featuresets.ember2024.catalogue import cut
 from provexp.featuresets.ember2024.catalogue import debug_data
+from provexp.featuresets.ember2024.catalogue import declared_changes
 from provexp.featuresets.ember2024.catalogue import file_region_changes
 from provexp.featuresets.ember2024.catalogue import plain_layout
 from provexp.featuresets.ember2024.catalogue import predict_add_imports
@@ -35,6 +36,7 @@ from provexp.featuresets.ember2024.catalogue import precondition
 from provexp.featuresets.ember2024.catalogue import read_below_sections
 from provexp.featuresets.ember2024.catalogue import section_table_cut
 from provexp.featuresets.ember2024.catalogue import size_wraps
+from provexp.featuresets.ember2024.catalogue import table_before_data
 from provexp.featuresets.ember2024.catalogue import table_in_headers
 from provexp.featuresets.ember2024.catalogue import new_section_slot
 from provexp.featuresets.ember2024.catalogue import predict_header_growth
@@ -61,6 +63,8 @@ from provexp.featuresets.ember2024.features import field_range
 from provexp.featuresets.ember2024.features import fix_quirks
 from provexp.featuresets.ember2024.sums import SumsFeatureExtractor
 from provexp.reach import Prediction
+from provexp.reach import Vocabulary
+from provexp.reach import directions
 
 warnings.filterwarnings("ignore", category=SyntaxWarning)
 
@@ -92,6 +96,17 @@ def sample(request: pytest.FixtureRequest) -> bytes:
 
 def _put(data: bytes, offset: int, value: int) -> bytes:
     return data[:offset] + struct.pack("<I", value) + data[offset + 4:]
+
+
+def _declared_later(data: bytes, index: int, by: int) -> bytes:
+    """The file with a section declared to start `by` bytes later: read from the same block, so parsed the same."""
+    s = _pe(data).sections[index]
+    data = _put(data, s.get_file_offset() + 20, s.PointerToRawData + by)
+    return _put(data, s.get_file_offset() + 16, s.SizeOfRawData - by)
+
+
+def _imports(data: bytes) -> list[tuple[bytes, int]]:
+    return [(e.dll, len(e.imports)) for e in getattr(pefile.PE(data=data), "DIRECTORY_ENTRY_IMPORT", [])]
 
 
 ################################################################################
@@ -308,6 +323,54 @@ class TestPlainLayout:
         inside = _put(z, at, min(s.VirtualAddress for s in pe.sections))
         assert not table_in_headers(pefile.PE(data=inside), extractor.item_table(inside))
 
+    def test_table_before_data(self, sample: bytes, extractor: PEFeatureExtractor) -> None:
+        # An import table at the start of a section that is then declared to start 496 bytes later.
+        w = write_import_libraries(sample, [(b"pvext.dll", [b"PvOne"])], False)
+        if w is None or not precondition(pefile.PE(data=w.new), extractor.item_table(w.new), fill=True, image=True):
+            pytest.skip("Needs room for a section, in the population.")
+        z = _declared_later(w.new, -1, 496)
+        assert _imports(z) == _imports(w.new)
+        assert not table_before_data(pefile.PE(data=w.new))
+        assert table_before_data(pefile.PE(data=z))
+        assert not precondition(pefile.PE(data=z), extractor.item_table(z), fill=True, image=True)
+        # Why: a gap right before the section takes the table away.
+        gap = write_gap(z, False, b"\xa5" * (_pe(z).OPTIONAL_HEADER.FileAlignment or 512), _pe(z).sections[-1].PointerToRawData)
+        assert gap is None or _imports(gap.new) != _imports(z)
+
+    @pytest.mark.parametrize("entry", [0, 1, 5, 10])
+    def test_table_before_data_by_address(self, sample: bytes, entry: int) -> None:
+        content = b"\x00" * 1024
+        w = write_section(sample, b".pvt", content, DATA_CHARACTERISTICS, False)
+        if w is None or table_before_data(pefile.PE(data=sample)):
+            pytest.skip("No room for a section.")
+        z = _declared_later(w.new, -1, 400)
+        # The directory's first byte decides: the last one before the declared start, and the first one after it.
+        assert table_before_data(pefile.PE(data=_entry(z, entry, w.layout["rva"] + 399, 8)))
+        assert not table_before_data(pefile.PE(data=_entry(z, entry, w.layout["rva"] + 400, 8)))
+        assert not table_before_data(pefile.PE(data=_entry(w.new, entry, w.layout["rva"] + 399, 8)))
+
+    def test_added_section_after_a_table_stays(self, sample: bytes, extractor: PEFeatureExtractor) -> None:
+        # The file ends unaligned, right after its import table: the block an unaligned section added there is read from
+        # holds that table, which is still read through its own section.
+        w = write_import_libraries(sample, [(b"pvext.dll", [b"PvOne"])], False)
+        if w is None or w.new[w.layout["offset"]:] == b"":
+            pytest.skip("No room for a section.")
+        end = len(w.new.rstrip(b"\x00")) + 1
+        s = _pe(w.new).sections[-1]
+        z = _put(w.new[:end], s.get_file_offset() + 16, end - s.PointerToRawData)
+        new = written_add_section(z, b".pvu", b"\x02" * 700, DATA_CHARACTERISTICS, False, aligned=False)
+        if new is None or end % 512 == 0 or end // 512 * 512 > s.PointerToRawData + 512 * 8:
+            pytest.skip("No room for a second section, or an aligned end.")
+        assert _imports(new) == _imports(z)
+        before, after = pefile.PE(data=z), pefile.PE(data=new)
+        assert not table_before_data(after)
+        for loose, fill in ((True, False), (True, True)):
+            assert precondition(after, extractor.item_table(new), loose=loose, fill=fill, image=True) or not precondition(
+                before, extractor.item_table(z), loose=loose, fill=fill, image=True)
+        # Nor does the gap before the added section move that table.
+        gap = write_gap(new, False, b"\xa5" * (_pe(new).OPTIONAL_HEADER.FileAlignment or 512), end)
+        assert gap is None or _imports(gap.new) == _imports(z)
+
     def test_headers_reach_is_kept(self, sample: bytes) -> None:
         # The largest gap that `ext` accepts takes the headers exactly to their reach, and then none fits.
         pe = _pe(sample)
@@ -375,6 +438,40 @@ def _check_exact(extractor: PEFeatureExtractor, p: Optional[Prediction]) -> None
 
 
 class TestDeclaredOperations:
+
+    def test_section_entropy_is_declared(self, sample: bytes) -> None:
+        """
+        A gap before an unaligned section, and a new header in the block the first section is read from, move a section's
+        entropy: the tables for complete files alone must say so, and nothing else about the sections may widen.
+        """
+        sums = SumsFeatureExtractor()
+        added = written_add_section(sample + b"\x01" * 77, b".pvu", bytes(range(256)) * 4, DATA_CHARACTERISTICS, False,
+                                    aligned=False)
+        if added is None:
+            pytest.skip("No room for a section.")
+        vocabulary = Vocabulary()
+        for data in (added, added + b"\x01" * 100):  # with an overlay, so that every kind the changes name is recorded
+            vocabulary.add(sums.item_table(data))
+        profiles, sizes = vocabulary.finish()
+        declared = declared_changes(profiles, [False] * sizes["body_strings:regex"], strict=False, loose=True)
+        ops = {op: declared[op] for op in ("sec", "ext", "shf", "hgr")}
+        signs = directions(sums.readouts, ops, profiles, sizes)
+        names = sums.feature_names
+        free = ("section:entropy_hash", "section_split:entropy", "section:max_entropy")
+        still = ("section:size_hash", "section_split:size", "section_split:vsize", "section_split:characteristics", "section:num_")
+        entropy, fixed = ([i for i, n in enumerate(names) if n.startswith(p)] for p in (free, still))
+        for op in ops:
+            assert all(signs[op][i] == frozenset("+-") for i in entropy)
+        for op in ("ext", "shf", "hgr"):
+            assert not any(signs[op][i] for i in fixed)
+        pe = _pe(added)
+        gap = bytes(range(256)) * ((pe.OPTIONAL_HEADER.FileAlignment or 512) // 256)
+        w = write_gap(added, False, gap, pe.sections[-1].PointerToRawData)
+        if w is None or pe.sections[-1].PointerToRawData % 512 == 0:
+            pytest.skip("The gap does not apply.")
+        a, b = (np.asarray(sums.feature_vector(f)) for f in (added, w.new))  # type: ignore[no-untyped-call]
+        moved = {i for i in np.flatnonzero(a != b).tolist() if names[i].startswith(free + still)}
+        assert moved and moved <= set(entropy)
 
     @pytest.mark.parametrize("aligned", [True, False])
     @pytest.mark.parametrize("before_overlay", [False, True])
