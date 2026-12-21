@@ -626,6 +626,11 @@ task touches one of them; do not read it every session.
     can change (`SECTION_ENTROPY`). The table in use does not change; the one for complete files
     alone frees the split entropy sums. Cost: 44 of 2.88 million files, 17 of them malware.
     Evidence: the same document, "The second review's two fixes".
+    *Amended 2026-12-21 after the third review (user):* the clause follows every entry the parser
+    reads, not the address a table starts at, since import and relocation tables can run on into the
+    next section's bytes. The header overwrites (`hdr`, `chk`, `ren`, `rdb`, `rsg`, `ent`) declare
+    the entropy change as well. No threat model's directions change. Cost: 3 more files of the
+    2.88 million. Evidence: the same document, "The third review's two fixes".
 
 33. **Start with the three overwrites; the hierarchy should reach further before submission (user,
     2026-12-21).** The new threat model starts with the three overwrites of decision 30 (definitions

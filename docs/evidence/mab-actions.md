@@ -458,3 +458,38 @@ Not done: the detector's accuracy, the table from 20,000 files, the check on 2,0
 pipeline's own catalogue check. Scripts and outputs: `artifacts/experiments/
 second-review-2026-12-21/` (workstation); `deriv.sh` and `same.py` need the old code in `head/`
 (`git archive ebffced`).
+
+## The third review's two fixes (2026-12-21; decision 32 as amended)
+
+**What was wrong.** `table_before_data` was decided by the address a table starts at. One read by
+pefile stays in the section it starts in, but pefile walks import descriptors, thunks and relocation
+blocks one by one, so these tables can start in one section and go on in the next one's first bytes.
+If that section is unaligned, a gap before it removes imports, against the table in use and the one
+for complete files, and edited files could leave the population. Using the declared size does not
+help: too small, it misses entries (78 violations in 8,611 edits); too large, it would exclude a
+working file once a section is added (one natural file). The rule also took the addresses from what
+pefile kept, and so missed export tables that pefile gives up on.
+
+The second fault is latent. On files whose headers share a block with a section's data, a header
+overwrite moves the section's entropy, and the columns of `hdr`, `chk`, `rdb`, `rsg` and `ent` (and
+`ren` for the maximum) did not say so. Every threat model with them also holds an operation that
+frees the entropy, so no direction was wrong; one with overwrites alone would have been.
+
+**The fixes.** `_read_starts` walks every entry from the bytes; `HEADER_OVERWRITES` declare
+`SECTION_ENTROPY`.
+
+| Check | Result |
+|---|---|
+| reads recorded from pefile itself, 191,397 generated and 317 real files | none missed |
+| tables crossing into an unaligned section, old rule: 9,741 edits | 364 violations |
+| the same, new rule, fresh seeds: 10,136 edits | none |
+| 215 natural unaligned files and 19 test files, a section added | all stay in the population |
+| the 314 natural unaligned files | 47 leave, 44 before |
+| both tables from 60 files, old and new code | only entropy, only in the six columns |
+
+The recording leaves out forwarder strings, which no feature uses. Of the 3 new exclusions, pefile
+reads table entries from the block on 2; the third is a damaged driver whose alignment fields are
+garbage. The walk goes on where pefile gives up on a damaged table, so it can exclude such a file
+without need. Still open: a table with no end at the last section can run into a section added after
+it, and the holes listed under the second review. Scripts:
+`artifacts/experiments/third-review-2026-12-21/` (workstation).

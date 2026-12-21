@@ -23,9 +23,9 @@ the manuscript.
 The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. Trees keep 64 leaves.
 - On tigris: seed runs and cost breakdown (jobs 1464139, 1464140); leave that checkout alone.
   Decision 31 changes the body sums, so the breakdown is obsolete for Table 3.
-- **First: `docs/resume-prompt-issues.md`**, a third review of the work on edits our threat models
-  missed (decisions 30 to 33). Two reviews fixed four errors; they repeat until one finds none. The
-  three overwrites are in a further threat model, checked at small scale only.
+- **First: `docs/resume-prompt-issues.md`**, a fourth review of the work on edits our threat models
+  missed (decisions 30 to 33). Three reviews each found errors, now fixed; they repeat until one
+  finds none. The three overwrites are in a further threat model, checked at small scale only.
 - Then the hierarchy of edits, in its own session, and the rest of that work.
 - Then the Table 3 rerun's plan (A3). Nothing to tigris before.
 
