@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from bisect import bisect_right
 from collections.abc import Callable
+from collections.abc import Iterator
 from collections.abc import Mapping
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -67,6 +68,7 @@ __all__ = [
     "FILL_APPEAR",
     "FILL_GROW_FAMILIES",
     "SECTION_ENTROPY",
+    "HEADER_OVERWRITES",
     "UNUSED_BODY_CHANGES",
     "debug_data",
     "regions",
@@ -309,11 +311,14 @@ FILL_GROW_FAMILIES: dict[tuple[str, str], frozenset[str]] = {
     ("section", "section"): frozenset({"section:entropy_hash"}),
     ("section_split", "section"): frozenset({"section_split:entropy"}),
 }
-# What a structural operation can do to a section that stays where it is declared: its entropy moves, and nothing else.
+# What a structural operation or a header overwrite can do to a section that stays where it is declared: its entropy
+# moves, and nothing else.
 # The parser reads a section from the multiple of 512 below its declared start, and those bytes can be the end of an
 # inserted gap, a new section header, or a header field an insertion rewrites (decision 32, the second review).
 SECTION_ENTROPY = tuple(Change("rewrite", kind, group=group, families=families, attrs=frozenset({"entropy"}))
                         for (group, kind), families in FILL_GROW_FAMILIES.items())
+# The overwrites of header fields: a section can be read from a block that holds some of them (`file_region_changes`).
+HEADER_OVERWRITES = ("hdr", "chk", "ren", "rdb", "rsg", "ent")
 # The kinds a fill can only add: in the fill population every import and export the parser reads lies inside the file, so
 # a fill brings new ones and leaves those as they are (`Change.keeps`), although the parser reads them in sequence.
 # Checked on the 14,448 incomplete detected test malware (docs/evidence/closure-options/inside.py, 2026-12-16).
@@ -465,6 +470,9 @@ def file_region_changes(pe: pefile.PE, z: bytes, table: ItemTable) -> dict[str, 
             out[op].update(extra)
         if op in UNUSED_OPS and region and any(f.startswith("body_") for f in table.families):
             out[op].update(UNUSED_BODY_CHANGES)
+        if op in HEADER_OVERWRITES and region:
+            # Declared on every file, not derived: few files have a section read from a block that holds these fields.
+            out[op].update(c for c in SECTION_ENTROPY if c.families and c.families <= set(table.families))
     return out
 
 
@@ -615,7 +623,7 @@ def misaligned_data(pe: pefile.PE) -> bool:
     section's start down to one, so a gap of another size moves a section by another amount than the bytes read from it.
     A section that starts unaligned is no obstacle: MAB-Malware adds such sections (decision 32). Its body sums count
     from its declared start (`sums.body_layout`). The parser reads its entropy and its tables from the multiple of 512
-    below: the entropy is declared to change (`SECTION_ENTROPY`), and a table there excludes the file
+    below: the entropy is declared to change (`SECTION_ENTROPY`), and a table entry read there excludes the file
     (`table_before_data`).
     """
     return bool((pe.OPTIONAL_HEADER.FileAlignment or SECTOR) % SECTOR)
@@ -705,22 +713,106 @@ def read_below_sections(pe: pefile.PE) -> list[Range]:
     return [(lo, hi) for lo, hi in _table_reads(pe, names_below=first) if lo < first]
 
 
+def _read_starts(pe: pefile.PE) -> Iterator[int]:
+    """
+    The address of every single read pefile makes of the imports, the exports, the relocations and the load
+    configuration, through the entry that ends each array. One read stays in the section it starts in, but pefile walks
+    import descriptors, thunks and relocation blocks one by one, so these arrays can go on in the next section.
+
+    NOTE: walked from the bytes, neither from the size a directory declares, which can be too small or too large, nor
+    from what pefile kept, since it drops the tables it finds damaged and an edit could repair one. Where pefile stops
+    early on a table that looks damaged, this goes on: it may yield addresses pefile does not read, never fewer.
+    """
+    def read(rva: int, size: int) -> bytes:
+        try:
+            data = pe.get_data(rva, size) if rva else b""
+        except pefile.PEFormatError:
+            return b""
+        return bytes(data) if len(data) == size else b""
+
+    directories = [int(d.VirtualAddress) for d in pe.OPTIONAL_HEADER.DATA_DIRECTORY]
+    exports, imports, relocs, config = (directories[i] if i < len(directories) else 0 for i in PARSED_ENTRIES)
+    width = 8 if pe.PE_TYPE == pefile.OPTIONAL_HEADER_MAGIC_PE_PLUS else 4
+
+    at, unreadable = imports, 0
+    while at:
+        yield at
+        descriptor = read(at, 20)
+        if not any(descriptor):
+            break
+        lookup, _, _, name, addresses = struct.unpack("<IIIII", descriptor)
+        yield name
+        found = False
+        for array in {lookup, addresses}:
+            for k in range(pefile.MAX_IMPORT_SYMBOLS + 1):
+                if not array:
+                    break
+                yield array + width * k
+                thunk = int.from_bytes(read(array + width * k, width), "little")
+                if not thunk:
+                    break
+                found = True
+                if not thunk >> (8 * width - 1):  # by name: a two-byte hint, then the string
+                    yield from (thunk & 0x7FFFFFFF, (thunk & 0x7FFFFFFF) + 2)
+        # pefile gives the directory up after its sixth descriptor without a function.
+        unreadable += not found
+        if unreadable > 6:
+            break
+        at += 20
+
+    yield exports
+    table = read(exports, DIRECTORY_HEADS[0])
+    if table:
+        count, functions, names, ordinals = struct.unpack_from("<IIII", table, 24)
+        yield from (functions, names, ordinals)
+        for k in range(min(count, len(pe.__data__) // 4)):
+            pointer = read(names + 4 * k, 4)
+            if not pointer:
+                break
+            yield int.from_bytes(pointer, "little")
+
+    at, end = relocs, relocs + (int(pe.OPTIONAL_HEADER.DATA_DIRECTORY[PARSED_ENTRIES[2]].Size) if relocs else 0)
+    while at < end:
+        yield from (at, at + 8)
+        size = int.from_bytes(read(at, 8)[4:], "little")
+        if not size:
+            break
+        at += size
+
+    yield config
+    layout = pefile.Structure(getattr(pefile.PE, f"__IMAGE_LOAD_CONFIG_DIRECTORY{'64' if width == 8 else ''}_format__"))
+    offset_at, index_at = (layout.get_field_relative_offset(f"DynamicValueRelocTable{f}") for f in ("Offset", "Section"))
+    # pefile reads the fields up to the declared size if that is where a field starts, and all of them otherwise.
+    declared = int.from_bytes(read(config, 4), "little")
+    if declared <= index_at and declared in {layout.get_field_relative_offset(k) for keys in layout.__keys__ for k in keys}:
+        return
+    offset, index = (int.from_bytes(read(config + a, b) if config else b"", "little") for a, b in ((offset_at, 4), (index_at, 2)))
+    if offset and 0 < index <= len(pe.sections):
+        at = pe.sections[index - 1].VirtualAddress + offset
+        yield from (at, at + 8)
+        version, size = struct.unpack("<II", read(at, 8) or bytes(8))
+        # One damaged entry makes pefile drop the load configuration, so every byte of this table counts.
+        for s in pe.sections if version == 1 else ():
+            start = s.get_VirtualAddress_adj()
+            if at < start < at + 8 + size:
+                yield start
+
+
 def table_before_data(pe: pefile.PE) -> bool:
     """
-    True if a table the parser reads (imports, exports, relocations, the load configuration) starts in the bytes before
-    an unaligned section's declared start. The parser and the loader read such a section from the multiple of 512 below
-    its start, but an insertion right before the section, or a new section header, changes the bytes there: the table
-    can disappear (the program then breaks too), and where the file declares a table that cannot be read, chosen bytes
-    can write one.
+    True if the parser reads any part of a table (imports, exports, relocations, the load configuration) from the bytes
+    before an unaligned section's declared start. The parser and the loader read such a section from the multiple of 512
+    below its start, but an insertion right before the section, or a new section header, changes the bytes there: entries
+    can disappear (the program then breaks too), and chosen bytes can write new ones.
 
-    NOTE: decided by the address, through the section that contains it, and not by the file offset. The bytes before a
-    section added at the end of the file can hold the tables of the section before it, which are read through that one
-    and stay as they are. An added section's addresses lie past every other section's, so adding one does not fail the
-    clause unless a table is declared at an address past every section.
+    NOTE: decided by the address each entry is read at (`_read_starts`), through the section that contains it, and not
+    by the file offset. The bytes before a section added at the end of the file can hold the tables of the section
+    before it, which are read through that one and stay as they are. An added section's addresses lie past every other
+    section's, so adding one does not fail the clause unless a table is read past every section, or has no end there.
     """
     before = [(s.get_VirtualAddress_adj(), s.get_VirtualAddress_adj() + s.PointerToRawData - section_data_range(s)[0])
               for s in pe.sections if s.SizeOfRawData and s.PointerToRawData > section_data_range(s)[0]]
-    return bool(before) and any(lo <= rva < hi for rva, _ in _table_reads(pe) for lo, hi in before)
+    return bool(before) and any(rva and lo <= rva < hi for rva in _read_starts(pe) for lo, hi in before)
 
 
 def table_in_headers(pe: pefile.PE, table: ItemTable) -> bool:

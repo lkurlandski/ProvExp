@@ -19,6 +19,8 @@ from provexp.featuresets.ember2024 import features
 from provexp.featuresets.ember2024.catalogue import DATA_CHARACTERISTICS
 from provexp.featuresets.ember2024.catalogue import DEBUG_ENTRY
 from provexp.featuresets.ember2024.catalogue import SECURITY_ENTRY
+from provexp.featuresets.ember2024.catalogue import HEADER_OVERWRITES
+from provexp.featuresets.ember2024.catalogue import SECTION_ENTROPY
 from provexp.featuresets.ember2024.catalogue import UNUSED_BODY_CHANGES
 from provexp.featuresets.ember2024.catalogue import UNUSED_OPS
 from provexp.featuresets.ember2024.catalogue import cut
@@ -103,6 +105,70 @@ def _declared_later(data: bytes, index: int, by: int) -> bytes:
     s = _pe(data).sections[index]
     data = _put(data, s.get_file_offset() + 20, s.PointerToRawData + by)
     return _put(data, s.get_file_offset() + 16, s.SizeOfRawData - by)
+
+
+def _crossing(case: str) -> bytes:
+    """
+    Two sections, one page each and adjacent in memory; the second is declared 0x1C0 bytes past the block it is read
+    from. A table of the first, by `case`, is read on in that block.
+    """
+    e, start, declared = 0x80, 0x400, 0x15C0
+    z = bytearray(0x2400)
+    z[:2] = b"MZ"
+    struct.pack_into("<I", z, 0x3C, e)
+    z[e:e + 24] = b"PE\0\0" + struct.pack("<HHIIIHH", 0x14C, 2, 1, 0, 0, 0xE0, 0x102)
+    struct.pack_into("<HBBIIIIII", z, e + 24, 0x10B, 14, 0, 512, 512, 0, 0x1000, 0x1000, 0x1000)
+    struct.pack_into("<IIIHHHHHHIIIIHHIIIIII", z, e + 52, 0x400000, 0x1000, 0x200, 6, 0, 0, 0, 6, 0, 0, 0x3000, start, 0, 3,
+                     0, 0x100000, 0x1000, 0x100000, 0x1000, 0, 16)
+    for i, (raw, size, rva) in enumerate([(start, 0x1000, 0x1000), (declared, 0x2400 - declared, 0x2000)]):
+        z[e + 0xF8 + 40 * i:e + 0x120 + 40 * i] = (
+            b".s%d" % i).ljust(8, b"\0") + struct.pack("<IIII", 0x1000, rva, size, raw) + bytes(12) + struct.pack("<I", 0x60000020)
+
+    def put(rva: int, data: bytes) -> None:
+        z[rva - 0x1000 + start:rva - 0x1000 + start + len(data)] = data
+
+    hint, table, first, second = 0x1140, 0x1100, 0x1160, 0x1180
+    put(hint, b"\0\0Beep\0")
+    put(table, struct.pack("<II", hint, 0))
+    put(first, b"KERNEL32.dll\0")
+    put(second, b"USER32.dll\0")
+    one, two = (struct.pack("<IIIII", table, 0, 0, name, table) for name in (first, second))
+    entry, at, size = 1, 0x1FEC, 20
+    if case == "descriptor":  # the second library's descriptor
+        put(at, one + two)
+    elif case == "terminator":  # only the zero entry that ends the array
+        put(at, one)
+    elif case == "ends before":
+        at, size = 0x1FD8, 4000
+        put(at, one)
+    elif case == "lookup":  # the second and third function
+        at = 0x1200
+        put(at, struct.pack("<IIIII", 0x1FFC, 0, 0, first, 0x1FFC))
+        put(0x1FFC, struct.pack("<IIII", hint, hint, hint, 0))
+    elif case == "hint":  # the string after a function's two-byte hint
+        at = 0x1200
+        put(at, struct.pack("<IIIII", 0x1220, 0, 0, first, 0x1220))
+        put(0x1220, struct.pack("<II", 0x1FFE, 0))
+        put(0x1FFE, b"\0\0Beep\0")
+    elif case == "relocs":  # the second block
+        entry, at, size = 5, 0x1FF4, 24
+        put(at, struct.pack("<IIHH", 0x1000, 12, 0x3004, 0) * 2)
+    elif case == "exports":  # a table the parser gives up on (an ordinal past the functions), its names in the block
+        entry, at, size = 0, 0x1200, 40
+        put(at, struct.pack("<IIHHIIIIIII", 0, 0, 0, 0, first, 1, 1, 1, 0x1240, 0x2010, 0x1250))
+        put(0x1240, struct.pack("<I", 0x1000))
+        put(0x1250, struct.pack("<H", 9))
+    elif case == "dynamic":  # the first entry of the dynamic relocation table, whose header ends the first section
+        entry, at, size = 10, 0x1200, 0xA4
+        layout = pefile.Structure(getattr(pefile.PE, "__IMAGE_LOAD_CONFIG_DIRECTORY_format__"))
+        put(at, struct.pack("<I", layout.sizeof()))
+        put(at + layout.get_field_relative_offset("DynamicValueRelocTableOffset"), struct.pack("<I", 0xFF8))
+        put(at + layout.get_field_relative_offset("DynamicValueRelocTableSection"), struct.pack("<H", 1))
+        put(0x1FF8, struct.pack("<IIII", 1, 8, 6, 0))
+    else:
+        raise ValueError(f"Unknown case {case!r}.")
+    struct.pack_into("<II", z, e + 24 + 96 + 8 * entry, at, size)
+    return bytes(z)
 
 
 def _imports(data: bytes) -> list[tuple[bytes, int]]:
@@ -371,6 +437,28 @@ class TestPlainLayout:
         gap = write_gap(new, False, b"\xa5" * (_pe(new).OPTIONAL_HEADER.FileAlignment or 512), end)
         assert gap is None or _imports(gap.new) == _imports(z)
 
+    @pytest.mark.parametrize("case", ["descriptor", "terminator", "lookup", "hint", "relocs", "exports", "dynamic"])
+    def test_table_that_runs_into_the_block(self, extractor: PEFeatureExtractor, case: str) -> None:
+        """
+        A table that starts in one section and is read on in the bytes before the next section's declared start, or one
+        the parser gave up on. The directory declares one entry only: what is read decides, not the declared size.
+        """
+        z = _crossing(case)
+        assert table_before_data(pefile.PE(data=z))
+        for loose, fill in ((True, False), (True, True)):
+            assert not precondition(pefile.PE(data=z), extractor.item_table(z), loose=loose, fill=fill, image=True)
+        # Read the same, with the next section declared where its block starts: nothing lies before it.
+        s = _pe(z).sections[1]
+        aligned = _put(z, s.get_file_offset() + 20, s.PointerToRawData // 512 * 512)
+        assert not table_before_data(pefile.PE(data=aligned))
+        assert precondition(pefile.PE(data=aligned), extractor.item_table(aligned), loose=True)
+
+    def test_declared_size_alone_does_not_exclude(self) -> None:
+        # A terminated table whose directory declares far more bytes than are read: an unaligned section added after it
+        # must not take the file out of the population.
+        z = _crossing("ends before")
+        assert _imports(z) and not table_before_data(pefile.PE(data=z))
+
     def test_headers_reach_is_kept(self, sample: bytes) -> None:
         # The largest gap that `ext` accepts takes the headers exactly to their reach, and then none fits.
         pe = _pe(sample)
@@ -472,6 +560,30 @@ class TestDeclaredOperations:
         a, b = (np.asarray(sums.feature_vector(f)) for f in (added, w.new))  # type: ignore[no-untyped-call]
         moved = {i for i in np.flatnonzero(a != b).tolist() if names[i].startswith(free + still)}
         assert moved and moved <= set(entropy)
+
+    def test_header_overwrites_declare_section_entropy(self, sample: bytes) -> None:
+        """
+        A section can be read from a block that holds header fields, so overwriting them can move its entropy. Every
+        file's changes say so, whether or not its own headers lie in such a block.
+        """
+        sums = SumsFeatureExtractor()
+        table = sums.item_table(sample)
+        changes = file_region_changes(pefile.PE(data=sample), sample, table)
+        written = [op for op in HEADER_OVERWRITES if regions(pefile.PE(data=sample), sample, table)[op]]
+        assert {"hdr", "chk", "ren"} <= set(written)
+        for op in written:
+            assert set(SECTION_ENTROPY) <= changes[op]
+        vocabulary = Vocabulary()
+        vocabulary.add(table)
+        profiles, sizes = vocabulary.finish()
+        signs = directions(sums.readouts, {op: sorted(changes[op], key=repr) for op in written}, profiles, sizes)
+        names = sums.feature_names
+        for op in written:
+            for i, n in enumerate(names):
+                if n.startswith(("section:entropy_hash", "section_split:entropy", "section:max_entropy")):
+                    assert signs[op][i] == frozenset("+-"), (op, n)
+                if op != "ren" and n.startswith(("section:size_hash", "section_split:size", "section:num_")):
+                    assert not signs[op][i], (op, n)
 
     @pytest.mark.parametrize("aligned", [True, False])
     @pytest.mark.parametrize("before_overlay", [False, True])

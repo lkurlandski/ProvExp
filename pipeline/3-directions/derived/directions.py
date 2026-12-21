@@ -117,7 +117,9 @@ class Rule(NamedTuple):
 # overwrites of unused data in them move them either way.
 BODY = signs(app="+", sec="+", imp="+", dbg="+-", crt="+-", gap="+-")
 NOTE_BODY = "counts over section bodies and the overlay only (no header region, no slack)"
-NOTE_BLOCK = "an insertion or a new header can write the 512-byte block an unaligned section is read from"
+NOTE_BLOCK = "an insertion or a header write can change the 512-byte block an unaligned section is read from"
+# The operations that can write there: the DOS overwrite cannot, since no section is read from before the PE header.
+BLOCK_WRITES = tuple(op for op in HEADER_WRITES if op != "dos")
 
 
 def _trailing_boundary(pattern: str) -> bool:
@@ -192,7 +194,7 @@ def feature_rule(group: str, name: str, regexes: dict[str, str]) -> Rule:
         if name == "max_vsize_ratio":
             return Rule(signs(sec="+", imp="+"), "max over sections of SizeOfRawData / VirtualSize")
         if name == "max_entropy":
-            return Rule(signs(**dict.fromkeys(("app", *INSERT), "+-"), sec="+-", imp="+-", slk="+-", dbg="+-", crt="+-"),
+            return Rule(every("+-", ("app", *BLOCK_WRITES, "slk", "dbg", "crt")),
                         "max includes the overlay's entropy, which appending can lower; " + NOTE_BLOCK)
         if name == "max_size_ratio":
             return Rule(every("+-", ADD + INSERT), "divided by the file size")
@@ -206,8 +208,9 @@ def feature_rule(group: str, name: str, regexes: dict[str, str]) -> Rule:
             return Rule(signs(ren="+-"), "signed hash of the entry section's name")
         if re.match(r"(size|vsize|entropy|characteristics)_hash_\d+$", name):
             data = "+-" if name.startswith("entropy") else ""
-            s = signs(**dict.fromkeys(INSERT, data), sec="+-", imp="+-", ren="+-", slk=data, dbg=data)
-            r = signs(**dict.fromkeys(INSERT, data), sec=data or "+", imp=data or "+", ren="+-", slk=data, dbg=data)
+            block = every("+-", (*BLOCK_WRITES, "slk", "dbg")) if data else signs()
+            s = {**block, "sec": "+-", "imp": "+-", "ren": "+-"}
+            r = {**block, "sec": data or "+", "imp": data or "+", "ren": "+-"}
             return Rule(s, "signed hash keyed by section name" + (f"; {NOTE_BLOCK}" if data else ""),
                         reencoding="positive and negative parts of the bucket", resigns=r)
         raise ValueError(f"Unexpected section feature {name}")
@@ -250,7 +253,8 @@ def feature_rule(group: str, name: str, regexes: dict[str, str]) -> Rule:
         return Rule(BODY, NOTE_BODY)
     if group == "section_split":
         data = "+-" if name.startswith("entropy") else ""
-        return Rule(signs(**dict.fromkeys(INSERT, data), sec=data or "+", imp=data or "+", ren="+-", slk=data, dbg=data),
+        block = every("+-", (*BLOCK_WRITES, "slk", "dbg")) if data else signs()
+        return Rule({**block, "sec": data or "+", "imp": data or "+", "ren": "+-"},
                     "one sign's part of a bucket keyed by section name")
 
     raise ValueError(f"Unknown feature group {group}")
