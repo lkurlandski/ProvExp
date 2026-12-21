@@ -9,3 +9,6 @@
   `check_features.py` compares ours with EMBER's released vectors; `refeaturize_nonpe.py`
   re-extracts the files pefile rejects. Output: `2-features/<extractor>/<split>/` (`features.npy`,
   `meta.parquet`), `manifest.json`. Runtime: ~0.1-0.2 s per file and extractor.
+- `recut-body/`: brings a sums store made before decision 31 up to date in place (`APPLY=1`): the 687
+  body columns of the files whose section data starts below SizeOfHeaders. It checks every other row
+  and saves the old values. Not needed for a store made with the current code.
