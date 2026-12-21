@@ -13,8 +13,9 @@ The fixed imports are re-encoding 4. Every feature of the original extractor is 
 the "C4 on sums" detector and the matched "C4 on features" control (which neutralizes the four added groups).
 
 The body regions are the parts of the file M writes nowhere in place: the data of each section, without its slack
-(the raw data past its virtual size) and without anything below SizeOfHeaders, and every run past SizeOfHeaders that
-no section's raw data claims (the gaps between sections and the overlay). Adding a section or an import section adds a
+(the raw data past its virtual size) and without the section table, and every run that no section's raw data claims past
+the headers, which end at SizeOfHeaders or where the first section's data starts, if that comes first (the gaps between
+sections and the overlay). Adding a section or an import section adds a
 region (and may turn the overlay into a gap, which keeps its bytes); appending extends the run that ends the file (or,
 past a section whose declared raw data overruns the file, that section's region); an insertion adds a run or extends
 one at its end, and moves the other regions without changing their content.
@@ -52,6 +53,7 @@ from provexp.featuresets.ember2024.features import field_range
 from provexp.featuresets.ember2024.features import fix_quirks
 from provexp.featuresets.ember2024.features import section_data_range
 from provexp.featuresets.ember2024.features import section_locating
+from provexp.featuresets.ember2024.features import section_table_end
 from provexp.items import Identity
 from provexp.items import Item
 from provexp.items import ItemTable
@@ -100,23 +102,27 @@ def body_layout(bytez: bytes, pe: Optional[pefile.PE]) -> list[BodyRegion]:
     The body regions of a file, in section order followed by the unclaimed runs; empty if the file did not parse.
 
     Each section contributes the data `get_entropy` reads (`section_data_range`), cut at its virtual size (when
-    nonzero) and clipped to [SizeOfHeaders, len(bytez)). Each maximal run of bytes past SizeOfHeaders that no section's
-    raw data claims (the gaps between sections and the overlay alike) is a region of its own. Regions are not merged:
-    two sections whose raw data overlap are both counted, so that adding a region never changes how an existing one is
-    read.
+    nonzero) and clipped to start where the section table ends (never past SizeOfHeaders). Each maximal run of bytes
+    past the headers that no section's raw data claims (the gaps between sections and the overlay alike) is a region of
+    its own; for this the headers end at SizeOfHeaders, or where the first section's data starts if that comes first.
+    Regions are not merged: two sections whose raw data overlap are both counted, so that adding a region never changes
+    how an existing one is read.
 
     Every region is located through the section table (`section_locating`) and SizeOfHeaders. Unlike pefile's overlay
     rule, the unclaimed runs do not depend on the data directories: a section added after the overlay turns it into a
     gap that starts where it did and keeps its bytes (G7), an append extends the run that ends the file, and an
     inserted gap is a run of its own or extends one at its end.
 
-    NOTE: clipping at SizeOfHeaders keeps the header region out on files whose sections start inside it; the DOS
-    extension (M_shift) raises SizeOfHeaders, which can move the clip on such files only (an A2 exception).
+    On some files (UPX's output) section data starts below SizeOfHeaders. Neither start is SizeOfHeaders there, because
+    an insertion before that data moves it but not SizeOfHeaders: bytes would cross the cut and counts fall (decision
+    31). The section table's end is safe: a new section header needs free space before the first section's data, so
+    the table never grows into data.
     """
     if pe is None:
         return []
     n = len(bytez)
-    floor = min(int(pe.OPTIONAL_HEADER.SizeOfHeaders), n)
+    headers = min(int(pe.OPTIONAL_HEADER.SizeOfHeaders), n)
+    table_end = min(section_table_end(pe), headers)
     located = section_locating(pe) + (field_range(pe.OPTIONAL_HEADER, "SizeOfHeaders"),)
     regions: list[BodyRegion] = []
     claimed: list[Range] = []
@@ -127,10 +133,10 @@ def body_layout(bytez: bytes, pe: Optional[pefile.PE]) -> list[BodyRegion]:
         if section.Misc_VirtualSize > 0:
             hi = min(hi, lo + section.Misc_VirtualSize)
         past = ((n, hi),) if hi > n else ()
-        lo, hi = max(lo, floor), min(hi, n)
+        lo, hi = max(lo, table_end), min(hi, n)
         if hi > lo:
             regions.append(BodyRegion((lo, hi), located + past, bool(past)))
-    at = floor
+    at = min([headers] + [max(lo, table_end) for lo, _ in claimed])
     for lo, hi in sorted(claimed) + [(n, n)]:
         if lo > at:
             regions.append(BodyRegion((at, min(lo, n)), located, lo >= n))

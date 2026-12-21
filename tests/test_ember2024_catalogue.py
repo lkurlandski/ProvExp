@@ -22,6 +22,7 @@ from provexp.featuresets.ember2024.catalogue import SECURITY_ENTRY
 from provexp.featuresets.ember2024.catalogue import plain_layout
 from provexp.featuresets.ember2024.catalogue import predict_add_imports
 from provexp.featuresets.ember2024.catalogue import predict_add_section
+from provexp.featuresets.ember2024.catalogue import gap_breaks_program
 from provexp.featuresets.ember2024.catalogue import gap_inside_section
 from provexp.featuresets.ember2024.catalogue import headers_reach
 from provexp.featuresets.ember2024.catalogue import misaligned_data
@@ -40,6 +41,8 @@ from provexp.featuresets.ember2024.catalogue import grow_headers_for
 from provexp.featuresets.ember2024.catalogue import import_table
 from provexp.featuresets.ember2024.catalogue import import_table_libraries
 from provexp.featuresets.ember2024.catalogue import section_slots
+from provexp.featuresets.ember2024.catalogue import section_data_starts
+from provexp.featuresets.ember2024.catalogue import section_table_end
 from provexp.featuresets.ember2024.catalogue import write_gap
 from provexp.featuresets.ember2024.catalogue import write_header_growth
 from provexp.featuresets.ember2024.catalogue import write_import_libraries
@@ -118,19 +121,46 @@ class TestPlainLayout:
 
     def test_gap_inside_section(self, sample: bytes) -> None:
         pe = _pe(sample)
-        headers = pe.OPTIONAL_HEADER.SizeOfHeaders
-        sections = sorted((s for s in pe.sections if s.SizeOfRawData and s.PointerToRawData >= headers),
-                          key=lambda s: s.PointerToRawData)
-        if len(sections) < 2 or headers < 0x400:
-            pytest.skip("Needs two sections with data after the headers, and room to start one inside them.")
-        # The first section now starts inside the headers and runs into the second, where `shf` would insert its gap.
-        first, second = sections[:2]
-        start = headers - 0x200
-        z = _put(sample, first.get_file_offset() + 20, start)
-        z = _put(z, first.get_file_offset() + 16, second.PointerToRawData + 0x200 - start)
+        starts = section_data_starts(pe)
+        first = next((s for s in pe.sections if s.SizeOfRawData and s.PointerToRawData == starts[0]), None) if starts else None
+        if first is None or len(starts) < 2 or gap_breaks_program(pe, starts[0]):
+            pytest.skip("Needs two sections with data, past the section table.")
         assert not gap_inside_section(pe)
-        assert gap_inside_section(_pe(z))
-        assert not plain_layout(_pe(z))
+        # The first section's raw data now runs into the second's.
+        inside = _put(sample, first.get_file_offset() + 16, starts[1] + 0x200 - starts[0])
+        gap = b"\x00" * (pe.OPTIONAL_HEADER.FileAlignment or 0x200)
+        # Mapped there: a gap before the second breaks the program, so no writer makes it, and the file stays.
+        mapped = _put(inside, first.get_file_offset() + 8, starts[1] + 0x200 - starts[0])
+        assert gap_breaks_program(_pe(mapped), starts[1])
+        assert not gap_inside_section(_pe(mapped))
+        assert write_gap(mapped, False, gap, starts[1]) is None
+        # In its slack: the gap is harmless to the program but moves the first section's bytes, so the file is out.
+        slack = _put(inside, first.get_file_offset() + 8, starts[1] - starts[0])
+        assert gap_inside_section(_pe(slack))
+        assert not plain_layout(_pe(slack), image=True)
+
+    def test_gap_positions(self, sample: bytes) -> None:
+        pe = _pe(sample)
+        oh = pe.OPTIONAL_HEADER
+        starts = section_data_starts(pe)
+        fa = oh.FileAlignment or 0x200
+        if not starts or oh.SectionAlignment < 0x1000:
+            pytest.skip("Needs section data that can move.")
+        for before in [None, *starts]:
+            at = starts[0] if before is None else before
+            written = write_gap(sample, False, b"\xcc" * fa, before)
+            if gap_breaks_program(pe, at):
+                assert written is None
+                continue
+            assert written is not None and written.layout == {"at": at, "shift": fa}
+            assert written.new[:at][section_table_end(pe):] == sample[:at][section_table_end(pe):]
+            for old, new in zip(pe.sections, _pe(written.new).sections, strict=True):
+                moved = fa if old.SizeOfRawData and old.PointerToRawData >= at else 0
+                assert new.PointerToRawData == old.PointerToRawData + moved
+        with pytest.raises(ValueError, match="No section's data"):
+            write_gap(sample, False, b"\x00" * fa, starts[0] + 1)
+        with pytest.raises(ValueError, match="no section position"):
+            write_gap(sample, True, b"\x00" * fa, starts[0])
 
     def test_section_table_cut(self, sample: bytes) -> None:
         pe = _pe(sample)

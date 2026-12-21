@@ -33,7 +33,7 @@ The edits do exactly the declared operation and nothing else, unlike LIEF's writ
 (assumption A4, pipeline/5-attacks/adaptive/adaptive.py): an added section's header goes into zero bytes after the section table, its
 data at the end of the file or before the overlay (the attacker's choice; both layouts are tried on files with an
 overlay); an import section holds a copy of the import descriptors plus the new ones, and the IMPORT entry points to
-it; an insertion (`ext` at e_lfanew, `shf` before the first section's data, `hgr` at SizeOfHeaders) adds a multiple of
+it; an insertion (`ext` at e_lfanew, `shf` before a section's data, `hgr` at SizeOfHeaders) adds a multiple of
 FileAlignment and raises the pointers past it (e_lfanew for `ext`, SizeOfHeaders for `ext` and `hgr`, PointerToRawData,
 the certificate table's offset). Fields the loader ignores (debug data pointers, PointerToSymbolTable) are left as they
 are, as the toolkits leave them. An operation that does not apply to a file (no room for a section header, no debug entry, headers that cannot grow) is

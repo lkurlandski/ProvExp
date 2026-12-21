@@ -327,6 +327,11 @@ def overlay_extents_locating(pe: pefile.PE) -> tuple[Range, ...]:
     return entries + tuple((n, hi) for _, hi in extents if hi > n)
 
 
+def section_table_end(pe: pefile.PE) -> int:
+    """The file offset where the section table ends (after NumberOfSections headers of 40 bytes)."""
+    return int(pe.DOS_HEADER.e_lfanew + 4 + 20 + pe.FILE_HEADER.SizeOfOptionalHeader + 40 * pe.FILE_HEADER.NumberOfSections)
+
+
 def section_table_ranges(pe: pefile.PE) -> tuple[Range, ...]:
     """
     The declared section table, including headers pefile dropped; if it dropped any, also every byte past the end of

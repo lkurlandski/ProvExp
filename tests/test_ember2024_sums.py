@@ -14,9 +14,13 @@ import numpy as np
 import pefile
 import pytest
 
+from provexp.featuresets.ember2024.catalogue import section_data_starts
+from provexp.featuresets.ember2024.edits import insert_gap
 from provexp.featuresets.ember2024.features import ExportsInfo
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import fix_quirks
+from provexp.featuresets.ember2024.features import field_range
+from provexp.featuresets.ember2024.features import section_table_end
 from provexp.featuresets.ember2024.sums import SUMS_GROUPS
 from provexp.featuresets.ember2024.sums import BodyByteEntropyHistogram
 from provexp.featuresets.ember2024.sums import ExportsSplit
@@ -123,6 +127,25 @@ class TestSumsFeatureExtractor:
 ################################################################################
 
 
+def _upx_like(data: bytes) -> bytes:
+    """The file with SizeOfHeaders raised to 4,096, so that section data starts below it, as in UPX's output."""
+    pe = _parse(data)
+    if pe is None or pe.OPTIONAL_HEADER.SectionAlignment < 0x1000 or pe.OPTIONAL_HEADER.FileAlignment != 0x200:
+        pytest.skip("Needs a PE with sections aligned to pages and data to 512 bytes.")
+    if len(section_data_starts(pe)) < 2 or section_data_starts(pe)[0] >= 0x1000:
+        pytest.skip("Needs two sections with data, the first in the first page.")
+    lo, hi = field_range(pe.OPTIONAL_HEADER, "SizeOfHeaders")
+    return data[:lo] + (0x1000).to_bytes(4, "little") + data[hi:]
+
+
+def _body_sums(data: bytes) -> np.ndarray:
+    """The body groups' features, without the regexes that end in a word boundary (two-sided by design)."""
+    boundary = {"body_strings:regex_" + k for k in ("ipv4_addr", "ipv6_addr", "mac_addr", "email_addr")}
+    x = SUMS.feature_vector(data)  # type: ignore[no-untyped-call]
+    body: np.ndarray = x[[j for j in SUMS_COLUMNS if NAMES[j].startswith("body_") and NAMES[j] not in boundary]]
+    return body
+
+
 class TestBodyRegions:
 
     def test_not_a_pe(self) -> None:
@@ -134,8 +157,36 @@ class TestBodyRegions:
         pe = _parse(data)
         if pe is None:
             pytest.skip("Not a PE.")
+        headers = pe.OPTIONAL_HEADER.SizeOfHeaders
+        starts = section_data_starts(pe)
         for lo, hi in body_regions(data, pe):
-            assert pe.OPTIONAL_HEADER.SizeOfHeaders <= lo < hi <= len(data) or lo == len(data) == hi
+            assert lo < hi <= len(data)
+            # Past the headers, or in section data that starts inside them, but never in the section table.
+            assert lo >= headers or (starts[0] <= lo and lo >= section_table_end(pe))
+
+    def test_data_below_size_of_headers(self, sample: tuple[bytes, np.ndarray]) -> None:
+        """
+        On a file whose section data starts below SizeOfHeaders (as UPX's output), that data is body, and gaps before
+        the first section (where the published attacks insert), before the second, and before both lower no body sum.
+        """
+        needs_files()
+        data = _upx_like(sample[0])
+        pe = _parse(data)
+        assert pe is not None
+        first, second = section_data_starts(pe)[:2]
+        assert first < pe.OPTIONAL_HEADER.SizeOfHeaders
+        assert min(lo for lo, _ in body_regions(data, pe)) == first
+        gap = np.random.default_rng(0).integers(0, 256, 0x200, dtype=np.uint8).tobytes()
+        before = _body_sums(data)
+        for at in (first, second):
+            for k in (1, 2, 4, 8):
+                once = insert_gap(data, False, gap * k, at)
+                assert once is not None
+                # The windows step by 1,024 bytes, so an odd number of 512-byte units moves the tiling if a cut stays.
+                assert np.all(_body_sums(once) >= before)
+                again = insert_gap(once, False, gap * 3)
+                assert again is not None
+                assert np.all(_body_sums(again) >= _body_sums(once))
 
     def test_section_after_overlay_keeps_body(self, sample: tuple[bytes, np.ndarray]) -> None:
         """

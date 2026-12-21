@@ -26,6 +26,7 @@ from provexp.featuresets.ember2024.catalogue import predict_insert_gap
 from provexp.featuresets.ember2024.catalogue import predict_rename
 from provexp.featuresets.ember2024.catalogue import predict_zero_entry
 from provexp.featuresets.ember2024.catalogue import regions
+from provexp.featuresets.ember2024.catalogue import section_data_starts
 from provexp.featuresets.ember2024.catalogue import write_section
 from provexp.featuresets.ember2024.edits import CODE_CHARACTERISTICS
 from provexp.featuresets.ember2024.edits import DATA_CHARACTERISTICS
@@ -158,13 +159,17 @@ def _padded_instances(z: bytes, pe: pefile.PE, table: ItemTable, rng: np.random.
     # ext and shf: zeros, random, printable, and (ext) a forged Rich header in the gap.
     rich = forged_rich(FORGED_RICH)
     gaps = [("zeros", b"\x00" * fa), ("random", random_bytes(fa, rng)), ("printable", printable_bytes(fa, rng))]
-    def declared_gap(at_pe_header: bool, gap: bytes) -> Declared:
-        return lambda e: predict_insert_gap(e, table, z, at_pe_header, gap)
+    def declared_gap(at_pe_header: bool, gap: bytes, before: Optional[int] = None) -> Declared:
+        return lambda e: predict_insert_gap(e, table, z, at_pe_header, gap, before)
 
     for label, gap in gaps + [("forged_rich", rich + b"\x00" * (fa - len(rich)))]:
         out.append(("ext", label, insert_gap(z, True, gap), None, declared_gap(True, gap)))
     for label, gap in gaps:
         out.append(("shf", label, insert_gap(z, False, gap), None, declared_gap(False, gap)))
+    # shf before a later section's data, the second to start.
+    for at in section_data_starts(pe)[1:2]:
+        gap = gaps[1][1]
+        out.append(("shf", "random_later", insert_gap(z, False, gap, at), None, declared_gap(False, gap, at)))
 
     # hgr: the same gaps, where the headers end (SizeOfHeaders rises).
     def declared_growth(gap: bytes) -> Declared:

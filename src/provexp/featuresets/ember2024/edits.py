@@ -49,9 +49,12 @@ def add_imports(z: bytes, library: bytes, functions: list[bytes], before_overlay
     return None if written is None else written.new
 
 
-def insert_gap(z: bytes, at_pe_header: bool, gap: bytes) -> Optional[bytes]:
-    """Insert a gap (`ext` before the PE header, `shf` before the first section's data; `catalogue.write_gap`)."""
-    written = write_gap(z, at_pe_header, gap)
+def insert_gap(z: bytes, at_pe_header: bool, gap: bytes, before: Optional[int] = None) -> Optional[bytes]:
+    """
+    Insert a gap (`catalogue.write_gap`): `ext` before the PE header, `shf` before the section data that starts at
+    `before` (default: the first).
+    """
+    written = write_gap(z, at_pe_header, gap, before)
     return None if written is None else written.new
 
 

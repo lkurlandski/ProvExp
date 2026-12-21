@@ -30,6 +30,7 @@ from provexp.featuresets.ember2024.features import field_range
 from provexp.featuresets.ember2024.features import rva_ranges
 from provexp.featuresets.ember2024.features import section_data_range
 from provexp.featuresets.ember2024.features import section_locating
+from provexp.featuresets.ember2024.features import section_table_end
 from provexp.featuresets.ember2024.features import structure_range
 from provexp.featuresets.ember2024.sums import SUMS_GROUPS
 from provexp.items import Item
@@ -68,7 +69,8 @@ __all__ = [
     "file_region_changes",
     "declared_changes",
     "section_table_end",
-    "first_section_data",
+    "section_data_starts",
+    "gap_breaks_program",
     "gap_inside_section",
     "section_table_cut",
     "misaligned_data",
@@ -417,7 +419,7 @@ def declared_changes(profiles: Mapping[tuple[str, str], KindProfile], regex_mono
     """
     content = [Change("add", k) for k in CONTENT_KINDS]
     # The content an append, an added section, or a section shift brings is body (a new region, or the extension of
-    # the unclaimed run it follows: the run that ends the file, or one before the first section's data); a DOS
+    # the unclaimed run it follows: the run that ends the file, or one before a section's data); a DOS
     # extension's gap is not (it lies below SizeOfHeaders). (Only for an extractor with the re-encoded groups.)
     groups = {g for g, _ in profiles}
     sums = bool(groups & set(SUMS_GROUPS))
@@ -498,31 +500,29 @@ def _align_up(x: int, a: int) -> int:
     return (x + a - 1) // a * a if a else x
 
 
-def section_table_end(pe: pefile.PE) -> int:
-    """The file offset where the section table ends (after NumberOfSections headers of 40 bytes)."""
-    return int(pe.DOS_HEADER.e_lfanew + 4 + 20 + pe.FILE_HEADER.SizeOfOptionalHeader + 40 * pe.FILE_HEADER.NumberOfSections)
+def section_data_starts(pe: pefile.PE) -> list[int]:
+    """The file offsets where sections' raw data starts, in order: where `shf` may insert its gap."""
+    return sorted({int(s.PointerToRawData) for s in pe.sections if s.SizeOfRawData and s.PointerToRawData})
 
 
-def first_section_data(pe: pefile.PE) -> Optional[int]:
-    """Where `shf` inserts its gap: the first section data that starts past the headers (None if there is none)."""
-    return min((s.PointerToRawData for s in pe.sections
-                if s.SizeOfRawData and s.PointerToRawData >= pe.OPTIONAL_HEADER.SizeOfHeaders), default=None)
+def gap_breaks_program(pe: pefile.PE, at: int) -> bool:
+    """
+    True if a gap inserted at `at` would break the program, so that no working attack makes the edit: it splits the
+    section table, or puts its bytes into data the loader maps for a section that starts earlier.
+    """
+    if at < section_table_end(pe):
+        return True
+    return any(s.PointerToRawData < at < s.PointerToRawData + _mapped(s) for s in pe.sections if s.SizeOfRawData)
 
 
 def gap_inside_section(pe: pefile.PE) -> bool:
     """
-    True if a gap that `shf` or `hgr` inserts would land inside a section's data, as the extractor reads it: a section
-    that starts in the headers and runs past the first section after them, or one whose unaligned pointer pefile rounds
-    down. The gap then pushes the section's own bytes out of it. NOTE: `hgr` declines a file with a section that starts
-    in the headers, so SizeOfHeaders counts only where there is none.
+    True if a gap that `shf` inserts would land inside a section's data, as the extractor reads it, without breaking the
+    program (`gap_breaks_program`): a section whose data starts in the slack of another. The gap then pushes the outer
+    section's own bytes out of it.
     """
-    headers = pe.OPTIONAL_HEADER.SizeOfHeaders
-    sections = [s for s in pe.sections if s.SizeOfRawData]
-    first = first_section_data(pe)
-    points = [] if first is None else [first]
-    if all(s.PointerToRawData >= headers for s in sections):
-        points.append(headers)
-    return any(lo < at < hi for lo, hi in map(section_data_range, sections) for at in points)
+    data = [section_data_range(s) for s in pe.sections if s.SizeOfRawData]
+    return any(lo < at < hi for at in section_data_starts(pe) if not gap_breaks_program(pe, at) for lo, hi in data)
 
 
 def section_table_cut(pe: pefile.PE) -> bool:
@@ -667,9 +667,8 @@ def plain_layout(pe: pefile.PE, image: bool = False) -> bool:
         - the section table ends within SizeOfHeaders (otherwise the table runs into the body, which the sums
           re-encoding counts, and the insertions' pointer updates write body bytes: two files of the 2,000 in the
           catalogue check, with hundreds of sections; session 102);
-        - no gap inserted before the first section or after the headers lands inside a section (`gap_inside_section`;
-          otherwise the gap pushes that section's bytes out of it, and body counts fall: 4 of the 160,223 detected test
-          malware that passed the other clauses, 2026-12-16);
+        - no gap inserted before a section's data lands inside another section without breaking the program
+          (`gap_inside_section`; otherwise the gap pushes that section's bytes out of it, and body counts fall);
         - every declared section is read (`section_table_cut`; 7 of the 174,510 certified files of the fill population,
           2026-12-16, all incomplete);
         - the sections' raw data and FileAlignment are multiples of 512 (`misaligned_data`; 70 of the 160,219
@@ -978,13 +977,26 @@ def write_import_libraries(z: bytes, libraries: Sequence[tuple[bytes, Sequence[b
     return Written(_apply(written.new, edits), written.edits + edits, written.layout)
 
 
-def write_gap(z: bytes, at_pe_header: bool, gap: bytes) -> Optional[Written]:
+def write_gap(z: bytes, at_pe_header: bool, gap: bytes, before: Optional[int] = None) -> Optional[Written]:
     """
-    Insert a gap (`ext` before the PE header, `shf` before the first section's data) of a multiple of FileAlignment
-    bytes, raising the pointers past it: e_lfanew and SizeOfHeaders (`ext`), PointerToRawData, and the certificate
-    table's offset. None if the gap is not a multiple of FileAlignment, the headers would outgrow the first section, or
-    the image is low-alignment (mapped flat: raw data cannot move off its virtual address).
+    Insert a gap (`ext` before the PE header, `shf` before a section's data) of a multiple of FileAlignment bytes,
+    raising the pointers past it: e_lfanew and SizeOfHeaders (`ext`), PointerToRawData, and the certificate table's
+    offset.
+
+    Args:
+        z: The file.
+        at_pe_header: `ext` instead of `shf`.
+        gap: The gap's content.
+        before: `shf` only: which data to insert before, one of `section_data_starts`. The default is the smallest, where
+            the published attacks insert (Demetrio et al.); Yuste et al. also insert before later sections.
+
+    Returns:
+        The written operation (layout: at, shift), or None if the gap is not a multiple of FileAlignment, the headers
+        would outgrow the first section, no section has data, the gap would break the program (`gap_breaks_program`),
+        or the image is low-alignment (mapped flat: raw data cannot move off its virtual address).
     """
+    if at_pe_header and before is not None:
+        raise ValueError("A gap before the PE header takes no section position.")
     pe = _parse(z, fast=True)
     if pe is None:
         return None
@@ -1000,12 +1012,16 @@ def write_gap(z: bytes, at_pe_header: bool, gap: bytes) -> Optional[Written]:
         if oh.SizeOfHeaders + k > first_rva:
             return None
     else:
-        first = first_section_data(pe)
-        if first is None:
+        starts = section_data_starts(pe)
+        if before is not None and before not in starts:
+            raise ValueError(f"No section's data starts at {before}; the starts are {starts}.")
+        if not starts:
             return None
-        at = first
+        at = starts[0] if before is None else before
+        if gap_breaks_program(pe, at):
+            return None
 
-    # NOTE: on a truncated file the first section's data can start past the end; the gap then goes at the end (as the
+    # NOTE: on a truncated file a section's data can start past the end; the gap then goes at the end (as the
     # original writer's slicing put it, runs 107 and 117), and the pointers past `at` are still raised.
     edits = [ByteEdit(min(at, len(z)), min(at, len(z)), gap)]
     if at_pe_header:
@@ -1308,16 +1324,17 @@ def predict_add_imports(extractor: PEFeatureExtractor, table: ItemTable, z: byte
     return predict_structural(table, z, written.edits, removed, added, kept, extractor.recognizers)
 
 
-def predict_insert_gap(extractor: PEFeatureExtractor, table: ItemTable, z: bytes, at_pe_header: bool, gap: bytes) -> Optional[Prediction]:
+def predict_insert_gap(extractor: PEFeatureExtractor, table: ItemTable, z: bytes, at_pe_header: bool, gap: bytes,
+                       before: Optional[int] = None) -> Optional[Prediction]:
     """
-    `ext` (`at_pe_header`) or `shf`, written by `write_gap` and declared: every item past the gap moves with its bytes,
+    `ext` (`at_pe_header`) or `shf` (at `before`), written by `write_gap` and declared: every item past the gap moves with its bytes,
     and nothing else changes but the pointers the edit rewrites (e_lfanew and SizeOfHeaders, which are features, are
     re-read). The sections and the certificate table, whose pointers are rewritten, are declared moved. On a file without
     a Rich header, a gap that holds the "Rich" marker in the range pefile searches makes one, which the declaration does
     not state (flagged).
     """
     pe = _parse(z)
-    written = write_gap(z, at_pe_header, gap)
+    written = write_gap(z, at_pe_header, gap, before)
     if pe is None or written is None:
         return None
     insertion = written.edits[0]
