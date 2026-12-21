@@ -5,9 +5,16 @@ published attacks make. Unit 1, the holes found while studying those attacks, is
 and 32). The user gave the go-ahead on 2026-12-21. Decision 30 stays provisional until the work is
 nearly finished: if its ideas break down on the way, tell the user and reassess.
 
-**Start here:** the proposal of unit 2's step 0 was put to the user on 2026-12-21; get their answers
-on the definitions and on the wider overwrite. No code before it is approved. Its measurements:
-`docs/evidence/mab-actions.md`, "The three overwrites of decision 30, defined and measured".
+**Start here:** the three overwrites are in the package and pass at small scale (step 1 below).
+Next: their table from the 20,000 training files and the catalogue check at full scale. Both are over 10
+minutes (about 11 and 116 CPU-hours on tigris in earlier runs), so ask first. In parallel, a session
+of its own to brainstorm the hierarchy of edits (decision 33).
+
+**The hierarchy.** The user expects it to play a large role in the research and wants it thought
+through, not improvised. Nothing is settled: levels, order, names. Instruction
+transformations and packing should join it before submission if they can. It is fine if the monotone
+detectors do poorly on the permissive levels. A finding to bring: overwriting any section content
+outside the parsed tables, code included, widened no more features than the three overwrites do.
 
 The Table 3 rerun (`docs/resume-prompt-experiments.md`) waits for this.
 
@@ -55,13 +62,12 @@ entry's data, as AMG does), overwrite the certificate, overwrite the bytes betwe
 unclaimed runs that are not the overlay). The features stay as they are, so the new detector loses
 the 683 body sums: 2.3 and 2.1 points at 1% and 0.1% FPR in the pilot. That cost is reported as the
 price of the step. The steps:
-0. A short proposal that defines the three overwrites, for the user to approve: which bytes count as
-   debug data (the entry can point at anything, real code included, so the overwrite needs limits);
-   certificates cut by the end of the file or past it; whether the population stays closed; and the
-   overlay, which Claude recommends leaving out.
-1. The operations in `catalogue.regions` and `REGION_OPS`; whether the population stays closed (a
-   malformed debug directory crashes pefile: `docs/upstream-issues.md` §5); the table derived for
-   the new level; the catalogue check.
+0. Done: the definitions, approved by the user (decision 33).
+1. Done at small scale: the operations `dbg`, `crt` and `gap` (`catalogue.regions`), their declared
+   changes to the body sums, and the threat model `M_unused` (`directions.THREAT_MODELS`, a
+   provisional name; a threat model is only a named set of operations). `M_full` is unchanged.
+   Evidence: `docs/evidence/mab-actions.md`, "The three overwrites of decision 30, defined and
+   measured". Left: the full table and the full catalogue check.
 2. The detector at full scale on tigris (8 to 19 CPU-hours), the adaptive attack with the new
    operations (its menu also lacks raising the image size), and MAB-Malware inside this threat
    model.

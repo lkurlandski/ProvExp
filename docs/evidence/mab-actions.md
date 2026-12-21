@@ -349,4 +349,23 @@ relocations, and the data of every directory but the certificate's.
   parsed bytes, code included, the derived table again widens only body sums. Random content there:
   1,309 files, none leaves the population; 328 re-extracted, body sums only.
 
+**In the package** (operations `dbg`, `crt`, `gap`; threat model `M_unused`, a provisional name). Two
+refinements of the definitions above: the certificate edit leaves out all section data, slack
+included, and the debug and gap edits leave out the certificate. Another operation writes those
+bytes, so the threat model loses nothing. The first came from a check that failed: on `0a19c02d` a
+stale certificate entry points into slack, and the edit moved a section's entropy, which the
+certificate's own column ruled out (the threat model's did not).
+
+| Check | Result |
+|---|---|
+| table from 320 small training files, old and new code | existing columns identical |
+| the same table: features the three operations widen | the 683 body sums, nothing else |
+| catalogue check, all operations, 23 files, before the refinement | the one failure above |
+| catalogue check, the three operations, 90 files and altered copies, 2,337 edits | no violation, closed, exact |
+| one random write per operation, 47 larger files (4 with a stale entry) | no violation, closed |
+
+The new operations' columns come from the small table, the others from the paper's. The certificate
+edits are flagged by the exact engine rather than predicted, as every write to a certificate is.
+Not done: the table from the 20,000 training files, and the check on the 2,000 evaluation files.
+
 Scripts and data: `artifacts/experiments/new-rung-2026-12-21/` (workstation).

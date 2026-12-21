@@ -25,14 +25,16 @@ The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. T
   Decision 31 changes the body sums, so the breakdown is obsolete for Table 3.
 - **First: `docs/resume-prompt-issues.md`.** Unit 1 fixes holes. Done: decision 31, the gap before
   any section, the format exploit, AMG's actions, the unaligned section (decision 32). The store
-  is updated on the workstation. Next: unit 2, a threat model above full.
+  is updated on the workstation. Unit 2 (decision 33): its three
+  overwrites are built and pass at small scale.
 - Then the Table 3 rerun's plan (A3). Nothing to tigris before.
 
 Undecided: `docs/resume-prompt-pivot.md`.
 
 ## Waiting on the user
 
-- Unit 2's proposal (decision 30, still provisional); then the rerun's plan.
+- The full-scale table and check for the three overwrites; a session on the hierarchy of edits
+  (decision 33); then the rerun's plan.
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
 

@@ -616,5 +616,7 @@ task touches one of them; do not read it every session.
     added before the paper is submitted anywhere. It is acceptable for the monotone detectors to do
     poorly under the more permissive threat models: showing where they do is a benefit of the
     hierarchy. How the hierarchy is organized may be rethought, and "full" at least gets a more
-    accurate name. *Open:* the organization, the names, and whether overwriting the overlay is listed
-    (explained again to the user; Claude recommends not).
+    accurate name. The user gave the go-ahead for the three overwrites. The hierarchy itself gets a
+    dedicated brainstorming session: nothing about its levels, order or names is settled, and the
+    operations are built so that they can be regrouped. *Open:* whether overwriting the overlay is
+    listed (Claude recommends not).
