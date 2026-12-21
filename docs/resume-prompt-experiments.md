@@ -9,7 +9,7 @@ overwrite the debug data, the certificate and the bytes between sections, which 
 full threat model does. The user chose another threat model for them (decisions 30 and 33), after
 fixes to our own operations and to the format exploit (decisions 31 and 32). All of it changes what
 the rerun runs: the operations, the body sums, the tables, the toolkit's format exploit, a new
-detector and a new column in Table 3. That work is reviewed first; what is open is listed in
+detector and a new column in Table 3. That work is reviewed; what is open is listed in
 `docs/evaluation-plan.md`, A3.
 
 **Next task, once that is settled: finish planning the Table 3 rerun with the user**, before

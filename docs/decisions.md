@@ -594,6 +594,11 @@ task touches one of them; do not read it every session.
     would later be pushed across the cut. The features are the same on all 822 pilot files checked.
     An insertion that would split the section table or another section's loaded data is refused,
     since it breaks the program. Evidence: the same document, "The content-shift fix, checked".
+    *Amended 2026-12-21 after a review (user):* the refusal covers all the data another section
+    declares, slack included, and the population clause that excluded a section starting in
+    another's slack is gone. An edit could create that layout: on a file cut inside a section's slack, an
+    added section lands there, so the population was not closed (1 of the 86 incomplete evaluation
+    files with room for a section). Evidence: the same document, "The review's two changes".
 
 32. **A section may start unaligned, and claims its data from where it declares it (user,
     2026-12-21).** MAB-Malware puts its added section where the file ends. Windows and pefile read
@@ -608,6 +613,12 @@ task touches one of them; do not read it every session.
     and explaining it, or aligning the section in our copy of the attack. In the paper: one sentence
     in the definition of the body sums, the rounding in the appendix at most, and no account of how
     it was found. Evidence: `docs/evidence/mab-actions.md`, "The unaligned section, fixed".
+    *Amended 2026-12-21 after a review (user):* a section's body bytes count from its declared start
+    too, not from the multiple of 512 below it, so no bytes are shared. A gap right before an
+    unaligned section is no longer refused: when the attacker added the section, the program does
+    not use it, and the edit works. Under the first version that gap lowered body sums (never below
+    the original file's). (1) and (3) above change accordingly, and the paper needs no sentence on
+    shared bytes. Evidence: the same document, "The review's two changes".
 
 33. **Start with the three overwrites; the hierarchy should reach further before submission (user,
     2026-12-21).** The new threat model starts with the three overwrites of decision 30 (definitions

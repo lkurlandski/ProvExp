@@ -375,3 +375,37 @@ certificate is. Not done: the table from the 20,000 training files, and the chec
 evaluation files.
 
 Scripts and data: `artifacts/experiments/new-rung-2026-12-21/` (workstation).
+
+## The review's two changes (2026-12-21; decisions 31 and 32 as amended)
+
+**What was wrong.**
+- *A gap before an unaligned section* was refused as breaking the program. It does not when the
+  attacker added the section. On 22 complete files with a MAB-style section, that gap lowered body
+  sums on all 22, though never below the original file's.
+- *Two operations could do the same* on files built for it: header growth where the first section
+  starts unaligned at the headers' end (13 of 14), and a new section header in the 512-byte block
+  that the first section is read from (10 of 12). No natural file in the population was affected.
+- *The population was not closed* on incomplete files: adding a section took `10e334b2` out of it,
+  through the clause on a section that starts in another's slack.
+
+**The changes.** Body bytes count from a section's declared start. A gap is refused anywhere inside
+the data another section declares, and the clause is gone.
+
+| Check | Result |
+|---|---|
+| random sequences of all operations, 6,908 edits, about 550 files with an unaligned or cut section | no body sum falls, none leaves the population |
+| the same under the earlier body regions | body sums fall |
+| one section added to the 86 incomplete evaluation files with room | all stay |
+| table from the 352 files with an unaligned section (first change only) | the paper's table lacks no move |
+| catalogue check, image admitted, 42 and 30 files | pass, closed, exact |
+
+- *Every file of the store:* 10,966 of 2,879,653 have an unaligned section, and the body regions of
+  602 change (tr 401, vl 99, ts 102). 314 of up to 4 MB are in the population.
+- *Known and left:* where a section's data, as read, reaches into the section table, a rename can
+  move `section:max_entropy`, which the rename column rules out. The full table allows it.
+- *The new threat model reaches further than its list:* the entry write can point the certificate
+  entry at the overlay, and `crt` then overwrites all of it (22 of 23 files). With the debug entry
+  the same reaches code. The hierarchy session should start from this.
+
+Not done: the detector's accuracy, the table from 20,000 files, the check on 2,000 files.
+Scripts and data: `artifacts/experiments/declared-start-2026-12-21/` (workstation).
