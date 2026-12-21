@@ -57,7 +57,8 @@ def compare(table: dict[str, dict[str, str]], check: dict[str, dict[str, str]]) 
     """
     if list(table) != list(check):
         raise ValueError("The two tables do not list the same features in the same order.")
-    # NOTE: tables derived before an operation was added lack its columns; only the operations both have are compared.
+    # NOTE: tables derived before an operation or a threat model was added lack its columns; only what both have is
+    # compared.
     first_a, first_b = next(iter(table.values())), next(iter(check.values()))
     ops = [op for op in OPS if f"op_{op}" in first_a and f"op_{op}" in first_b]
     out: dict[str, Any] = {"features": len(table), "ops_compared": ops,
@@ -73,7 +74,8 @@ def compare(table: dict[str, dict[str, str]], check: dict[str, dict[str, str]]) 
                 if not set(b) <= set(a):
                     lacking.append({"feature": feature, "op": op, "table": a, "check": b})
         directions = {tm: [f"{f} {row[f'{tm}{suffix}']} -> {check[f][f'{tm}{suffix}']}" for f, row in table.items()
-                           if row[f"{tm}{suffix}"] != check[f][f"{tm}{suffix}"]] for tm in THREAT_MODELS}
+                           if row[f"{tm}{suffix}"] != check[f][f"{tm}{suffix}"]] for tm in THREAT_MODELS
+                      if f"{tm}{suffix}" in first_a and f"{tm}{suffix}" in first_b}
         out[variant] = {"cells": len(table) * len(ops), "cells_differing": differing, "cells_table_lacks": lacking,
                         "directions_differing": directions}
     return out

@@ -27,7 +27,7 @@ import polars as pl
 from sklearn.metrics import roc_curve
 
 from provexp.detectors import detection_at
-from provexp.featuresets.ember2024.directions import OPS
+from provexp.featuresets.ember2024.directions import THREAT_MODELS
 from provexp.featuresets.ember2024.directions import direction
 
 __all__ = ["variants", "derive", "table"]
@@ -37,6 +37,8 @@ __all__ = ["variants", "derive", "table"]
 # Variants
 ################################################################################
 
+# The full threat model's operations.
+OPS = THREAT_MODELS["M_full"]
 # Operations that overwrite header bytes in place (the DOS header and stub, header fields, the checksum).
 OVERWRITES = ("dos", "hdr", "chk")
 

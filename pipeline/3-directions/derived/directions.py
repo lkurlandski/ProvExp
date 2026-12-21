@@ -77,6 +77,7 @@ from provexp.featuresets.ember2024.directions import INSERT
 from provexp.featuresets.ember2024.directions import OPS
 from provexp.featuresets.ember2024.directions import Signs
 from provexp.featuresets.ember2024.directions import THREAT_MODELS
+from provexp.featuresets.ember2024.directions import UNUSED
 from provexp.featuresets.ember2024.directions import direction
 from provexp.featuresets.ember2024.directions import every
 from provexp.featuresets.ember2024.directions import signs
@@ -112,8 +113,9 @@ class Rule(NamedTuple):
 # Per-group rules
 ################################################################################
 
-# Region-restricted counts (section bodies without slack, plus the overlay): only the additions move them.
-BODY = signs(app="+", sec="+", imp="+")
+# Region-restricted counts (section bodies without slack, plus the overlay): the additions raise them, and the
+# overwrites of unused data in them move them either way.
+BODY = signs(app="+", sec="+", imp="+", dbg="+-", crt="+-", gap="+-")
 NOTE_BODY = "counts over section bodies and the overlay only (no header region, no slack)"
 
 
@@ -143,7 +145,7 @@ def feature_rule(group: str, name: str, regexes: dict[str, str]) -> Rule:
 
     if group == "strings":
         # In-place writes can merge or break existing strings, insertions can merge two strings across the gap.
-        counted = {**every("+-", HEADER_WRITES + ("slk",)), "app": "+"}
+        counted = {**every("+-", HEADER_WRITES + ("slk", *UNUSED)), "app": "+"}
         if name in ("numstrings", "printables"):
             return Rule(counted, "appends only add or extend strings", reencoding=NOTE_BODY, resigns=BODY)
         if name.startswith("printable_"):
@@ -189,19 +191,22 @@ def feature_rule(group: str, name: str, regexes: dict[str, str]) -> Rule:
         if name == "max_vsize_ratio":
             return Rule(signs(sec="+", imp="+"), "max over sections of SizeOfRawData / VirtualSize")
         if name == "max_entropy":
-            return Rule(signs(app="+-", sec="+", imp="+", slk="+-"),
+            return Rule(signs(app="+-", sec="+", imp="+", slk="+-", dbg="+-", crt="+-"),
                         "max includes the overlay's entropy, which appending can lower")
         if name == "max_size_ratio":
             return Rule(every("+-", ADD + INSERT), "divided by the file size")
         if name == "overlay_size":
             return Rule(signs(app="+"), "the overlay grows only by appending")
-        if name in ("overlay_size_ratio", "overlay_entropy"):
-            return Rule(every("+-", ADD + INSERT), "ratio or entropy readout")
+        if name == "overlay_size_ratio":
+            return Rule(every("+-", ADD + INSERT), "ratio readout")
+        if name == "overlay_entropy":
+            return Rule(every("+-", (*ADD, *INSERT, "dbg", "crt")), "entropy readout; the overlay can hold both data")
         if name.startswith("entry_name_hash_"):
             return Rule(signs(ren="+-"), "signed hash of the entry section's name")
         if re.match(r"(size|vsize|entropy|characteristics)_hash_\d+$", name):
-            s = signs(sec="+-", imp="+-", ren="+-", slk="+-" if name.startswith("entropy") else "")
-            r = signs(sec="+", imp="+", ren="+-", slk="+-" if name.startswith("entropy") else "")
+            data = "+-" if name.startswith("entropy") else ""
+            s = signs(sec="+-", imp="+-", ren="+-", slk=data, dbg=data)
+            r = signs(sec="+", imp="+", ren="+-", slk=data, dbg=data)
             return Rule(s, "signed hash keyed by section name",
                         reencoding="positive and negative parts of the bucket", resigns=r)
         raise ValueError(f"Unexpected section feature {name}")
@@ -229,8 +234,8 @@ def feature_rule(group: str, name: str, regexes: dict[str, str]) -> Rule:
 
     if group == "authenticode":
         if name == "signing_time_diff":
-            return Rule(signs(rsg="+-"), "falls to 0 when the signature is removed; may be negative")
-        return Rule(signs(rsg="-"), "falls to 0 when the signature is removed")
+            return Rule(signs(rsg="+-", crt="+-"), "falls to 0 when the signature is removed; may be negative")
+        return Rule(signs(rsg="-", crt="+-"), "falls to 0 when the signature is removed; any certificate can replace it")
 
     if group == "pefilewarnings":
         return Rule(every("+-"), "outside the model (no items)")
@@ -243,7 +248,8 @@ def feature_rule(group: str, name: str, regexes: dict[str, str]) -> Rule:
             return Rule({**BODY, "app": "+-"}, "the regex ends in \\b: extending a match to the right can unmatch it")
         return Rule(BODY, NOTE_BODY)
     if group == "section_split":
-        return Rule(signs(sec="+", imp="+", ren="+-", slk="+-" if name.startswith("entropy") else ""),
+        data = "+-" if name.startswith("entropy") else ""
+        return Rule(signs(sec="+", imp="+", ren="+-", slk=data, dbg=data),
                     "one sign's part of a bucket keyed by section name")
 
     raise ValueError(f"Unknown feature group {group}")

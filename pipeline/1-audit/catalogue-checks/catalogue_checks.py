@@ -90,12 +90,14 @@ from provexp.featuresets.ember2024.catalogue import predict_add_section
 from provexp.featuresets.ember2024.edits import DATA_CHARACTERISTICS
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import fix_quirks
+from provexp.featuresets.ember2024.directions import UNUSED
 from provexp.featuresets.ember2024.instances import LOOSE_OPS
 from provexp.featuresets.ember2024.instances import OPS
 from provexp.featuresets.ember2024.instances import ent_instances
 from provexp.featuresets.ember2024.instances import escaped
 from provexp.featuresets.ember2024.instances import fill_instances
 from provexp.featuresets.ember2024.instances import image_instances
+from provexp.featuresets.ember2024.instances import unused_instances
 from provexp.featuresets.ember2024.instances import instances
 from provexp.featuresets.ember2024.instances import observed_signs
 from provexp.featuresets.ember2024.instances import parse_pe
@@ -112,6 +114,12 @@ from provexp.reach import predict
 _STATE: dict[str, Any] = {}
 
 
+def _table_ops(directions: Path, loose: bool) -> tuple[str, ...]:
+    """The operations to check: the loose ones (or the strict), and those on unused data if the table has them."""
+    columns = pl.read_csv(directions, infer_schema=False, n_rows=1).columns
+    return (*(LOOSE_OPS if loose else OPS), *(op for op in UNUSED if loose and f"op_{op}" in columns))
+
+
 def _init_worker(directions: Path, loose: bool, fill: bool = False, db: Optional[Path] = None,
                  image: bool = False) -> None:
     warnings.filterwarnings("ignore")
@@ -119,7 +127,7 @@ def _init_worker(directions: Path, loose: bool, fill: bool = False, db: Optional
     sums = extractor_for_table(d["group"].to_list())
     if d["name"].to_list() != [n.split(":", 1)[1] for n in sums.feature_names]:
         raise RuntimeError(f"{directions} does not list the sums extractor's features in order.")
-    ops = LOOSE_OPS if loose else OPS
+    ops = _table_ops(directions, loose)
     signs = {"both": "+-", "up": "+", "down": "-", "fixed": ""}
     if db is None:
         read: Callable[[str], bytes] = FileReader().get  # the scale-up's files come from the file store (FILE_STORE)
@@ -217,6 +225,7 @@ def _check_base(name: str, base: str, z: bytes, pe: pefile.PE, seed: int) -> lis
     todo = instances(z, pe, table, rng) + (ent_instances(z, pe, rng) if loose else [])
     todo += fill_instances(z, pe) if fill else []
     todo += image_instances(z, pe) if image else []
+    todo += unused_instances(z, pe, table, rng) if "dbg" in _STATE["pre"] else []
     for op, label, edited, edits, declared in todo:
         row: dict[str, Any] = {"name": name, "base": base, "op": op, "instance": label, "applies": edited is not None,
                                "precondition": pre, "parses": False, "valid": False, "changed": 0, "violations_strict": [],
@@ -360,7 +369,7 @@ def main() -> None:
                              "forward): chains.parquet and chains.json.")
     args = parser.parse_args()
     args.loose = args.loose or args.fill or args.image
-    ops = (*(LOOSE_OPS if args.loose else OPS), *(("img",) if args.image else ()))
+    ops = (*_table_ops(args.directions, args.loose), *(("img",) if args.image else ()))
 
     df = pl.read_parquet(args.files)
     if "status" in df.columns:
