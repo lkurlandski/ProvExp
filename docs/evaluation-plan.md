@@ -170,8 +170,9 @@ detector, so they are attacked again but not retrained.
 
 **To settle or build first:**
 - *Edits that the threat model misses* (user, 2026-12-20; blocks everything below). Decisions 30 to
-  33; evidence in `docs/evidence/mab-actions.md`. The work is reviewed, and two
-  rules were corrected (decisions 31 and 32, as amended). Open, in no order:
+  33; evidence in `docs/evidence/mab-actions.md`. The work was reviewed and two
+  rules corrected (decisions 31 and 32, as amended). A second review comes first
+  (`docs/resume-prompt-issues.md`), then the hierarchy, then the rest. Open:
   - the direction table with decisions 31 to 33, from the 20,000 training files, and the catalogue
     check on the 2,000 evaluation files (earlier runs: about 11 and 116 CPU-hours);
   - tigris's store brought up to date with `recut-body` (the workstation's is);
