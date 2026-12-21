@@ -170,9 +170,9 @@ detector, so they are attacked again but not retrained.
 
 **To settle or build first:**
 - *Edits that the threat model misses* (user, 2026-12-20; blocks everything below). Decisions 30 to
-  33; evidence in `docs/evidence/mab-actions.md`. The work was reviewed and two
-  rules corrected (decisions 31 and 32, as amended). A second review comes first
-  (`docs/resume-prompt-issues.md`), then the hierarchy, then the rest. Open:
+  33; evidence in `docs/evidence/mab-actions.md`. Two reviews found and fixed four errors
+  (decisions 31 and 32, as amended). Reviews repeat until one finds no bug (user, 2026-12-21;
+  `docs/resume-prompt-issues.md`), then the hierarchy, then the rest. Open:
   - the direction table with decisions 31 to 33, from the 20,000 training files, and the catalogue
     check on the 2,000 evaluation files (earlier runs: about 11 and 116 CPU-hours);
   - tigris's store brought up to date with `recut-body` (the workstation's is);
@@ -186,7 +186,8 @@ detector, so they are attacked again but not retrained.
     before later sections and unaligned sections, all of which the threat models have;
   - the manuscript: 5.2's table and text, 6.1, 6.3 and 6.4; the layout rules in `_j2_ember.tex`
     ("Inserted bytes land between two pieces"), which still require aligned section data and still
-    exclude a section that starts in another's slack (decisions 31 and 32, as amended).
+    exclude a section that starts in another's slack, and lack the rule on tables before an
+    unaligned section's start (decisions 31 and 32, as amended).
 - *MAB-Malware's edits: documented* (`docs/evidence/mab-actions.md`). Append, rename and checksum
   equal our operations. Debug and certificate removal also zero the data, the slack action can write
   past the slack, and the added section starts unaligned. Debug removal alone evades the new

@@ -409,3 +409,52 @@ the data another section declares, and the clause is gone.
 
 Not done: the detector's accuracy, the table from 20,000 files, the check on 2,000 files.
 Scripts and data: `artifacts/experiments/declared-start-2026-12-21/` (workstation).
+
+## The second review's two fixes (2026-12-21; decision 32 as amended)
+
+**What was wrong.** The parser and the loader read an unaligned section from the multiple of 512
+below its declared start. Decision 32 let the body sums count from the declared start and admitted a
+gap right before the section, but that gap replaces the bytes between the two.
+- *Tables.* If the imports lie there, they disappear, and every table says that imports only rise.
+  On 84 audit files whose import section was declared to start 496 bytes later (parsed the same),
+  the gap broke the table in use on all 84. The program breaks too. No natural file showed it.
+- *Entropy.* The section's entropy moves, which the table for complete files alone ruled out: 27 of
+  30 gaps before MAB-Malware's section, 38 of 52 on natural files. The table in use allows it, but
+  only through the rules for incomplete files. The first review compared with that table only. The
+  same happens where a header field or a new section header is written into bytes a section is read
+  from, so the added section and the header insertions declare it too.
+
+**The fixes.** `table_before_data`, a population clause decided by the address a table is read at;
+`SECTION_ENTROPY`, declared by `sec`, `imp`, `ext`, `shf` and `hgr`.
+
+| Check | Result |
+|---|---|
+| table in use, derived from 120 small files, old and new code | every derived cell identical |
+| table for complete files alone, the same | only section entropy differs, freed |
+| generated files with tables at odd addresses, old code: 12,500 edits | 1,347 violations |
+| the same, new code: 12,637 edits | 179, none of the two kinds fixed (below) |
+| generated files without tables, before the fixes: 37,674 edits, table in use | no violation |
+| random sequences on 351 real files with an unaligned section, 5,598 edits | none; none leaves |
+| natural files up to 4 MB with an unaligned section (314) | 44 leave: 17 malware, 27 benign |
+| a chosen gap on the 13 of them (up to 1.5 MB) with an import directory there | imports appear |
+| the headers' rule after the refactoring, 2,314 files | unchanged |
+
+- *Wider than the damage seen:* on most of the 44 the declared table is empty or unreadable, so a
+  random gap changes nothing. A chosen one can write a table there, which the last but one row
+  shows; the table in use allows that, the one for complete files alone does not.
+
+**Found and not fixed: older than decisions 30 to 33.** All on generated files, old and new code.
+- *A table at an address in no section*, or read through a section without data. An insertion or an
+  added section changes what the parser finds there, and imports or exports fall under the table in
+  use. Among 767 audit malware in the population (up to 1.5 MB), 4 read a table in no section
+  and 2 through a section without data. On 7 real files of the first kind, 7,854 random edits broke
+  nothing; none of the second kind was tried.
+- *An import descriptor the parser skips* (its name is unreadable) can become readable when the DOS
+  header is overwritten, and the file then leaves the population. An added import table can also
+  drop an import whose library name is invalid.
+- *A file none of whose sections holds data* leaves the population when its headers grow.
+
+Not done: the detector's accuracy, the table from 20,000 files, the check on 2,000 files, the
+pipeline's own catalogue check. Scripts and outputs: `artifacts/experiments/
+second-review-2026-12-21/` (workstation); `deriv.sh` and `same.py` need the old code in `head/`
+(`git archive ebffced`).

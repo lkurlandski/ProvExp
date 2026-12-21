@@ -619,6 +619,13 @@ task touches one of them; do not read it every session.
     not use it, and the edit works. Under the first version that gap lowered body sums (never below
     the original file's). (1) and (3) above change accordingly, and the paper needs no sentence on
     shared bytes. Evidence: the same document, "The review's two changes".
+    *Amended 2026-12-21 after the second review (user):* the parser and the loader still read such
+    a section from the multiple of 512 below its start, and the gap changes those bytes. So a file
+    that declares imports, exports, relocations or a load configuration there leaves the population
+    (`table_before_data`), and every insertion and added section declares that a section's entropy
+    can change (`SECTION_ENTROPY`). The table in use does not change; the one for complete files
+    alone frees the split entropy sums. Cost: 44 of 2.88 million files, 17 of them malware.
+    Evidence: the same document, "The second review's two fixes".
 
 33. **Start with the three overwrites; the hierarchy should reach further before submission (user,
     2026-12-21).** The new threat model starts with the three overwrites of decision 30 (definitions
