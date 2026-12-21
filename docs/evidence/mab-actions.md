@@ -312,3 +312,41 @@ placement in the add-section operation. The table and detector are the ones used
 - *The 352 files* are the 2 that join and 350 audit malware whose length is no multiple of 512, with
   a section added by our writer.
 - *The store step* (`recut-body`) covers this change too: its checks pass on 8 shards.
+
+## The three overwrites of decision 30, defined and measured (2026-12-21)
+
+Candidate definitions, tried outside the package on the 1,000 audit malware (981 in the population)
+and 334 other evaluation files (332). "Parsed bytes" are the headers, the imports, exports and
+relocations, and the data of every directory but the certificate's.
+- *Debug data:* the data every debug entry declares, by file offset and by address, without the
+  parsed bytes. The entries themselves are not written.
+- *Certificate:* the range its entry declares, as far as it lies in the file, without the parsed
+  bytes and the section data the loader maps.
+- *Bytes between sections:* the unclaimed runs that do not end the file, with the same exclusions.
+
+| Check | Result |
+|---|---|
+| malware with debug data / certificate / bytes between sections to write | 315 / 88 / 75 |
+| random content over all three, 710 files: leave the population, or the writable bytes change | 0 |
+| the same, features re-extracted on 179 files: moves against the full table | body sums only |
+| MAB-Malware's RD, 326 files: writes outside our operations | 3 |
+| its RC, 80 files / its SP, 783 files | 0 / 7 |
+| AMG's remove_debug, 326 files / remove_certificate, 147 files | 3 / 10 |
+
+- *The writes outside.* Two of the 3 debug files are ones pefile's rewrite changes by itself; on the
+  third (`740f91fe`), all 47 declared bytes are parsed bytes. AMG's 10 have a certificate entry
+  that points into section data where no certificate lies (random length and type), so the removal
+  overwrites section content. SP's 7 are 3 of pefile's rewrite, 3 broken outputs and 1 in slack.
+- *Certificates.* Of 147 malware with an entry, 52 start past the end of the file and 2 are cut by
+  it.
+- *Debug data in executable sections* is common, and most of it is real debug data: of the 194
+  CodeView entries there, 190 have a known signature.
+- *The changes must be declared, not read off a sample.* Derived from 240 files as the full
+  operations are, the table leaves 40 body sums rising only, the number of strings among them, which
+  overwriting text lowers. With the changes of the body content declared, all 683 widen and no other
+  feature does.
+- *Wider overwrites cost nothing more.* With the overlay, and all mapped section content outside the
+  parsed bytes, code included, the derived table again widens only body sums. Random content there:
+  1,309 files, none leaves the population; 328 re-extracted, body sums only.
+
+Scripts and data: `artifacts/experiments/new-rung-2026-12-21/` (workstation).

@@ -5,8 +5,9 @@ published attacks make. Unit 1, the holes found while studying those attacks, is
 and 32). The user gave the go-ahead on 2026-12-21. Decision 30 stays provisional until the work is
 nearly finished: if its ideas break down on the way, tell the user and reassess.
 
-**Start here:** check the store update (below), then write the proposal of unit 2's step 0 for the
-user. No code before it is approved.
+**Start here:** the proposal of unit 2's step 0 was put to the user on 2026-12-21; get their answers
+on the definitions and on the wider overwrite. No code before it is approved. Its measurements:
+`docs/evidence/mab-actions.md`, "The three overwrites of decision 30, defined and measured".
 
 The Table 3 rerun (`docs/resume-prompt-experiments.md`) waits for this.
 
@@ -33,12 +34,9 @@ to check each fix.
 
 Results: `docs/evidence/mab-actions.md`, from "The content-shift fix, checked" on.
 
-**The store update.** The user started it on the workstation on 2026-12-21, in tmux:
-`APPLY=1 pipeline/2-features/recut-body/run.sh`. It is done when the last line of
-`artifacts/scaleup/2-features/logs/recut-body.log` starts with "Wrote"; `mismatches` must be 0 for
-`tr`, `vl` and `ts`.
-Until then, do not change the package's code, and train or score nothing on the store. After it, do
-not rescore the old detectors from it: they were trained on the old body sums.
+**The store update** is done on the workstation (2026-12-21): no mismatch in `tr`, `vl` or `ts`,
+94,995 rows rewritten. Do not rescore the old detectors from the store: they were trained on the
+old body sums.
 
 Left for the Table 3 rerun: the full derivation of the table; and whether the adaptive attack
 inserts gaps before later sections and adds unaligned sections. The threat model has both, and the
