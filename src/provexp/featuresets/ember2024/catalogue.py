@@ -11,6 +11,7 @@ experiment code; the model (provexp.items, provexp.reach) stays generic.
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from collections.abc import Callable
 from collections.abc import Mapping
 from collections.abc import Sequence
@@ -65,6 +66,8 @@ __all__ = [
     "FILL_PAST_END",
     "FILL_APPEAR",
     "FILL_GROW_FAMILIES",
+    "UNUSED_BODY_CHANGES",
+    "debug_data",
     "regions",
     "file_region_changes",
     "declared_changes",
@@ -239,6 +242,7 @@ HDR_FIELDS = (
 )
 DEBUG_ENTRY, SECURITY_ENTRY = 6, 4
 DOS_HEADER_SIZE = 64
+DEBUG_ENTRY_SIZE = 28
 SECTOR = 512  # pefile rounds PointerToRawData down to a multiple of it, whatever FileAlignment is
 HEADROOM = 1 << 31  # the bytes all edits to a file may add in total, for `size_wraps`
 
@@ -262,7 +266,18 @@ REGION_OPS: dict[str, tuple[bool, dict[str, ChangeHow], bool, tuple[Change, ...]
     # The certificate and debug entries set to any value (R7): the loader maps neither directory's data, so it ignores
     # both entries. Everything located through them (the signature; under pefile's own rule, the overlay) is flagged.
     "ent": (False, {}, False, ()),
+    # The data the program does not use, overwritten where the extractor counts it as body (decision 33): what the debug
+    # entries locate, the certificate, and the runs between sections. Their changes to the body kinds are declared
+    # (`UNUSED_BODY_CHANGES`).
+    "dbg": (False, {}, False, ()),
+    "crt": (False, {}, False, ()),
+    "gap": (False, {}, False, ()),
 }
+UNUSED_OPS = ("dbg", "crt", "gap")
+# What they do to the body kinds, as `CONTENT_KINDS` says for the whole file's. NOTE: not derived from the bytes written,
+# as the other in-place changes are: those name what the corpus's files hold there (a pattern no sampled debug record
+# matches would stay rising-only), and never a string that disappears.
+UNUSED_BODY_CHANGES = (Change("rewrite", "body_bytes"), Change("rewrite", "body_window"), Change("flag", "body_string"))
 
 # The data directories whose entries `ent` writes, and whose data the widened population lets lie past the end.
 LOOSE_ENTRIES = (4, 6)  # SECURITY_ENTRY, DEBUG_ENTRY
@@ -313,6 +328,27 @@ def _mapped(section: pefile.SectionStructure) -> int:
     return min(vsize, raw) if vsize > 0 else raw
 
 
+def debug_data(pe: pefile.PE, z: bytes) -> list[Range]:
+    """
+    The data every debug entry declares, of any type, clipped to the file: where its file offset says and where its
+    address says. Published attacks follow the offset, which an insertion leaves stale; the address stays right. NOTE:
+    read from the bytes, since pefile drops every entry when one crashes its parser (docs/upstream-issues.md, item 5).
+    """
+    directories = pe.OPTIONAL_HEADER.DATA_DIRECTORY
+    if len(directories) <= DEBUG_ENTRY or not directories[DEBUG_ENTRY].VirtualAddress:
+        return []
+    d = directories[DEBUG_ENTRY]
+    out: list[Range] = []
+    for lo, hi in clipped(len(z), rva_ranges(pe, d.VirtualAddress, d.Size)):
+        for at in range(lo, hi - DEBUG_ENTRY_SIZE + 1, DEBUG_ENTRY_SIZE):
+            size, rva, offset = struct.unpack_from("<III", z, at + 16)
+            if offset:
+                out.append((offset, offset + size))
+            if rva:
+                out += rva_ranges(pe, rva, size)
+    return sorted(set(clipped(len(z), out)))
+
+
 def regions(pe: pefile.PE, z: bytes, table: ItemTable) -> dict[str, tuple[Range, ...]]:
     """
     The bytes each in-place operation writes on the file (its domain on this file, with any content). NOTE: slack and
@@ -320,6 +356,14 @@ def regions(pe: pefile.PE, z: bytes, table: ItemTable) -> dict[str, tuple[Range,
     loader-safe edit rules): both exclude the headers past the DOS header, other sections' mapped data, directory data,
     and the bytes of the `LOADED_KINDS` items (a section's raw data or the DOS stub can hold them), and the DOS region
     ends where the PE header starts (it can start inside the DOS header).
+
+    The unused data (`dbg`, `crt`, `gap`) leaves out the headers, the tables the parser reads, and the data of every
+    directory but the certificate's. Each also leaves out what another operation writes: `crt` the sections' data (a
+    stale entry can point into slack), `dbg` and `gap` the certificate. `gap` leaves out the run that ends the file (the
+    overlay, which a program can read) and what the loader maps for a section that starts unaligned. The debug data lies
+    in mapped sections, so `dbg` cannot leave those out: an entry that points at code makes the code writable. So can
+    other edits widen these regions (`ent` sets both entries; a section added at the end makes the overlay a gap). The
+    directions and the population hold there too; that such an edit can break the program does not matter to them.
     """
     n = len(z)
     e_lfanew = int(pe.DOS_HEADER.e_lfanew)
@@ -333,6 +377,16 @@ def regions(pe: pefile.PE, z: bytes, table: ItemTable) -> dict[str, tuple[Range,
     if len(directories) > SECURITY_ENTRY and directories[SECURITY_ENTRY].Size:
         d = directories[SECURITY_ENTRY]
         read.append((d.VirtualAddress, d.VirtualAddress + d.Size))
+    tables = [r for item in table.items if item.kind in PARSED_TABLE_KINDS for r in item.members + item.locating]
+    tables.append((0, int(pe.OPTIONAL_HEADER.SizeOfHeaders)))
+    tables += [r for i, d in enumerate(directories) if i != SECURITY_ENTRY and d.VirtualAddress and d.Size for r in rva_ranges(pe, d.VirtualAddress, d.Size)]
+    mapped = [(section_data_range(s)[0], s.PointerToRawData + _mapped(s)) for s in pe.sections if s.SizeOfRawData]
+    certificate: list[Range] = []
+    if len(directories) > SECURITY_ENTRY and directories[SECURITY_ENTRY].VirtualAddress:
+        d = directories[SECURITY_ENTRY]
+        certificate = list(clipped(n, [(d.VirtualAddress, d.VirtualAddress + d.Size)]))
+    claimed = [(int(s.PointerToRawData), int(s.PointerToRawData + s.SizeOfRawData)) for s in pe.sections if s.SizeOfRawData]
+    gaps = [(lo, hi) for lo, hi in cut([(0, n)], claimed) if hi < n]
     slack: list[Range] = []
     for s in pe.sections:
         lo = s.PointerToRawData + _mapped(s)
@@ -348,14 +402,32 @@ def regions(pe: pefile.PE, z: bytes, table: ItemTable) -> dict[str, tuple[Range,
         "rdb": (structure_range(directories[DEBUG_ENTRY]),) if len(directories) > DEBUG_ENTRY else (),
         "rsg": (structure_range(directories[SECURITY_ENTRY]),) if len(directories) > SECURITY_ENTRY else (),
         "ent": tuple(structure_range(directories[i]) for i in LOOSE_ENTRIES if len(directories) > i),
+        "dbg": tuple(cut(debug_data(pe, z), tables + certificate)),
+        "crt": tuple(cut(certificate, tables + mapped + claimed)),
+        "gap": tuple(cut(gaps, tables + mapped + certificate)),
     }
 
 
 def cut(ranges: Sequence[Range], holes: Sequence[Range]) -> list[Range]:
-    """The ranges without the elements of the holes."""
-    out = list(ranges)
-    for a, b in holes:
-        out = [r for lo, hi in out for r in ((lo, min(hi, a)), (max(lo, b), hi)) if r[1] > r[0]]
+    """The ranges without the elements of the holes, each range's pieces in order (a file can have 10,000s of holes)."""
+    merged: list[Range] = []
+    for a, b in sorted(h for h in holes if h[1] > h[0]):
+        if merged and a <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], b))
+        else:
+            merged.append((a, b))
+    ends = [b for _, b in merged]
+    out: list[Range] = []
+    for lo, hi in ranges:
+        for k in range(bisect_right(ends, lo), len(merged)):
+            a, b = merged[k]
+            if a >= hi:
+                break
+            if a > lo:
+                out.append((lo, a))
+            lo = b
+        if hi > lo:
+            out.append((lo, hi))
     return out
 
 
@@ -385,6 +457,8 @@ def file_region_changes(pe: pefile.PE, z: bytes, table: ItemTable) -> dict[str, 
         out[op] = set(region_changes(t, region, CONTENT_KINDS, zero=zero, declared=declared))
         if any(meets(item.locating, r) for item in t.items for r in region):
             out[op].update(extra)
+        if op in UNUSED_OPS and region and any(f.startswith("body_") for f in table.families):
+            out[op].update(UNUSED_BODY_CHANGES)
     return out
 
 

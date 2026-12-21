@@ -7,23 +7,29 @@ from __future__ import annotations
 
 
 
-__all__ = ["ADD", "HEADER_WRITES", "INSERT", "OPS", "OVERWRITE", "Signs", "THREAT_MODELS", "direction", "every",
-           "signs"]
+__all__ = ["ADD", "HEADER_WRITES", "INSERT", "OPS", "OVERWRITE", "Signs", "THREAT_MODELS", "UNUSED", "direction",
+           "every", "signs"]
 
 
 # `ent` (the certificate and debug entries set to any value; R7) changes nothing unless --loose derives it.
-OPS = ("app", "sec", "imp", "ext", "shf", "hgr", "slk", "dos", "hdr", "chk", "ren", "rdb", "rsg", "ent")
+OPS = ("app", "sec", "imp", "ext", "shf", "hgr", "slk", "dos", "hdr", "chk", "ren", "rdb", "rsg", "ent", "dbg", "crt",
+       "gap")
 
 
 ADD = ("app", "sec", "imp")
 INSERT = ("ext", "shf", "hgr")
 OVERWRITE = ("slk", "dos", "hdr", "chk", "ren", "rdb", "rsg", "ent")
+# Overwrites of data the program does not use but the body sums count: debug data, certificate, runs between sections.
+UNUSED = ("dbg", "crt", "gap")
 
 
+# NOTE: a threat model is a named set of operations and nothing more. The sets, their order and their names are
+# provisional (decision 33), so no code may assume that one of them holds every operation.
 THREAT_MODELS: dict[str, tuple[str, ...]] = {
     "M_add": ADD,
     "M_shift": ADD + INSERT,
-    "M_full": OPS,
+    "M_full": ADD + INSERT + OVERWRITE,
+    "M_unused": ADD + INSERT + OVERWRITE + UNUSED,
 }
 
 

@@ -37,6 +37,7 @@ from provexp.featuresets.ember2024.edits import entry_write as _entry_write
 from provexp.featuresets.ember2024.edits import forged_rich
 from provexp.featuresets.ember2024.edits import grow_headers
 from provexp.featuresets.ember2024.edits import insert_gap
+from provexp.featuresets.ember2024.directions import UNUSED
 from provexp.featuresets.ember2024.edits import into_overlay as _into_overlay
 from provexp.featuresets.ember2024.edits import past_end as _past_end
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
@@ -53,7 +54,7 @@ from provexp.reach import Prediction
 
 __all__ = ["LOOSE_OPS", "MAX_FILL", "OPS", "PADDED_OPS", "Declared", "Instance", "cut_structure", "ent_instances", "escaped",
            "fill_instances", "image_instances", "instances", "observed_signs", "parse_pe",
-           "printable_bytes", "random_bytes", "section_fills", "violations"]
+           "printable_bytes", "random_bytes", "section_fills", "unused_instances", "violations"]
 
 OPS = ("app", "sec", "imp", "ext", "shf", "hgr", "slk", "dos", "hdr", "chk", "ren", "rdb", "rsg")
 LOOSE_OPS = OPS + ("ent",)
@@ -284,6 +285,19 @@ def ent_instances(z: bytes, pe: pefile.PE, rng: np.random.Generator) -> list[Ins
     lo = pe.OPTIONAL_HEADER.DATA_DIRECTORY[SECURITY_ENTRY].get_file_offset()
     hi = pe.OPTIONAL_HEADER.DATA_DIRECTORY[DEBUG_ENTRY].get_file_offset()
     out.append(_in_place("ent", "random", z, [ByteEdit(lo, lo + 8, random_bytes(8, rng)), ByteEdit(hi, hi + 8, random_bytes(8, rng))]))
+    return out
+
+
+def unused_instances(z: bytes, pe: pefile.PE, table: ItemTable, rng: np.random.Generator) -> list[Instance]:
+    """The overwrites of unused data (`dbg`, `crt`, `gap`): all the bytes each may write, at once."""
+    reg = regions(pe, z, table)
+    out: list[Instance] = []
+    for op in UNUSED:
+        if not reg[op]:
+            out.append((op, "none", None, None, None))
+            continue
+        for label, fill in (("zeros", bytes), ("printable", lambda m: printable_bytes(m, rng)), ("random", lambda m: random_bytes(m, rng))):
+            out.append(_in_place(op, label, z, [ByteEdit(lo, hi, fill(hi - lo)) for lo, hi in reg[op]]))
     return out
 
 

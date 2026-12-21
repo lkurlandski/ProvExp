@@ -19,6 +19,11 @@ from provexp.featuresets.ember2024 import features
 from provexp.featuresets.ember2024.catalogue import DATA_CHARACTERISTICS
 from provexp.featuresets.ember2024.catalogue import DEBUG_ENTRY
 from provexp.featuresets.ember2024.catalogue import SECURITY_ENTRY
+from provexp.featuresets.ember2024.catalogue import UNUSED_BODY_CHANGES
+from provexp.featuresets.ember2024.catalogue import UNUSED_OPS
+from provexp.featuresets.ember2024.catalogue import cut
+from provexp.featuresets.ember2024.catalogue import debug_data
+from provexp.featuresets.ember2024.catalogue import file_region_changes
 from provexp.featuresets.ember2024.catalogue import plain_layout
 from provexp.featuresets.ember2024.catalogue import predict_add_imports
 from provexp.featuresets.ember2024.catalogue import predict_add_section
@@ -550,3 +555,108 @@ class TestRoom:
     def test_need_positive(self, sample: bytes) -> None:
         with pytest.raises(ValueError):
             grow_headers_for(sample, 0)
+
+
+################################################################################
+# The overwrites of unused data
+################################################################################
+
+
+def _entry(z: bytes, index: int, address: int, size: int) -> bytes:
+    lo = _pe(z).OPTIONAL_HEADER.DATA_DIRECTORY[index].get_file_offset()
+    return z[:lo] + struct.pack("<II", address, size) + z[lo + 8:]
+
+
+def _overwrite(z: bytes, ranges: tuple[tuple[int, int], ...], seed: int = 0) -> bytes:
+    rng = np.random.default_rng(seed)
+    b = bytearray(z)
+    for lo, hi in ranges:
+        b[lo:hi] = rng.integers(0, 256, hi - lo, dtype=np.uint8).tobytes()
+    return bytes(b)
+
+
+def _with_debug_record(sample: bytes, offset: int, rva: int, size: int) -> Optional[bytes]:
+    """The sample with an added section that holds one debug entry (of an unknown type), located by the debug entry."""
+    entry = b"\x00" * 12 + struct.pack("<IIII", 99, size, rva, offset)
+    w = write_section(sample, b".dbg", entry, DATA_CHARACTERISTICS, False)
+    return None if w is None else _entry(w.new, DEBUG_ENTRY, w.layout["rva"], len(entry))
+
+
+class TestUnusedData:
+    def test_cut(self) -> None:
+        rng = np.random.default_rng(0)
+        for _ in range(500):
+            ranges, holes = ([(int(a), int(a + n)) for a, n in zip(rng.integers(0, 40, k), rng.integers(1, 12, k), strict=True)]
+                             for k in (3, int(rng.integers(0, 7))))
+            hole = {i for a, b in holes for i in range(a, b)}
+            pieces = cut(ranges, holes)
+            assert sorted(i for a, b in pieces for i in range(a, b)) == sorted(i for a, b in ranges for i in range(a, b) if i not in hole)
+            assert all(b > a for a, b in pieces)
+
+    def test_debug_data_by_offset_and_address(self, sample: bytes) -> None:
+        n = len(sample)
+        first = next((s for s in _pe(sample).sections if min(s.SizeOfRawData, s.Misc_VirtualSize) >= 64), None)
+        if first is None:
+            pytest.skip("Needs a section with data.")
+        z = _with_debug_record(sample, n - 16, first.VirtualAddress + 8, 16)
+        if z is None:
+            pytest.skip("No room for a section.")
+        at = first.PointerToRawData + 8
+        assert debug_data(_pe(z), z) == sorted({(at, at + 16), (n - 16, n)})
+        # Clipped to the file, and nothing without an entry.
+        cut_ = _with_debug_record(sample, 0x7FFFFFF0, 0, 0x1000)
+        assert cut_ is not None and debug_data(_pe(cut_), cut_) == []
+        gone = _entry(z, DEBUG_ENTRY, 0, 0)
+        assert debug_data(_pe(gone), gone) == []
+
+    def test_forged_record_over_the_file(self, sample: bytes, extractor: PEFeatureExtractor) -> None:
+        # A forged record that covers the whole file makes the code writable, but never the headers or a parsed table:
+        # the population and the region stay as they are, and nothing but content changes.
+        z = _with_debug_record(sample, 1, 0, len(sample))
+        if z is None:
+            pytest.skip("No room for a section.")
+        pe, table = pefile.PE(data=z), extractor.item_table(z)
+        region = regions(pe, z, table)["dbg"]
+        assert region and min(lo for lo, _ in region) >= pe.OPTIONAL_HEADER.SizeOfHeaders
+        new = _overwrite(z, region)
+        edited, after = pefile.PE(data=new), extractor.item_table(new)
+        assert regions(edited, new, after)["dbg"] == region
+        assert precondition(edited, after, fill=True, image=True) == precondition(pe, table, fill=True, image=True)
+        parsed = [i for i, name in enumerate(extractor.feature_names)
+                  if name.startswith(("header:", "imports:", "exports:", "datadirectories:", "richheader:"))]
+        a, b = (np.asarray(extractor.feature_vector(f)) for f in (z, new))  # type: ignore[no-untyped-call]
+        assert np.array_equal(a[parsed], b[parsed])
+
+    def test_certificate(self, sample: bytes, extractor: PEFeatureExtractor) -> None:
+        # At the end of the file: written as far as it lies in the file. Over section data: nothing.
+        n = len(sample)
+        z = _entry(sample + b"\x01" * 64, SECURITY_ENTRY, n, 1000)
+        assert regions(pefile.PE(data=z), z, extractor.item_table(z))["crt"] == ((n, n + 64),)
+        z = _entry(sample, SECURITY_ENTRY, n + 8, 64)
+        assert regions(pefile.PE(data=z), z, extractor.item_table(z))["crt"] == ()
+        data = [s for s in _pe(sample).sections if min(s.SizeOfRawData, s.Misc_VirtualSize) >= 64 and s.PointerToRawData]
+        z = _entry(sample, SECURITY_ENTRY, data[0].PointerToRawData, data[0].SizeOfRawData)  # its slack included
+        assert regions(pefile.PE(data=z), z, extractor.item_table(z))["crt"] == ()
+
+    def test_gap(self, sample: bytes, extractor: PEFeatureExtractor) -> None:
+        # Bytes inserted before a later section are a gap; the overlay is none until a section follows it.
+        overlay = _entry(sample, SECURITY_ENTRY, 0, 0) + b"\x05" * 700
+        before = regions(pefile.PE(data=overlay), overlay, extractor.item_table(overlay))["gap"]
+        assert all(hi < len(overlay) for _, hi in before)
+        w = write_section(overlay, b".pvu", b"\x02" * 512, DATA_CHARACTERISTICS, False)
+        if w is None:
+            pytest.skip("No room for a section.")
+        after = regions(pefile.PE(data=w.new), w.new, extractor.item_table(w.new))["gap"]
+        assert any(lo <= len(overlay) - 700 and hi >= len(overlay) for lo, hi in after)
+
+    def test_body_changes_are_declared(self, sample: bytes, extractor: PEFeatureExtractor) -> None:
+        # Whatever the file holds there, for an extractor with the body sums; the other one has no such kinds.
+        z = _entry(sample + b"\x01" * 64, SECURITY_ENTRY, len(sample), 64)
+        pe, sums = pefile.PE(data=z), SumsFeatureExtractor()
+        table, plain = sums.item_table(z), extractor.item_table(z)
+        changes, without = file_region_changes(pe, z, table), file_region_changes(pe, z, plain)
+        region = regions(pe, z, table)
+        for op in UNUSED_OPS:
+            assert (set(UNUSED_BODY_CHANGES) <= changes[op]) == bool(region[op])
+            assert not any(c.kind.startswith("body_") for c in without[op])
+        assert set(UNUSED_BODY_CHANGES) <= changes["crt"]
