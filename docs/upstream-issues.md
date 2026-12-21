@@ -252,7 +252,8 @@ DOS bytes it may write (58 plus `e_lfanew + extension - 0x40`), instead of by th
 The second gap's writes therefore land `e_lfanew - 6` bytes too far: past the inserted gap, over the
 first section's real content. That section held the entry point on all 8 files checked; 122 to 250
 bytes of it are overwritten. On 317 of 324 audit malware the output breaks our direction table.
-Fixed in the session's harness only (`artifacts/experiments/uncovered-edits-2026-12-20/edits.py`,
-`format_exploit_fixed`): the gap's indices are the inserted bytes. Not patched in `third_party/` yet,
-not reported. Every format-exploit result so far, and the material built from its outputs, used the
-faulty attack.
+Patched in `third_party/secml_malware` (2026-12-21): the gap's indices move by the bytes the header
+extension inserted; `tests/test_toolkit_shifts.py` checks that every section keeps its bytes. Not
+reported. Every format-exploit result before that, and the material built from its outputs, used the
+faulty attack: the toolkit numbers of Table 3, the leave-one-out table (`_j3_attacks.tex`), and the
+material of PV, ERDALT and adversarial retraining.
