@@ -141,3 +141,50 @@ located through AddressOfRawData) read as zeros (`sec0`).
 threads): dropping the 256 body byte-entropy sums and the body count of byte 0 moves detection from
 89.9% to 89.2% at 1% FPR and from 71.5% to 71.3% at 0.1% (thresholds on the validation split; AUC
 0.99388 to 0.99362). Dropping all 683 body sums cost 2.3 and 2.1 points (above).
+
+## The content-shift hole, measured (2026-12-20; decision 31)
+
+**What and where.** The body regions are cut at SizeOfHeaders. On files whose section data starts
+below it (UPX: data at 0x400, SizeOfHeaders 0x1000), the published content shift inserts its gap at
+that data; the section's bytes then move across the fixed cut. On the 21,983 parsed pilot files
+(`2-features/files`, tr and ts): such data on 737 of 10,988 malware and 56 of 10,995 benign; on 28
+malware (18 in the population) it starts before the section table ends (data at 512, table to
+536-696), so the table's last entries lie in that section's data. None benign.
+
+**Each operation, on the 777 such files in the population** (`plain_layout`): files where a body sum
+falls, under the current cut, no cut with the 18 excluded (d), and a cut at the section table's end
+(a). "Published" is our writer at the smallest raw offset; it refuses the 18.
+
+| Operation | Current | (d) | (a) |
+|---|---|---|---|
+| gap at the published position, 1 x FileAlignment | 663 of 759 | 0 | 0 |
+| gap at the published position, 8 x FileAlignment | 132 | 0 | 0 |
+| our `shf` (past SizeOfHeaders) | 0 | 7 | 0 |
+| `ext` (40 files accepted) | 0 | 17 | 0 |
+| `sec`, before or after the overlay | 0 | 0 | 0 |
+
+Under (d) every fall is on the 18 (pointer writes inside the section's data). Under (a) nothing
+falls, the 18 included: a new section header fits only before the first data, so the cut never
+moves. Under the current cut, with gaps of 1, 2, 4 and 8 x FileAlignment, the features that fall
+are all 256 body byte-entropy sums and nothing else: widening the table instead (option (c)) would
+make them two-sided.
+
+**Detection with (a)** (the pilot's full-level detector: `with` constraints, 300,000 training
+files, LightGBM as above, 16 threads; thresholds on validation). (a) changes the body sums of 10,196
+training, 5,302 validation and 5,522 test rows; recomputing the current sums reproduced the store
+exactly. "Affected" is the 4,945 test malware among them.
+
+| Detector | AUC | 1% FPR | affected | 0.1% FPR | affected |
+|---|---|---|---|---|---|
+| current, seed 0 | 0.99371 | 89.57 | 94.16 | 69.80 | 70.68 |
+| (a), seed 0 | 0.99368 | 89.61 | 94.26 | 69.60 | 71.83 |
+| current, seed 1 | 0.99370 | 89.48 | 93.85 | 70.44 | 70.96 |
+| (a), seed 1 | 0.99368 | 89.55 | 93.97 | 69.07 | 69.87 |
+
+No cost at 1%. At 0.1%, (a) is lower on both seeds while the affected malware are detected as well
+as before: the threshold, set by 126 benign files, rose on both seeds. Two seeds do not separate
+this from noise; the user left it to the scale-up. The current seed 0 does not reproduce the
+earlier run's AUC (0.99388); both detectors here share every setting.
+
+Scripts and data: `artifacts/experiments/content-shift-2026-12-20/` (workstation; `scripts/clip.py`
+holds the layouts and the published writer; `store-a/`, 12 GB, is the (a) store and can go).

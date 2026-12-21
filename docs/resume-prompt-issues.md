@@ -31,52 +31,53 @@ to check each fix.
 
 ## Unit 1: the holes
 
-### 1. The content-shift hole (an operation we claim, at a position we never tested)
+### 1 and 3. Fix the content-shift hole and widen the insertion (next; decision 31, chosen)
 
-*What happens.* "Insert a gap before the first section" moves the sections' data by a gap.
-secml-malware's content shift, and GAMMA's shift, insert it where section content starts: the
-smallest non-zero raw offset, our patch of upstream issue 14. Our writer (`catalogue.write_gap`,
-through `first_section_data`) takes the first section data at or past SizeOfHeaders. The two differ
-on files whose section data starts below SizeOfHeaders: 24 of 327 audit malware, 21 of them
-complete, UPX-packed files among them. There the published gap moves section bytes across
-SizeOfHeaders, where `sums.body_layout` clips the body regions. The byte-entropy windows are then
-tiled again, and up to 84 byte-entropy sums fall: 36 runs on 18 files. Scores fell by at most
-0.0006, and nothing evaded.
+*The hole.* On files whose section data starts below SizeOfHeaders (UPX-like: 6.7% of malware),
+secml-malware and GAMMA insert their gap at that data. The body regions are cut at SizeOfHeaders,
+so the section's bytes move across the cut and body sums fall: 663 of 759 such pilot files with a
+gap of one FileAlignment. Our writer (`write_gap` through `first_section_data`) inserts past
+SizeOfHeaders and never saw it. Measurements and the options not chosen: decision 31 and
+`docs/evidence/mab-actions.md`, "The content-shift hole, measured".
 
-*Options to put to the user* (none is decided):
-- (a) Our writer inserts where the published attacks do, and the body is clipped at the section
-  table's end instead of SizeOfHeaders. Tested as `secF`: no violation remains. But it changes the
-  sums, so the feature store, every table and every detector built from them change, and the
-  cost breakdown (job 1464140) becomes obsolete.
-- (b) A population rule excluding these files: about 6% of the covered malware (21 of 327).
-- (c) Our writer at the published position only, letting the derived table widen. The byte-entropy
-  sums would probably become two-sided under shifts, and every detector at that level or above
-  would lose them.
+*The fix, option (a).* Yuste et al. (Computers & Security 2022) insert before later sections too,
+so both items go in one change:
+- `sums.body_layout`: cut section data at the section table's end (`section_table_end`) instead of
+  SizeOfHeaders. The gaps and the overlay still start at SizeOfHeaders. Section regions are then
+  located through what sets the table's end (e_lfanew, SizeOfOptionalHeader, NumberOfSections)
+  and the section table; drop the docstring's note on the DOS-extension exception.
+- The catalogue declares the body items kept under the operations that write those fields (`sec`,
+  `imp`, `ext`; see how they are kept now for SizeOfHeaders). Justified by the measurement: a new
+  section header fits only before the first data, so the cut never moves.
+- `write_gap` (`shf`): insert at the smallest raw offset of a section with data, as the published
+  attacks do, or before any later section; refuse a position inside the section table. Update its
+  predictor, the declared changes, `gap_inside_section` and `first_section_data`.
+- Tests: rewrite `test_within_file_and_out_of_headers` (tests/test_ember2024_sums.py); add a
+  UPX-like file at the published position and a gap before a later section.
 
-*Before proposing:* find what the SizeOfHeaders clip is there for, and what else depends on it. The
-`body_layout` docstring names the DOS extension, which raises SizeOfHeaders; also check header
-growth, the clauses `gap_inside_section` and `section_in_headers`, and whether the table's
-derivation (`regions`) assumes the clip. Then confirm with `edits.py` and the catalogue check.
+*Checks, each with its expected outcome:* the unit tests pass; `edits.py` on the audit malware
+finds no violation from content_shift or gamma_shift; the derived table is unchanged; the
+catalogue check passes on the affected files of the evaluation set (about 4%: run it locally on
+that subset); `pipeline/setup/identity_check.sh` differs only in the 687 body columns, and only on
+files whose section data starts below SizeOfHeaders. The test script in
+`artifacts/experiments/content-shift-2026-12-20/scripts/clip.py` (`layout_a`, `write_gap_pub`)
+is the reference for the layout and the writer.
+
+*The scale-up store (approved):* recompute the 687 body columns for the affected rows only, in a
+new `pipeline/2-features` step that checks every other row is unchanged (the pilot's 832,247 rows
+took 4 minutes on 16 CPUs: `scripts/recompute.py`). The manuscript's operation row changes
+("before the first section"), and Yuste et al. join its citation.
 
 ### 2. The format exploit's bug
 
 `docs/upstream-issues.md` §16. The attack overwrites 122 to 250 bytes of the first section, which
 held the entry point on every file checked, so its outputs are probably broken programs. Patch it in
 `third_party/secml_malware` as a `# PATCH (ProvExp)` commit (the fix is `format_exploit_fixed` in
-`edits.py`), and update `third_party/README.md`. After the fix it breaks the table only where
-content shift does (item 1). List every result that used the faulty attack: Table 3's toolkit
-numbers, the leave-one-out table (`_j3_attacks.tex`), and the material of PV, ERDALT and
-adversarial retraining. The Table 3 rerun replaces them; say so in that plan.
-
-### 3. A gap before any section (widening the insertion)
-
-Yuste et al. (Computers & Security 2022; github.com/JavierYuste/Optimization-of-code-caves-in-
-malware-binaries-to-evade-Machine-Learning-detectors) insert gaps between sections and raise the
-later sections' pointers. Tested as `GAP-mid` (one gap of FileAlignment before a later section):
-no violation on 293 files. Widen `shf` so that it may insert before any section: the writer, its
-predictor, the declared changes, tests, the catalogue check, then the table derived again. The table
-should not change; check that. Fit it in with item 1, since both touch `write_gap`. The manuscript's
-operation row changes ("before the first section"), and Yuste et al. join its citation.
+`edits.py`), and update `third_party/README.md`. After the fix it broke the table only where
+content shift did, so with items 1 and 3 done it should break nothing: check. List every result
+that used the faulty attack: Table 3's toolkit numbers, the leave-one-out table (`_j3_attacks.tex`),
+and the material of PV, ERDALT and adversarial retraining. The Table 3 rerun replaces them; say so
+in that plan.
 
 ### 4. The rest of the search for holes
 
@@ -91,7 +92,9 @@ operation row changes ("before the first section"), and Yuste et al. join its ci
   program may use them).
 
 **Then** derive the table again if anything changed, run the catalogue and closure checks, and tell
-the user whether anything bears on decision 30.
+the user whether anything bears on decision 30. One thing already does: decision 30 (b) turned
+down redefining the body sums partly because it "would change every table". Decision 31 changes
+every table anyway; the other reason (no saving without a recognizer of debug records) stands.
 
 ## Unit 2: the new threat model (after unit 1 and the user's go-ahead)
 
@@ -119,9 +122,10 @@ zeros it saves nothing, and that recognizer must be bounded by the record's own 
 
 ## Machines
 
-Do not touch tigris's checkout until jobs 1464139 and 1464140 are done. If option (a) of item 1 is
-chosen, the breakdown (1464140) becomes obsolete: tell the user before relying on it, and before any
-`scancel`.
+Do not touch tigris's checkout until jobs 1464139 and 1464140 are done; check them before any
+push. Decision 31 makes the breakdown (1464140) obsolete for Table 3, whose rerun replaces it:
+tell the user before relying on it, and before any `scancel`. Items 1 and 3 need nothing on tigris
+until the rerun. `artifacts/experiments/content-shift-2026-12-20/store-a/` (12 GB) can go.
 
 ## What each session should leave
 

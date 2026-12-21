@@ -570,3 +570,19 @@ task touches one of them; do not read it every session.
     bug (`docs/upstream-issues.md` §16), and the gap before any section (Yuste et al.), which joins
     the insertion operation. Then build the new threat model. Plan:
     `docs/resume-prompt-issues.md`.
+
+31. **The content-shift hole: section data is cut at the section table's end, and the insertion
+    goes where the published attacks put it (user, 2026-12-21; option (a)).** On files whose
+    section data starts below SizeOfHeaders (6.7% of the pilot's malware, 0.5% of its benign
+    files; UPX-like), secml-malware and GAMMA insert their gap at that data, below the cut at
+    SizeOfHeaders, and the body sums fall (663 of 759 such files, one FileAlignment gap). The fix:
+    `body_layout` cuts section data at the section table's end instead of SizeOfHeaders (the gaps
+    and the overlay still start at SizeOfHeaders), and `write_gap` inserts at the smallest raw
+    offset, refusing a position inside the section table. No body sum then falls under any
+    operation, on any of the 777 files. Not chosen: (d) no cut, excluding the files whose data
+    starts inside the section table (18 malware, 0.16%: the same features elsewhere, fewer files
+    covered); (b) excluding every such file (6.7% of malware); (c) widening the table instead (all
+    256 body byte-entropy sums two-sided from `shf` up). The criterion is the detectors' efficacy,
+    not the work: every table and detector is rerun anyway. Pilot (two seeds): no cost at 1% FPR;
+    0.2 and 1.4 points lower at 0.1%, within what one setting moves between seeds (0.6); the
+    scale-up decides. Evidence: `docs/evidence/mab-actions.md`, "The content-shift hole, measured".
