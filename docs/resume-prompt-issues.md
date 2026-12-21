@@ -37,9 +37,11 @@ The content-shift fix, the gap before any section, and the format exploit's patc
 `docs/evidence/mab-actions.md`, "The content-shift fix, checked". Decision 31 records one
 refinement and one refusal that the user has not reviewed yet.
 
-**Left, needs the user's go-ahead:** update the scale-up store in place, about 20 minutes on 16
-CPUs. The checks passed on 8 shards. It saves the old values, but the current detectors were trained
-on the old ones:
+**The scale-up store waits (user, 2026-12-21)** until the issues are closed, so that it is updated
+once: after item 4, and before unit 2's detector is trained (its step 2), on each machine that
+trains. About 20 minutes on 16 CPUs; the checks passed on 8 shards. The step compares the old body
+regions with the package's, so it also covers a later change to the regions, but not one to how
+they are counted. Until then the store holds the old body sums: train nothing on it.
 
     APPLY=1 pipeline/2-features/recut-body/run.sh
 

@@ -32,7 +32,7 @@ Undecided: `docs/resume-prompt-pivot.md`.
 
 ## Waiting on the user
 
-- The store's body-sum update (`2-features/recut-body`); a look at decision 31's refinement.
+- A look at decision 31's refinement. (The store's update waits for the issues to close.)
 - Decision 30, once unit 1 is done (decision 31 weakens one of its reasons); then the rerun's
   plan.
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
