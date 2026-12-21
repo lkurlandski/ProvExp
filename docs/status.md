@@ -15,8 +15,7 @@ that; the stores and detectors predate the fix. Its format-exploit runs used a f
 attack (`docs/upstream-issues.md` §16, now patched).
 
 **Which files the guarantee covers: closed (decision 27).** Complete files (about 80% of the test
-malware) and incomplete ones (about 7% more, weaker evidence); one detector serves both. Which
-group holds the files with a dropped table is open (below).
+malware) and incomplete ones (about 7% more, weaker evidence); one detector serves both.
 
 **Theory.** Size bounds: `docs/evidence/theory-analysis.md`, part H; not in
 the manuscript.
@@ -25,10 +24,10 @@ the manuscript.
 
 The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. Trees keep 64 leaves.
 - On tigris: seed runs and cost breakdown (jobs 1464139, 1464140); leave that checkout alone.
-  Decision 31 changes the body sums, so the breakdown is obsolete for Table 3.
+  Decision 31 makes the breakdown obsolete for Table 3.
 - **First: `docs/resume-prompt-issues.md`.** The user's answer on the dropped tables, the stores and
   the paper under the parser fix, then a fifth review.
-- Then the hierarchy of edits, in its own session, and the rest of that work.
+- Then the hierarchy of edits, in its own session.
 - Then the Table 3 rerun's plan (A3). Nothing to tigris before.
 
 Undecided: `docs/resume-prompt-pivot.md`.
