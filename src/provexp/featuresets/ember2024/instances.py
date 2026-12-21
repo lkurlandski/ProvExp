@@ -177,10 +177,11 @@ def _padded_instances(z: bytes, pe: pefile.PE, table: ItemTable, rng: np.random.
         out.append(("ext", label, insert_gap(z, True, gap), None, declared_gap(True, gap)))
     for label, gap in gaps:
         out.append(("shf", label, insert_gap(z, False, gap), None, declared_gap(False, gap)))
-    # shf before a later section's data, the second to start.
-    for at in section_data_starts(pe)[1:2]:
+    # shf before a later section's data: the second to start, and the last.
+    later = section_data_starts(pe)[1:]
+    for where, at in [("random_later", later[0]), ("random_last", later[-1])][: min(len(later), 2)]:
         gap = gaps[1][1]
-        out.append(("shf", "random_later", insert_gap(z, False, gap, at), None, declared_gap(False, gap, at)))
+        out.append(("shf", where, insert_gap(z, False, gap, at), None, declared_gap(False, gap, at)))
 
     # hgr: the same gaps, where the headers end (SizeOfHeaders rises).
     def declared_growth(gap: bytes) -> Declared:

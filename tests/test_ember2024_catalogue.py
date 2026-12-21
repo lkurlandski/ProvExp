@@ -27,8 +27,7 @@ from provexp.featuresets.ember2024.catalogue import file_region_changes
 from provexp.featuresets.ember2024.catalogue import plain_layout
 from provexp.featuresets.ember2024.catalogue import predict_add_imports
 from provexp.featuresets.ember2024.catalogue import predict_add_section
-from provexp.featuresets.ember2024.catalogue import gap_breaks_program
-from provexp.featuresets.ember2024.catalogue import gap_inside_section
+from provexp.featuresets.ember2024.catalogue import gap_splits_data
 from provexp.featuresets.ember2024.catalogue import headers_reach
 from provexp.featuresets.ember2024.catalogue import misaligned_data
 from provexp.featuresets.ember2024.catalogue import overlay_inside_run
@@ -125,25 +124,33 @@ class TestPlainLayout:
         end = pe.DOS_HEADER.e_lfanew + 24 + pe.FILE_HEADER.SizeOfOptionalHeader + 40 * pe.FILE_HEADER.NumberOfSections
         assert not plain_layout(_pe(_put(sample, lo, end - 8)))
 
-    def test_gap_inside_section(self, sample: bytes) -> None:
+    def test_gap_splits_data(self, sample: bytes) -> None:
         pe = _pe(sample)
         starts = section_data_starts(pe)
         first = next((s for s in pe.sections if s.SizeOfRawData and s.PointerToRawData == starts[0]), None) if starts else None
-        if first is None or len(starts) < 2 or gap_breaks_program(pe, starts[0]):
+        if first is None or len(starts) < 2 or gap_splits_data(pe, starts[0]):
             pytest.skip("Needs two sections with data, past the section table.")
-        assert not gap_inside_section(pe)
-        # The first section's raw data now runs into the second's.
+        # The first section's raw data now runs into the second's, mapped there or as slack: no gap goes between.
         inside = _put(sample, first.get_file_offset() + 16, starts[1] + 0x200 - starts[0])
         gap = b"\x00" * (pe.OPTIONAL_HEADER.FileAlignment or 0x200)
-        # Mapped there: a gap before the second breaks the program, so no writer makes it, and the file stays.
-        mapped = _put(inside, first.get_file_offset() + 8, starts[1] + 0x200 - starts[0])
-        assert gap_breaks_program(_pe(mapped), starts[1])
-        assert not gap_inside_section(_pe(mapped))
-        assert write_gap(mapped, False, gap, starts[1]) is None
-        # In its slack: the gap is harmless to the program but moves the first section's bytes, so the file is out.
-        slack = _put(inside, first.get_file_offset() + 8, starts[1] - starts[0])
-        assert gap_inside_section(_pe(slack))
-        assert not plain_layout(_pe(slack), image=True)
+        for vsize in (starts[1] + 0x200 - starts[0], starts[1] - starts[0]):
+            z = _put(inside, first.get_file_offset() + 8, vsize)
+            assert gap_splits_data(_pe(z), starts[1])
+            assert write_gap(z, False, gap, starts[1]) is None
+
+    def test_added_section_in_cut_slack(self, sample: bytes, extractor: PEFeatureExtractor) -> None:
+        # A file cut inside the slack its last section declares: an added section lands in that slack, and stays in.
+        pe = _pe(sample)
+        last = max(pe.sections, key=lambda s: s.PointerToRawData + s.SizeOfRawData)
+        if last.SizeOfRawData < 512 or last.PointerToRawData + last.SizeOfRawData > len(sample):
+            pytest.skip("Needs a last section with data.")
+        z = _put(sample, last.get_file_offset() + 16, len(sample) + 0x100000 - last.PointerToRawData)
+        z = _put(z, last.get_file_offset() + 8, 16)
+        if not plain_layout(_pe(z), image=True):
+            pytest.skip("Outside the population.")
+        for aligned in (True, False):
+            new = written_add_section(z, b".pvu", b"\x02" * 700, DATA_CHARACTERISTICS, False, aligned=aligned)
+            assert new is None or plain_layout(_pe(new), image=True)
 
     def test_gap_positions(self, sample: bytes) -> None:
         pe = _pe(sample)
@@ -155,7 +162,7 @@ class TestPlainLayout:
         for before in [None, *starts]:
             at = starts[0] if before is None else before
             written = write_gap(sample, False, b"\xcc" * fa, before)
-            if gap_breaks_program(pe, at):
+            if gap_splits_data(pe, at):
                 assert written is None
                 continue
             assert written is not None and written.layout == {"at": at, "shift": fa}
@@ -188,10 +195,9 @@ class TestPlainLayout:
         edited = _put(sample, lo, 720)
         assert misaligned_data(_pe(edited))
         assert not plain_layout(_pe(edited), image=True)
-        # A section that starts unaligned stays, and no gap goes right before it: the loader maps it from earlier.
+        # A section that starts unaligned stays.
         z = _put(sample, s.get_file_offset() + 20, s.PointerToRawData + 10)
         assert not misaligned_data(_pe(z))
-        assert gap_breaks_program(_pe(z), s.PointerToRawData + 10)
 
     def test_unaligned_section(self, sample: bytes, extractor: PEFeatureExtractor) -> None:
         pe = _pe(sample)
@@ -205,7 +211,9 @@ class TestPlainLayout:
         edited = pefile.PE(data=new)
         assert edited.sections[-1].PointerToRawData == len(z)
         assert plain_layout(edited, image=True)
-        assert write_gap(new, False, b"\x00" * (pe.OPTIONAL_HEADER.FileAlignment or 0x200), len(z)) is None
+        # A gap right before it: the program does not use the added section, so the edit works.
+        gap = write_gap(new, False, b"\x00" * (pe.OPTIONAL_HEADER.FileAlignment or 0x200), len(z))
+        assert (gap is None) == gap_splits_data(edited, len(z))
         with pytest.raises(ValueError, match="aligned section"):
             write_section(z, b".pvu", b"", 0, False, content_at_rva=lambda rva: content, aligned=False)
 

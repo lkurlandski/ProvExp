@@ -102,13 +102,13 @@ def body_layout(bytez: bytes, pe: Optional[pefile.PE]) -> list[BodyRegion]:
     The body regions of a file, in section order followed by the unclaimed runs; empty if the file did not parse.
 
     Each section contributes the data `get_entropy` reads (`section_data_range`), cut at its virtual size (when
-    nonzero) and clipped to start where the section table ends (never past SizeOfHeaders). Each maximal run of bytes
+    nonzero), from where the section declares it and past the end of the section table (at most SizeOfHeaders). Each maximal run of bytes
     past the headers that no section's raw data claims (the gaps between sections and the overlay alike) is a region of
     its own; for this the headers end at SizeOfHeaders, or where the first section's data starts if that comes first.
     Regions are not merged: two sections whose raw data overlap are both counted, so that adding a region never changes
-    how an existing one is read. For the same reason a section claims its data from where it declares it, although it is
-    read from that offset rounded down to 512 (as the loader maps it): one that starts unaligned, right after the
-    overlay, shares up to 511 bytes with it, which both count, instead of taking them (decision 32).
+    how an existing one is read. The parser and the loader read a section from its declared start rounded down to 512.
+    Its body data starts at the declared start instead: the bytes before it belong to whatever precedes the section, and
+    an insertion or a new section header there would change them (decision 32).
 
     Every region is located through the section table (`section_locating`) and SizeOfHeaders. Unlike pefile's overlay
     rule, the unclaimed runs do not depend on the data directories: a section added after the overlay turns it into a
@@ -135,7 +135,7 @@ def body_layout(bytez: bytes, pe: Optional[pefile.PE]) -> list[BodyRegion]:
         if section.Misc_VirtualSize > 0:
             hi = min(hi, lo + section.Misc_VirtualSize)
         past = ((n, hi),) if hi > n else ()
-        lo, hi = max(lo, table_end), min(hi, n)
+        lo, hi = max(int(section.PointerToRawData), table_end), min(hi, n)
         if hi > lo:
             regions.append(BodyRegion((lo, hi), located + past, bool(past)))
     at = min([headers] + [max(lo, table_end) for lo, _ in claimed])

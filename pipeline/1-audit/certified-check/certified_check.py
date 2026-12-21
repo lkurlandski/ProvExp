@@ -66,7 +66,7 @@ SIGNS = {"both": "+-", "up": "+", "down": "-", "fixed": ""}
 KEEP = {
     ("app", "printable_64"), ("sec", "data_random"), ("sec", "data_random_before_overlay"),
     ("imp", "new_library"), ("imp", "new_library_before_overlay"), ("ext", "random"),
-    ("shf", "random"), ("shf", "random_later"), ("hgr", "random"), ("slk", "random"), ("dos", "random"), ("hdr", "max"),
+    ("shf", "random"), ("shf", "random_later"), ("shf", "random_last"), ("hgr", "random"), ("slk", "random"), ("dos", "random"), ("hdr", "max"),
     ("chk", "max"), ("ren", "empty"), ("rdb", "zero_entry"), ("rsg", "zero_entry"),
     ("ent", "cert_past_end"), ("ent", "debug_into_overlay"), ("img", "up_max"),
 }

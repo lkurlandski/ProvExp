@@ -2,8 +2,10 @@
 Bring a sums store made before decisions 31 and 32 up to date, in place: recompute the body columns (`body_histogram`,
 `body_byteentropy`, `body_strings`) of the files whose body regions the decisions moved (`sums.body_layout`). Those are
 files whose section data starts below SizeOfHeaders (UPX's output): it used to be cut at SizeOfHeaders, and is now cut
-where the section table ends (31). And files with a section that starts at no multiple of 512, which now claims its data
-from there and not from the multiple below (32).
+where the section table ends (31). And files with a section that starts at no multiple of 512, which now claims and
+counts its data from there and not from the multiple below (32).
+
+A store that already had the first version of this update (`EARLIER_PATCH`) is compared with that version's layout.
 
 Every file of the store is read, and each row is checked:
     - its body regions under the old layout (kept here) and the package's. Where they are equal the body sums are too, so
@@ -12,8 +14,8 @@ Every file of the store is read, and each row is checked:
       the update.
 A mismatch stops the step before anything is written. Without `--apply`, nothing is written.
 
-Outputs: the changed rows of `{split}/X.npy`; `{store}/patches/body_recut.parquet` (split, row, name, label) and
-`body_recut.old.npy`, the rows' previous body columns in the same order, so the patch can be undone; an entry under
+Outputs: the changed rows of `{split}/X.npy`; `{store}/patches/body_declared_start.parquet` (split, row, name, label) and
+`body_declared_start.old.npy`, the rows' previous body columns in the same order, so the patch can be undone; an entry under
 `patches` in the manifest.
 
 Usage:
@@ -49,13 +51,15 @@ from provexp.data.tabular import MANIFEST_FILE
 from provexp.data.tabular import META_FILE
 from provexp.featuresets.ember2024 import sums as sums_module
 from provexp.featuresets.ember2024.features import section_data_range
+from provexp.featuresets.ember2024.features import section_table_end
 from provexp.featuresets.ember2024.sums import SumsFeatureExtractor
 from provexp.featuresets.ember2024.sums import body_regions
 from provexp.items import Range
 
-__all__ = ["main", "old_body_regions"]
+__all__ = ["earlier_body_regions", "main", "old_body_regions"]
 
-PATCH = "body_recut"
+PATCH = "body_declared_start"
+EARLIER_PATCH = "body_recut"  # the update for decisions 31 and 32 as first implemented (2026-12-21)
 BODY_GROUPS = ("body_histogram", "body_byteentropy", "body_strings")
 
 _EXTRACTOR: Optional[SumsFeatureExtractor] = None
@@ -91,6 +95,32 @@ def old_body_regions(bytez: bytes, pe: pefile.PE) -> list[Range]:
     return regions
 
 
+def earlier_body_regions(bytez: bytes, pe: pefile.PE) -> list[Range]:
+    """The body regions after `EARLIER_PATCH`: an unaligned section's data counted from the multiple of 512 below it."""
+    n = len(bytez)
+    headers = min(int(pe.OPTIONAL_HEADER.SizeOfHeaders), n)
+    table_end = min(section_table_end(pe), headers)
+    regions: list[Range] = []
+    claimed: list[Range] = []
+    for section in pe.sections:
+        lo, hi = section_data_range(section)
+        if hi > lo:
+            claimed.append((int(section.PointerToRawData), int(section.PointerToRawData + section.SizeOfRawData)))
+        if section.Misc_VirtualSize > 0:
+            hi = min(hi, lo + section.Misc_VirtualSize)
+        lo, hi = max(lo, table_end), min(hi, n)
+        if hi > lo:
+            regions.append((lo, hi))
+    at = min([headers] + [max(lo, table_end) for lo, _ in claimed])
+    for lo, hi in sorted(claimed) + [(n, n)]:
+        if lo > at:
+            regions.append((at, min(lo, n)))
+        at = max(at, hi)
+        if at >= n:
+            break
+    return regions
+
+
 def _init_worker() -> None:
     global _EXTRACTOR
     _EXTRACTOR = SumsFeatureExtractor()
@@ -99,17 +129,18 @@ def _init_worker() -> None:
     warnings.filterwarnings("ignore")
 
 
-def _check_shard(task: tuple[Path, Path, int, list[tuple[int, int, str, str]], np.ndarray, int]) -> dict[str, Any]:
+def _check_shard(task: tuple[Path, Path, int, list[tuple[int, int, str, str]], np.ndarray, int, bool]) -> dict[str, Any]:
     """
     One shard: the rows whose body regions moved, with their new body columns, and the rows that fail a check.
 
     Args:
         task: The split's SimpleDB and store directory, the shard, its rows (position, row, name, status), the body
-            columns, and `--sample`.
+            columns, `--sample`, and whether the store already has `EARLIER_PATCH`.
     """
     if _EXTRACTOR is None:
         raise RuntimeError("The worker was not initialized.")
-    dbdir, store, shard, listed, body, sample = task
+    dbdir, store, shard, listed, body, sample, patched = task
+    before = earlier_body_regions if patched else old_body_regions
     X = np.load(store / FEATURES_FILE, mmap_mode="r")
     rows = {position: (row, name, status) for position, row, name, status in listed}
     out: dict[str, Any] = {"rows": [], "body": [], "bad": [], "files": 0, "unparsed": 0, "sampled": 0}
@@ -126,7 +157,7 @@ def _check_shard(task: tuple[Path, Path, int, list[tuple[int, int, str, str]], n
         except (pefile.PEFormatError, AttributeError):
             out["unparsed"] += 1  # no body regions, before or after
             continue
-        moved = old_body_regions(data, pe) != body_regions(data, pe)
+        moved = before(data, pe) != body_regions(data, pe)
         sampled = int(hashlib.sha256(name.encode()).hexdigest()[:8], 16) % sample == 0
         if not moved and not sampled:
             continue
@@ -198,6 +229,7 @@ def main() -> None:
         raise RuntimeError(f"{args.store} does not hold the sums extractor's features.")
     if any(p["name"] == PATCH for p in manifest.get("patches", [])):
         raise RuntimeError(f"{args.store} already has the patch {PATCH!r}.")
+    patched = any(p["name"] == EARLIER_PATCH for p in manifest.get("patches", []))
     body = np.array([j for j, n in enumerate(names) if n.split(":", 1)[0] in BODY_GROUPS])
 
     t0 = time.perf_counter()
@@ -207,7 +239,7 @@ def main() -> None:
     with mp.get_context("forkserver").Pool(args.num_workers, initializer=_init_worker) as pool:
         for split in args.splits:
             meta = pl.read_parquet(args.store / split / META_FILE).sort("shard", "position")
-            tasks = [(args.db / split, args.store / split, int(shard), list(g.select("position", "row", "name", "status").iter_rows()), body, args.sample)
+            tasks = [(args.db / split, args.store / split, int(shard), list(g.select("position", "row", "name", "status").iter_rows()), body, args.sample, patched)
                      for (shard,), g in meta.group_by("shard", maintain_order=True)][: args.max_shards]
             print(f"{split}: {len(tasks)} shards, {args.num_workers} workers", flush=True)
             results = []

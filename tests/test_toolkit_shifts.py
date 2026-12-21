@@ -17,7 +17,7 @@ from provexp.attacks.lief_check import dos_header_extensible
 from provexp.attacks.toolkit import _as_bytes
 from provexp.attacks.toolkit import _as_sample
 from provexp.attacks.toolkit import build_attack
-from provexp.featuresets.ember2024.catalogue import gap_breaks_program
+from provexp.featuresets.ember2024.catalogue import gap_splits_data
 from provexp.featuresets.ember2024.catalogue import section_data_starts
 
 ROOT = Path(__file__).parent.parent
@@ -32,7 +32,7 @@ def sample(request: pytest.FixtureRequest) -> bytes:
     except pefile.PEFormatError:
         pytest.skip("pefile cannot parse this file.")
     starts = section_data_starts(pe)
-    if not starts or gap_breaks_program(pe, starts[0]) or not dos_header_extensible(data):
+    if not starts or gap_splits_data(pe, starts[0]) or not dos_header_extensible(data):
         pytest.skip("Needs section data past the section table, and a DOS header that can be extended.")
     return data
 

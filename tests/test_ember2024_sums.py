@@ -239,6 +239,10 @@ class TestBodyRegions:
         gap = insert_gap(longer, False, fill[1][:512] * ((pe.OPTIONAL_HEADER.FileAlignment or 512) // 512))
         if gap is not None:
             assert np.all(_body_sums(gap) >= _body_sums(longer))
+        # Right before the unaligned section, whose first 512-byte block then holds the gap's last bytes.
+        before_it = insert_gap(added, False, b"\x00" * (pe.OPTIONAL_HEADER.FileAlignment or 512), len(data))
+        if before_it is not None:
+            assert np.all(_body_sums(before_it) >= _body_sums(added))
 
 
 ################################################################################

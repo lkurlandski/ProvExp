@@ -73,8 +73,7 @@ __all__ = [
     "declared_changes",
     "section_table_end",
     "section_data_starts",
-    "gap_breaks_program",
-    "gap_inside_section",
+    "gap_splits_data",
     "section_table_cut",
     "misaligned_data",
     "overlay_inside_run",
@@ -580,26 +579,15 @@ def section_data_starts(pe: pefile.PE) -> list[int]:
     return sorted({int(s.PointerToRawData) for s in pe.sections if s.SizeOfRawData and s.PointerToRawData})
 
 
-def gap_breaks_program(pe: pefile.PE, at: int) -> bool:
+def gap_splits_data(pe: pefile.PE, at: int) -> bool:
     """
-    True if a gap inserted at `at` would break the program, so that no working attack makes the edit: it splits the
-    section table, or puts its bytes into data the loader maps for a section that starts earlier. Also where the data of
-    a section starts unaligned at `at`: the loader maps it from `at` rounded down to 512, so the section's first mapped
-    bytes would be the gap's last ones.
+    True if a gap inserted at `at` would split the section table or the raw data another section declares, its slack
+    included. `shf` leaves these positions out. In data the loader maps, the gap would change what the program loads. In
+    slack it may not, but the bytes it pushes out of the section would join a run that no section claims.
     """
-    if at < section_table_end(pe) or at % SECTOR:
+    if at < section_table_end(pe):
         return True
-    return any(s.PointerToRawData < at < s.PointerToRawData + _mapped(s) for s in pe.sections if s.SizeOfRawData)
-
-
-def gap_inside_section(pe: pefile.PE) -> bool:
-    """
-    True if a gap that `shf` inserts would land inside a section's data, as the extractor reads it, without breaking the
-    program (`gap_breaks_program`): a section whose data starts in the slack of another. The gap then pushes the outer
-    section's own bytes out of it.
-    """
-    data = [section_data_range(s) for s in pe.sections if s.SizeOfRawData]
-    return any(lo < at < hi for at in section_data_starts(pe) if not gap_breaks_program(pe, at) for lo, hi in data)
+    return any(s.PointerToRawData < at < s.PointerToRawData + s.SizeOfRawData for s in pe.sections if s.SizeOfRawData)
 
 
 def section_table_cut(pe: pefile.PE) -> bool:
@@ -617,7 +605,8 @@ def misaligned_data(pe: pefile.PE) -> bool:
     """
     True if FileAlignment, which the insertions follow, is no multiple of 512. The parser (as the loader) rounds a
     section's start down to one, so a gap of another size moves a section by another amount than the bytes read from it.
-    A section that starts unaligned is no obstacle: MAB-Malware adds such sections (decision 32).
+    A section that starts unaligned is no obstacle: MAB-Malware adds such sections (decision 32). The parser reads its
+    entropy from the multiple of 512 below its start, but its body sums count from the start itself (`sums.body_layout`).
     """
     return bool((pe.OPTIONAL_HEADER.FileAlignment or SECTOR) % SECTOR)
 
@@ -741,8 +730,6 @@ def plain_layout(pe: pefile.PE, image: bool = False) -> bool:
         - the section table ends within SizeOfHeaders (otherwise the table runs into the body, which the sums
           re-encoding counts, and the insertions' pointer updates write body bytes: two files of the 2,000 in the
           catalogue check, with hundreds of sections; session 102);
-        - no gap inserted before a section's data lands inside another section without breaking the program
-          (`gap_inside_section`; otherwise the gap pushes that section's bytes out of it, and body counts fall);
         - every declared section is read (`section_table_cut`; 7 of the 174,510 certified files of the fill population,
           2026-12-16, all incomplete);
         - FileAlignment is a multiple of 512 (`misaligned_data`);
@@ -770,7 +757,7 @@ def plain_layout(pe: pefile.PE, image: bool = False) -> bool:
     e_lfanew = pe.DOS_HEADER.e_lfanew
     if e_lfanew < DOS_HEADER_SIZE or any(s.SizeOfRawData and section_data_range(s)[0] < e_lfanew for s in sections):
         return False
-    if section_table_end(pe) > oh.SizeOfHeaders or gap_inside_section(pe):
+    if section_table_end(pe) > oh.SizeOfHeaders:
         return False
     if section_table_cut(pe) or misaligned_data(pe):
         return False
@@ -1071,8 +1058,8 @@ def write_gap(z: bytes, at_pe_header: bool, gap: bytes, before: Optional[int] = 
 
     Returns:
         The written operation (layout: at, shift), or None if the gap is not a multiple of FileAlignment, the headers
-        would outgrow the first section, no section has data, the gap would break the program (`gap_breaks_program`),
-        or the image is low-alignment (mapped flat: raw data cannot move off its virtual address).
+        would outgrow the first section, no section has data, the gap would split the section table or another section's
+        data (`gap_splits_data`), or the image is low-alignment (mapped flat: raw data cannot move off its virtual address).
     """
     if at_pe_header and before is not None:
         raise ValueError("A gap before the PE header takes no section position.")
@@ -1097,7 +1084,7 @@ def write_gap(z: bytes, at_pe_header: bool, gap: bytes, before: Optional[int] = 
         if not starts:
             return None
         at = starts[0] if before is None else before
-        if gap_breaks_program(pe, at):
+        if gap_splits_data(pe, at):
             return None
 
     # NOTE: on a truncated file a section's data can start past the end; the gap then goes at the end (as the
