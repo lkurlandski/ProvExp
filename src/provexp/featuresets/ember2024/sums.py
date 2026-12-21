@@ -106,7 +106,9 @@ def body_layout(bytez: bytes, pe: Optional[pefile.PE]) -> list[BodyRegion]:
     past the headers that no section's raw data claims (the gaps between sections and the overlay alike) is a region of
     its own; for this the headers end at SizeOfHeaders, or where the first section's data starts if that comes first.
     Regions are not merged: two sections whose raw data overlap are both counted, so that adding a region never changes
-    how an existing one is read.
+    how an existing one is read. For the same reason a section claims its data from where it declares it, although it is
+    read from that offset rounded down to 512 (as the loader maps it): one that starts unaligned, right after the
+    overlay, shares up to 511 bytes with it, which both count, instead of taking them (decision 32).
 
     Every region is located through the section table (`section_locating`) and SizeOfHeaders. Unlike pefile's overlay
     rule, the unclaimed runs do not depend on the data directories: a section added after the overlay turns it into a
@@ -129,7 +131,7 @@ def body_layout(bytez: bytes, pe: Optional[pefile.PE]) -> list[BodyRegion]:
     for section in pe.sections:
         lo, hi = section_data_range(section)
         if hi > lo:
-            claimed.append((lo, hi))
+            claimed.append((int(section.PointerToRawData), int(section.PointerToRawData + section.SizeOfRawData)))
         if section.Misc_VirtualSize > 0:
             hi = min(hi, lo + section.Misc_VirtualSize)
         past = ((n, hi),) if hi > n else ()

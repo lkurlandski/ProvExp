@@ -43,6 +43,7 @@ from provexp.featuresets.ember2024.catalogue import import_table_libraries
 from provexp.featuresets.ember2024.catalogue import section_slots
 from provexp.featuresets.ember2024.catalogue import section_data_starts
 from provexp.featuresets.ember2024.catalogue import section_table_end
+from provexp.featuresets.ember2024.catalogue import regions
 from provexp.featuresets.ember2024.catalogue import write_gap
 from provexp.featuresets.ember2024.catalogue import write_header_growth
 from provexp.featuresets.ember2024.catalogue import write_import_libraries
@@ -177,12 +178,51 @@ class TestPlainLayout:
         s = next((s for s in pe.sections if s.SizeOfRawData), None)
         if s is None:
             pytest.skip("No section with raw data.")
-        z = _put(sample, s.get_file_offset() + 20, s.PointerToRawData + 10)
         lo, _ = field_range(pe.OPTIONAL_HEADER, "FileAlignment")
         assert not misaligned_data(pe)
-        for edited in (z, _put(sample, lo, 720)):
-            assert misaligned_data(_pe(edited))
-            assert not plain_layout(_pe(edited), image=True)
+        edited = _put(sample, lo, 720)
+        assert misaligned_data(_pe(edited))
+        assert not plain_layout(_pe(edited), image=True)
+        # A section that starts unaligned stays, and no gap goes right before it: the loader maps it from earlier.
+        z = _put(sample, s.get_file_offset() + 20, s.PointerToRawData + 10)
+        assert not misaligned_data(_pe(z))
+        assert gap_breaks_program(_pe(z), s.PointerToRawData + 10)
+
+    def test_unaligned_section(self, sample: bytes, extractor: PEFeatureExtractor) -> None:
+        pe = _pe(sample)
+        content = bytes(range(256)) * 9
+        z = sample + b"\x01" * (10 - len(sample) % 512 + 512)  # the file ends 10 bytes past a multiple of 512
+        new = written_add_section(z, b".pvu", content, DATA_CHARACTERISTICS, False, aligned=False)
+        if pe.OPTIONAL_HEADER.SectionAlignment < 0x1000 or new_section_slot(pe, z) is None:
+            assert new is None
+            return
+        assert new is not None and new[len(z):].startswith(content)
+        edited = pefile.PE(data=new)
+        assert edited.sections[-1].PointerToRawData == len(z)
+        assert plain_layout(edited, image=True)
+        assert write_gap(new, False, b"\x00" * (pe.OPTIONAL_HEADER.FileAlignment or 0x200), len(z)) is None
+        with pytest.raises(ValueError, match="aligned section"):
+            write_section(z, b".pvu", b"", 0, False, content_at_rva=lambda rva: content, aligned=False)
+
+    def test_slack_before_unaligned_section(self, sample: bytes, extractor: PEFeatureExtractor) -> None:
+        # The last data cut to end 10 bytes past a multiple of 512, all but its first byte slack: the loader maps the
+        # last 10 bytes of that slack for an unaligned section added there.
+        pe = _pe(sample)
+        last = max(pe.sections, key=lambda s: s.PointerToRawData + s.SizeOfRawData)
+        end = last.PointerToRawData + last.SizeOfRawData - 502
+        if last.SizeOfRawData < 1024 or end % 512 != 10 or end > len(sample):
+            pytest.skip("Needs aligned data of 1,024 bytes at the end.")
+        # Zeros in the slack: nothing the parser reads is left there to cut it.
+        z = sample[:last.PointerToRawData + 1] + b"\x00" * (end - last.PointerToRawData - 1)
+        z = _put(_put(z, last.get_file_offset() + 8, 1), last.get_file_offset() + 16, last.SizeOfRawData - 502)
+        new = written_add_section(z, b".pvu", b"\x02" * 700, DATA_CHARACTERISTICS, False, aligned=False)
+        if new is None:
+            pytest.skip("No room for a section.")
+        slack = [hi for _, hi in regions(pefile.PE(data=z), z, extractor.item_table(z))["slk"]]
+        if not slack or max(slack) != end:
+            pytest.skip("The slack does not reach the end of the data.")
+        slack = [hi for lo, hi in regions(pefile.PE(data=new), new, extractor.item_table(new))["slk"] if lo < end]
+        assert max(slack) == end - 10
 
     def test_overlay_inside_run(self, sample: bytes) -> None:
         pe = _pe(sample)
@@ -323,17 +363,21 @@ def _check_exact(extractor: PEFeatureExtractor, p: Optional[Prediction]) -> None
 
 class TestDeclaredOperations:
 
+    @pytest.mark.parametrize("aligned", [True, False])
     @pytest.mark.parametrize("before_overlay", [False, True])
     @pytest.mark.parametrize("name,content,characteristics", [
         (b".pv0", bytes(range(256)) * 16, DATA_CHARACTERISTICS),
         (b"", b"printable text " * 40, 0x60000020),
     ])
     def test_add_section(self, extractor: PEFeatureExtractor, sample: bytes, name: bytes, content: bytes,
-                         characteristics: int, before_overlay: bool) -> None:
+                         characteristics: int, before_overlay: bool, aligned: bool) -> None:
+        # Not a multiple of 512, so that an unaligned section is one.
+        sample += b"\x01" * 77
         table = extractor.item_table(sample)
-        p = predict_add_section(extractor, table, sample, name, content, characteristics, before_overlay)
+        p = predict_add_section(extractor, table, sample, name, content, characteristics, before_overlay, aligned)
+        written = write_section(sample, name, content, characteristics, before_overlay, aligned=aligned)
         if p is not None:
-            assert p.new == write_section(sample, name, content, characteristics, before_overlay).new  # type: ignore[union-attr]
+            assert written is not None and p.new == written.new
         _check_exact(extractor, p)
 
     @pytest.mark.parametrize("library,functions", [(b"pvext.dll", [b"PvOne", b"PvTwo"]), (b"pvempty.dll", [])])

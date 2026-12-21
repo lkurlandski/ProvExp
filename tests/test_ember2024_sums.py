@@ -14,7 +14,9 @@ import numpy as np
 import pefile
 import pytest
 
+from provexp.featuresets.ember2024.catalogue import DATA_CHARACTERISTICS
 from provexp.featuresets.ember2024.catalogue import section_data_starts
+from provexp.featuresets.ember2024.catalogue import written_add_section
 from provexp.featuresets.ember2024.edits import insert_gap
 from provexp.featuresets.ember2024.features import ExportsInfo
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
@@ -208,6 +210,35 @@ class TestBodyRegions:
         lowered = [NAMES[j] for j in body if x_new[j] < x[j]]
         boundary = {"body_strings:regex_" + k for k in ("ipv4_addr", "ipv6_addr", "mac_addr", "email_addr")}
         assert set(lowered) <= boundary
+
+
+    def test_unaligned_section_keeps_body(self, sample: tuple[bytes, np.ndarray]) -> None:
+        """
+        A section that starts where the file ends, unaligned (MAB-Malware's), shares the bytes before it with the
+        overlay and takes none: no body sum falls when it is added, nor under the edits that follow it.
+        """
+        needs_files()
+        rng = np.random.default_rng(0)
+        fill = [rng.integers(0, 256, 3 * 1024 + 7, dtype=np.uint8).tobytes() for _ in range(3)]
+        data = sample[0] + fill[0]
+        pe = _parse(data)
+        if pe is None or pe.OPTIONAL_HEADER.SectionAlignment < 0x1000:
+            pytest.skip("Needs a PE with sections aligned to pages.")
+        data += b"\xff" * ((300 - len(data)) % 512)
+        added = written_add_section(data, b".pvu", fill[1], DATA_CHARACTERISTICS, False, aligned=False)
+        if added is None:
+            pytest.skip("No room for another section header.")
+        assert np.all(_body_sums(added) >= _body_sums(data))
+        longer = added + fill[2]
+        assert np.all(_body_sums(longer) >= _body_sums(added))
+        for before in (False, True):
+            for aligned in (False, True):
+                again = written_add_section(longer, b".pv2", fill[1], DATA_CHARACTERISTICS, before, aligned=aligned)
+                if again is not None:
+                    assert np.all(_body_sums(again) >= _body_sums(longer))
+        gap = insert_gap(longer, False, fill[1][:512] * ((pe.OPTIONAL_HEADER.FileAlignment or 512) // 512))
+        if gap is not None:
+            assert np.all(_body_sums(gap) >= _body_sums(longer))
 
 
 ################################################################################

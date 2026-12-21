@@ -1,8 +1,9 @@
 """
-Bring a sums store made before decision 31 up to date, in place: recompute the body columns (`body_histogram`,
-`body_byteentropy`, `body_strings`) of the files whose body regions the decision moved. Those are files whose section
-data starts below SizeOfHeaders (UPX's output): it used to be cut at SizeOfHeaders, and is now cut where the section
-table ends (`sums.body_layout`).
+Bring a sums store made before decisions 31 and 32 up to date, in place: recompute the body columns (`body_histogram`,
+`body_byteentropy`, `body_strings`) of the files whose body regions the decisions moved (`sums.body_layout`). Those are
+files whose section data starts below SizeOfHeaders (UPX's output): it used to be cut at SizeOfHeaders, and is now cut
+where the section table ends (31). And files with a section that starts at no multiple of 512, which now claims its data
+from there and not from the multiple below (32).
 
 Every file of the store is read, and each row is checked:
     - its body regions under the old layout (kept here) and the package's. Where they are equal the body sums are too, so
@@ -66,7 +67,7 @@ _EXTRACTOR: Optional[SumsFeatureExtractor] = None
 
 
 def old_body_regions(bytez: bytes, pe: pefile.PE) -> list[Range]:
-    """The body regions before decision 31: section data and unclaimed runs alike start at SizeOfHeaders."""
+    """The body regions before decisions 31 and 32: section data and unclaimed runs alike start at SizeOfHeaders."""
     n = len(bytez)
     floor = min(int(pe.OPTIONAL_HEADER.SizeOfHeaders), n)
     regions: list[Range] = []

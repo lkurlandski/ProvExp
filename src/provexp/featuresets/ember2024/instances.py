@@ -28,6 +28,7 @@ from provexp.featuresets.ember2024.catalogue import predict_zero_entry
 from provexp.featuresets.ember2024.catalogue import regions
 from provexp.featuresets.ember2024.catalogue import section_data_starts
 from provexp.featuresets.ember2024.catalogue import write_section
+from provexp.featuresets.ember2024.catalogue import written_add_section
 from provexp.featuresets.ember2024.edits import CODE_CHARACTERISTICS
 from provexp.featuresets.ember2024.edits import DATA_CHARACTERISTICS
 from provexp.featuresets.ember2024.edits import add_imports
@@ -139,6 +140,15 @@ def _padded_instances(z: bytes, pe: pefile.PE, table: ItemTable, rng: np.random.
                 return predict_add_section(e, table, z, name, content, ch, before)
 
             out.append(("sec", label + ("_before_overlay" if before else ""), r[0] if r else None, None, declared_sec))
+
+    # sec, starting where the file or the sections' data ends, aligned or not (MAB-Malware's placement).
+    name, content = b".pvu", specs[0][2]
+    for before in layouts:
+        def declared_unaligned(e: PEFeatureExtractor, before: bool = before) -> Optional[Prediction]:
+            return predict_add_section(e, table, z, name, content, DATA_CHARACTERISTICS, before, aligned=False)
+
+        out.append(("sec", "unaligned" + ("_before_overlay" if before else ""),
+                    written_add_section(z, name, content, DATA_CHARACTERISTICS, before, aligned=False), None, declared_unaligned))
 
     # imp: a new library, a repeated library with a new function, a case variant with a function it already imports,
     # a library with no functions.

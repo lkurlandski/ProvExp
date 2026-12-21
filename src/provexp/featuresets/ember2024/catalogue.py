@@ -327,7 +327,8 @@ def regions(pe: pefile.PE, z: bytes, table: ItemTable) -> dict[str, tuple[Range,
     read: list[Range] = [r for item in table.items if item.kind in LOADED_KINDS for r in item.members + item.locating]
     holes = list(read)
     read.append((0, int(pe.OPTIONAL_HEADER.SizeOfHeaders)))
-    read += [(s.PointerToRawData, s.PointerToRawData + _mapped(s)) for s in pe.sections]
+    # The loader maps a section from its offset rounded down to 512, which can lie in the slack of the one before.
+    read += [(section_data_range(s)[0], s.PointerToRawData + _mapped(s)) for s in pe.sections if s.SizeOfRawData]
     read += [r for i, d in enumerate(directories) if i != SECURITY_ENTRY and d.VirtualAddress and d.Size for r in rva_ranges(pe, d.VirtualAddress, d.Size)]
     if len(directories) > SECURITY_ENTRY and directories[SECURITY_ENTRY].Size:
         d = directories[SECURITY_ENTRY]
@@ -508,9 +509,11 @@ def section_data_starts(pe: pefile.PE) -> list[int]:
 def gap_breaks_program(pe: pefile.PE, at: int) -> bool:
     """
     True if a gap inserted at `at` would break the program, so that no working attack makes the edit: it splits the
-    section table, or puts its bytes into data the loader maps for a section that starts earlier.
+    section table, or puts its bytes into data the loader maps for a section that starts earlier. Also where the data of
+    a section starts unaligned at `at`: the loader maps it from `at` rounded down to 512, so the section's first mapped
+    bytes would be the gap's last ones.
     """
-    if at < section_table_end(pe):
+    if at < section_table_end(pe) or at % SECTOR:
         return True
     return any(s.PointerToRawData < at < s.PointerToRawData + _mapped(s) for s in pe.sections if s.SizeOfRawData)
 
@@ -538,14 +541,11 @@ def section_table_cut(pe: pefile.PE) -> bool:
 
 def misaligned_data(pe: pefile.PE) -> bool:
     """
-    True if a section's raw data, or the alignment the insertions and added sections follow, is no multiple of 512.
-    pefile rounds a section's start down to one, so the bytes it reads end before the section's declared end, where
-    the overlay starts and `sec` and `imp` put their content: that splits an unclaimed run. And a gap that is no
-    multiple of 512 moves a section by another amount than the bytes read from it.
+    True if FileAlignment, which the insertions follow, is no multiple of 512. The parser (as the loader) rounds a
+    section's start down to one, so a gap of another size moves a section by another amount than the bytes read from it.
+    A section that starts unaligned is no obstacle: MAB-Malware adds such sections (decision 32).
     """
-    if (pe.OPTIONAL_HEADER.FileAlignment or SECTOR) % SECTOR:
-        return True
-    return any(s.SizeOfRawData and s.PointerToRawData % SECTOR for s in pe.sections)
+    return bool((pe.OPTIONAL_HEADER.FileAlignment or SECTOR) % SECTOR)
 
 
 def overlay_inside_run(pe: pefile.PE) -> bool:
@@ -671,9 +671,7 @@ def plain_layout(pe: pefile.PE, image: bool = False) -> bool:
           (`gap_inside_section`; otherwise the gap pushes that section's bytes out of it, and body counts fall);
         - every declared section is read (`section_table_cut`; 7 of the 174,510 certified files of the fill population,
           2026-12-16, all incomplete);
-        - the sections' raw data and FileAlignment are multiples of 512 (`misaligned_data`; 70 of the 160,219
-          certified files, 2026-12-16: on 27 of those, adding a section before the overlay or writing the slack broke
-          the table);
+        - FileAlignment is a multiple of 512 (`misaligned_data`);
         - pefile's overlay starts where a section's raw data (or the optional header) ends, not at the end of a data
           directory's declared extent (a section inserted there would split an unclaimed body run). Under LIEF's
           overlay rule (installed by `features` since 2026-11-13, R7) this clause always holds.
@@ -844,7 +842,7 @@ def new_section_slot(pe: pefile.PE, z: bytes) -> Optional[tuple[int, int]]:
 
 
 def write_section(z: bytes, name: bytes, content: bytes, characteristics: int, before_overlay: bool,
-                  content_at_rva: Optional[Callable[[int], bytes]] = None) -> Optional[Written]:
+                  content_at_rva: Optional[Callable[[int], bytes]] = None, aligned: bool = True) -> Optional[Written]:
     """
     Add a section (`sec`): a header after the section table, the content padded to FileAlignment at the end of the file
     or (`before_overlay`) where pefile's overlay starts, moving the overlay and the certificate table's offset.
@@ -856,11 +854,16 @@ def write_section(z: bytes, name: bytes, content: bytes, characteristics: int, b
         characteristics: The section's characteristics.
         before_overlay: Whether the content goes before the overlay (as LIEF puts it) instead of after it.
         content_at_rva: Builds the content from the section's RVA (for content that holds RVAs, as an import table).
+        aligned: Whether the section starts at a multiple of FileAlignment. Without, it starts right where the file or
+            the sections' data ends, as MAB-Malware places it; the loader maps it from that offset rounded down to 512,
+            so its first mapped bytes are the ones before it.
 
     Returns:
         The written operation (layout: slot, rva, offset, at, raw, shift), or None if the headers have no room for
-        another section header.
+        another section header, or for an unaligned section in a low-alignment image, which is mapped flat.
     """
+    if content_at_rva is not None and not aligned:
+        raise ValueError("Content built for an RVA needs an aligned section: an unaligned one is mapped from earlier.")
     pe = _parse(z, fast=True)
     if pe is None:
         return None
@@ -874,8 +877,10 @@ def write_section(z: bytes, name: bytes, content: bytes, characteristics: int, b
     # Past every section's raw data, also where pefile's overlay rule skips a section that runs past the end.
     ends = [min(s.PointerToRawData + s.SizeOfRawData, len(z)) for s in pe.sections if s.SizeOfRawData]
     at = len(z) if overlay is None else max([overlay] + ends)
-    offset = _align(at, fa)
+    offset = _align(at, fa) if aligned else at
     if sa < PAGE:
+        if not aligned:
+            return None
         # NOTE: a low-alignment image is mapped flat, so a section's raw offset must equal its virtual address (run 104).
         offset = rva = max(offset, rva)
     if content_at_rva is not None:
@@ -1276,13 +1281,13 @@ def _declare_section(extractor: PEFeatureExtractor, table: ItemTable, z: bytes, 
 
 
 def predict_add_section(extractor: PEFeatureExtractor, table: ItemTable, z: bytes, name: bytes, content: bytes,
-                        characteristics: int, before_overlay: bool) -> Optional[Prediction]:
+                        characteristics: int, before_overlay: bool, aligned: bool = True) -> Optional[Prediction]:
     """
     `sec`, written by `write_section` and declared item by item (Table 5). None if it does not apply to the file.
     The prediction's `new` is the written file.
     """
     pe = _parse(z)
-    written = write_section(z, name, content, characteristics, before_overlay)
+    written = write_section(z, name, content, characteristics, before_overlay, aligned=aligned)
     if pe is None or written is None:
         return None
     removed, added, excluded = _declare_section(extractor, table, z, pe, written)
@@ -1448,9 +1453,9 @@ def predict_zero_entry(extractor: PEFeatureExtractor, table: ItemTable, z: bytes
 # parses, which needs the table; on 357 renames of 48 evaluation and pilot files it never did, nor did any
 # `predict_*` raise where its writer applied (session 69).
 def written_add_section(z: bytes, name: bytes, content: bytes, characteristics: int,
-                        before_overlay: bool) -> Optional[bytes]:
+                        before_overlay: bool, aligned: bool = True) -> Optional[bytes]:
     """The file `predict_add_section` writes, or None where it does not apply."""
-    written = write_section(z, name, content, characteristics, before_overlay)
+    written = write_section(z, name, content, characteristics, before_overlay, aligned=aligned)
     return None if _parse(z) is None or written is None else written.new
 
 
