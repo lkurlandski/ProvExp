@@ -190,9 +190,10 @@ writing or moving a header field changes nothing else. The section table ends wi
 otherwise it runs into the section data, and an insertion that raises the table's pointers writes
 there.
 
-\paragraph{Inserted bytes land between two pieces.} No section's data spans the point where a gap is
-inserted, as happens when a section starts in the headers and runs past the start of the next one;
-the gap would push the end of that section out of it. The sections' data and the file's alignment
+\paragraph{Inserted bytes land between two pieces.} No section's data starts in the slack of another
+section, where a gap inserted before it would push the end of the other section out of it. Where the
+data of two sections overlaps outside the slack, a gap would change what the program loads, so no
+working edit inserts one there. The sections' data and the file's alignment
 are multiples of 512 bytes, to which the parser rounds. Otherwise the bytes it reads as a section
 end before the section does, and content inserted at that end splits what follows. For the same
 reason, the overlay starts where the last bytes that no section claims begin.
