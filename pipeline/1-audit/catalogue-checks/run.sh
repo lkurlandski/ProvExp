@@ -17,7 +17,7 @@
 # A second pass (CHAINED=1, the default) runs the chained edits: three added sections then an append, the item table
 # carried forward one edit at a time (Appendix D's combined edits). Output: $OUT_ROOT/1-audit/catalogue/chains.json.
 # Knobs: FILES (default: the evaluation set of 2-features/files), NUM_FILES (first N files; 0, the default: all),
-# DIRECTIONS, CHAINED (0 skips the chains).
+# DIRECTIONS, CHAINED (0 skips the chains), DB (read the files from this SimpleDB instead of the file store).
 # FILL=1 runs instead the check on the fill population (docs/evaluation-plan.md, The population hole): the incomplete
 # files of the audit's population check, read from the SimpleDB (DB), against the fill table, with the section fills.
 # Output: $OUT_ROOT/1-audit/catalogue-fill/. Cost (2026-12-14): 123 files in about a minute on 16 workers.
@@ -72,12 +72,17 @@ DIRECTIONS="${DIRECTIONS:-$OUT_ROOT/3-directions/loose/directions_sums.csv}"
 OUT=$OUT_ROOT/1-audit/catalogue
 mkdir -p "$OUT/logs"
 FILES="${FILES:-$OUT_ROOT/2-features/files/ts.parquet}"
+SOURCE=()
+if [[ -n "${DB:-}" ]]; then
+  SOURCE=(--db "$DB")
+fi
 
 echo "Catalogue check, loose, against $DIRECTIONS. Log: $OUT/logs/catalogue.log"
 python pipeline/1-audit/catalogue-checks/catalogue_checks.py \
   --loose \
   --directions "$DIRECTIONS" \
   --files "$FILES" \
+  "${SOURCE[@]}" \
   --num_files "${NUM_FILES:-0}" \
   --outdir "$OUT" \
   --workers "$NUM_WORKERS" \
@@ -91,6 +96,7 @@ if [[ "${CHAINED:-1}" == "1" ]]; then
     --loose \
     --directions "$DIRECTIONS" \
     --files "$FILES" \
+    "${SOURCE[@]}" \
     --num_files "${NUM_FILES:-0}" \
     --outdir "$OUT" \
     --workers "$NUM_WORKERS" \
