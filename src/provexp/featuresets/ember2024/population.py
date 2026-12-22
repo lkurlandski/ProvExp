@@ -28,6 +28,7 @@ from provexp.featuresets.ember2024.catalogue import section_table_end
 from provexp.featuresets.ember2024.catalogue import size_wraps
 from provexp.featuresets.ember2024.catalogue import table_before_data
 from provexp.featuresets.ember2024.catalogue import table_in_headers
+from provexp.featuresets.ember2024.catalogue import table_past_sections
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import fix_quirks
 from provexp.featuresets.ember2024.features import rva_ranges
@@ -45,7 +46,7 @@ __all__ = ["LAYOUT", "PAST_END", "clauses", "has_overrun_section", "population"]
 LAYOUT = ["vrange_beyond_image", "image_too_large", "lfanew_in_dos", "section_in_headers", "table_past_headers",
           "section_table_cut", "misaligned_data", "overlay_at_directory",
           "overlay_inside_run", "size_wraps", "table_in_headers", "table_before_data"]
-PAST_END = ["item_past_end", "directory_past_end", "section_past_end"]
+PAST_END = ["item_past_end", "directory_past_end", "section_past_end", "table_past_sections"]
 
 
 def _align_up(x: int, a: int) -> int:
@@ -92,6 +93,7 @@ def clauses(z: bytes, extractor: PEFeatureExtractor) -> dict[str, Any]:
     reads = table_reads(pe)
     row["table_in_headers"] = table_in_headers(pe, reads)
     row["table_before_data"] = table_before_data(pe, reads)
+    row["table_past_sections"] = table_past_sections(pe, reads)
     overlay = pe.get_overlay_data_start_offset()
     row["overlay_at_directory"] = False
     if overlay is not None:
@@ -125,7 +127,7 @@ def clauses(z: bytes, extractor: PEFeatureExtractor) -> dict[str, Any]:
         d for i, d in enumerate(oh.DATA_DIRECTORY) if i not in LOOSE_ENTRIES
         and str(d.name).replace("IMAGE_DIRECTORY_ENTRY_", "") in directories]
     incomplete_loose = (any(hi > n for item in table.items if item.kind not in exempt for _, hi in item.locating)
-                        or bool(loose_directories) or row["section_past_end"])
+                        or bool(loose_directories) or row["section_past_end"] or row["table_past_sections"])
     if row["in_population_loose"] == (incomplete_loose or unusual):
         raise RuntimeError(f"The clauses disagree with catalogue.precondition(..., loose=True) ({row}).")
     row["category_loose"] = ("population" if row["in_population_loose"] else "incomplete" if incomplete_loose

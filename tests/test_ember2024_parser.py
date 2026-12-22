@@ -5,31 +5,32 @@ Small generated files; the two real files that broke the direction table are rea
 never committed), and those tests are skipped without them.
 """
 
+import struct
 from collections.abc import Callable
 from pathlib import Path
-import struct
-from typing import Any
-from typing import Optional
+from typing import Any, Optional
 
 import numpy as np
 import pefile
 import pytest
 
 from provexp.featuresets.ember2024 import features
-from provexp.featuresets.ember2024.catalogue import DATA_CHARACTERISTICS
-from provexp.featuresets.ember2024.catalogue import declared_changes
-from provexp.featuresets.ember2024.catalogue import predict_add_section
-from provexp.featuresets.ember2024.catalogue import regions
-from provexp.featuresets.ember2024.catalogue import table_before_data
-from provexp.featuresets.ember2024.catalogue import table_in_headers
-from provexp.featuresets.ember2024.catalogue import write_gap
-from provexp.featuresets.ember2024.catalogue import write_section
-from provexp.featuresets.ember2024.features import PEFeatureExtractor
-from provexp.featuresets.ember2024.features import fix_quirks
-from provexp.featuresets.ember2024.features import table_reads
+from provexp.featuresets.ember2024.catalogue import (
+    DATA_CHARACTERISTICS,
+    declared_changes,
+    precondition,
+    predict_add_section,
+    regions,
+    table_before_data,
+    table_in_headers,
+    table_past_sections,
+    write_gap,
+    write_section,
+)
+from provexp.featuresets.ember2024.features import PEFeatureExtractor, fix_quirks, table_reads
+from provexp.featuresets.ember2024.population import clauses
 from provexp.featuresets.ember2024.sums import SumsExportsFeatureExtractor
-from provexp.reach import Vocabulary
-from provexp.reach import directions
+from provexp.reach import Vocabulary, directions
 
 PARSER_FILES = Path(__file__).parent / "data" / "parser"
 
@@ -183,6 +184,16 @@ class TestMappedReads:
             for name in features.TABLE_PARSERS:
                 monkeypatch.setattr(pefile.PE, name, getattr(pefile.PE, name).__wrapped__)
             assert _imports(z) == [(b"USER32.dll", 1)] and not _imports(added.new)
+
+    def test_file_with_a_dropped_table_is_incomplete(self) -> None:
+        # An added section supplies the table, whose pointers can lead into the headers: the incomplete files' argument.
+        extractor = fix_quirks(PEFeatureExtractor())
+        for z, complete in ((_relocs(0x1000), True), (_relocs(0x1000, address=0x2010), False)):
+            pe = pefile.PE(data=z)
+            assert table_past_sections(pe) != complete
+            assert precondition(pe, extractor.item_table(z), loose=True) == complete
+            assert precondition(pe, extractor.item_table(z), fill=True, image=True)
+            assert clauses(z, extractor)["category_loose"] == ("population" if complete else "incomplete")
 
     def test_read_stops_at_the_next_section(self, monkeypatch: pytest.MonkeyPatch) -> None:
         z = _long_section()
@@ -357,7 +368,7 @@ class TestRelocations:
                            profiles, sizes)
         i = extractor.feature_names.index("datadirectories:has_relocs")
         assert signs["sec"][i] == expected and not signs["app"][i]
-        assert signs["sec"][i + 1] == frozenset("+")  # the dynamic ones: a dropped table can appear
+        assert not signs["sec"][i + 1]  # the dynamic ones
 
 
 ################################################################################

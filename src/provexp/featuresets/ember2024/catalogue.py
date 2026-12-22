@@ -569,13 +569,9 @@ def declared_changes(profiles: Mapping[tuple[str, str], KindProfile], regex_mono
     ]
     if "datadirectories" in groups:
         # The parser drops the relocations if the first block's page or size exceeds SizeOfImage: a larger image can
-        # make them appear, a smaller one disappear. The dynamic ones do not depend on it, but either can appear as
-        # the tables below do.
+        # make them appear, a smaller one disappear. The dynamic ones do not depend on it.
         sec.append(Change("modify", "relocs", group="datadirectories", families=frozenset(),
-                          attrs=frozenset({"has_relocs"} if image else ()), rising=frozenset({"has_relocs", "has_dynamic_relocs"})))
-    # A table with an address past the last section is dropped whole (`features.mapped_data`, rule 3) until an added
-    # section covers it. The table then appears, with any content.
-    sec += [Change("add", kind, group=group, keeps=True) for group, kind in FILL_APPEAR if group in groups]
+                          attrs=frozenset({"has_relocs"} if image else ()), rising=frozenset({"has_relocs"})))
     imp = sec + [
         Change("add", "import"),
         Change("add", "library"),
@@ -703,6 +699,21 @@ def table_before_data(pe: pefile.PE, reads: Optional[Collection[TableRead]] = No
     return any(lo <= r.rva < hi for r in (table_reads(pe) if reads is None else reads) for lo, hi in before)
 
 
+def table_past_sections(pe: pefile.PE, reads: Optional[Collection[TableRead]] = None) -> bool:
+    """
+    True if the parser dropped a table over an address past the last section (`features.mapped_data`, rule 3). The file
+    is then incomplete: an added section can supply what lies there, and the table appears, as one past the end of the
+    file does with an append. Its pointers can lead into the headers, which later edits write, so a file with such a
+    table is covered by comparing it with the final file and not one edit at a time (decision 34).
+
+    Args:
+        pe: The parsed file.
+        reads: `table_reads(pe)`, if it is already known.
+    """
+    last = max((s.get_VirtualAddress_adj() for s in pe.sections), default=1 << 32)
+    return any(r.offset is None and r.rva > last for r in (table_reads(pe) if reads is None else reads))
+
+
 def table_in_headers(pe: pefile.PE, reads: Optional[Collection[TableRead]] = None) -> bool:
     """
     True if a table the parser reads (imports, exports, relocations, the load configuration) lies over header bytes that
@@ -796,8 +807,9 @@ def precondition(pe: pefile.PE, table: ItemTable, loose: bool = False, fill: boo
     """
     The precondition row's check, made at inference: nothing the parse is located through lies past the end of the
     file, so appending cannot complete any structure. No item has a locating range past the end, and no data directory
-    (including one whose data pefile could not read, which has no items) or section extends past it. And the layout is
-    plain (`plain_layout`).
+    (including one whose data pefile could not read, which has no items) or section extends past it. Nor does a table
+    point past the last section, where an added section could complete it (`table_past_sections`). And the layout is plain
+    (`plain_layout`).
 
     With `loose` (the widened population, R7), the certificate and debug entries are exempt: their data, and the
     signature located through the certificate entry, may lie past the end (`LOOSE_ENTRIES`).
@@ -816,6 +828,8 @@ def precondition(pe: pefile.PE, table: ItemTable, loose: bool = False, fill: boo
         allowed = set(FILL_PAST_END) | set(LOOSE_PAST_END_KINDS)
         return not any(hi > len(pe.__data__) for item in table.items if (item.group, item.kind) not in allowed
                        for _, hi in item.locating)
+    if table_past_sections(pe, reads):
+        return False
     n = len(pe.__data__)
     exempt = {k for _, k in LOOSE_PAST_END_KINDS} if loose else set()
     if any(hi > n for item in table.items if item.kind not in exempt for _, hi in item.locating):
