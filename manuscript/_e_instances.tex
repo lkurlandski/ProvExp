@@ -206,28 +206,29 @@ out. Lemma~\ref{lem:fw:closure} proves closure only for populations defined by b
 and both conditions concern how the file is parsed rather than its features, so we check closure by
 experiment instead. Where we write of the population without saying more, we mean this group.
 
-The second group is the \emph{incomplete} files with a plain layout, whose headers point to content
-past the end of the file. Bytes appended to such a file supply the missing content, so an append can
-lengthen a section or make a whole import table appear. The signature declares these changes, but
-the group is not closed. Suppose the headers locate an import table past the end of the file, and an
-append supplies the table but stops partway through a library's name. The parser then reads a
-library called \texttt{kernel32.d}. A second append that finishes the name replaces it with
-\texttt{kernel32.dll}, and since EMBER counts libraries in buckets chosen by hashing their names,
-one bucket falls that the table says can only rise. Together, however, the two appends have added
-one library, and nothing has fallen. For incomplete files we therefore rely on
-Proposition~\ref{prop:fw:net}, which compares the original with the final file and needs the
-signature to hold for whole sequences of edits. We test that it does on sequences of up to nine
-edits (\Cref{sec:eval:certificate}). This is weaker evidence than we have for complete files, where
-closure extends what we check one edit at a time to sequences of any length. We derive one table for
-both groups. It allows every move that a table derived for the complete files alone allows, so a
-single detector serves both groups, and the complete files keep the stronger argument.
+The second group is the \emph{incomplete} files with a plain layout. They point to content that they
+do not hold, which lies past the end of the file or at an address past the last section. Appended
+bytes or an added section can supply it, and then a section becomes longer or a whole import table
+appears. The signature declares these changes, but the group is not closed. Suppose the headers
+locate an import table past the end of the file, and an append supplies the table but stops partway
+through a library's name. The parser then reads a library called \texttt{kernel32.d}. A second
+append that finishes the name replaces it with \texttt{kernel32.dll}, and since EMBER counts
+libraries in buckets chosen by hashing their names, one bucket falls that the table says can only
+rise. Together, however, the two appends have added one library, and nothing has fallen. For
+incomplete files we therefore rely on Proposition~\ref{prop:fw:net}, which compares the original
+with the final file and needs the signature to hold for whole sequences of edits. We test that it
+does on sequences of up to nine edits (\Cref{sec:eval:certificate}). This is weaker evidence than we
+have for complete files, where closure extends what we check one edit at a time to sequences of any
+length. We derive one table for both groups. It allows every move that a table derived for the
+complete files alone allows, so a single detector serves both groups, and the complete files keep
+the stronger argument.
 
 Guarantees are useful only if they cover most of the files a detector sees, and ours cover nearly
 all of them. Of the 2,000 test files on which we run edits and attacks (\Cref{sec:eval:setup}),
-98.5\% of the benign files and 87.7\% of the malware are in the first group, and a further 0.9\% and
-10.4\% are in the second. Among all the incomplete malware of the test split, 19\% of the files
+98.4\% of the benign files and 85.5\% of the malware are in the first group, and a further 1.1\% and
+12.6\% are in the second. Among all the incomplete malware of the test split, 16\% of the files
 share the same first 1,024 bytes, against 2\% in equally large samples of the complete malware, yet
-the incomplete files as a whole span 818 families. The 25 files in neither group, 19 of them
+the incomplete files as a whole span 976 families. The 24 files in neither group, 19 of them
 malware, have an unusual layout, and our guarantees do not cover them. A defender can recognize such
 files from the same parse that extracts the features and examine them by other means, and since the
 first group is closed under the threat model, our operations cannot turn one of its files into one

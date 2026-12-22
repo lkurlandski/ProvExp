@@ -152,9 +152,9 @@ further file of Derived-Sums and 24 further files of adversarial retraining, whi
     Density boosting       & 97.8 & 90.4 & 956 & 331 & 15 & 15 & 0 \\
     ERDALT                 & 72.4 & 28.9 & 598 & 29 & 6 & 5 & 0 \\
     \midrule
-    Derived-Sums           & 88.6 & 70.6 & 817 & \textbf{817} & \textbf{817} & \textbf{817} & 714 \\
-    Derived-Additions      & 95.0 & 85.5 & 917 & \textbf{917} & 16 & 16 & 800 \\
-    Either flags           & 96.6 & 89.9 & 948 & 834 & 771 & 771 & 673 \\
+    Derived-Sums           & 88.6 & 70.6 & 817 & \textbf{817} & \textbf{817} & \textbf{817} & 695 \\
+    Derived-Additions      & 95.0 & 85.5 & 917 & \textbf{917} & 16 & 16 & 779 \\
+    Either flags           & 96.6 & 89.9 & 948 & 834 & 771 & 771 & 654 \\
     \bottomrule
   \end{tabular*}
 \end{table}
@@ -212,10 +212,10 @@ to the unconstrained half.
 \paragraph{Where the guarantee holds} The guarantee covers complete and incomplete files with a
 plain layout (\Cref{sec:instances:population}), and we count the two groups apart because their
 evidence differs. Of the 199,892 malware in the test set, Derived-Sums detects 177,159. Of these,
-160,023 are complete, so it certifies 80.1\% of the test set's malware against sequences of any
-length. A further \synthetic{14,287}, or \synthetic{7.1\%}, are incomplete, and the guarantee covers
+155,996 are complete, so it certifies 78.0\% of the test set's malware against sequences of any
+length. A further \synthetic{18,262}, or \synthetic{9.1\%}, are incomplete, and the guarantee covers
 them on the weaker evidence below. Derived-Sums still scores the rest, but without a guarantee. On
-the audit set, it certifies 714 complete files of the 817 malware it detects. An attacker might also
+the audit set, it certifies 695 complete files of the 817 malware it detects. An attacker might also
 move a file out of the population on purpose, with a single write the loader ignores. We found three
 such writes, which point the certificate entry or the debug entry past the end of the file, or raise
 the size of the image above what its sections need. All three are operations of the full threat
@@ -261,7 +261,7 @@ detects 96.6\% of the malware, 0.8 points less than the unconstrained detector, 
 0.1\% rate, 1.6 points less. Under attack it keeps the 771 files its Derived-Sums half detects, 46
 fewer than Derived-Sums alone keeps, since that half has only half the false-positive budget. The
 combination thus moves most of the price from detection to the files the guarantee covers: it
-certifies 673 of the audit set's malware, against 714 for Derived-Sums, and whatever it detects
+certifies 654 of the audit set's malware, against 695 for Derived-Sums, and whatever it detects
 beyond them, it detects only until an attacker tries.
 
 \paragraph{Where the cost lies} The cost comes mostly from the constraints of a few operations, not

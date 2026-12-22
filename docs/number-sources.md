@@ -43,6 +43,12 @@ against five random samples of as many complete ones. Largest group with one sta
 1.6-2.0%. Families: 818 against 1,238-1,268 (70% and 90% of the files have one). Left after
 removing TLSH near-duplicates: 14,569 against 16,392-16,444.
 
+**Counts under decision 34 (2026-12-21), which the text now has.** Files with a dropped table moved
+from the complete to the incomplete group. Evaluation set, from the bytes (`groups.py`): complete
+984 benign, 855 malware; incomplete 11, 126; neither 5, 19. Repetition (`variety.json`, 21,704
+incomplete test malware): 16.1% against 1.7-1.9%, 976 families. Both in
+artifacts/experiments/parser-fix-2026-12-21/. The counts above are the older ones.
+
 ## _f_evaluation.tex
 
 **Dataset**
@@ -247,6 +253,12 @@ the end), 0/817; MAB-Malware 0/803 and 0/817 (48,180 and 49,020 pulls). The cost
 user, session 114 (future work: reduce the gap).
 
 **Where the guarantee holds**
+
+Under decision 34 (2026-12-21; `groups.py`, the detectors' stored scores with the new groups, so
+the features predate the parser fix): 155,996 complete, 78.0%; evaluation set 695 (Derived-Sums),
+779 (Derived-Additions), 654 (Either flags). The placeholder for incomplete files is the old 14,287
+plus the 3,975 that moved. The incomplete files' tests below hold none that moved. What follows is
+the count before.
 
 Current (2026-12-18, decision 27's rule): 160,023 complete of 177,159 detected, 80.1%, from
 artifacts/recount-2026-12-18/1-audit/population/files.parquet (160,027 before that rule); audit set
