@@ -1,23 +1,56 @@
-# Resume: the seventh review, then the stores
+# Resume: plan how to find the remaining bugs, then the stores
 
-**Goal.** Rounds of review repeat until one finds no bug. Then the stores are updated once, and the
-hierarchy of edits starts (decisions 33, 35, 36, 37).
+**Goal.** Six rounds of review each found bugs that the one before missed. Before looking for more,
+plan a method that finds them systematically and says when to stop. Then carry it out, update the
+stores once, and start the hierarchy of edits (decisions 33, 35, 36, 37).
 
-Read first: decision 37, and `docs/evidence/mab-actions.md`, "The sixth review and its fixes".
+Read first: decision 37, and in `docs/evidence/mab-actions.md` the sections on the reviews, the
+parser fix and the unaligned section. They are the list of known bugs.
 
-**Where it stands.** The sixth review found bugs, several of them in the guarantee for complete
-files, on generated files. They are fixed, tested and committed (not pushed). 28 evaluation malware
-leave the population, and 33 move from complete to incomplete.
+**Where it stands.** The sixth review's bugs are fixed, tested and committed (not pushed). All its
+cases are generated files. The last run of its fuzzer, on 16,000 generated files, found nothing.
 
-## 1. The seventh review
+## 1. Plan the method (first task; no bug hunting before the user agrees to the plan)
 
-Start from the fuzzer, `artifacts/experiments/sixth-review-2026-12-22/fuzz6.py` (against the whole
-direction table; `fuzz6.py SEED SECONDS TAG`). Scope:
-- what it does not build: 64-bit files, more than 8,192 imports, SectionAlignment below a page, an
-  overlay with a certificate, overwrites (`slk`, `dos`, `hdr`, `ent`, the three of decision 33);
-- the sixth review's fixes themselves, on real files with these shapes (`lost.parquet` and
-  `moved.parquet` there);
-- the fixes' speed: every check of the population now parses the import table once more.
+**Why the rounds did not converge.**
+- The claims rest on how pefile behaves after any allowed edit of any covered file. Its special
+  cases combine, and a reader finds only the combinations they think of.
+- Each fix covered the shape found, and most of the sixth review's bugs were in or next to earlier
+  fixes.
+- Tests on real files say little: these shapes are rare or absent there.
+- The fuzzer came only in round six. It found five causes that reading had missed.
+
+**What the plan must settle.**
+1. *The claims to test*, each as a check a program can make: directions (one edit, and original to
+   final), closure of the complete files, exact predictions. Which file group and which operations
+   each covers.
+2. *The known bugs, sorted by cause*, all six rounds: what the parse depended on (the file's
+   length, SizeOfImage, a pointer, the read before, a limit) and which operation changed it. Which
+   pairs of dependency and operation has nobody tried?
+3. *How to search.* Compare at least these, and combine them if that is better:
+   - extend the fuzzer: 64-bit files, SectionAlignment below a page, certificates and overlays, the
+     symbol limit, every operation (the overwrites included), and altered copies of real files;
+   - list every value pefile's parse of the four tables reads, from the code or from a trace, and
+     argue or test each one against each operation;
+   - define the population by what a normal layout is, instead of by a growing list of exclusions.
+     This could rule out whole families of bugs. Its cost in certified malware is not measured, and
+     it would touch decision 32 (unaligned sections stay in): the user decides.
+4. *Proof that the search works.* Switch off each earlier fix in turn: the search must find that
+   bug again. One it cannot find shows what it does not build.
+5. *A stopping rule, set before the run*: how many files and edits, of which kinds, with no find,
+   and whether one last read of the code follows. State what the rule cannot show: a fuzzer never
+   finds a shape it does not build.
+6. *The cost*: CPU time from a smoke test, and what is new code.
+
+Give the user the plan with a recommendation and the case against it.
+
+**What exists.** `artifacts/experiments/sixth-review-2026-12-22/`: `fuzz6.py SEED SECONDS TAG`
+(checks the whole direction table; small 32-bit files, no overwrites), `triage6.py` (sorts finds by
+known shape), `scan6.py` and `cost6.py` (real files with a shape, and a fix's cost), `lost.parquet`
+and `moved.parquet` (real files the last fixes affect). A smaller fuzzer is in
+`tests/test_ember2024_layouts.py`.
+
+**Also to check.** The speed of the population checks: each now parses the import table once more.
 
 ## 2. Read the runs that were going
 
@@ -36,7 +69,7 @@ Once no shard runs: `1-audit/catalogue-checks/run.sh` must pass `--db "$DB"` whe
 default mode (`identity_check.sh` already sets it). Then run the check into a new `OUT_ROOT` under
 `artifacts/refactor-baseline/`, and compare with `id34-new` there.
 
-## 4. After a review that finds no bug
+## 4. Once the stopping rule is met
 
 - One update of the feature stores and population lists, on both machines. Not measured before: the
   training files, and pefile's warning features on all test files. Tigris's store also needs

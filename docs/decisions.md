@@ -688,5 +688,6 @@ task touches one of them; do not read it every session.
     whose imports pass pefile's limit of 8,192 symbols leave it, as do incomplete files in which
     filling a cut section takes addresses from another; a file whose load configuration names a
     missing section counts as incomplete. A fuzzer in the test suite now builds odd layouts and
-    applies hostile edits. A seventh review follows. Evidence: `docs/evidence/mab-actions.md`, "The
-    sixth review and its fixes".
+    applies hostile edits. Before anyone looks
+    for more bugs, the method for finding them is planned, with a stopping rule (user). Evidence:
+    `docs/evidence/mab-actions.md`, "The sixth review and its fixes".
