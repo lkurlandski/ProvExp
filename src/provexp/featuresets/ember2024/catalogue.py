@@ -305,7 +305,9 @@ LOOSE_PAST_END_KINDS = (("authenticode", "certificate_table"), ("section", "over
 # proven: decision 2.
 FILL_PAST_END: dict[tuple[str, str], tuple[ChangeHow, ...]] = {
     ("section", "section"): ("grow",), ("section", "file"): ("grow",), ("section", "overlay"): ("add", "grow"),
-    ("section", "entry"): ("grow",), ("section_split", "section"): ("grow",),
+    # A cut section holds its virtual size of addresses only, and a whole one its raw size too: it can then contain the
+    # entry point.
+    ("section", "entry"): ("modify",), ("section_split", "section"): ("grow",),
     ("body_histogram", "body_bytes"): ("add", "grow"), ("body_byteentropy", "body_window"): ("add", "grow"),
     ("body_strings", "body_string"): ("add", "grow"),
     ("datadirectories", "relocs"): ("add", "grow"),
@@ -721,13 +723,21 @@ def table_past_sections(pe: pefile.PE, reads: Optional[Collection[TableRead]] = 
     return any(r.offset is None and r.rva >= last for r in (table_reads(pe) if reads is None else reads))
 
 
+def least_image(pe: pefile.PE) -> int:
+    """The smallest SizeOfImage the file has or an added section can give it: `write_section` recomputes a too large one."""
+    oh = pe.OPTIONAL_HEADER
+    end = max([oh.SizeOfHeaders] + [s.VirtualAddress + max(s.Misc_VirtualSize, s.SizeOfRawData) for s in pe.sections])
+    return int(min(oh.SizeOfImage, _align_up(end, oh.SectionAlignment or PAGE)))
+
+
 def relocations_stop_at_image(pe: pefile.PE) -> bool:
     """
-    True if the parser stops in the relocation table at a block whose page address or size is larger than SizeOfImage.
-    An added section raises SizeOfImage, and the parser then goes on: relocations can appear, or the table can turn out
-    to point past the last section and be dropped. Such a file is incomplete, like one of `table_past_sections`.
+    True if the parser stops in the relocation table at a block whose page address or size is larger than SizeOfImage,
+    or would once an added section has lowered it (`least_image`). An added section can raise it again, and the parser then
+    goes on: relocations can appear, or the table can turn out to point past the last section and be dropped. Such a file
+    is incomplete, like one of `table_past_sections`.
     """
-    directories, image = pe.OPTIONAL_HEADER.DATA_DIRECTORY, int(pe.OPTIONAL_HEADER.SizeOfImage)
+    directories, image = pe.OPTIONAL_HEADER.DATA_DIRECTORY, least_image(pe)
     if dynamic_relocations_open(pe):
         return True
     if len(directories) <= RELOC_ENTRY or not directories[RELOC_ENTRY].VirtualAddress or not directories[RELOC_ENTRY].Size:
@@ -760,7 +770,7 @@ def dynamic_relocations_open(pe: pefile.PE) -> bool:
         return False
     if getattr(config, "DynamicValueRelocTableSection", 0) > len(pe.sections):
         return True
-    return _relocs_within(pe, int(pe.OPTIONAL_HEADER.SizeOfImage))[1] != _relocs_within(pe, (1 << 32) - 1)[1]
+    return _relocs_within(pe, least_image(pe))[1] != _relocs_within(pe, (1 << 32) - 1)[1]
 
 
 def cut_section_overlaps(pe: pefile.PE) -> bool:
@@ -1452,8 +1462,8 @@ def _declare_section(extractor: PEFeatureExtractor, table: ItemTable, z: bytes, 
     The delta of `write_section` (and of the section `write_imports` adds): the new section; at the end of the file, the
     file's length and no overlay (the section's raw data now ends the file; an old overlay's bytes stay but are no
     longer past every extent); before the overlay, the overlay and the certificate table move with their bytes. The
-    entry section is kept if some old section contains the entry point (the new one lies past every old one); otherwise
-    the fallback may pick the new section, which the declaration does not state (flagged). The relocations can appear
+    entry section is kept if an old section contains the entry point and has a name (the new one lies past every old one);
+    otherwise the fallback may pick the new section, which the declaration does not state (flagged). The relocations can appear
     with the larger SizeOfImage, or disappear with a smaller one (`_relocs_within`).
     """
     new, n = written.new, len(z)
@@ -1477,7 +1487,8 @@ def _declare_section(extractor: PEFeatureExtractor, table: ItemTable, z: bytes, 
         removed += certificates
         added += _move(extractor, certificates, insertion, z)
     aoep = pe.OPTIONAL_HEADER.AddressOfEntryPoint
-    if not any(s.contains_rva(aoep) for s in pe.sections):
+    # Also if it has no name: the extractor then looks for the first executable section with one. The last one counts.
+    if not ([""] + [_section_name(s.Name) for s in pe.sections if s.contains_rva(aoep)])[-1]:
         excluded += [i for i in table.of_group("section") if i.kind == "entry"]
     rva, reads = written.layout["rva"], table_reads(pe)
     if any(r.offset is None and rva <= r.rva < rva + max(written.layout["raw"], 1) for r in reads):

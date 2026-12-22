@@ -17,14 +17,17 @@ import pefile
 import pytest
 
 from provexp.featuresets.ember2024.catalogue import DATA_CHARACTERISTICS
+from provexp.featuresets.ember2024.catalogue import FILL_PAST_END
 from provexp.featuresets.ember2024.catalogue import cut_section_overlaps
 from provexp.featuresets.ember2024.catalogue import dynamic_relocations_open
 from provexp.featuresets.ember2024.catalogue import imports_past_limit
 from provexp.featuresets.ember2024.catalogue import kept_table_cut
 from provexp.featuresets.ember2024.catalogue import new_section_slot
+from provexp.featuresets.ember2024.catalogue import least_image
 from provexp.featuresets.ember2024.catalogue import precondition
 from provexp.featuresets.ember2024.catalogue import predict_add_imports
 from provexp.featuresets.ember2024.catalogue import predict_add_section
+from provexp.featuresets.ember2024.catalogue import relocations_stop_at_image
 from provexp.featuresets.ember2024.catalogue import section_data_starts
 from provexp.featuresets.ember2024.catalogue import table_before_data
 from provexp.featuresets.ember2024.catalogue import table_past_sections
@@ -413,3 +416,45 @@ class TestFuzz:
     @pytest.mark.parametrize("block", range(8))
     def test_random_layouts(self, block: int) -> None:
         assert [f for seed in range(1000 * block, 1000 * block + 150) for f in _finds(seed)] == []
+
+
+################################################################################
+# The layout search's finds (2026-12-22, decision 38)
+################################################################################
+
+
+class TestLayoutSearch:
+
+    ENTRY = np.array([n.startswith("section:entry_name_hash") for n in EXTRACTOR.feature_names])
+
+    @pytest.mark.parametrize("sections", [1, 2])
+    def test_entry_section_without_a_name(self, sections: int) -> None:
+        # Of two sections at one address, the last one counts. If it has no name, the extractor looks for the first
+        # executable section with one, which the added section can become.
+        z = bytearray(_build([(0x1000, 0x1000, 0x400, 0x200), (0x1000, 0x1000, 0x600, 0x200)][-sections:], {}, {}))
+        header = STUB + 24 + 0xE0 + 40 * (sections - 1)
+        z[header:header + 8] = bytes(8)
+        if sections == 2:
+            struct.pack_into("<I", z, STUB + 24 + 0xE0 + 36, 0x40000040)  # the first one is not executable
+        old = bytes(z)
+        assert _groups(old)[1]
+        assert _exact(predict_add_section(EXTRACTOR, EXTRACTOR.item_table(old), old, b".n", bytes(64), 0x60000020, False))
+
+    def test_filled_section_takes_the_entry_point(self) -> None:
+        # The second section is cut and holds its 0x80 virtual bytes only, not the entry point; filled, it does.
+        z = bytearray(_build([(0x1000, 0x200, 0x400, 0x200), (0x2000, 0x80, 0x600, 0x600)], {}, {}))
+        struct.pack_into("<I", z, STUB + 24 + 16, 0x2200)
+        cut = bytes(z[:0x900])
+        assert _groups(cut) == (False, True)
+        before, after = (np.asarray(EXTRACTOR.feature_vector(x))[self.ENTRY] for x in (cut, cut + bytes(0x300)))  # type: ignore[no-untyped-call]
+        assert not np.array_equal(before, after)
+        assert FILL_PAST_END["section", "entry"] == ("modify",)
+
+    def test_added_section_lowers_the_image(self) -> None:
+        # SizeOfImage is far too large, and the second block's page lies below it. An added section corrects it.
+        blocks = struct.pack("<IIHH", 0x1000, 12, 0x3001, 0) + struct.pack("<IIHH", 0x50000, 12, 0x3001, 0)
+        z = bytearray(_build([(0x1000, 0x1000, 0x400, 0x1000)], {RELOCS: (0x1100, 24)}, {0x500: blocks}))
+        assert not _groups(bytes(z))[0]
+        struct.pack_into("<I", z, STUB + 24 + 56, 0x100000)
+        pe = pefile.PE(data=bytes(z))
+        assert least_image(pe) == 0x2000 and relocations_stop_at_image(pe) and _groups(bytes(z)) == (False, True)
