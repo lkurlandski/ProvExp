@@ -585,6 +585,9 @@ of 868 chains (25 files), 32 left the population (12 files, 7 complete), and 3 b
 between neighbouring steps. None broke it from the original to the final file. This is the argument
 the paper makes for incomplete files. 5,559 of 196,998 malware in the population have such a table.
 
+**Such files now count as incomplete.** Rerun with that rule: 0 of the 128,858 edits breaks either
+table, and no complete file leaves its group; the 9 that leave the population are incomplete.
+
 **All 539,753 test files, old code against new.** Imports change on 114 malware and 4 goodware,
 exports on 11 and 1, `has_relocs` is lost on 23 and 1, the dynamic feature never changes. The
 header clause excludes 136 more malware and 23 more goodware, and admits 8 and 180.
@@ -612,8 +615,8 @@ most of the point lost at 0.1% FPR. It does not. Derived-Additions, detected (se
 | `has_relocs` may only rise | 94.81 / 94.71 | 85.03 / 85.08 |
 | both may only rise, export count too, signed export hashes removed | 94.69 / 94.89 | 85.13 / 85.09 |
 
-The last row is what the third parser rule requires of a table for complete files, if they include
-those with a dropped table. It costs nothing beyond the first point.
+The third row is what complete files need, now that a file with a dropped table counts as
+incomplete. The last is what they would need otherwise.
 
 **The identity check** against the code of 2026-12-21, 09:20 (before decision 32's amendments):
 - *Features:* 22 of 2,048 rows change. One changes its imports. The other 21 change only pefile's

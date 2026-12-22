@@ -14,8 +14,9 @@ evaded in it. The fourth review found one that can be, and the parser fix (decis
 that; the stores and detectors predate the fix. Its format-exploit runs used a faulty
 attack (`docs/upstream-issues.md` §16, now patched).
 
-**Which files the guarantee covers: closed (decision 27).** Complete files (about 80% of the test
-malware) and incomplete ones (about 7% more, weaker evidence); one detector serves both.
+**Which files the guarantee covers (decisions 27, 34).** Complete files (78% of the test malware) and
+incomplete ones (about 9% more, weaker evidence); one detector serves both. Files with a table that
+points past the last section are now incomplete.
 
 **Theory.** Size bounds: `docs/evidence/theory-analysis.md`, part H; not in
 the manuscript.
@@ -25,8 +26,8 @@ the manuscript.
 The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. Trees keep 64 leaves.
 - On tigris: seed runs and cost breakdown (jobs 1464139, 1464140); leave that checkout alone.
   Decision 31 makes the breakdown obsolete for Table 3.
-- **First: `docs/resume-prompt-issues.md`.** The user's answer on the dropped tables, the stores and
-  the paper under the parser fix, then a fifth review.
+- **First: `docs/resume-prompt-issues.md`.** The stores and the evidence on incomplete files
+  under the parser fix, then a fifth review.
 - Then the hierarchy of edits, in its own session.
 - Then the Table 3 rerun's plan (A3). Nothing to tigris before.
 
@@ -34,7 +35,7 @@ Undecided: `docs/resume-prompt-pivot.md`.
 
 ## Waiting on the user
 
-- Whether files with a dropped table count as complete or incomplete (decision 34).
+- The two full-scale runs, and the new text in 5.4 and D.3 (`docs/resume-prompt-issues.md`).
 - Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
   and the readout rule (3.3, Appendix C).
 

@@ -1,40 +1,39 @@
-# Resume: the fifth review
+# Resume: the stores under the parser fix, then the fifth review
 
-**Goal.** Settle the open question below, bring the stores and the paper up to the parser fix, then
-run a fifth review. Rounds repeat until one finds no bug; only then does the hierarchy of edits
-start (decision 33).
+**Goal.** Bring the evidence and the stores up to the parser fix, then run a fifth review. Rounds
+repeat until one finds no bug; only then does the hierarchy of edits start (decision 33).
 
 Read first: decision 34, and `docs/evidence/mab-actions.md`, "The parser fix, built and checked".
-The parser fix is built, tested and committed. No edit tried on 7,004 real files breaks the table in
-use.
 
-## 1. Ask the user first: are files with a dropped table complete?
+**Where it stands.** The parser fix is built, tested and committed (not pushed). A table that points
+where the loader maps nothing is dropped, and its file counts as incomplete if an added section could
+supply the table. 128,858 edits on 7,004 real files break neither table, and no complete file leaves
+its group. The population text (5.4, D.3) and the counts in 5.4, 6.3 and Table 3 are updated.
 
-A table that points where the loader maps nothing is dropped. An added section can supply it, with
-pointers into the headers, and later edits then change it. So one-step closure, which the paper
-claims for complete files, fails on these (5,559 of 196,998 malware in the population have one).
-From the original to the final file nothing broke the table in 868 chains.
+## 1. Ask the user first
 
-- **Recommended:** count them as incomplete (`precondition` without `fill`: no read at an address of
-  rule 1). Derived-Sums keeps every certified file, since one table serves both groups.
-  Derived-Additions covers complete files only and loses about 2.1 points of certified malware at 1%
-  FPR, unless it is extended to such files by the original-to-final argument.
-- Or keep them complete and weaken the closure claim.
+- The full-scale runs: the direction table on 20,000 files (about 11 CPU-hours) and the catalogue
+  check on 2,000 (about 116).
+- Whether Derived-Additions should cover incomplete files too, by the original-to-final argument.
+  It covers complete files only, and the new grouping costs it about 2.1 points of certified malware
+  at 1% FPR.
+- The new sentences in 5.4 and D.3, which the user has not read.
 
-Then change the code, and Appendix D "Population" and 5.4 with it.
+## 2. Evidence the paper now needs
 
-## 2. Change A
-
-Letting `has_relocs` only rise does not recover the point lost at 0.1% FPR (expected: most of it).
-The relocation features are declared rising in the catalogue. The complete-file table must be
-derived again: it also lacks the export hashes, the export count and decision 32's entropies.
+6.3's tests on incomplete files (1,431 files, up to nine edits) hold none with a dropped table. Our
+evidence for those is 868 chains on 217 files, with no break from the original to the final file
+(`seq.py`). Extend `pipeline/1-audit/fill-sequences` with an added section that supplies such a
+table, its pointers into the headers included, and run it on a sample of them.
 
 ## 3. Bring the rest up to the fix
 
 - Not measured: the training files, and pefile's warning features on all test files (22 of 2,048
   rows changed; the unconstrained detector uses them).
-- The feature stores, then the direction table on 20,000 files and the catalogue check on 2,000
-  (about 11 and 116 CPU-hours: ask first).
+- The feature stores and the stored population lists, which predate the fix. Then the direction
+  tables: the stored complete-file one also lacks decision 32's entropies, and `has_relocs` rising.
+- Change A is settled as a measurement: letting `has_relocs` only rise is sound and costs about 1
+  point of detection at 0.1% FPR, no less than removing both relocation features.
 - `identity_check.sh` hangs with a new `OUT_ROOT` (no file store at the catalogue step): fix it.
 
 ## 4. The fifth review

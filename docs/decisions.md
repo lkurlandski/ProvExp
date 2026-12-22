@@ -651,7 +651,11 @@ task touches one of them; do not read it every session.
     out of the population, which would cost about 2.6 points of certified malware at 1% FPR.
     `features.table_reads` records every read of the tables, and the population's clauses and the
     overwrites both use that record, in place of three hand-written accounts of the parser.
-    *Open (user):* whether a file with a dropped table counts as complete. An added section can
-    supply the table with pointers into the headers, which later edits change. So one-step closure
-    fails on such files, and the comparison of the original with the final file holds in our tests.
+    *A file with a dropped table counts as incomplete (user, 2026-12-21)*
+    (`catalogue.table_past_sections`). An added section can supply the table with pointers into the
+    headers, which later edits change. So one-step closure fails on such files, and the comparison
+    of the original with the final file holds in our tests. Derived-Sums loses nothing;
+    Derived-Additions, which covers complete files only, loses about 2.1 points of certified
+    malware at 1% FPR. *Not chosen:* dropping tables that point into the headers as well, which
+    would take real imports away, since the loader maps the headers.
     Evidence: `docs/evidence/mab-actions.md`, "The parser fix".
