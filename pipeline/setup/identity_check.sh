@@ -10,6 +10,9 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 OLD="${1:-artifacts/refactor-baseline/old}"
 export OUT_ROOT="${OUT_ROOT:-artifacts/refactor-baseline/new-pipeline}"
+# The scale-up's store, not one under the new OUT_ROOT; the pilot's files come from the SimpleDB (DB below).
+export FILE_STORE="${FILE_STORE:-artifacts/scaleup/2-features/files/files.sqlite}"
+PILOT_DB="${EMBER2024_DATA:-/shared/datasets/EMBER-2024/data}/ts"
 # The steps skip outputs that exist (to resume on the cluster), so the check starts from an empty directory: a stale
 # output would be compared instead of a fresh one.
 if [[ -e $OUT_ROOT ]]; then
@@ -24,8 +27,8 @@ fi
 EXTRACTORS="ember2024 sums expert" SPLITS=ts EVERY=264 pipeline/2-features/featurize/run.sh
 # The pilot's files and protocol (the steps default to the scale-up's lists and protocol since sessions 67 and 70).
 PILOT=artifacts/experiments/e1/seed-0/zeros/files.parquet
-FILES=$PILOT DB="${EMBER2024_DATA:-/shared/datasets/EMBER-2024/data}/ts" CHECK_FILES="" pipeline/3-directions/derived/run.sh
-FILES=$PILOT CHAINED=0 NUM_FILES=5 pipeline/1-audit/catalogue-checks/run.sh
+FILES=$PILOT DB="$PILOT_DB" CHECK_FILES="" pipeline/3-directions/derived/run.sh
+FILES=$PILOT DB="$PILOT_DB" CHAINED=0 NUM_FILES=5 pipeline/1-audit/catalogue-checks/run.sh
 PROTOCOL=pilot MODELS=pilot DETECTORS="unconstrained monotone-sums" ESCAPE_DETECTORS="unconstrained monotone-sums" \
   ESCAPES="none debug_entry" SHARDS=1 EXPERT=0 QUERIES=200 CHECKPOINTS=200 NUM_MALWARE=3 SAVE_ROWS=1 pipeline/5-attacks/adaptive/run.sh
 PROTOCOL=pilot MODELS=pilot SETTINGS=ours DETECTORS="unconstrained monotone-sums" NUM_MALWARE=3 \

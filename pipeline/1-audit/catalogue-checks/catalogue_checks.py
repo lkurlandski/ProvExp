@@ -379,6 +379,9 @@ def main() -> None:
     files = sorted(df["name"].to_list())
     if args.num_files:
         files = files[: args.num_files]
+    if args.db is None:
+        # Here and not in the workers: a pool replaces a worker whose initializer fails, for ever.
+        FileReader().check(files)
     print(f"{len(files)} files, {args.workers} workers, directions {args.directions}", flush=True)
 
     if args.chained:
