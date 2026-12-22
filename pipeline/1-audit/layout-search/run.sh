@@ -42,5 +42,5 @@ for part in ${PARTS:-generated at-the-end in-the-stub real switches}; do
     "${ARGS[@]}" \
     --workers "$NUM_WORKERS" \
     &> "$OUT/logs/$part.log"
-  head -1 "$OUT/logs/$part.log"
+  grep " files, " "$OUT/logs/$part.log"
 done
