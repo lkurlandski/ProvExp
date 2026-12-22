@@ -273,3 +273,15 @@ import: such an address reads nothing, and a read stops at the next section's ad
 which any read lands at such an address is dropped whole (`features.TABLE_PARSERS`), because an
 added section could supply the missing bytes. Only the four tables that the features use are
 dropped. The patch refuses any pefile version but 2024.8.26. Not reported yet.
+
+## 18. pefile: how much of an import list is read depends on the file's length (found 2026-12-22)
+
+`parse_import_directory` limits a descriptor's arrays to `len(file) - file_offset` bytes when both
+lie past the descriptor. If the arrays' section has a higher address and a lower file offset, that
+limit can end the list early. Appended bytes raise it, pefile reads on, and one bad entry can cost it
+the whole list. Seen on generated files only: none of the 539,882 test files hits the limit.
+**Patched here** (`features.imports_without_file_limit`): the arrays end at a zero entry or with
+their section. The limit pefile takes from the addresses stays. Not reported yet.
+
+Item 10 calls pefile's caps harmless to soundness. On an incomplete file they are not, since a fill
+can come before what was read; such files are out of the population (decision 36).

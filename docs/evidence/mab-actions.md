@@ -10,7 +10,7 @@ FPR. Random actions were drawn two or three times. Scripts: `mab-actions/acts.py
 
 | Action | What it writes | Our operation | Files changed | Where it differs |
 |---|---|---|---:|---|
-| OA, OA1 | Benign section, or one byte, at the end | Append | 981 | Nowhere |
+| OA, OA1 | Benign section, or one byte, at the end | Append | 978 | Nowhere |
 | SR, SR1 | A section's name: new, or one letter changed | Rename | 978 | Nowhere |
 | BC | Checksum set to 0 | Checksum | 409 | Nowhere |
 | SA, SA1 | A section at the end of the file | Add a section | 688 | Starts at an unaligned offset |
@@ -39,7 +39,8 @@ action by a smaller one.
 
 ## What it does to the new Derived-Sums
 
-- One action lowers the score of 38 of the 877 detected files (RD 30, SP 6, RC 2).
+- One action lowers the score of 34 of the 877 detected files (RD 30, SP 2, RC 2), invalid outputs
+  left out.
 - **One file is evaded:** `c2439c99...`, by RD alone: 0.801 to 0.765, with the threshold at 0.776.
   It is complete, in the population, and its output is valid.
 - Control, on the 346 detected files that RD or RC changes: removing the entries as our operations
@@ -553,7 +554,7 @@ Scripts: `artifacts/experiments/fourth-review-2026-12-21/` (workstation): `join.
 
 **What the parser reads is recorded, not described.** `features.table_reads` parses the four tables
 and notes every read, failed ones included. If no edit changes a recorded byte or supplies a missing
-one, the parse stays the same. The header and unaligned-section clauses and the overwrites use it.
+one, the parse stays the same (not quite: see the fifth review, bugs 2 and 6). The header and unaligned-section clauses and the overwrites use it.
 
 **The fourth review's files, explained.**
 - `0319da1dc4`: a junk export name in the DOS stub ends pefile's loop over names. Overwritten with
@@ -616,7 +617,7 @@ most of the point lost at 0.1% FPR. It does not. Derived-Additions, detected (se
 | both may only rise, export count too, signed export hashes removed | 94.69 / 94.89 | 85.13 / 85.09 |
 
 The third row is what complete files need, now that a file with a dropped table counts as
-incomplete. The last is what they would need otherwise.
+incomplete (wrong: it misses decision 32's 100 split section entropies; see the fifth review). The last is what they would need otherwise.
 
 **The identity check** against the code of 2026-12-21, 09:20 (before decision 32's amendments):
 - *Features:* 22 of 2,048 rows change. One changes its imports. The other 21 change only pefile's
@@ -678,3 +679,41 @@ three times as long as on tigris in December, up to 57 minutes each. At that spe
 
 Outputs: `artifacts/experiments/fix-evidence-2026-12-22/` (workstation): `table/`, `table-check/`,
 `retrain/` (`read.py` prints the table above), `lists/`, `shard.sh`.
+
+## The fifth review and its fixes (2026-12-22; decision 36)
+
+One agent without our conclusions (parser, layouts, sequences, Windows, identity check), and the main
+session (pilot numbers, the attackers' code). Six bugs, all shown on generated files:
+
+| Bug | Fix | Real test files (539,882 scanned) |
+|---|---|---|
+| 1. Filling an incomplete file can erase imports or exports already read | out of the population (`kept_table_cut`) | 63 malware leave |
+| 2. An append lengthens an import list: pefile's limit is the file's length | limit removed (`imports_without_file_limit`) | none hits the limit |
+| 3, 4. No section holds data, or no section at all | out of the population (`no_section_data`) | none was in it |
+| 5. Exact prediction on a file without a string | every recognizer runs, also with no item | |
+| 6. A larger image, or a new section, changes the relocations read | predicted or flagged; such files count as incomplete (`relocations_stop_at_image`) | 939 complete ones become incomplete |
+
+- **Cost.** No test file's imports change, so no test score does. The 63 are 60 to 61 certified
+  files at 1% FPR and 51 at 0.1% (0.03 points). Training files were not scanned.
+- **Rule 1 is stricter than needed.** None of the 63 broke in 3,934 hostile fills. A first version
+  of that test broke nothing, the generated control included: pefile rejects repeated pointers. The
+  control now has to break.
+- **Tests.** Nine new ones in `tests/test_ember2024_parser.py`; the whole suite passes.
+
+**The pilot numbers.** Decision 35's table and the content-shift pilot reproduce from the saved
+predictions, and the models obey their constraints. But the "complete files" baseline lets 100
+section entropies only rise, which decision 32 frees; each seed uses 43 of them (2% of the gain). So
+the cost of covering incomplete files is probably overstated. The pilots of 2026-12-20 on the body
+sums keep no predictions, so they were not recomputed.
+
+**The attackers' code.** MAB-Malware runs in our process, where pefile is patched. With pefile
+untouched, on 286 files, six of its seven actions write the same bytes and SP differs on 5, none of
+which breaks the table. Its unaligned section no longer breaks the table or leaves the population.
+M_unused shows no break, but it frees all 687 body features, so that says little about them.
+
+**Also settled.** The debug warning of the identity check: the entry points to an address in no
+section, which now reads nothing. Tables more than 16 MB away: a dropped table gives zeros, and
+those features may only rise. Whether edited files run on Windows is argued, not tested.
+
+Reports and scripts: `artifacts/experiments/fifth-review-2026-12-22/` and
+`fifth-review-main-2026-12-22/` (`scan_ts.py`, `scan_read.py`, `attack63.py`).

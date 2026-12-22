@@ -1,44 +1,41 @@
-# Resume: the fifth review, while the last checks finish
+# Resume: the sixth review, then the stores
 
-**Goal.** Run the fifth review of the edits, the parser and the evidence. Rounds repeat until
-one finds no bug. Then the stores are updated once, and the hierarchy of edits starts (decisions 33,
-35).
+**Goal.** Rounds of review repeat until one finds no bug. Then the stores are updated once, and the
+hierarchy of edits starts (decisions 33, 35, 36).
 
-Read first: decisions 34 and 35, and `docs/evidence/mab-actions.md`, its last section.
+Read first: decision 36, and `docs/evidence/mab-actions.md`, "The fifth review and its fixes".
 
-## 1. Read the runs that were going
+**Where it stands.** The fifth review found six bugs. They are fixed, tested and committed (not
+pushed). No test file's imports change, so no test score does; 63 incomplete malware leave the
+population (0.03 points of certified malware).
 
-- **Tigris job 1468103**: 6.3's sequence test under the parser fix, 1,375 files, additions-only
-  sequences included. Report: `artifacts/sequences-2026-12-22/1-audit/fill-sequences/check-image/`
-  there. Expected: `net_union` and `net_full` 0, `step_full` above 0, no errors. If clean,
-  Derived-Additions covers incomplete files (decision 35).
-- **The catalogue check on 200 files** (workstation), under
-  `artifacts/experiments/fix-evidence-2026-12-22/table/1-audit/catalogue-{s0,s1,s2,s3}/loose/`, and
-  40 incomplete files in `catalogue-incnow/fill/`. s1 passed. A run writes `report.json` only at its
-  end: without one, and with no `catalogue_checks.py` process, it died with the session. Then rerun
-  that shard on tigris, not here (`shard.sh`, `lists/`; its slowest file can take hours).
-  In `fill`, `closed` may be false: incomplete files are not closed.
+## 1. The sixth review
 
-If they are still going, start the review: it needs neither.
+Do the review's own work in this session or give it to one fresh agent, but do not wait for jobs
+meanwhile. Scope:
+- the fifth review's fixes: `kept_table_cut`, `relocations_stop_at_image`,
+  `imports_without_file_limit`, `TableRead.short`, the `no_section_data` clause, `_declare_section`,
+  and the loops over all recognizers in `reach.py`;
+- sequences of edits on files with a cut or skipped table: the sequence test never tries hostile
+  fills of single entries (`attack63.py` does, on the 63 files the new rule removes);
+- other limits of pefile that depend on the file, the image or the number of sections.
 
-## 2. Finish `identity_check.sh`
+## 2. Read the runs that were going
 
-It hung because pool workers failed on a missing file store; `catalogue_checks.py` now checks first.
-Left: `1-audit/catalogue-checks/run.sh` must pass `--db "$DB"` when `DB` is set, in its default mode
-(`identity_check.sh` already sets it). Edit it only when no shard is running. Then run the check
-into a new `OUT_ROOT` under `artifacts/refactor-baseline/`, and compare with `id34-new` there.
+- **Tigris job 1468103** (6.3's sequences on 1,375 incomplete files), queued on 2026-12-22 with the
+  code from before decision 36. Report: `artifacts/sequences-2026-12-22/1-audit/fill-sequences/`
+  `check-image/` there. Expected: `net_union` and `net_full` 0, `step_full` above 0, no errors.
+  Decision 35 needs it. It does not cover the fifth review's bug 1.
+- **The catalogue check on 200 files** (workstation, old code): `catalogue-{s0,s2,s3}/loose/` under
+  `artifacts/experiments/fix-evidence-2026-12-22/table/1-audit/`. s1 passed, and so did the 40
+  incomplete files (`closed` false, as expected). A shard without `report.json` and without a
+  `catalogue_checks.py` process died: rerun it on tigris (`shard.sh`, `lists/`).
 
-## 3. The fifth review
+## 3. Finish `identity_check.sh`
 
-In a fresh context, without our conclusions. Scope:
-- what earlier rounds did not cover: the pilot detectors' numbers, the runs of MAB-Malware's and
-  AMG's own code, whether edited files run on Windows;
-- the code of 2026-12-22: `instances.missing_table_fills`, the `fill-sequences` step;
-- skipped tables whose address lies more than 16 MB past the last section;
-- a table read through a section without data; a table with no end at the last section;
-- a file none of whose sections holds data, when its headers grow;
-- the exact prediction on a file with no string;
-- the debug warning that one attack row gained in the identity check.
+Once no shard runs: `1-audit/catalogue-checks/run.sh` must pass `--db "$DB"` when `DB` is set, in its
+default mode (`identity_check.sh` already sets it). Then run the check into a new `OUT_ROOT` under
+`artifacts/refactor-baseline/`, and compare with `id34-new` there.
 
 ## 4. After a review that finds no bug
 
@@ -50,7 +47,11 @@ In a fresh context, without our conclusions. Scope:
 
 ## Manuscript changes to make as one batch
 
-- 5.4 and D.3: accepted. 5.4's "up to nine edits" also needs the test of section 1 to be true.
+- 5.4 and D.3: accepted. 5.4's "up to nine edits" also needs job 1468103 to be clean.
+- D.3 for decision 36: some section holds data; an incomplete file whose kept imports or exports the
+  end cuts is left out; a relocation table that goes on past the image makes a file incomplete. The
+  sentence "those the parser already read stay as they are" is true only with the second rule.
+- The counts: 939 test malware move from complete to incomplete, 63 leave.
 - 6.3, "Evidence on incomplete files": the counts of job 1468103, and the 592 files with a skipped
   table. State what the test does not reach.
 - Derived-Additions covers incomplete files: 6.1, Table 3's caption and its Certified cell, 6.3. Its
@@ -58,17 +59,15 @@ In a fresh context, without our conclusions. Scope:
 
 ## Lessons
 
-- Before a run, estimate from the slowest single file, not only the total over the cores, and tell
-  the user both. On 2026-12-22 a check announced as 45 minutes was unfinished after two
-  hours and expected to take over three.
-- Check that a test can fail, and count its errors, before believing a zero.
+- Give a hostile test a file that must break. The first fills of `attack63.py` broke nothing at all.
+- Before a run, estimate from the slowest single file, and tell the user.
+- Count a test's errors before believing a zero, and name the features a scan leaves out.
 - Do not call a break "generated files only" before trying the edits on real certified files.
-- A scan answers only for the features it compares: name the ones left out.
 
 ## Constraints
 
-- At most 16 CPUs and one or two GPUs: the permission for 32 ended on 2026-12-22. Ask before
-  anything over about 10 minutes, and send long runs to tigris.
+- At most 16 CPUs and one or two GPUs. Ask before anything over about 10 minutes, and send long runs
+  to tigris.
 - Do not pull or change tigris's checkout while job 1468103 is queued or running.
 - Detectors trained before the store updates were trained on other body sums: do not rescore them
   from the store.

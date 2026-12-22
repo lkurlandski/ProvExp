@@ -670,3 +670,13 @@ task touches one of them; do not read it every session.
     waits for the same point and runs on tigris. The user accepted the new sentences of 5.4 and D.3
     (decision 34) as written. Evidence: `docs/evidence/mab-actions.md`, "Incomplete files under the
     parser fix".
+
+36. **The fifth review's six fixes (user, 2026-12-22).** Fixed before the stores are updated: pefile's
+    limit on an import list no longer depends on the file's length; files in which no section holds
+    data leave the population, as do incomplete files whose kept imports or exports the end of the
+    file cuts; a file whose relocation table goes on past the image counts as incomplete; and the
+    exact prediction covers a file's first string and the relocations. The user asked first whether
+    detection would fall: no test score changes, and certified malware falls by 0.03 points. The rule
+    on cut tables is stricter than any real file we could break needs, and stays because it is simple
+    to argue for. Decision 35 stands, with that rule. A sixth review follows. Evidence:
+    `docs/evidence/mab-actions.md`, "The fifth review and its fixes".
