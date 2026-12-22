@@ -2962,11 +2962,12 @@ for _name, _parse in UNGUARDED_PARSERS.items():
 #   1. An address in no section and past the headers reads nothing, as pefile already treats one past the end of the
 #      file. The headers end at SizeOfHeaders, or at the first section's address if that is lower. A file without
 #      sections keeps pefile's reads.
-#   2. A read through a section stops at the next section's address.
+#   2. A read through a section stops at the next section's address, or, through the last, where its own pages end.
 #   3. A table (`TABLE_PARSERS`) of which any read lands at an address of rule 1 is dropped whole, as damaged. An added
 #      section can cover that address, and pefile would go on with bytes the attacker chose, which can take away imports
 #      it had read. Under this rule the edit can only make a table appear.
-# A fourth rule is on the length of an import list (`imports_without_file_limit`): it does not depend on the file's.
+# Two more keep a table's parse from depending on where other things lie: an import list has no limit on its length
+# (`imports_without_limit`), and of two sections that share an address, the first is read (`first_section_by_rva`).
 # Installed in pefile at import, like the guard above. The version is pinned, since the rules replace these functions'
 # own mapping.
 PEFILE_VERSION = "2024.8.26"
@@ -2988,7 +2989,8 @@ class _Unmapped(BaseException):
 class TableRead(NamedTuple):
     """
     One read the parser attempts: its address, where that lies in the file (None: nowhere), the bytes it returns, and
-    whether the end of the file cut it short inside a section's declared data (an append then supplies the rest).
+    whether it reaches the end of the file inside a section's declared data (an append then can supply more: pefile
+    itself asks for no more of an export array than the file holds, so the read need not be shorter than asked).
     """
 
     rva: int
@@ -3013,9 +3015,19 @@ def _nowhere(pe: pefile.PE, rva: int, section: Optional[pefile.SectionStructure]
 
 
 def _until_next(section: Optional[pefile.SectionStructure], rva: int, length: Optional[int]) -> Optional[int]:
-    """The length of a read, cut at the next section's address (rule 2)."""
-    following = section.next_section_virtual_address if section is not None else None
-    if section is None or following is None or following <= section.VirtualAddress:
+    """
+    The length of a read, cut at the next section's address (rule 2). Through the last section, it is cut where that
+    one's own pages end: an added section starts there or later, so adding one changes no read. (Only an unaligned
+    section holds bytes past that point.)
+    """
+    if section is None:
+        return length
+    following = section.next_section_virtual_address
+    if following is None:
+        alignment = int(section.pe.OPTIONAL_HEADER.SectionAlignment) or 0x1000
+        end = int(section.VirtualAddress) + max(int(section.Misc_VirtualSize), int(section.SizeOfRawData))
+        following = (end + alignment - 1) // alignment * alignment
+    if following <= section.VirtualAddress:
         return length
     room = int(following) - rva
     return room if length is None else min(length, room)
@@ -3028,8 +3040,8 @@ def _record(pe: pefile.PE, rva: int, section: Optional[pefile.SectionStructure],
     if reads is not None:
         offset = None if nowhere else rva if section is None else int(section.get_offset_from_rva(rva))
         n = len(pe.__data__)
-        short = (wanted is not None and size < wanted and section is not None and offset is not None
-                 and offset + size >= n and int(section.PointerToRawData) + int(section.SizeOfRawData) > max(offset + size, n))
+        short = (wanted is not None and section is not None and offset is not None
+                 and offset + size >= n and int(section.PointerToRawData) + int(section.SizeOfRawData) > n)
         reads.add(TableRead(int(rva), offset, size, short))
 
 
@@ -3039,8 +3051,6 @@ def mapped_data(self: pefile.PE, rva: int = 0, length: Optional[int] = None) -> 
     if _nowhere(self, rva, section):
         _record(self, rva, section, 0, True)
         raise pefile.PEFormatError("data at RVA can't be fetched: it lies in no section and past the headers")
-    if self.__dict__.get("_in_table"):
-        self.__dict__["_last_read"] = int(rva)
     wanted = _until_next(section, rva, length)
     try:
         data: bytes = PEFILE_READS["get_data"](self, rva, wanted)
@@ -3061,10 +3071,13 @@ def mapped_string(self: pefile.PE, rva: Optional[int], max_length: int = pefile.
         return b""
     limit = _until_next(section, rva, max_length)
     text: bytes = PEFILE_READS["get_string_at_rva"](self, rva, limit)
-    # The terminator is read too, unless the read ended without one (one byte too many then, which is harmless).
-    # One without a terminator that the end of the file cuts is recorded as it is, and as cut short.
-    cut_short = section is not None and int(section.get_offset_from_rva(rva)) + len(text) >= len(self.__data__)
-    _record(self, rva, section, len(text) if cut_short else len(text) + 1, False, limit)
+    # The terminator is read too, unless the file, the section's data or the limit ends the read before one.
+    end = len(self.__data__)
+    if section is not None:
+        end = min(end, int(section.PointerToRawData) + int(section.SizeOfRawData))
+    offset = int(rva) if section is None else int(section.get_offset_from_rva(rva))
+    terminated = offset + len(text) < end and (limit is None or len(text) < limit)
+    _record(self, rva, section, len(text) + int(terminated), False, limit)
     return text
 
 
@@ -3084,27 +3097,32 @@ for _name, _read in MAPPED_READS.items():
     setattr(pefile.PE, _name, _read)
 
 
-IMPORT_DESCRIPTOR_SIZE = 20
 PEFILE_PARSE_IMPORTS: Callable[..., Any] = pefile.PE.parse_imports
 
 
-def imports_without_file_limit(self: pefile.PE, original_first_thunk: int, first_thunk: int, forwarder_chain: int,
-                               max_length: Optional[int] = None, contains_addresses: bool = False) -> Any:
+def imports_without_limit(self: pefile.PE, original_first_thunk: int, first_thunk: int, forwarder_chain: int,
+                          max_length: Optional[int] = None, contains_addresses: bool = False) -> Any:
     """
-    `pefile.PE.parse_imports` without the limit pefile takes from the file's length. If both of a descriptor's arrays
-    lie past it, pefile reads at most as many bytes of them as the file holds past the descriptor. Appended bytes raise
-    that limit, and the parser then goes on into entries it had not read, one of which can cost it the whole array. The
-    arrays end at a zero entry or where their section does. The other limit, from the addresses alone, stays. NOTE: the
-    descriptor is the last thing `parse_import_directory` read before this call (PEFILE_VERSION is pinned).
+    `pefile.PE.parse_imports` without a limit on the arrays' length. pefile takes one from the bytes the file holds past
+    the descriptor, or from the distance between the descriptor and its arrays. Appended bytes raise the first, and
+    added imports, which move the descriptors, the second. The parser then goes on into entries it had not read, one of
+    which can cost it the whole array. Without a limit, an array ends at a zero entry or where its section does.
     """
-    if self.__dict__.get("_in_table") and "_last_read" in self.__dict__:
-        after = self.__dict__["_last_read"] + IMPORT_DESCRIPTOR_SIZE
-        if after <= original_first_thunk and after <= first_thunk:
-            max_length = None
-    return PEFILE_PARSE_IMPORTS(self, original_first_thunk, first_thunk, forwarder_chain, max_length, contains_addresses)
+    return PEFILE_PARSE_IMPORTS(self, original_first_thunk, first_thunk, forwarder_chain, None, contains_addresses)
 
 
-setattr(pefile.PE, "parse_imports", imports_without_file_limit)
+setattr(pefile.PE, "parse_imports", imports_without_limit)
+
+
+def first_section_by_rva(self: pefile.PE, rva: int) -> Optional[pefile.SectionStructure]:
+    """
+    `pefile.PE.get_section_by_rva` without its memory of the last section used. Where two sections share an address, that
+    memory decides which one is read, so what one table reads depends on where the table before it lies.
+    """
+    return next((s for s in self.sections if s.contains_rva(rva)), None)
+
+
+setattr(pefile.PE, "get_section_by_rva", first_section_by_rva)
 
 
 def _drop_unmapped(name: str, parse: Callable[..., object]) -> Callable[..., object]:

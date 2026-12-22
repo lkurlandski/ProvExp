@@ -465,7 +465,7 @@ class TestImportLimit:
         monkeypatch.setattr(pefile.PE, "parse_imports", features.PEFILE_PARSE_IMPORTS)
         assert _imports(z) == [(b"USER32.dll", 8)] != _imports(z + bytes(600))
 
-    def test_only_the_limit_from_the_file_goes(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_no_limit_reaches_pefile(self, monkeypatch: pytest.MonkeyPatch) -> None:
         limits = []
         original = features.PEFILE_PARSE_IMPORTS
 
@@ -474,13 +474,12 @@ class TestImportLimit:
             return original(pe, ilt, iat, chain, max_length, addresses)
 
         monkeypatch.setattr(features, "PEFILE_PARSE_IMPORTS", spy)
-        _imports(_late_lookup(bytes(4)))  # both arrays past the descriptor
-        # Both before it: at most the distance to the descriptor's end.
+        _imports(_late_lookup(bytes(4)))  # both arrays past the descriptor, then both before it
         before = _file([(0x400, 0x1000, 0x1000)], {IMPORTS: (0x1800, 40)}, {
             0x400: struct.pack("<II", 0x1200, 0), 0xC00: struct.pack("<IIIII", 0x1000, 0, 0, 0x1100, 0x1000),
             0x500: b"USER32.dll\0", 0x600: b"\0\0Beep\0"})
         assert _imports(before) == [(b"USER32.dll", 1)]
-        assert limits == [None, 0x814]
+        assert limits == [None, None]
 
 
 class TestKeptTableCut:

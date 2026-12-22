@@ -28,6 +28,8 @@ from provexp.featuresets.ember2024.catalogue import section_table_end
 from provexp.featuresets.ember2024.catalogue import size_wraps
 from provexp.featuresets.ember2024.catalogue import table_before_data
 from provexp.featuresets.ember2024.catalogue import table_in_headers
+from provexp.featuresets.ember2024.catalogue import cut_section_overlaps
+from provexp.featuresets.ember2024.catalogue import imports_past_limit
 from provexp.featuresets.ember2024.catalogue import kept_table_cut
 from provexp.featuresets.ember2024.catalogue import relocations_stop_at_image
 from provexp.featuresets.ember2024.catalogue import table_past_sections
@@ -47,7 +49,8 @@ __all__ = ["LAYOUT", "PAST_END", "clauses", "has_overrun_section", "population"]
 
 LAYOUT = ["vrange_beyond_image", "image_too_large", "lfanew_in_dos", "section_in_headers", "table_past_headers",
           "section_table_cut", "misaligned_data", "no_section_data", "overlay_at_directory",
-          "overlay_inside_run", "size_wraps", "table_in_headers", "table_before_data"]
+          "overlay_inside_run", "size_wraps", "table_in_headers", "table_before_data",
+          "imports_past_limit"]
 PAST_END = ["item_past_end", "directory_past_end", "section_past_end", "table_past_sections",
             "relocations_past_image"]
 
@@ -99,6 +102,8 @@ def clauses(z: bytes, extractor: PEFeatureExtractor) -> dict[str, Any]:
     row["table_before_data"] = table_before_data(pe, reads)
     row["table_past_sections"] = table_past_sections(pe, reads)
     row["relocations_past_image"] = relocations_stop_at_image(pe)
+    row["imports_past_limit"] = imports_past_limit(pe)
+    row["cut_section_overlaps"] = cut_section_overlaps(pe)  # as the next one
     row["kept_table_cut"] = kept_table_cut(pe)  # keeps an incomplete file out of the second group
     # How far past the sections' end the nearest address lies that such a table needs (None: no such address).
     end = max((s.get_VirtualAddress_adj() + max(s.Misc_VirtualSize, s.SizeOfRawData) for s in sections), default=0)
