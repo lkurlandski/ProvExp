@@ -83,6 +83,8 @@ __all__ = [
     "misaligned_data",
     "overlay_inside_run",
     "size_wraps",
+    "relocations_stop_at_image",
+    "kept_table_cut",
     "headers_reach",
     "table_in_headers",
     "table_before_data",
@@ -714,6 +716,45 @@ def table_past_sections(pe: pefile.PE, reads: Optional[Collection[TableRead]] = 
     return any(r.offset is None and r.rva > last for r in (table_reads(pe) if reads is None else reads))
 
 
+def relocations_stop_at_image(pe: pefile.PE) -> bool:
+    """
+    True if the parser stops in the relocation table at a block whose page address or size is larger than SizeOfImage.
+    An added section raises SizeOfImage, and the parser then goes on: relocations can appear, or the table can turn out
+    to point past the last section and be dropped. Such a file is incomplete, like one of `table_past_sections`.
+    """
+    directories, image = pe.OPTIONAL_HEADER.DATA_DIRECTORY, int(pe.OPTIONAL_HEADER.SizeOfImage)
+    if len(directories) <= RELOC_ENTRY or not directories[RELOC_ENTRY].VirtualAddress or not directories[RELOC_ENTRY].Size:
+        return False
+    rva = int(directories[RELOC_ENTRY].VirtualAddress)
+    end = rva + int(directories[RELOC_ENTRY].Size)
+    while rva < end:
+        try:
+            header = pe.get_data(rva, 8)
+        except pefile.PEFormatError:
+            return False
+        if len(header) < 8:
+            return False
+        page, size = struct.unpack("<II", header)
+        if page > image or size > image:
+            return True
+        if not size:
+            return False
+        rva += size
+    return False
+
+
+def kept_table_cut(pe: pefile.PE) -> bool:
+    """
+    True if the parser keeps imports or exports from a table of which the end of the file cuts some read. An append
+    supplies those bytes, and what they hold can cost the parser what it had read: a pointer to no section drops the
+    table, a long list passes pefile's limit on imports, and an export listed by its ordinal gets its name. The items do
+    not show it, since pefile makes none for the entry it could not read. (A table from which nothing was read has
+    nothing to lose, and stays in the fill population.)
+    """
+    return any(r.short for entry, name in ((0, "DIRECTORY_ENTRY_EXPORT"), (1, "DIRECTORY_ENTRY_IMPORT"))
+               if hasattr(pe, name) for r in table_reads(pe, (entry,)))
+
+
 def table_in_headers(pe: pefile.PE, reads: Optional[Collection[TableRead]] = None) -> bool:
     """
     True if a table the parser reads (imports, exports, relocations, the load configuration) lies over header bytes that
@@ -768,6 +809,8 @@ def plain_layout(pe: pefile.PE, image: bool = False) -> bool:
           overlay rule (installed by `features` since 2026-11-13, R7) this clause always holds.
 
         - content placed before the overlay lands where the last unclaimed run begins (`overlay_inside_run`);
+        - some section holds data (otherwise nothing marks where the headers end and the body starts: the insertions
+          leave the sections' offsets behind, and a section added before the overlay can land inside the headers);
         - no size or address an operation raises can pass 32 bits (`size_wraps`).
     Two more are in `precondition`, on what the parser reads (`features.table_reads`): no parsed table lies in the
     headers (`table_in_headers`) or before the declared start of the section it is read through (`table_before_data`).
@@ -790,7 +833,7 @@ def plain_layout(pe: pefile.PE, image: bool = False) -> bool:
         return False
     if section_table_end(pe) > oh.SizeOfHeaders:
         return False
-    if section_table_cut(pe) or misaligned_data(pe):
+    if section_table_cut(pe) or misaligned_data(pe) or not any(s.SizeOfRawData for s in sections):
         return False
     if overlay_inside_run(pe) or size_wraps(pe):
         return False
@@ -825,10 +868,12 @@ def precondition(pe: pefile.PE, table: ItemTable, loose: bool = False, fill: boo
     if table_in_headers(pe, reads) or table_before_data(pe, reads):
         return False
     if fill:
+        if kept_table_cut(pe):
+            return False
         allowed = set(FILL_PAST_END) | set(LOOSE_PAST_END_KINDS)
         return not any(hi > len(pe.__data__) for item in table.items if (item.group, item.kind) not in allowed
                        for _, hi in item.locating)
-    if table_past_sections(pe, reads):
+    if table_past_sections(pe, reads) or relocations_stop_at_image(pe):
         return False
     n = len(pe.__data__)
     exempt = {k for _, k in LOOSE_PAST_END_KINDS} if loose else set()
@@ -1343,17 +1388,13 @@ def _new_section(extractor: PEFeatureExtractor, pe: pefile.PE, new: bytes, writt
     return _tagged([section.section_item(raw, ranges, section_locating(pe) + ((slot, slot + 40),))], "section")[0]
 
 
-def _relocs_within(pe: pefile.PE, image: int) -> bool:
-    """Whether the parser keeps the relocations if SizeOfImage is `image`: it reads a first block that fits in it."""
-    directories = pe.OPTIONAL_HEADER.DATA_DIRECTORY
-    d = directories[RELOC_ENTRY] if len(directories) > RELOC_ENTRY else None
-    if d is None or not d.VirtualAddress or not d.Size:
-        return False
-    try:
-        block = pe.get_data(d.VirtualAddress, 8)
-    except pefile.PEFormatError:
-        return False
-    return len(block) == 8 and max(struct.unpack("<II", block)) <= image
+def _relocs_within(pe: pefile.PE, image: int) -> tuple[bool, set[TableRead]]:
+    """Whether the parser keeps the relocations if SizeOfImage is `image`, and what it then reads of them."""
+    reader = pefile.PE(data=pe.__data__, fast_load=True)
+    reader.OPTIONAL_HEADER.SizeOfImage = image
+    reads = table_reads(reader, (RELOC_ENTRY,))
+    reader.parse_data_directories(directories=[RELOC_ENTRY])
+    return bool(reader.has_relocs()), reads
 
 
 def _declare_section(extractor: PEFeatureExtractor, table: ItemTable, z: bytes, pe: pefile.PE, written: Written
@@ -1394,11 +1435,18 @@ def _declare_section(extractor: PEFeatureExtractor, table: ItemTable, z: bytes, 
         # The parser tried an address that the new section makes readable: what it then reads is not declared.
         excluded += [i for i in table.items if i.kind in PARSED_TABLE_KINDS]
         return removed, added, excluded
+    config = getattr(getattr(pe, "DIRECTORY_ENTRY_LOAD_CONFIG", None), "struct", None)
+    if getattr(config, "DynamicValueRelocTableSection", 0) == len(pe.sections) + 1:
+        # The load configuration names the new section as the one with the dynamic relocations: not declared.
+        excluded += [i for i in table.of_group("datadirectories") if i.kind == "relocs"]
+        return removed, added, excluded
     for item in table.of_group("datadirectories"):
         if item.kind == "relocs":
             image = int.from_bytes(new[slice(*field_range(pe.OPTIONAL_HEADER, "SizeOfImage"))], "little")
-            before, after = (_relocs_within(pe, size) for size in (int(pe.OPTIONAL_HEADER.SizeOfImage), image))
-            if before != bool(item.attrs["has_relocs"]):
+            before, _ = _relocs_within(pe, int(pe.OPTIONAL_HEADER.SizeOfImage))
+            after, then = _relocs_within(pe, image)
+            if before != bool(item.attrs["has_relocs"]) or any(
+                    r.offset is None and rva <= r.rva < rva + max(written.layout["raw"], 1) for r in then):
                 excluded.append(item)
             elif before != after:
                 removed.append(item)

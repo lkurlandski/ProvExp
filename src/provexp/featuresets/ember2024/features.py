@@ -2966,6 +2966,7 @@ for _name, _parse in UNGUARDED_PARSERS.items():
 #   3. A table (`TABLE_PARSERS`) of which any read lands at an address of rule 1 is dropped whole, as damaged. An added
 #      section can cover that address, and pefile would go on with bytes the attacker chose, which can take away imports
 #      it had read. Under this rule the edit can only make a table appear.
+# A fourth rule is on the length of an import list (`imports_without_file_limit`): it does not depend on the file's.
 # Installed in pefile at import, like the guard above. The version is pinned, since the rules replace these functions'
 # own mapping.
 PEFILE_VERSION = "2024.8.26"
@@ -2985,11 +2986,15 @@ class _Unmapped(BaseException):
 
 
 class TableRead(NamedTuple):
-    """One read the parser attempts: its address, where that lies in the file (None: nowhere), the bytes it returns."""
+    """
+    One read the parser attempts: its address, where that lies in the file (None: nowhere), the bytes it returns, and
+    whether the end of the file cut it short inside a section's declared data (an append then supplies the rest).
+    """
 
     rva: int
     offset: Optional[int]
     size: int
+    short: bool = False
 
 
 def headers_end(pe: pefile.PE) -> int:
@@ -3016,12 +3021,16 @@ def _until_next(section: Optional[pefile.SectionStructure], rva: int, length: Op
     return room if length is None else min(length, room)
 
 
-def _record(pe: pefile.PE, rva: int, section: Optional[pefile.SectionStructure], size: int, nowhere: bool) -> None:
-    """Note a read, if `table_reads` asked for it."""
+def _record(pe: pefile.PE, rva: int, section: Optional[pefile.SectionStructure], size: int, nowhere: bool,
+            wanted: Optional[int] = None) -> None:
+    """Note a read, if `table_reads` asked for it. `wanted`: the bytes it asked for, if it can be cut short."""
     reads = pe.__dict__.get("_table_reads")
     if reads is not None:
         offset = None if nowhere else rva if section is None else int(section.get_offset_from_rva(rva))
-        reads.add(TableRead(int(rva), offset, size))
+        n = len(pe.__data__)
+        short = (wanted is not None and size < wanted and section is not None and offset is not None
+                 and offset + size >= n and int(section.PointerToRawData) + int(section.SizeOfRawData) > max(offset + size, n))
+        reads.add(TableRead(int(rva), offset, size, short))
 
 
 def mapped_data(self: pefile.PE, rva: int = 0, length: Optional[int] = None) -> bytes:
@@ -3030,12 +3039,15 @@ def mapped_data(self: pefile.PE, rva: int = 0, length: Optional[int] = None) -> 
     if _nowhere(self, rva, section):
         _record(self, rva, section, 0, True)
         raise pefile.PEFormatError("data at RVA can't be fetched: it lies in no section and past the headers")
+    if self.__dict__.get("_in_table"):
+        self.__dict__["_last_read"] = int(rva)
+    wanted = _until_next(section, rva, length)
     try:
-        data: bytes = PEFILE_READS["get_data"](self, rva, _until_next(section, rva, length))
+        data: bytes = PEFILE_READS["get_data"](self, rva, wanted)
     except pefile.PEFormatError:
         _record(self, rva, section, 0, True)
         raise
-    _record(self, rva, section, len(data), False)
+    _record(self, rva, section, len(data), False, wanted)
     return data
 
 
@@ -3050,7 +3062,9 @@ def mapped_string(self: pefile.PE, rva: Optional[int], max_length: int = pefile.
     limit = _until_next(section, rva, max_length)
     text: bytes = PEFILE_READS["get_string_at_rva"](self, rva, limit)
     # The terminator is read too, unless the read ended without one (one byte too many then, which is harmless).
-    _record(self, rva, section, len(text) + 1, False)
+    # One without a terminator that the end of the file cuts is recorded as it is, and as cut short.
+    cut_short = section is not None and int(section.get_offset_from_rva(rva)) + len(text) >= len(self.__data__)
+    _record(self, rva, section, len(text) if cut_short else len(text) + 1, False, limit)
     return text
 
 
@@ -3068,6 +3082,29 @@ MAPPED_READS: dict[str, Callable[..., Any]] = {
     "get_data": mapped_data, "get_string_at_rva": mapped_string, "get_offset_from_rva": mapped_offset}
 for _name, _read in MAPPED_READS.items():
     setattr(pefile.PE, _name, _read)
+
+
+IMPORT_DESCRIPTOR_SIZE = 20
+PEFILE_PARSE_IMPORTS: Callable[..., Any] = pefile.PE.parse_imports
+
+
+def imports_without_file_limit(self: pefile.PE, original_first_thunk: int, first_thunk: int, forwarder_chain: int,
+                               max_length: Optional[int] = None, contains_addresses: bool = False) -> Any:
+    """
+    `pefile.PE.parse_imports` without the limit pefile takes from the file's length. If both of a descriptor's arrays
+    lie past it, pefile reads at most as many bytes of them as the file holds past the descriptor. Appended bytes raise
+    that limit, and the parser then goes on into entries it had not read, one of which can cost it the whole array. The
+    arrays end at a zero entry or where their section does. The other limit, from the addresses alone, stays. NOTE: the
+    descriptor is the last thing `parse_import_directory` read before this call (PEFILE_VERSION is pinned).
+    """
+    if self.__dict__.get("_in_table") and "_last_read" in self.__dict__:
+        after = self.__dict__["_last_read"] + IMPORT_DESCRIPTOR_SIZE
+        if after <= original_first_thunk and after <= first_thunk:
+            max_length = None
+    return PEFILE_PARSE_IMPORTS(self, original_first_thunk, first_thunk, forwarder_chain, max_length, contains_addresses)
+
+
+setattr(pefile.PE, "parse_imports", imports_without_file_limit)
 
 
 def _drop_unmapped(name: str, parse: Callable[..., object]) -> Callable[..., object]:
@@ -3089,18 +3126,20 @@ for _name in TABLE_PARSERS:
     setattr(pefile.PE, _name, _drop_unmapped(_name, getattr(pefile.PE, _name)))
 
 
-def table_reads(pe: pefile.PE) -> set[TableRead]:
+def table_reads(pe: pefile.PE, entries: tuple[int, ...] = TABLE_ENTRIES) -> set[TableRead]:
     """
-    Every read the parser attempts for the imports, the exports, the relocations and the load configuration, those that
-    return nothing included. What it parses from them is decided by the bytes read, the section table, SizeOfImage and
-    the file's length alone, so an edit that changes no byte listed here, and makes no listed address readable that was
-    not, leaves every step of the parse as it was. NOTE: recorded from a parse of these four directories, not derived
+    Every read the parser attempts for the imports, the exports, the relocations and the load configuration (or the
+    `entries` given), those that return nothing included. An edit that changes no byte listed here, and makes no listed
+    address readable that was not, leaves the parse as it was, with two exceptions: a larger SizeOfImage lets it go on
+    in the relocations (`catalogue.relocations_stop_at_image`), and a new section can be the one the load configuration
+    names by its number. It reads SizeOfImage from `pe`. NOTE: recorded from a parse of these four directories, not derived
     from their declared sizes or from what pefile kept: it drops the tables it finds damaged.
     """
     reader = pefile.PE(data=pe.__data__, fast_load=True)
+    reader.OPTIONAL_HEADER.SizeOfImage = pe.OPTIONAL_HEADER.SizeOfImage
     reads: set[TableRead] = set()
     reader.__dict__["_table_reads"] = reads
-    reader.parse_data_directories(directories=list(TABLE_ENTRIES))
+    reader.parse_data_directories(directories=list(entries))
     return reads
 
 

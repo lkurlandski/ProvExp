@@ -28,6 +28,8 @@ from provexp.featuresets.ember2024.catalogue import section_table_end
 from provexp.featuresets.ember2024.catalogue import size_wraps
 from provexp.featuresets.ember2024.catalogue import table_before_data
 from provexp.featuresets.ember2024.catalogue import table_in_headers
+from provexp.featuresets.ember2024.catalogue import kept_table_cut
+from provexp.featuresets.ember2024.catalogue import relocations_stop_at_image
 from provexp.featuresets.ember2024.catalogue import table_past_sections
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import fix_quirks
@@ -44,9 +46,10 @@ __all__ = ["LAYOUT", "PAST_END", "clauses", "has_overrun_section", "population"]
 
 
 LAYOUT = ["vrange_beyond_image", "image_too_large", "lfanew_in_dos", "section_in_headers", "table_past_headers",
-          "section_table_cut", "misaligned_data", "overlay_at_directory",
+          "section_table_cut", "misaligned_data", "no_section_data", "overlay_at_directory",
           "overlay_inside_run", "size_wraps", "table_in_headers", "table_before_data"]
-PAST_END = ["item_past_end", "directory_past_end", "section_past_end", "table_past_sections"]
+PAST_END = ["item_past_end", "directory_past_end", "section_past_end", "table_past_sections",
+            "relocations_past_image"]
 
 
 def _align_up(x: int, a: int) -> int:
@@ -88,12 +91,15 @@ def clauses(z: bytes, extractor: PEFeatureExtractor) -> dict[str, Any]:
     row["table_past_headers"] = section_table_end(pe) > oh.SizeOfHeaders
     row["section_table_cut"] = section_table_cut(pe)
     row["misaligned_data"] = misaligned_data(pe)
+    row["no_section_data"] = not any(s.SizeOfRawData for s in sections)
     row["overlay_inside_run"] = overlay_inside_run(pe)
     row["size_wraps"] = size_wraps(pe)
     reads = table_reads(pe)
     row["table_in_headers"] = table_in_headers(pe, reads)
     row["table_before_data"] = table_before_data(pe, reads)
     row["table_past_sections"] = table_past_sections(pe, reads)
+    row["relocations_past_image"] = relocations_stop_at_image(pe)
+    row["kept_table_cut"] = kept_table_cut(pe)  # keeps an incomplete file out of the second group
     # How far past the sections' end the nearest address lies that such a table needs (None: no such address).
     end = max((s.get_VirtualAddress_adj() + max(s.Misc_VirtualSize, s.SizeOfRawData) for s in sections), default=0)
     row["missing_table_distance"] = min((r.rva - end for r in reads if r.offset is None and r.rva >= end), default=None)
@@ -130,7 +136,8 @@ def clauses(z: bytes, extractor: PEFeatureExtractor) -> dict[str, Any]:
         d for i, d in enumerate(oh.DATA_DIRECTORY) if i not in LOOSE_ENTRIES
         and str(d.name).replace("IMAGE_DIRECTORY_ENTRY_", "") in directories]
     incomplete_loose = (any(hi > n for item in table.items if item.kind not in exempt for _, hi in item.locating)
-                        or bool(loose_directories) or row["section_past_end"] or row["table_past_sections"])
+                        or bool(loose_directories) or row["section_past_end"] or row["table_past_sections"]
+                        or row["relocations_past_image"])
     if row["in_population_loose"] == (incomplete_loose or unusual):
         raise RuntimeError(f"The clauses disagree with catalogue.precondition(..., loose=True) ({row}).")
     row["category_loose"] = ("population" if row["in_population_loose"] else "incomplete" if incomplete_loose

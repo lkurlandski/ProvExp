@@ -18,9 +18,11 @@ from provexp.featuresets.ember2024 import features
 from provexp.featuresets.ember2024.catalogue import (
     DATA_CHARACTERISTICS,
     declared_changes,
+    kept_table_cut,
     precondition,
     predict_add_section,
     regions,
+    relocations_stop_at_image,
     table_before_data,
     table_in_headers,
     table_past_sections,
@@ -30,7 +32,7 @@ from provexp.featuresets.ember2024.catalogue import (
 from provexp.featuresets.ember2024.features import PEFeatureExtractor, fix_quirks, table_reads
 from provexp.featuresets.ember2024.population import clauses
 from provexp.featuresets.ember2024.sums import SumsExportsFeatureExtractor
-from provexp.reach import Vocabulary, directions
+from provexp.reach import ByteEdit, Prediction, Vocabulary, directions, predict
 
 PARSER_FILES = Path(__file__).parent / "data" / "parser"
 
@@ -414,3 +416,129 @@ class TestRealFiles:
         else:
             _with_pefile(monkeypatch)
             assert not np.array_equal(tables(gap), tables(z))
+
+
+################################################################################
+# The fifth review's cases (2026-12-22)
+################################################################################
+
+
+def _late_lookup(extra: bytes) -> bytes:
+    """
+    Eight imports whose lookup table has a higher address than the descriptor and a lower file offset, then `extra`:
+    pefile reads as many bytes of the table as the file holds past the descriptor, here 32.
+    """
+    names = b"".join(struct.pack("<I", 0x1200 + 16 * (i % 2)) for i in range(8))
+    return _file([(0x400, 0x1000, 0x1000), (0x2400, 0x200, 0x2000), (0x1400, 0x1000, 0x3000)], {IMPORTS: (0x21E0, 32)},
+                 {0x500: b"USER32.dll\0", 0x600: b"\0\0Beep\0", 0x610: b"\0\0Boop\0", 0x1400: names + extra,
+                  0x25E0: struct.pack("<IIIII", 0x3000, 0, 0, 0x1100, 0x3000)})
+
+
+def _same(extractor: PEFeatureExtractor, prediction: Prediction) -> None:
+    """The prediction equals re-extraction on every feature it predicts (it leaves out pefile's warnings)."""
+    predicted = np.asarray(prediction.features(extractor.readouts))
+    actual = np.asarray(extractor.feature_vector(prediction.new))  # type: ignore[no-untyped-call]
+    known = np.array([not name.startswith("pefilewarnings") for name in extractor.feature_names])
+    np.testing.assert_array_equal(predicted[known], actual[known])
+
+
+def _cut(tables: dict[int, tuple[int, int]], data: dict[int, bytes]) -> bytes:
+    """A file whose second section is cut by the end of the file, 0x200 bytes into it."""
+    return _file([(0x400, 0x1000, 0x1000), (0x1400, 0x1000, 0x2000)], tables, data)[:0x1600]
+
+
+def _half_import_table(second: bool) -> bytes:
+    """A library whose arrays lie past the end of the file, then (with `second`) one that is whole."""
+    names = struct.pack("<II", 0x1200, 0)
+    table = struct.pack("<IIIII", 0x2800, 0, 0, 0x1100, 0x2900)
+    table += struct.pack("<IIIII", 0x1300, 0, 0, 0x1110, 0x1320) if second else b""
+    return _cut({IMPORTS: (0x1000, 60)}, {0x400: table, 0x500: b"USER32.dll\0", 0x510: b"KERNEL32.dll\0",
+                                          0x600: b"\0\0Beep\0", 0x700: names, 0x720: names})
+
+
+class TestImportLimit:
+
+    @pytest.mark.parametrize("extra", [struct.pack("<I", 0x80FFFFFF), struct.pack("<II", 0x1200, 0)])
+    def test_append_does_not_move_the_imports(self, extra: bytes, monkeypatch: pytest.MonkeyPatch) -> None:
+        z = _late_lookup(extra)
+        assert _imports(z) == _imports(z + bytes(600))
+        monkeypatch.setattr(pefile.PE, "parse_imports", features.PEFILE_PARSE_IMPORTS)
+        assert _imports(z) == [(b"USER32.dll", 8)] != _imports(z + bytes(600))
+
+    def test_only_the_limit_from_the_file_goes(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        limits = []
+        original = features.PEFILE_PARSE_IMPORTS
+
+        def spy(pe: pefile.PE, ilt: int, iat: int, chain: int, max_length: Optional[int], addresses: bool) -> Any:
+            limits.append(max_length)
+            return original(pe, ilt, iat, chain, max_length, addresses)
+
+        monkeypatch.setattr(features, "PEFILE_PARSE_IMPORTS", spy)
+        _imports(_late_lookup(bytes(4)))  # both arrays past the descriptor
+        # Both before it: at most the distance to the descriptor's end.
+        before = _file([(0x400, 0x1000, 0x1000)], {IMPORTS: (0x1800, 40)}, {
+            0x400: struct.pack("<II", 0x1200, 0), 0xC00: struct.pack("<IIIII", 0x1000, 0, 0, 0x1100, 0x1000),
+            0x500: b"USER32.dll\0", 0x600: b"\0\0Beep\0"})
+        assert _imports(before) == [(b"USER32.dll", 1)]
+        assert limits == [None, 0x814]
+
+
+class TestKeptTableCut:
+
+    def _covered(self, z: bytes) -> bool:
+        return bool(clauses(z, fix_quirks(PEFeatureExtractor()))["in_population_fill_image"])
+
+    def test_library_past_the_end_next_to_one_kept(self) -> None:
+        z = _half_import_table(second=True)
+        filled = z + bytes(0x1C00 - len(z)) + struct.pack("<II", 0x7000000, 0)
+        assert _imports(z) == [(b"KERNEL32.dll", 1)] and _imports(filled) == []
+        assert kept_table_cut(pefile.PE(data=z)) and not self._covered(z)
+
+    def test_nothing_kept_nothing_to_lose(self) -> None:
+        z = _half_import_table(second=False)
+        assert _imports(z) == []
+        assert not kept_table_cut(pefile.PE(data=z)) and self._covered(z)
+
+    def test_export_name_past_the_end(self) -> None:
+        directory = struct.pack("<IIHHIIIIIII", 0, 0, 0, 0, 0x1200, 1, 2, 2, 0x1100, 0x1140, 0x1180)
+        z = _cut({EXPORTS: (0x1000, 40)}, {
+            0x400: directory, 0x500: struct.pack("<II", 0x1300, 0x1310), 0x540: struct.pack("<II", 0x1210, 0x2900),
+            0x580: struct.pack("<HH", 0, 1), 0x600: b"lib.dll\0", 0x610: b"First\0"})
+        assert _exports(z) == [(b"First", 1), (b"", 2)]
+        assert kept_table_cut(pefile.PE(data=z)) and not self._covered(z)
+
+
+class TestNoSectionData:
+
+    def test_outside_the_population(self) -> None:
+        z = bytearray(_file([(0x400, 0x1000, 0x1000)], {}, {}))
+        extractor = fix_quirks(PEFeatureExtractor())
+        assert clauses(bytes(z), extractor)["in_population_fill_image"]
+        struct.pack_into("<I", z, OPTIONAL + 0xE0 + 16, 0)  # SizeOfRawData
+        row = clauses(bytes(z), extractor)
+        assert row["no_section_data"] and not row["in_population_fill_image"] and not row["in_population_loose"]
+
+
+class TestRelocationsPastTheImage:
+
+    def test_incomplete_and_predicted(self) -> None:
+        block = struct.pack("<II", 0x1000, 24) + struct.pack("<8H", *(0x3000 + 4 * i for i in range(8)))
+        z = _file([(0x400, 0x1000, 0x1000), (0x1400, 0x1000, 0x2000)], {RELOCS: (0x2000, 0x5800)},
+                  {0x1400: block + struct.pack("<II", 0x3001, 0x2800)})
+        extractor = fix_quirks(PEFeatureExtractor())
+        assert relocations_stop_at_image(pefile.PE(data=z))
+        assert not clauses(z, extractor)["in_population_loose"] and clauses(z, extractor)["in_population_fill_image"]
+        prediction = predict_add_section(extractor, extractor.item_table(z), z, b".n", b"\x01" * 64, DATA_CHARACTERISTICS, False)
+        assert prediction is not None and prediction.table is not None
+        assert pefile.PE(data=z).has_relocs() and not pefile.PE(data=prediction.new).has_relocs()
+        _same(extractor, prediction)
+
+
+class TestFirstString:
+
+    def test_append_creates_the_first_string(self) -> None:
+        z = bytes(300)
+        extractor = fix_quirks(PEFeatureExtractor())
+        prediction = predict(extractor.item_table(z), z, ByteEdit(300, 300, b"A" * 64), extractor.recognizers)
+        assert prediction.table is not None
+        _same(extractor, prediction)

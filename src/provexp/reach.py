@@ -214,7 +214,7 @@ def predict(table: ItemTable, old: bytes, edit: ByteEdit, recognizers: Mapping[s
         table: The item table of `old`; its items' `group` names their recognizer.
         old: The old object.
         edit: The edit.
-        recognizers: The recognizer of each group that has items.
+        recognizers: The recognizer of each group, those without items included.
 
     Returns:
         The prediction; flagged if the edit writes a locating range or a recognizer cannot handle it.
@@ -233,11 +233,11 @@ def predict(table: ItemTable, old: bytes, edit: ByteEdit, recognizers: Mapping[s
 
     removed: list[Item] = []
     added: list[Item] = []
-    groups = sorted({item.group for item in table.items})
-    missing = [g for g in groups if g not in recognizers]
+    missing = sorted({item.group for item in table.items} - set(recognizers))
     if missing:
         raise KeyError(f"No recognizer for the groups {missing}.")
-    for group in groups:
+    # Every group, also one without items: the edit can create its first one.
+    for group in sorted(recognizers):
         try:
             r, a = recognizers[group].recognize(table.of_group(group), old, new, edit)
         except NotLocal as e:
@@ -337,7 +337,7 @@ def predict_structural(table: ItemTable, old: bytes, edits: Sequence[ByteEdit], 
         removed: Items of `table` the operation removes or modifies (their new versions are in `added`).
         added: The items the operation adds, and the new versions of the modified ones.
         kept: Items of `table` the operation keeps (located through elements it writes or moves).
-        recognizers: The recognizer of each group that has items.
+        recognizers: The recognizer of each group, those without items included.
 
     Returns:
         The prediction; flagged if an edit writes or moves the locating elements of an undeclared item, or a
@@ -371,9 +371,9 @@ def predict_structural(table: ItemTable, old: bytes, edits: Sequence[ByteEdit], 
         if flagged:
             kinds = sorted({f"{i.group}:{i.kind}" for i in flagged})
             return Prediction(final, None, flagged=flagged, reason=f"structural: an edit writes or moves locating elements of undeclared items {kinds}")
-        by_group: dict[str, list[Item]] = {}
+        by_group: dict[str, list[Item]] = {group: [] for group in sorted(recognizers)}
         for _, item, _ in current:
-            by_group.setdefault(item.group, []).append(item)
+            by_group[item.group].append(item)
         recognized: set[int] = set()
         joined: list[Item] = []
         # A kept item's re-recognized version is kept too (the declaration covers its location, not its content).
