@@ -116,7 +116,7 @@ def _config(plus: bool) -> tuple[int, dict[str, int]]:
 # The rare shapes. Half of the files concentrate on one of them, since a bug can need two rare things at once.
 TRAITS = ("pack", "unaligned", "empty sections", "same address", "runs over", "shared data", "far", "order", "cut", "dynamic", "relocations", "header count",
           "headers' room", "silent", "debug", "certificate", "symbols", "overlap", "low", "alignment", "repeats", "exports", "edges", "imports",
-          "at the end", "in the stub", "past the sections")
+          "at the end", "in the stub", "past the sections", "directories")
 
 
 class Layout:
@@ -177,6 +177,12 @@ class Layout:
         if self.trait == "debug" and DEBUG in self.tables and r.random() < 0.5:  # the end of the file cuts the entries
             at = self._offset(self.tables[DEBUG][0])
             self.cut = max(at + r.choice([0, 4, 28]), self.soh) if at is not None else self.cut
+        for index in (2, 3, 7, 9, 11, 12, 13, 14):  # directories the four parsers do not read, but the population does
+            if self._rare("directories", 0.02) and r.random() < 0.4:
+                rva = self._spot(8) if self.trait != "directories" or r.random() < 0.5 else up(self.image, self.sa) + r.choice([0, 0x10, 0x100])
+                self.tables[index] = (rva, r.choice([8, 0x40, 0x48, 0x400]))
+        if self.trait == "directories" and r.random() < 0.5:
+            self.overlay += bytes(0x6000)  # the file is then longer than its addresses reach
         if self._rare("certificate", 0.1):
             self._certificate(end)
         z = self._build(end)
@@ -203,7 +209,7 @@ class Layout:
     def _sections(self) -> list[Section]:
         r, out = self.r, []
         address = up(max(self.soh, self.sa), self.sa) + r.choice([0, 0, 0, self.sa])
-        pointer = up(0x400, self.fa) if self.pack else self.soh
+        pointer = up(r.choice([0x400, 0x200, 0x200]), self.fa) if self.pack else self.soh  # 0x200: over the section table
         count = r.choice([1, 1, 2, 2, 3, 4, 5]) if not self.many else r.choice([2045, 2046, 2047, 2048])
         empty = self.trait == "empty sections" and r.random() < 0.3  # no section holds data
         for i in range(count):
@@ -384,7 +390,7 @@ class Layout:
             at = end + len(self.overlay) + len(pad)
             self.overlay += pad + struct.pack("<IHH", size, 0x200, 2) + r.choice([bytes(size - 8), r.randbytes(size - 8)]) + bytes(r.choice([0, 0, 0x20]))
         else:
-            at = r.choice([self._spot(8), end - 0x100, end + 0x10000])
+            at = r.choice([self._spot(8), end - 0x100, end + 0x10000, 0xFFFFFFFC, 0xFFFFF800])
         self.tables[SECURITY] = (max(at, 8), r.choice([size, size, size + 8]))
 
     def _build(self, end: int) -> bytes:
@@ -425,25 +431,36 @@ class Layout:
 
 
 def altered(r: random.Random, z: bytes) -> bytes:
-    """A real file with one to three of its header fields rewritten (sections, the tables' entries, SizeOfImage), or cut."""
+    """A real file with up to three of its header fields rewritten (sections, data directories, optional header), or cut."""
     pe = pefile.PE(data=z, fast_load=True)
     out = bytearray(z)
     edges = [e for s in pe.sections for e in (s.VirtualAddress, s.VirtualAddress + s.Misc_VirtualSize, s.VirtualAddress + s.SizeOfRawData)] or [PAGE]
+    oh = pe.OPTIONAL_HEADER
+    last = max((s.VirtualAddress + max(s.Misc_VirtualSize, s.SizeOfRawData) for s in pe.sections), default=0)
     for _ in range(r.choice([0, 1, 1, 2, 3])):
         u = r.random()
-        if u < 0.6 and pe.sections:
+        if u < 0.5 and pe.sections:
             s = r.choice(pe.sections)
             field = r.choice(["Misc_VirtualSize", "SizeOfRawData", "PointerToRawData", "VirtualAddress"])
             old, (lo, hi) = getattr(s, field), F.field_range(s, field)
             new = r.choice([old + 0x200, old - 0x200, old + 0x10, old + PAGE, old - PAGE, 0, getattr(r.choice(pe.sections), field)])
-        elif u < 0.9 and len(pe.OPTIONAL_HEADER.DATA_DIRECTORY) > LOAD_CONFIG:
-            d = pe.OPTIONAL_HEADER.DATA_DIRECTORY[r.choice([*TABLES, SECURITY, DEBUG])]
+        elif u < 0.8 and len(oh.DATA_DIRECTORY) > LOAD_CONFIG:
+            d = oh.DATA_DIRECTORY[r.choice([*TABLES, SECURITY, DEBUG, r.randrange(len(oh.DATA_DIRECTORY))])]
             field = r.choice(["VirtualAddress", "VirtualAddress", "Size"])
             old, (lo, hi) = getattr(d, field), F.field_range(d, field)
-            new = r.choice([old + 4, old - 4, old + 0x200, max(r.choice(edges) - r.choice([0, 4, 20, 40]), 0), 0])
+            new = r.choice([old + 4, old - 4, old + 0x200, max(r.choice(edges) - r.choice([0, 4, 20, 40]), 0), 0, up(last, PAGE) + r.choice([0, 0x10, 0x400])])
+        elif u < 0.87 and pe.sections:
+            s = r.choice(pe.sections)
+            lo, hi = F.field_range(s, "Characteristics")
+            new = r.choice([0x60000020, 0x40000040, 0xC0000040, 0xE0000020])
+            if r.random() < 0.5 and s.get_file_offset() + 8 <= len(out):
+                out[s.get_file_offset():s.get_file_offset() + 8] = r.choice([bytes(8), b".text".ljust(8, b"\0"), b"\xff\xfe".ljust(8, b"\0")])
         else:
-            lo, hi = F.field_range(pe.OPTIONAL_HEADER, "SizeOfImage")
-            new = pe.OPTIONAL_HEADER.SizeOfImage + r.choice([PAGE, 0x100000])
+            field = r.choice(["SizeOfImage", "SizeOfImage", "SizeOfHeaders", "AddressOfEntryPoint", "FileAlignment", "SizeOfCode"])
+            old, (lo, hi) = getattr(oh, field), F.field_range(oh, field)
+            new = {"SizeOfImage": old + r.choice([PAGE, 0x100000]), "SizeOfHeaders": r.choice([0x200, old + 0x200, old + 0xC00, PAGE]),
+                   "AddressOfEntryPoint": r.choice([0, last + 0x10, r.choice(edges), 0x80]), "FileAlignment": r.choice([0x200, 0x400, PAGE, 0x20]),
+                   "SizeOfCode": r.choice([0, 0xFFFFFE00])}[field]
         if hi <= len(out) and hi - lo == 4:
             out[lo:hi] = struct.pack("<I", new & 0xFFFFFFFF)
     if r.random() < 0.25 and pe.sections:
@@ -712,6 +729,11 @@ def _short_only_if_shorter() -> None:
     _rewrite(F, "_record", "short = (wanted is not None and", "short = (wanted is not None and size < wanted and")
 
 
+def _offset_wraps() -> None:
+    _rewrite(C, "write_section", "< (1 << 32) - shift", "< 1 << 33")
+    _rewrite(C, "_raise_pointers", "< (1 << 32) - k", "< 1 << 33")
+
+
 def _image_not_predicted() -> None:
     # Since round 5 such files are incomplete, where no prediction is checked: both fixes go.
     _never("relocations_stop_at_image")()
@@ -742,6 +764,7 @@ SWITCHES: dict[str, Callable[[], None]] = {
     **{name: _never(name) for name in ("section_table_cut", "misaligned_data", "overlay_inside_run", "size_wraps", "table_in_headers", "table_before_data", "table_past_sections",
                                        "relocations_stop_at_image", "dynamic_relocations_open", "imports_past_limit", "kept_table_cut", "cut_section_overlaps")},
     "added section lowers the image": lambda: setattr(C, "least_image", lambda pe: int(pe.OPTIONAL_HEADER.SizeOfImage)),
+    "directory past the sections": lambda: _rewrite(C, "table_past_sections", "if any(d.Size and", "if False and any(d.Size and"),
     "no section data": lambda: _rewrite(C, "plain_layout", " or not any(s.SizeOfRawData for s in sections)", ""),
     "table at an empty last section": lambda: _rewrite(C, "table_past_sections", "r.rva >= last", "r.rva > last"),
     "headers can grow over a table": lambda: _rewrite(C, "table_in_headers", "reach = min(first, headers_reach(pe))", "reach = min(first, pe.OPTIONAL_HEADER.SizeOfHeaders)"),
@@ -750,9 +773,15 @@ SWITCHES: dict[str, Callable[[], None]] = {
     "overwrites reach parsed bytes": lambda: _rewrite(C, "regions", "parsed = [(r.offset, r.offset + r.size) for r in table_reads(pe) if r.offset is not None and r.size]", "parsed = []"),
     "first string not predicted": lambda: _rewrite(reach, "predict", "for group in sorted(recognizers):", "for group in sorted({i.group for i in table.items}):"),
     "entry section without a name": lambda: _rewrite(C, "_declare_section", "_section_name(s.Name) for s", "'x' for s"),
+    "certificate offset wraps": _offset_wraps,
+    "section over the headers predicted": lambda: setattr(C, "_over_headers", lambda pe, items: []),
     "larger image not predicted": _image_not_predicted,
     "missing dynamic section not flagged": _dynamic_not_flagged,
 }
+
+# The shape to build for the switches whose bug the mix of shapes shows in fewer than one file in 50,000.
+SHAPES = {"read runs past the last pages": "unaligned", "read runs into the next section": "runs over", "section lookup remembers": "same address",
+          "cut_section_overlaps": "same address", "directory past the sections": "directories"}
 
 
 ################################################################################
@@ -966,6 +995,8 @@ def main() -> None:
         show(args)
         return
     for switch in list(SWITCHES) if args.switch == "all" else [args.switch]:
+        if args.switch == "all":
+            args.trait = SHAPES.get(switch, "")
         report = run(args, switch, args.outdir / switch.replace(" ", "-") if args.switch == "all" else args.outdir)
         print(f"{switch or 'the code as it is'}: {report['counts'].get('files', 0)} files, {report['finds']} finds, {report['seconds']:.0f} s", flush=True)
         for kind in report["kinds"][:4 if args.switch == "all" else 60]:
