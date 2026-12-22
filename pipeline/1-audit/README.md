@@ -15,6 +15,10 @@ change the feature store.
 - `fill-sequences/`: from incomplete files the detector certifies, sequences of edits that fill the
   missing content in parts: the net change from the original stays within the table (Proposition 3).
   Needs `population/` with `DETECTOR=monotone-sums-fill`. Output: `1-audit/fill-sequences/check/`.
+- `layout-search/`: random odd files (and altered real ones) under random hostile edits: directions,
+  closure, exact predictions, the parsed tables; how often each value the parse depends on was
+  changed by each operation; and each earlier fix taken out in turn, whose bug the search must find
+  again (decision 38). Needs `3-directions/derived` with `VARIANTS=fill-exports-image`.
 - `deviations/`: which of our deviations from EMBER v3, and which parser heuristics we leave as they
   are, apply to each file, in the population and outside it. Paper: Appendix D's deviations table
   (proposed, session 65).

@@ -691,3 +691,14 @@ task touches one of them; do not read it every session.
     applies hostile edits. Before anyone looks
     for more bugs, the method for finding them is planned, with a stopping rule (user). Evidence:
     `docs/evidence/mab-actions.md`, "The sixth review and its fixes".
+
+38. **A search by dependency, with a stopping rule, and not every find is fixed (user, 2026-12-22).**
+    `pipeline/1-audit/layout-search/` lists what the parse of the four tables depends on, crosses it
+    with the operations, and fuzzes until each pair that can occur is reached. *It stops* when every
+    earlier fix, switched off, is found again; every such pair has at least 3,000 hits or a written
+    reason; and a final run on frozen code (1,000,000 generated files, 20,000 altered real ones)
+    finds nothing new. At most two final runs. If both show a new cause, the user chooses between the
+    population of normal layouts (about 3 points of certified malware) and a stated limitation.
+    *Finds are sorted, not all fixed:* one that affects a real file, or has a simple and cheap fix, is
+    fixed. The others are written down as known limits, with a file that shows each, and the search
+    leaves their shape out. Not a proof: the paper says this part is tested.
