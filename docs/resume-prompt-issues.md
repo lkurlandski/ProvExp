@@ -58,14 +58,13 @@ and `moved.parquet` (real files the last fixes affect). A smaller fuzzer is in
   code from before decision 36. Report: `artifacts/sequences-2026-12-22/1-audit/fill-sequences/`
   `check-image/` there. Expected: `net_union` and `net_full` 0, `step_full` above 0, no errors.
   Decision 35 needs it. It does not cover the fifth review's bug 1 or the sixth's.
-- **The catalogue check on 200 files** (workstation, old code): `catalogue-{s0,s2,s3}/loose/` under
-  `artifacts/experiments/fix-evidence-2026-12-22/table/1-audit/`. s1 passed, and so did the 40
-  incomplete files (`closed` false, as expected). A shard without `report.json` and without a
-  `catalogue_checks.py` process died: rerun it on tigris (`shard.sh`, `lists/`).
+- **The catalogue check** (workstation, code from before decision 36) is over: 100 complete files
+  (s1, s3) and 40 incomplete ones passed. s0 and s2 were stopped, and their results are lost. Do not
+  rerun them: the full check replaces them, once its slow step is fixed (section 4).
 
 ## 3. Finish `identity_check.sh`
 
-Once no shard runs: `1-audit/catalogue-checks/run.sh` must pass `--db "$DB"` when `DB` is set, in its
+No shard runs any more. `1-audit/catalogue-checks/run.sh` must pass `--db "$DB"` when `DB` is set, in its
 default mode (`identity_check.sh` already sets it). Then run the check into a new `OUT_ROOT` under
 `artifacts/refactor-baseline/`, and compare with `id34-new` there.
 
@@ -74,7 +73,9 @@ default mode (`identity_check.sh` already sets it). Then run the check into a ne
 - One update of the feature stores and population lists, on both machines. Not measured before: the
   training files, and pefile's warning features on all test files. Tigris's store also needs
   `recut-body`.
-- The full catalogue check on tigris (about 350 CPU-hours).
+- The full catalogue check on tigris. First fix or limit the exact prediction (`_c1`) of the `dbg`
+  overwrites, which took up to 3.3 hours for one edit. No estimate of its cost holds until then
+  (`docs/evidence/mab-actions.md`, "The catalogue check on 200 evaluation files").
 - The hierarchy of edits, in its own session. Details: `docs/evaluation-plan.md`, A3.
 
 ## Manuscript changes to make as one batch

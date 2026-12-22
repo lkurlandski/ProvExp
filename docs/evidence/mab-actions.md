@@ -672,10 +672,17 @@ store on tigris could keep them as rising.
 | complete files | 94.81 / 94.71 | 83.58 / 83.47 | 85.03 / 85.08 | 74.84 / 74.90 |
 | both groups | 94.53 / 94.62 | 93.11 / 93.19 | 84.45 / 84.23 | 83.13 / 82.91 |
 
-**The catalogue check on 200 evaluation files**, in four shards of 50: shard 1 passes (sound,
-closed, exact). The others were still running when this was written. In shard 1, files took about
-three times as long as on tigris in December, up to 57 minutes each. At that speed the full check on
-2,000 files takes about 350 CPU-hours, not 116, and its slowest files hours.
+**The catalogue check on 200 evaluation files**, in four shards of 50, with the code from before
+decision 36. Shards 1 and 3 pass (sound, closed, exact; 38,370 edits), and so do 40 incomplete files
+(12,040 edits; not closed, as expected). Shards 0 and 2 were stopped after five hours with 97 of
+their 100 files done. A shard writes its results only at its end, so those are lost.
+
+*The slow step* is the exact prediction (`_c1`) of the `dbg` overwrites, which the December run did
+not have. They took 13.8 of the 21.6 CPU-hours of shards 1 and 3, and up to 3.3 hours for one edit
+in the stopped shards. Only the copies `far`, `near` and `inside` of a file are slow. The
+cause was not traced: `_c1` predicts once per byte range, so many small ranges would explain it.
+Without `dbg` the 100 files cost 7.8 CPU-hours, the slowest 61 minutes. Fix or limit this before the
+full check, whose cost cannot be estimated until then.
 
 Outputs: `artifacts/experiments/fix-evidence-2026-12-22/` (workstation): `table/`, `table-check/`,
 `retrain/` (`read.py` prints the table above), `lists/`, `shard.sh`.

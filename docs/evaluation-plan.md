@@ -173,9 +173,9 @@ detector, so they are attacked again but not retrained.
   33; evidence in `docs/evidence/mab-actions.md`. Two reviews found and fixed four errors
   (decisions 31 and 32, as amended). Reviews repeat until one finds no bug (user, 2026-12-21;
   `docs/resume-prompt-issues.md`), then the hierarchy, then the rest. Open:
-  - the catalogue check on the 2,000 evaluation files, on tigris, once a review finds no bug (about
-    350 CPU-hours at the workstation's speed; single files can take hours: start those first). The
-    direction table is done (2026-12-22), without a change of direction;
+  - the catalogue check on the 2,000 evaluation files, on tigris, once a review finds no bug. Its
+    exact prediction of the `dbg` overwrites must be made faster or limited first (up to 3.3 hours
+    for one edit; `docs/evidence/mab-actions.md`), so its cost is not known yet. The direction table is done (2026-12-22), without a change of direction;
   - tigris's store brought up to date with `recut-body` (the workstation's is);
   - a session on the hierarchy of edits: its levels, order and names, and whether instruction
     transformations and packing can join it (decision 33);
