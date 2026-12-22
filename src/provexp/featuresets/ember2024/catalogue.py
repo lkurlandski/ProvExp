@@ -714,11 +714,17 @@ def table_past_sections(pe: pefile.PE, reads: Optional[Collection[TableRead]] = 
     file does with an append. Its pointers can lead into the headers, which later edits write, so a file with such a
     table is covered by comparing it with the final file and not one edit at a time (decision 34).
 
+    Also if another data directory (not the certificate's, a file offset, nor the debug one) starts there: an added
+    section can take its address and hold only the start of its data.
+
     Args:
         pe: The parsed file.
         reads: `table_reads(pe)`, if it is already known.
     """
     last = max((s.get_VirtualAddress_adj() for s in pe.sections), default=1 << 32)
+    if any(d.Size and d.VirtualAddress >= last and pe.get_section_by_rva(d.VirtualAddress) is None
+           for i, d in enumerate(pe.OPTIONAL_HEADER.DATA_DIRECTORY) if i not in LOOSE_ENTRIES):
+        return True
     # At its address too: an empty last section maps nothing, and an added one gets the same address.
     return any(r.offset is None and r.rva >= last for r in (table_reads(pe) if reads is None else reads))
 
@@ -1092,7 +1098,7 @@ def write_section(z: bytes, name: bytes, content: bytes, characteristics: int, b
     edits: list[ByteEdit] = [ByteEdit(at, at, inserted)] if inserted else []
     shift = len(inserted) if at < len(z) else 0
     security = pe.OPTIONAL_HEADER.DATA_DIRECTORY[SECURITY_ENTRY] if len(pe.OPTIONAL_HEADER.DATA_DIRECTORY) > SECURITY_ENTRY else None
-    if shift and security is not None and security.VirtualAddress >= at:
+    if shift and security is not None and at <= security.VirtualAddress < (1 << 32) - shift:  # a larger one would wrap
         edits.append(_field(security.get_file_offset(), "<I", security.VirtualAddress + shift))
     header = name[:8].ljust(8, b"\x00") + struct.pack("<IIII", len(content), rva, len(raw), offset) + b"\x00" * 12
     edits.append(ByteEdit(table_slot, table_slot + 40, header + struct.pack("<I", characteristics)))
@@ -1334,7 +1340,8 @@ def _moved_offset(offset: int, at: int, k: int) -> int:
 def _raise_pointers(pe: pefile.PE, at: int, k: int) -> list[ByteEdit]:
     """
     Raise the file offsets past an insertion of `k` bytes at `at` (in the inserted file's coordinates): the sections'
-    PointerToRawData and the certificate table's offset.
+    PointerToRawData and the certificate table's offset (not one that would pass 32 bits: it points at nothing, and would
+    wrap around to a small one).
 
     NOTE: the debug entries' PointerToRawData (a file offset the loader never reads; pefile reads the CodeView payload
     through it, which no feature uses) is left stale, as the toolkits leave it: the entries lie in a section's data, so
@@ -1347,7 +1354,7 @@ def _raise_pointers(pe: pefile.PE, at: int, k: int) -> list[ByteEdit]:
     oh = pe.OPTIONAL_HEADER
     if len(oh.DATA_DIRECTORY) > SECURITY_ENTRY:
         security = oh.DATA_DIRECTORY[SECURITY_ENTRY]
-        if security.Size and security.VirtualAddress >= at:
+        if security.Size and at <= security.VirtualAddress < (1 << 32) - k:
             edits.append(_field(_moved_offset(security.get_file_offset(), at, k), "<I", security.VirtualAddress + k))
     return edits
 
@@ -1388,6 +1395,12 @@ def _move(extractor: PEFeatureExtractor, items: Sequence[Item], edit: Optional[B
     new = edit.apply(old)
     rec = extractor.recognizers
     return [rec[i.group].move(i, edit, old, new) if hasattr(rec[i.group], "move") else moved(i, edit, old) for i in items]  # type: ignore[attr-defined]
+
+
+def _over_headers(pe: pefile.PE, items: Sequence[Item]) -> list[Item]:
+    """The sections whose data covers part of the headers: rewriting a pointer there changes their entropy (not declared)."""
+    end = section_table_end(pe)
+    return [i for i in items if i.kind == "section" and any(lo < end and hi > lo for lo, hi in i.attrs["data"])]
 
 
 def _section_name(raw: bytes) -> str:
@@ -1580,9 +1593,9 @@ def predict_insert_gap(extractor: PEFeatureExtractor, table: ItemTable, z: bytes
     insertion = written.edits[0]
     moving = [i for i in table.of_group("section") if i.kind == "section"] + [i for i in table.of_group("authenticode") if i.kind == "certificate_table"]
     # NOTE: an item the gap splits is left to the engine, which declines (as in `_declare_section`).
-    moving = [i for i in moving if not splits(i, insertion)]
+    excluded = _over_headers(pe, moving)
+    moving = [i for i in moving if not splits(i, insertion) and not any(i is j for j in excluded)]
     removed, added = moving, _move(extractor, moving, insertion, z)
-    excluded: list[Item] = []
     if pe.RICH_HEADER is None:
         k = written.layout["shift"]
         if b"Rich" in written.new[0x80:pe.OPTIONAL_HEADER.get_file_offset() + (k if at_pe_header else 0)]:
@@ -1597,15 +1610,17 @@ def predict_header_growth(extractor: PEFeatureExtractor, table: ItemTable, z: by
     bytes, the sections and the certificate table (whose pointers are rewritten) are declared moved, and SizeOfHeaders, a
     feature, is re-read. The gap lies past the optional header, outside the range pefile searches for a Rich header.
     """
+    pe = _parse(z)
     written = write_header_growth(z, gap)
-    if written is None:
+    if pe is None or written is None:
         return None
     insertion = written.edits[0]
     moving = [i for i in table.of_group("section") if i.kind == "section"] + [i for i in table.of_group("authenticode") if i.kind == "certificate_table"]
     # NOTE: an item the gap splits is left to the engine, which declines (as in `_declare_section`).
-    moving = [i for i in moving if not splits(i, insertion)]
+    excluded = _over_headers(pe, moving)
+    moving = [i for i in moving if not splits(i, insertion) and not any(i is j for j in excluded)]
     removed, added = moving, _move(extractor, moving, insertion, z)
-    kept = _kept(table, len(z), removed)
+    kept = _kept(table, len(z), removed, excluded)
     return predict_structural(table, z, written.edits, removed, added, kept, extractor.recognizers)
 
 
@@ -1639,7 +1654,10 @@ def predict_rename(extractor: PEFeatureExtractor, table: ItemTable, z: bytes, in
         entries = [i for i in table.of_group("section") if i.kind == "entry"]
         removed += entries
         added += [_entry_item(pe, n, e, *after) for e in entries]
-    kept = _kept(table, n, removed)
+    excluded = _over_headers(pe, [old])
+    if excluded:
+        removed, added = removed[1:], added[1:]
+    kept = _kept(table, n, removed, excluded)
     return predict_structural(table, z, written.edits, removed, added, kept, extractor.recognizers)
 
 

@@ -27,6 +27,9 @@ from provexp.featuresets.ember2024.catalogue import least_image
 from provexp.featuresets.ember2024.catalogue import precondition
 from provexp.featuresets.ember2024.catalogue import predict_add_imports
 from provexp.featuresets.ember2024.catalogue import predict_add_section
+from provexp.featuresets.ember2024.catalogue import predict_header_growth
+from provexp.featuresets.ember2024.catalogue import predict_insert_gap
+from provexp.featuresets.ember2024.catalogue import predict_rename
 from provexp.featuresets.ember2024.catalogue import relocations_stop_at_image
 from provexp.featuresets.ember2024.catalogue import section_data_starts
 from provexp.featuresets.ember2024.catalogue import table_before_data
@@ -458,3 +461,25 @@ class TestLayoutSearch:
         struct.pack_into("<I", z, STUB + 24 + 56, 0x100000)
         pe = pefile.PE(data=bytes(z))
         assert least_image(pe) == 0x2000 and relocations_stop_at_image(pe) and _groups(bytes(z)) == (False, True)
+
+    def test_certificate_offset_does_not_wrap(self) -> None:
+        z = _build([(0x1000, 0x1000, 0x400, 0x200)], {4: (0xFFFFFFFC, 0x200)}, {}, size=0x700)
+        section = write_section(z, b".n", bytes(64), DATA_CHARACTERISTICS, True)
+        gaps = [write_gap(z, True, bytes(0x200)), write_header_growth(z, bytes(0x200)), section]
+        for written in gaps:
+            assert written is not None
+            assert pefile.PE(data=written.new).OPTIONAL_HEADER.DATA_DIRECTORY[4].VirtualAddress == 0xFFFFFFFC
+
+    def test_section_over_the_section_table(self) -> None:
+        # The section's data starts at 0x200, before the section table (0x1F8 to 0x248) ends: it holds its own header.
+        z = _build([(0x1000, 0x1000, 0x200, 0x400), (0x2000, 0x1000, 0x600, 0x200)], {}, {0x400: b"\x08UPX" * 64})
+        assert _groups(z)[0]
+        table = EXTRACTOR.item_table(z)
+        assert _exact(predict_insert_gap(EXTRACTOR, table, z, True, bytes(0x600)))
+        assert _exact(predict_header_growth(EXTRACTOR, table, z, bytes(0x600)))
+        assert all(_exact(predict_rename(EXTRACTOR, table, z, i, b"UPX1")) for i in range(2))
+
+    def test_directory_past_the_sections(self) -> None:
+        # The resources start past the only section, at an address below the file's length. The added section takes it.
+        z = _build([(0x1000, 0x1000, 0x400, 0x2000)], {2: (0x3010, 0x400)}, {}, size=0x4000)
+        assert _groups(z) == (False, True)
