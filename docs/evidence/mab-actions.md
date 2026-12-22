@@ -640,3 +640,41 @@ Not done: the training files, a new direction table, the stores.
 Scripts: `artifacts/experiments/parser-fix-2026-12-21/` (workstation): `hazard2.py`, `virtual.py`,
 `seq.py` (chains), `scan.py` and `compare.py` (all test files), `drop.py`, `retrain/`,
 `identity_rest.sh`; the check's outputs are in `artifacts/refactor-baseline/id34-new/`.
+
+## Incomplete files under the parser fix (2026-12-22; decision 35)
+
+**The direction table, from 20,000 training files with the current code** (`fill-exports-image`). It
+covers the check table from the 2,000 evaluation files. In all three threat models no feature's
+direction differs from the stored table's, so the constraints of the trained detectors stand. The
+stored table lacks 754 per-operation cells of the new one, so do not test single operations on it.
+
+**Sequences that supply a skipped table** (`fill-sequences`, `PAST=-1`). An added section fills the
+missing address, then each further address the parser asks for; one variant points into the headers.
+- 5,499 malware in the population have such a table. In 595 the nearest missing address is within
+  16 MB of the last section; 592 were tested, and in 159 the table became readable.
+- 63,605 edited files: 0 against the table from the original to the final file, 0 for the 4,986 made
+  by additions only. Neighbouring steps: 240 breaks on 39 files, 238 of them after a fill whose
+  pointers lead into the headers. No errors.
+- Not reached: the other 4,904 files. Only the one-edit simulation of 2026-12-21 covers far
+  addresses.
+- The first version supplied no table in 24 random files, so its zero meant nothing.
+  `files_supplied` in the report counts the files where one appears: check it before reading a zero.
+- 96 of the 1,431 files of 6.3's test have a skipped table, but that test never supplied one. 56 of
+  the 1,431 are no longer in the population.
+
+**Derived-Additions for incomplete files too** (two seeds, stored features, population of decision
+34). The export hashes are dropped, because the local store does not split them by sign; the split
+store on tigris could keep them as rising.
+
+| Covers | Detected, 1% | Certified, 1% | Detected, 0.1% | Certified, 0.1% |
+|---|---|---|---|---|
+| complete files | 94.81 / 94.71 | 83.58 / 83.47 | 85.03 / 85.08 | 74.84 / 74.90 |
+| both groups | 94.53 / 94.62 | 93.11 / 93.19 | 84.45 / 84.23 | 83.13 / 82.91 |
+
+**The catalogue check on 200 evaluation files**, in four shards of 50: shard 1 passes (sound,
+closed, exact). The others were still running when this was written. In shard 1, files took about
+three times as long as on tigris in December, up to 57 minutes each. At that speed the full check on
+2,000 files takes about 350 CPU-hours, not 116, and its slowest files hours.
+
+Outputs: `artifacts/experiments/fix-evidence-2026-12-22/` (workstation): `table/`, `table-check/`,
+`retrain/` (`read.py` prints the table above), `lists/`, `shard.sh`.

@@ -659,3 +659,14 @@ task touches one of them; do not read it every session.
     malware at 1% FPR. *Not chosen:* dropping tables that point into the headers as well, which
     would take real imports away, since the loader maps the headers.
     Evidence: `docs/evidence/mab-actions.md`, "The parser fix".
+
+35. **Derived-Additions covers incomplete files too; the fifth review comes before the store update
+    (user, 2026-12-22).** Approved if a two-seed retrain showed a small loss. It costs about 0.2
+    points of detection at 1% FPR and 0.7 at 0.1%, and certified malware rises from 83.5% to 93.1%
+    and from 74.9% to 83.0%. As for Derived-Sums, the argument compares the original with the final
+    file. *Still needed:* the additions-only sequences on ordinary incomplete files (tigris job
+    1468103). If they break the table, this decision falls. The stores are updated once, after a
+    review finds no bug, because a review can change the features again. The full catalogue check
+    waits for the same point and runs on tigris. The user accepted the new sentences of 5.4 and D.3
+    (decision 34) as written. Evidence: `docs/evidence/mab-actions.md`, "Incomplete files under the
+    parser fix".

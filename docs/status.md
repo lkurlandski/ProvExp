@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-21. At most 500 words.
+Updated 2026-12-22. At most 500 words.
 
 ## Where things stand
 
@@ -15,8 +15,8 @@ that; the stores and detectors predate the fix. Its format-exploit runs used a f
 attack (`docs/upstream-issues.md` §16, now patched).
 
 **Which files the guarantee covers (decisions 27, 34).** Complete files (78% of the test malware)
-and incomplete ones (about 9%, weaker evidence). A file with a table that points past the last
-section is incomplete.
+and incomplete ones (about 9%, weaker evidence). Derived-Additions is to cover both too (decision
+35), if tigris job 1468103 is clean.
 
 **Theory.** Size bounds: `docs/evidence/theory-analysis.md`, part H; not in
 the manuscript.
@@ -24,10 +24,9 @@ the manuscript.
 ## Next
 
 The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. Trees keep 64 leaves.
-- On tigris: seed runs and cost breakdown (jobs 1464139, 1464140); leave that checkout alone.
-  Decision 31 makes the breakdown obsolete for Table 3.
-- **First: `docs/resume-prompt-issues.md`.** The stores and the evidence on incomplete files
-  under the parser fix, then a fifth review.
+- On tigris: job 1468103 (sequences on incomplete files). The seed runs and the breakdown finished
+  on 2026-12-20 and are unread; decision 31 makes the breakdown obsolete for Table 3.
+- **First: `docs/resume-prompt-issues.md`.** The fifth review, then the stores.
 - Then the hierarchy of edits (own session).
 - Then the Table 3 rerun's plan (A3). Nothing to tigris before.
 
@@ -35,9 +34,8 @@ Undecided: `docs/resume-prompt-pivot.md`.
 
 ## Waiting on the user
 
-- The two full-scale runs, and the new text in 5.4 and D.3 (`docs/resume-prompt-issues.md`).
-- Which theory enters the manuscript (`docs/resume-prompt-theory.md`), and a close read of Lemma 1
-  and the readout rule (3.3, Appendix C).
+- Which theory enters the manuscript (`docs/resume-prompt-theory.md`).
+- A full read of the manuscript, when the user chooses. Do not send it in snippets.
 
 ## Open items in the manuscript
 
