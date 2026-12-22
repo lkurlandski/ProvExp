@@ -10,6 +10,9 @@ Outputs, in `{outdir}/`:
 With `--base` (option B for the image size): an earlier sample's files that are still in the population, and every
 incomplete file that only admitting too large an image brings in (group "admitted").
 
+With `--past_sections N` (decision 34): instead, N random incomplete malware whose table points past the last section,
+the parser dropping it, near enough for an added section to supply it (`instances.MAX_SPAN`; group "past"). -1: all.
+
 Usage:
     python pipeline/1-audit/fill-sequences/sample.py \
         --clauses artifacts/scaleup/1-audit/population/detected-monotone-sums-fill/clauses/files.parquet \
@@ -24,6 +27,7 @@ from pathlib import Path
 import polars as pl
 
 from provexp.data.filestore import build_store
+from provexp.featuresets.ember2024.instances import MAX_SPAN
 
 
 def draw(clauses: pl.DataFrame, num_random: int, seed: int) -> pl.DataFrame:
@@ -59,6 +63,17 @@ def extend(base: pl.DataFrame, clauses: pl.DataFrame, seed: int) -> pl.DataFrame
     return both.sample(fraction=1.0, shuffle=True, seed=seed)
 
 
+def draw_past(clauses: pl.DataFrame, num: int, seed: int) -> pl.DataFrame:
+    """`num` random incomplete files (-1: all) with a table past the last section, in reach, as `draw` returns them."""
+    d = clauses.filter((pl.col("category_loose") == "incomplete") & pl.col("in_population_fill_image")
+                       & pl.col("table_past_sections") & (pl.col("missing_table_distance") <= MAX_SPAN)).sort("name")
+    num = d.height if num < 0 else num
+    if d.height < num:
+        raise ValueError(f"Only {d.height} files to draw {num} from.")
+    d = d.with_columns((pl.col("max_section_end") - pl.col("length")).clip(0).alias("missing"), pl.lit("past").alias("group"))
+    return d.sample(num, shuffle=True, seed=seed).select("name", "group", "length", "missing")
+
+
 def main() -> None:
     parser = ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--clauses", type=Path, required=True)
@@ -68,9 +83,12 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--workers", type=int, default=16)
     parser.add_argument("--base", type=Path, default=None, help="An earlier sample to extend (option B).")
+    parser.add_argument("--past_sections", type=int, default=0, help="Draw N files with a table past the last section (-1: all).")
     args = parser.parse_args()
     clauses = pl.read_parquet(args.clauses)
-    if args.base is None:
+    if args.past_sections:
+        files = draw_past(clauses, args.past_sections, args.seed)
+    elif args.base is None:
         files = draw(clauses, args.num_random, args.seed)
     else:
         files = extend(pl.read_parquet(args.base), clauses, args.seed)

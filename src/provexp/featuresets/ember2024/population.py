@@ -94,6 +94,9 @@ def clauses(z: bytes, extractor: PEFeatureExtractor) -> dict[str, Any]:
     row["table_in_headers"] = table_in_headers(pe, reads)
     row["table_before_data"] = table_before_data(pe, reads)
     row["table_past_sections"] = table_past_sections(pe, reads)
+    # How far past the sections' end the nearest address lies that such a table needs (None: no such address).
+    end = max((s.get_VirtualAddress_adj() + max(s.Misc_VirtualSize, s.SizeOfRawData) for s in sections), default=0)
+    row["missing_table_distance"] = min((r.rva - end for r in reads if r.offset is None and r.rva >= end), default=None)
     overlay = pe.get_overlay_data_start_offset()
     row["overlay_at_directory"] = False
     if overlay is not None:

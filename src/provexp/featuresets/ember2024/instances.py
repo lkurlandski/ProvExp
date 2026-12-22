@@ -9,6 +9,7 @@ The catalogue check (pipeline/1-audit/catalogue-checks) applies each to the orig
 
 from __future__ import annotations
 
+import struct
 from typing import Callable
 from typing import Optional
 
@@ -27,6 +28,7 @@ from provexp.featuresets.ember2024.catalogue import predict_rename
 from provexp.featuresets.ember2024.catalogue import predict_zero_entry
 from provexp.featuresets.ember2024.catalogue import regions
 from provexp.featuresets.ember2024.catalogue import section_data_starts
+from provexp.featuresets.ember2024.catalogue import table_past_sections
 from provexp.featuresets.ember2024.catalogue import write_section
 from provexp.featuresets.ember2024.catalogue import written_add_section
 from provexp.featuresets.ember2024.edits import CODE_CHARACTERISTICS
@@ -41,19 +43,23 @@ from provexp.featuresets.ember2024.directions import UNUSED
 from provexp.featuresets.ember2024.edits import into_overlay as _into_overlay
 from provexp.featuresets.ember2024.edits import past_end as _past_end
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
+from provexp.featuresets.ember2024.features import TABLE_ENTRIES
 from provexp.featuresets.ember2024.features import field_range
+from provexp.featuresets.ember2024.features import table_reads
 from provexp.featuresets.ember2024.fill import EXPORT_ENTRY
 from provexp.featuresets.ember2024.fill import IMPORT_ENTRY
+from provexp.featuresets.ember2024.fill import RELOC_ENTRY
 from provexp.featuresets.ember2024.fill import Slot
 from provexp.featuresets.ember2024.fill import export_blob
 from provexp.featuresets.ember2024.fill import import_blob
 from provexp.featuresets.ember2024.fill import past_end_slots
+from provexp.featuresets.ember2024.fill import reloc_blob
 from provexp.items import ItemTable
 from provexp.reach import ByteEdit
 from provexp.reach import Prediction
 
-__all__ = ["LOOSE_OPS", "MAX_FILL", "OPS", "PADDED_OPS", "Declared", "Instance", "cut_structure", "ent_instances", "escaped",
-           "fill_instances", "image_instances", "instances", "observed_signs", "parse_pe",
+__all__ = ["LOOSE_OPS", "MAX_FILL", "MAX_SPAN", "OPS", "PADDED_OPS", "Declared", "Instance", "cut_structure", "ent_instances", "escaped",
+           "fill_instances", "image_instances", "instances", "missing_table_fills", "observed_signs", "parse_pe",
            "printable_bytes", "random_bytes", "section_fills", "unused_instances", "violations"]
 
 OPS = ("app", "sec", "imp", "ext", "shf", "hgr", "slk", "dos", "hdr", "chk", "ren", "rdb", "rsg")
@@ -179,7 +185,7 @@ def _padded_instances(z: bytes, pe: pefile.PE, table: ItemTable, rng: np.random.
         out.append(("shf", label, insert_gap(z, False, gap), None, declared_gap(False, gap)))
     # shf before a later section's data: the second to start, and the last.
     later = section_data_starts(pe)[1:]
-    for where, at in [("random_later", later[0]), ("random_last", later[-1])][: min(len(later), 2)]:
+    for where, at in list(zip(("random_later", "random_last"), later[:1] + later[-1:]))[: len(later)]:
         gap = gaps[1][1]
         out.append(("shf", where, insert_gap(z, False, gap, at), None, declared_gap(False, gap, at)))
 
@@ -399,6 +405,126 @@ def fill_instances(z: bytes, pe: pefile.PE) -> list[Instance]:
             continue
         out += [("sec", f"{label}_{name}", new, None, None) for label, new, _ in fills]
     return out
+
+
+# NOTE: a section that supplies a table past the last section spans at most this many bytes.
+MAX_SPAN = 16 << 20
+# What follows the furthest missing address, so that a structure that starts there fits.
+SPAN_TAIL = 4096
+# Supplying one address can make the parser follow another that is missing too: at most this many rounds.
+FILL_ROUNDS = 8
+
+
+def _missing_addresses(pe: pefile.PE) -> list[int]:
+    """The addresses past the last section that the parser reads for a table and finds in no section."""
+    last = max((int(s.get_VirtualAddress_adj()) for s in pe.sections), default=1 << 32)
+    return sorted({r.rva for r in table_reads(pe) if r.offset is None and r.rva > last})
+
+
+def _header_targets(pe: pefile.PE) -> list[int]:
+    """Addresses of header bytes that later edits write: the DOS stub, two PE header fields, every section's name."""
+    headers = [pe.FILE_HEADER.get_file_offset(), pe.OPTIONAL_HEADER.get_file_offset()]
+    names = [s.get_file_offset() for s in pe.sections]
+    return [0x40, 0x4E, headers[0] + 4, headers[1] + 64, *names]
+
+
+def _missing_structures(rva: int, entry: Optional[int], label: str, thunk: str, code: int, beyond: int,
+                        aim: Callable[[], int]) -> list[bytes]:
+    """What to try at a missing address: the directory's table, or, inside a table, a string, a hint and name, pointers."""
+    if entry == IMPORT_ENTRY:
+        blob = bytearray(import_blob(rva, [(b"pvlib.dll", [b"PvOne", b"PvTwo"])], thunk))
+        if label != "whole":
+            struct.pack_into("<I", blob, 12, aim() if label == "headers" else beyond)  # the library's name
+        return [bytes(blob)]
+    if entry == EXPORT_ENTRY:
+        blob = bytearray(export_blob(rva, b"module.dll", [b"PvRun", b"PvStop"], [], code))
+        names = struct.unpack_from("<I", blob, 32)[0] - rva
+        if label != "whole":
+            struct.pack_into("<I", blob, names, aim() if label == "headers" else beyond)
+        return [bytes(blob)]
+    if entry == RELOC_ENTRY:
+        return [reloc_blob([(code, [(3, 4 * i) for i in range(8)])])]
+    inner = [b"pvlib.dll\x00", b"\x00\x00PvName\x00", struct.pack("<I", rva + 32) * 2 + b"\x00" * 24 + b"\x00\x00PvFar\x00", bytes(32)]
+    if label == "headers":
+        return [struct.pack("<Q" if thunk == "<Q" else "<I", aim()) + b"\x00" * 24, struct.pack("<I", aim()) * 4 + b"\x00" * 16] + inner
+    return inner
+
+
+def missing_table_fills(z: bytes, pe: pefile.PE, rng: np.random.Generator) -> Optional[list[tuple[str, Optional[bytes]]]]:
+    """
+    The added sections that supply a table the parser drops because it points past the last section
+    (`catalogue.table_past_sections`). At each missing address it tries a few structures and keeps the one that leaves
+    the fewest addresses missing, then follows the addresses that the parser asks for next (`FILL_ROUNDS`):
+        whole      a valid table where a directory starts, a string, a name or pointers at any other missing address
+        headers    the same, with names and pointers that lead into header bytes other edits write
+        part       a table whose name lies past the section's end, so it stays dropped until another section holds it
+        random     random bytes
+
+    Args:
+        z: The file.
+        pe: Its parse.
+        rng: Draws the pointers and the contents.
+
+    Returns:
+        (label, the edited file or None if the headers have no room for a section) per section; empty if no table is
+        dropped this way, None if every missing address lies more than `MAX_SPAN` past the address an added section
+        gets, or before it. The table can still be dropped in an edited file, if it needs an address out of reach.
+    """
+    missing = _missing_addresses(pe)
+    if not missing:
+        return []
+    probe = write_section(z, b".pvs", b"\x00", DATA_CHARACTERISTICS, False)
+    if probe is None:
+        return [("no_header_room", None)]
+    base = int(probe.layout["rva"])
+
+    def reach(addresses: list[int]) -> list[int]:
+        return [a for a in addresses if 0 <= a - base <= MAX_SPAN]
+
+    if not reach(missing):
+        return None
+    thunk = "<Q" if pe.PE_TYPE == pefile.OPTIONAL_HEADER_MAGIC_PE_PLUS else "<I"
+    code = int(pe.sections[0].VirtualAddress)
+    directories = {int(d.VirtualAddress): i for i, d in enumerate(pe.OPTIONAL_HEADER.DATA_DIRECTORY) if i in TABLE_ENTRIES}
+    targets = _header_targets(pe)
+
+    def aim() -> int:
+        return targets[int(rng.integers(len(targets)))]
+
+    def write(content: bytes) -> Optional[bytes]:
+        written = write_section(z, b".pvs", content, DATA_CHARACTERISTICS, False)
+        return None if written is None else written.new
+
+    def left(content: bytes) -> list[int]:
+        new = write(content)
+        edited = parse_pe(new, fast=True) if new is not None else None
+        return missing if edited is None else _missing_addresses(edited)
+
+    def supply(label: str) -> bytes:
+        content, todo, done = bytearray(), reach(missing), set[int]()
+        for _ in range(FILL_ROUNDS):
+            for rva in todo:
+                at = rva - base
+                content.extend(bytes(max(0, at + SPAN_TAIL - len(content))))
+                beyond = base + (MAX_SPAN if label == "part" else 0)
+                best: Optional[tuple[int, bytes]] = None
+                for blob in _missing_structures(rva, directories.get(rva), label, thunk, code, beyond, aim):
+                    trial = content[:at] + blob + content[at + len(blob):]
+                    score = len(left(bytes(trial)))
+                    if best is None or score < best[0]:
+                        best = score, bytes(trial)
+                assert best is not None
+                content = bytearray(best[1])
+                done.add(rva)
+            # An address of the section reads now, so what is missing lies past its end.
+            todo = [a for a in reach(left(bytes(content))) if a not in done] if label != "part" else []
+            if not todo:
+                break
+        return bytes(content)
+
+    size = max(reach(missing)) - base + SPAN_TAIL
+    out = [(label, write(supply(label))) for label in ("whole", "headers", "part")]
+    return out + [("random", write(random_bytes(size, rng)))]
 
 
 ################################################################################

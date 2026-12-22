@@ -8,11 +8,15 @@ From each file z, the first steps fill content the headers locate past the end, 
     relocs              an append of valid relocation blocks, cut inside a block or whole
     section             an append of half of the missing section data (printable strings, or random bytes)
     data                an added section of random bytes, and a plain append of printable bytes
-Then three kinds of sequences:
+    past                an added section that supplies a table past the last section, which the parser drops: whole, with
+                        pointers into the headers, in part, or random bytes (`instances.missing_table_fills`)
+Then four kinds of sequences:
     pairs    each first step, then every operation of the catalogue (provexp.featuresets.ember2024.instances), and the
              append that completes what the first step cut
     random   each first step, then 6 random steps: an operation drawn uniformly, then one of its instances; the
              appends and added sections include new fills of the current file, and the pending completion
+    additions  the same as random, with the operations that only add (`ADDITIONS`); their union is the additions
+             threat model, so `net_union` tests the constraints of a detector certified against additions
     chunks   each whole table, and the missing section data, appended in 5 pieces with a random in-place edit between
 Every file on the way is re-extracted and compared twice:
     net      with z, against the union of the columns of the operations used, and against the M_full column (the
@@ -55,9 +59,11 @@ from tqdm import tqdm
 
 from provexp.data.filestore import FileStore
 from provexp.featuresets.ember2024.catalogue import passes_precondition
+from provexp.featuresets.ember2024.catalogue import table_past_sections
 from provexp.featuresets.ember2024.catalogue import write_section
 from provexp.featuresets.ember2024.edits import DATA_CHARACTERISTICS
 from provexp.featuresets.ember2024.edits import add_section
+from provexp.featuresets.ember2024.edits import grow_headers
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import fix_quirks
 from provexp.featuresets.ember2024.fill import EXPORT_ENTRY
@@ -75,6 +81,7 @@ from provexp.featuresets.ember2024.instances import ent_instances
 from provexp.featuresets.ember2024.instances import fill_instances
 from provexp.featuresets.ember2024.instances import image_instances
 from provexp.featuresets.ember2024.instances import instances
+from provexp.featuresets.ember2024.instances import missing_table_fills
 from provexp.featuresets.ember2024.instances import observed_signs
 from provexp.featuresets.ember2024.instances import parse_pe
 from provexp.featuresets.ember2024.instances import random_bytes
@@ -91,6 +98,8 @@ MAX_FILE = 128 << 20
 # added section or gap is padded to), the operations that pad to it (instances.PADDED_OPS) are skipped, and reported.
 MAX_ALIGNMENT = 1 << 20
 RANDOM_STEPS = 6
+# The operations of the additions threat model.
+ADDITIONS = ("app", "sec", "imp")
 REPEATS = 2
 CHUNKS = 5
 # Strings the pattern counts look for, so that a cut falls inside one and the completion changes what it reads as.
@@ -113,7 +122,7 @@ class Step:
     One edit.
 
     Attributes:
-        op: The operation (a column of the direction table).
+        op: The operation (a column of the direction table), or two joined by "+".
         label: What it does.
         new: The edited file.
         rest: The bytes whose append completes what this edit cut (empty: nothing pending).
@@ -127,6 +136,11 @@ class Step:
     rest: bytes = b""
     whole: bool = False
     start: int = 0
+
+    @property
+    def ops(self) -> frozenset[str]:
+        """The operations of the step."""
+        return frozenset(self.op.split("+"))
 
 
 def missing_data(pe: pefile.PE, n: int) -> int:
@@ -155,7 +169,7 @@ def fills(z: bytes, pe: pefile.PE, rng: np.random.Generator) -> tuple[list[Step]
     if not pads(pe):
         skipped.append("padded operations: FileAlignment past the size limit")
     probe = write_section(z, b".pvf", b"\x00", DATA_CHARACTERISTICS, False) if pads(pe) else None
-    for slot in past_end_slots(pe, n, (EXPORT_ENTRY, IMPORT_ENTRY, RELOC_ENTRY), outside_sections=True):
+    for slot in past_end_slots(pe, n, (EXPORT_ENTRY, IMPORT_ENTRY, RELOC_ENTRY)):
         if slot.entry == IMPORT_ENTRY:
             name, last = "imports", b"kernel32.dll"
             blob = import_blob(slot.rva, [(last, [b"GetProcAddress", b"LoadLibraryA"])], thunk)
@@ -191,6 +205,20 @@ def fills(z: bytes, pe: pefile.PE, rng: np.random.Generator) -> tuple[list[Step]
             r = add_section(z, b".pvf", b"\x00" * lead + full[:k], DATA_CHARACTERISTICS, False)
             if r is not None:
                 out.append(Step("sec", f"sec_cut_{name}", r[0], rest=full[k:]))
+
+    past, op = missing_table_fills(z, pe, rng) if pads(pe) else [], "sec"
+    if past and past[0][1] is None:
+        # No room for a section header: grow the headers first.
+        grown = grow_headers(z, bytes(int(fa)))
+        parsed = parse_pe(grown) if grown is not None else None
+        past, op = missing_table_fills(grown, parsed, rng) if grown is not None and parsed is not None else past, "hgr+sec"
+    if past is None:
+        skipped.append("past: no section reaches the table")
+    for label, new in past or []:
+        if new is None:
+            skipped.append("past: no room for a section header")
+        else:
+            out.append(Step(op, f"{op}_past_{label}", new))
 
     missing = min(missing_data(pe, n), MAX_DATA)
     if missing > 1:
@@ -278,8 +306,12 @@ def _catalogue(z: bytes, pe: pefile.PE, rng: np.random.Generator) -> list[tuple[
     return [(op, label, new) for op, label, new, _, _ in every if new is not None and new != z]
 
 
-def _draw(z: bytes, rest: bytes, rng: np.random.Generator, in_place: bool = False) -> Optional[Step]:
-    """A random step from `z`: an operation drawn uniformly among those that apply, then one of its instances."""
+def _draw(z: bytes, rest: bytes, rng: np.random.Generator, in_place: bool = False,
+          only: Optional[tuple[str, ...]] = None) -> Optional[Step]:
+    """
+    A random step from `z`: an operation drawn uniformly among those that apply (and are in `only`), then one of its
+    instances.
+    """
     pe = parse_pe(z)
     if pe is None:
         return None
@@ -290,6 +322,8 @@ def _draw(z: bytes, rest: bytes, rng: np.random.Generator, in_place: bool = Fals
         steps += fills(z, pe, rng)[0]
         if rest:
             steps.append(Step("app", "complete", z + rest))
+    if only is not None:
+        steps = [s for s in steps if s.op in only]
     if not steps:
         return None
     ops = sorted({s.op for s in steps})
@@ -308,18 +342,19 @@ def _pairs(rec: _Recorder, first: Step, x: np.ndarray, rng: np.random.Generator)
         todo.append(("app", "complete", first.new + first.rest))
         todo.append(("app", "complete_random", first.new + first.rest + random_bytes(4096, rng)))
     for op, label, new in todo:
-        rec.add("pairs", first.label, 2, frozenset({first.op, op}), f"{op}/{label}", x, new)
+        rec.add("pairs", first.label, 2, first.ops | {op}, f"{op}/{label}", x, new)
 
 
-def _random(rec: _Recorder, first: Step, x: np.ndarray, rng: np.random.Generator, complete: bool) -> None:
-    """`first`, then random steps; with `complete`, the second step completes what `first` cut."""
-    z, rest, ops = first.new, first.rest, frozenset({first.op})
+def _random(rec: _Recorder, first: Step, x: np.ndarray, rng: np.random.Generator, complete: bool,
+            only: Optional[tuple[str, ...]] = None) -> None:
+    """`first`, then random steps (of the operations in `only`); with `complete`, the second completes what it cut."""
+    z, rest, ops = first.new, first.rest, first.ops
     for depth in range(2, RANDOM_STEPS + 2):
-        step = Step("app", "complete", z + rest) if complete and rest and depth == 2 else _draw(z, rest, rng)
+        step = Step("app", "complete", z + rest) if complete and rest and depth == 2 else _draw(z, rest, rng, only=only)
         if step is None or len(step.new) > MAX_FILE:
             return
-        ops |= {step.op}
-        x = rec.add("random", first.label, depth, ops, f"{step.op}/{step.label}", x, step.new)
+        ops |= step.ops
+        x = rec.add("random" if only is None else "additions", first.label, depth, ops, f"{step.op}/{step.label}", x, step.new)
         # An edit that keeps the length leaves the cut at the end of the file, so it can still be completed.
         rest = step.rest or (rest if len(step.new) == len(z) else b"")
         z = step.new
@@ -337,8 +372,14 @@ def _chunks(rec: _Recorder, z: bytes, whole: Step, rng: np.random.Generator) -> 
         x = rec.add("chunks", whole.label, depth, ops, "app/chunk", x, z)
         step = _draw(z, b"", rng, in_place=True) if cut != end else None
         if step is not None:
-            z, ops, depth = step.new, ops | {step.op}, depth + 1
+            z, ops, depth = step.new, ops | step.ops, depth + 1
             x = rec.add("chunks", whole.label, depth, ops, f"{step.op}/{step.label}", x, z)
+
+
+def _drops(z: bytes) -> bool:
+    """Whether the parser still drops a table that points past the last section."""
+    pe = parse_pe(z, fast=True)
+    return pe is None or table_past_sections(pe)
 
 
 def check_file(task: tuple[str, str, int]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -353,7 +394,7 @@ def check_file(task: tuple[str, str, int]) -> tuple[dict[str, Any], list[dict[st
     """
     name, group, seed = task
     t0 = time.perf_counter()
-    info: dict[str, Any] = {"name": name, "group": group, "first_steps": [], "skipped": [], "error": None}
+    info: dict[str, Any] = {"name": name, "group": group, "first_steps": [], "supplied": [], "skipped": [], "error": None}
     rows: list[dict[str, Any]] = []
     try:
         z = _STATE["store"].get(name)
@@ -365,12 +406,18 @@ def check_file(task: tuple[str, str, int]) -> tuple[dict[str, Any], list[dict[st
         rows = rec.rows
         steps, info["skipped"] = fills(z, pe, np.random.default_rng(key))
         info["first_steps"] = [s.label for s in steps]
+        info["supplied"] = [s.label for s in steps if "_past_" in s.label and not _drops(s.new)]
         for k, first in enumerate(steps):
             rng = np.random.default_rng([*key, k])
-            x = rec.add("first", first.label, 1, frozenset({first.op}), f"{first.op}/{first.label}", rec.original, first.new)
+            x = rec.add("first", first.label, 1, first.ops, f"{first.op}/{first.label}", rec.original, first.new)
+            if group == "past" and not info["supplied"]:
+                # No section makes this file's table appear: its sequences are those of any other file.
+                continue
             _pairs(rec, first, x, rng)
             for repeat in range(REPEATS):
                 _random(rec, first, x, rng, complete=repeat == 0)
+            if first.ops <= set(ADDITIONS):
+                _random(rec, first, x, rng, complete=False, only=ADDITIONS)
             if first.whole:
                 _chunks(rec, z, first, rng)
     except Exception:  # noqa: BLE001
@@ -402,6 +449,8 @@ def summarize(files: pl.DataFrame, states: pl.DataFrame) -> dict[str, Any]:
     report: dict[str, Any] = {"files": files.height, "errors": int(files["error"].is_not_null().sum()),
                               "files_by_group": dict(files["group"].value_counts().rows()),
                               "skipped_fills": dict(Counter(s for x in files["skipped"] for s in x)),
+                              "supplied": dict(Counter(s for x in files["supplied"] for s in x)),
+                              "files_supplied": int((files["supplied"].list.len() > 0).sum()),
                               "first_steps": dict(Counter(s for x in files["first_steps"] for s in x).most_common()),
                               "total": count(flags)}
     for key in ("group", "kind", "first", "depth"):

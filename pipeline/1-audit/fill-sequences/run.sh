@@ -23,6 +23,10 @@
 # IMAGE=1: too large an image admitted, against the fill-exports-image table, with SizeOfImage written alone among the
 # operations (docs/limitations-analysis.md, element 1, option B); the results go to check-image/. The
 # sample (image/) adds the incomplete files option B admits: it needs 1-audit/population with ALL=1.
+# PAST=N (-1: all): N random files whose table points past the last section (decision 34) and that an added section can
+# reach, against the fill-exports-image table; the results go to check-past/, the sample to past/. It needs
+# 1-audit/population with ALL=1. Cost (workstation, 2026-12-22, all 592 files): 59 min on 16 workers, 14 CPU-h.
+# Every mode also runs the additions-only sequences since 2026-12-22 (about a tenth more): ask for 3 hours and 200 GB.
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh
@@ -39,11 +43,26 @@ if [[ "${IMAGE:-0}" == "1" ]]; then
   CHECK_OUT="${CHECK_OUT:-$OUT/check-image}"
   SAMPLE=$OUT/image
 fi
+if [[ "${PAST:-0}" != "0" ]]; then
+  TABLE=fill-exports-image
+  IMAGE_ARG=(--image)
+  CHECK_OUT="${CHECK_OUT:-$OUT/check-past}"
+  SAMPLE=$OUT/past
+fi
 CHECK_OUT="${CHECK_OUT:-$OUT/check}"
 mkdir -p "$OUT/logs" "$CHECK_OUT"
 
 if [[ -f $SAMPLE/files.parquet ]]; then
   echo "The sample exists ($SAMPLE/files.parquet); skipping."
+elif [[ "${PAST:-0}" != "0" ]]; then
+  echo "Drawing $PAST files with a table past the last section. Log: $OUT/logs/sample-past.log"
+  python pipeline/1-audit/fill-sequences/sample.py \
+    --clauses "$OUT_ROOT/1-audit/population/all/files.parquet" \
+    --past_sections "$PAST" \
+    --db "$DB" \
+    --outdir "$SAMPLE" \
+    --workers 16 \
+    &> "$OUT/logs/sample-past.log"
 elif [[ "${IMAGE:-0}" == "1" ]]; then
   echo "Extending the sample with the files option B admits. Log: $OUT/logs/sample-image.log"
   python pipeline/1-audit/fill-sequences/sample.py \

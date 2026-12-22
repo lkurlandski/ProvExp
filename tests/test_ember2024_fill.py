@@ -10,11 +10,13 @@ from pathlib import Path
 import struct
 import warnings
 
+import numpy as np
 import pefile
 import pytest
 
 from provexp.featuresets.ember2024.catalogue import DATA_CHARACTERISTICS
 from provexp.featuresets.ember2024.catalogue import plain_layout
+from provexp.featuresets.ember2024.catalogue import table_past_sections
 from provexp.featuresets.ember2024.catalogue import write_section
 from provexp.featuresets.ember2024.fill import EXPORT_ENTRY
 from provexp.featuresets.ember2024.fill import IMPORT_ENTRY
@@ -24,6 +26,7 @@ from provexp.featuresets.ember2024.fill import export_blob
 from provexp.featuresets.ember2024.fill import import_blob
 from provexp.featuresets.ember2024.fill import past_end_slots
 from provexp.featuresets.ember2024.fill import reloc_blob
+from provexp.featuresets.ember2024.instances import missing_table_fills
 
 warnings.filterwarnings("ignore", category=SyntaxWarning)
 
@@ -148,3 +151,48 @@ class TestStructures:
         (block,) = filled.DIRECTORY_ENTRY_BASERELOC
         assert [(r.type, r.rva) for r in block.entries if r.type] == [
             (3, page + 0x10), (3, page + 0x20), (10, page + 0x30)]
+
+
+################################################################################
+# A table past the last section, supplied by an added section
+################################################################################
+
+
+class TestMissingTable:
+
+    @staticmethod
+    def _fills(sample: bytes, entry: int) -> dict[str, pefile.PE]:
+        """The sample with directory `entry` just past its last section, dropped, then supplied by each fill."""
+        probe = write_section(sample, b".x", b"\x00", DATA_CHARACTERISTICS, False)
+        if probe is None:
+            pytest.skip("The headers have no room for another section.")
+        z = bytearray(sample)
+        directories = pefile.PE(data=sample, fast_load=True).OPTIONAL_HEADER.DATA_DIRECTORY
+        for i in (EXPORT_ENTRY, IMPORT_ENTRY, RELOC_ENTRY, 10):
+            at = directories[i].get_file_offset()
+            z[at: at + 8] = struct.pack("<II", probe.layout["rva"] + 0x240, 0x100) if i == entry else bytes(8)
+        pe = pefile.PE(data=bytes(z))
+        assert table_past_sections(pe)
+        fills = missing_table_fills(bytes(z), pe, np.random.default_rng(0))
+        assert fills is not None
+        assert [label for label, _ in fills] == ["whole", "headers", "part", "random"]
+        return {label: pefile.PE(data=new) for label, new in fills if new is not None}
+
+    def test_imports(self, sample: bytes) -> None:
+        fills = self._fills(sample, IMPORT_ENTRY)
+        assert [d.dll for d in fills["whole"].DIRECTORY_ENTRY_IMPORT] == [b"pvlib.dll"]
+        assert not table_past_sections(fills["whole"])
+        assert table_past_sections(fills["part"])
+        assert not hasattr(fills["part"], "DIRECTORY_ENTRY_IMPORT")
+
+    def test_exports(self, sample: bytes) -> None:
+        fills = self._fills(sample, EXPORT_ENTRY)
+        assert [s.name for s in fills["whole"].DIRECTORY_ENTRY_EXPORT.symbols] == [b"PvRun", b"PvStop"]
+        assert not table_past_sections(fills["whole"])
+        assert table_past_sections(fills["part"])
+
+    def test_nothing_missing(self, sample: bytes) -> None:
+        pe = pefile.PE(data=sample)
+        if table_past_sections(pe):
+            pytest.skip("The file has a table past the last section.")
+        assert missing_table_fills(sample, pe, np.random.default_rng(0)) == []
