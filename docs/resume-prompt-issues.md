@@ -1,31 +1,30 @@
-# Resume: the sixth review, then the stores
+# Resume: the seventh review, then the stores
 
 **Goal.** Rounds of review repeat until one finds no bug. Then the stores are updated once, and the
-hierarchy of edits starts (decisions 33, 35, 36).
+hierarchy of edits starts (decisions 33, 35, 36, 37).
 
-Read first: decision 36, and `docs/evidence/mab-actions.md`, "The fifth review and its fixes".
+Read first: decision 37, and `docs/evidence/mab-actions.md`, "The sixth review and its fixes".
 
-**Where it stands.** The fifth review found six bugs. They are fixed, tested and committed (not
-pushed). No test file's imports change, so no test score does; 63 incomplete malware leave the
-population (0.03 points of certified malware).
+**Where it stands.** The sixth review found bugs, several of them in the guarantee for complete
+files, on generated files. They are fixed, tested and committed (not pushed). 28 evaluation malware
+leave the population, and 33 move from complete to incomplete.
 
-## 1. The sixth review
+## 1. The seventh review
 
-Do the review's own work in this session or give it to one fresh agent, but do not wait for jobs
-meanwhile. Scope:
-- the fifth review's fixes: `kept_table_cut`, `relocations_stop_at_image`,
-  `imports_without_file_limit`, `TableRead.short`, the `no_section_data` clause, `_declare_section`,
-  and the loops over all recognizers in `reach.py`;
-- sequences of edits on files with a cut or skipped table: the sequence test never tries hostile
-  fills of single entries (`attack63.py` does, on the 63 files the new rule removes);
-- other limits of pefile that depend on the file, the image or the number of sections.
+Start from the fuzzer, `artifacts/experiments/sixth-review-2026-12-22/fuzz6.py` (against the whole
+direction table; `fuzz6.py SEED SECONDS TAG`). Scope:
+- what it does not build: 64-bit files, more than 8,192 imports, SectionAlignment below a page, an
+  overlay with a certificate, overwrites (`slk`, `dos`, `hdr`, `ent`, the three of decision 33);
+- the sixth review's fixes themselves, on real files with these shapes (`lost.parquet` and
+  `moved.parquet` there);
+- the fixes' speed: every check of the population now parses the import table once more.
 
 ## 2. Read the runs that were going
 
 - **Tigris job 1468103** (6.3's sequences on 1,375 incomplete files), queued on 2026-12-22 with the
   code from before decision 36. Report: `artifacts/sequences-2026-12-22/1-audit/fill-sequences/`
   `check-image/` there. Expected: `net_union` and `net_full` 0, `step_full` above 0, no errors.
-  Decision 35 needs it. It does not cover the fifth review's bug 1.
+  Decision 35 needs it. It does not cover the fifth review's bug 1 or the sixth's.
 - **The catalogue check on 200 files** (workstation, old code): `catalogue-{s0,s2,s3}/loose/` under
   `artifacts/experiments/fix-evidence-2026-12-22/table/1-audit/`. s1 passed, and so did the 40
   incomplete files (`closed` false, as expected). A shard without `report.json` and without a
@@ -51,7 +50,9 @@ default mode (`identity_check.sh` already sets it). Then run the check into a ne
 - D.3 for decision 36: some section holds data; an incomplete file whose kept imports or exports the
   end cuts is left out; a relocation table that goes on past the image makes a file incomplete. The
   sentence "those the parser already read stay as they are" is true only with the second rule.
-- The counts: 939 test malware move from complete to incomplete, 63 leave.
+- D.3 for decision 37: the imports stay within the parser's limit; a section the end cuts does not
+  overlap another; a load configuration that names a missing section makes a file incomplete.
+- The counts: 939 + 33 test malware move from complete to incomplete, 63 + 28 leave.
 - 6.3, "Evidence on incomplete files": the counts of job 1468103, and the 592 files with a skipped
   table. State what the test does not reach.
 - Derived-Additions covers incomplete files: 6.1, Table 3's caption and its Certified cell, 6.3. Its
@@ -63,6 +64,9 @@ default mode (`identity_check.sh` already sets it). Then run the check into a ne
 - Before a run, estimate from the slowest single file, and tell the user.
 - Count a test's errors before believing a zero, and name the features a scan leaves out.
 - Do not call a break "generated files only" before trying the edits on real certified files.
+
+- A fuzzer finds what reading does not: 5 of the sixth review's causes came from it. Check that a
+  feature is constrained before calling its fall a break.
 
 ## Constraints
 

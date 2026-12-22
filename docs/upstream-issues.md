@@ -280,8 +280,19 @@ dropped. The patch refuses any pefile version but 2024.8.26. Not reported yet.
 lie past the descriptor. If the arrays' section has a higher address and a lower file offset, that
 limit can end the list early. Appended bytes raise it, pefile reads on, and one bad entry can cost it
 the whole list. Seen on generated files only: none of the 539,882 test files hits the limit.
-**Patched here** (`features.imports_without_file_limit`): the arrays end at a zero entry or with
-their section. The limit pefile takes from the addresses stays. Not reported yet.
+The other limit, from the addresses, is the distance between the descriptor and its arrays (or the
+descriptor's address, if one array's address is zero). Adding imports moves the descriptors, which
+raises it with the same effect. **Patched here** (`features.imports_without_limit`): the arrays end
+at a zero entry or with their section. Not reported yet.
 
 Item 10 calls pefile's caps harmless to soundness. On an incomplete file they are not, since a fill
 can come before what was read; such files are out of the population (decision 36).
+
+## 19. pefile: which of two overlapping sections is read depends on the read before (found
+2026-12-22)
+
+`get_section_by_rva` first tries the section it used last. Where two sections share an address, what
+one table reads therefore depends on where the table parsed before it lies. **Patched here**
+(`features.first_section_by_rva`): the first section, in address order, is read. pefile also gives a
+section cut by the end of the file its virtual size only, so appended bytes can make it take
+addresses from a later one; such files are out of the population (decision 37). Not reported yet.

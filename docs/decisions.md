@@ -680,3 +680,13 @@ task touches one of them; do not read it every session.
     on cut tables is stricter than any real file we could break needs, and stays because it is simple
     to argue for. Decision 35 stands, with that rule. A sixth review follows. Evidence:
     `docs/evidence/mab-actions.md`, "The fifth review and its fixes".
+
+37. **The sixth review's fixes (user, 2026-12-22).** Applied because they cost almost nothing: no
+    test score should change, and certified malware falls by about 0.01 points. In the parser: an
+    import list has no limit on its length, a read through the last section ends with that section's
+    pages, and of two sections that share an address the first is read. In the population: files
+    whose imports pass pefile's limit of 8,192 symbols leave it, as do incomplete files in which
+    filling a cut section takes addresses from another; a file whose load configuration names a
+    missing section counts as incomplete. A fuzzer in the test suite now builds odd layouts and
+    applies hostile edits. A seventh review follows. Evidence: `docs/evidence/mab-actions.md`, "The
+    sixth review and its fixes".

@@ -717,3 +717,33 @@ those features may only rise. Whether edited files run on Windows is argued, not
 
 Reports and scripts: `artifacts/experiments/fifth-review-2026-12-22/` and
 `fifth-review-main-2026-12-22/` (`scan_ts.py`, `scan_read.py`, `attack63.py`).
+
+## The sixth review and its fixes (2026-12-22; decision 37)
+
+Read pefile's code for what depends on the file, the image or other tables, then fuzzed. All cases
+are generated files; the edits were not tried on the real files with these shapes. Seven lower a
+feature against the direction table (the first seven rows):
+
+| Bug | Group | Fix | Evaluation malware |
+|---|---|---|---|
+| A read runs past an unaligned last section's pages; an added section cuts it | complete | it ends with the pages (`_until_next`) | 0 |
+| pefile limits an import array by its descriptor's address, which `imp` moves | complete | no limit (`imports_without_limit`) | 0 |
+| Past 8,192 symbols pefile stops; `imp` leaves out skipped descriptors | complete | out (`imports_past_limit`) | 25 leave |
+| pefile reads the bytes below the pointer of a section without data | both | `table_before_data` covers it | 1 leaves |
+| A read of overlapping sections depends on the read before | both | first section (`first_section_by_rva`) | 0 |
+| `TableRead.short` missed export arrays | incomplete | every read that reaches the end counts | 1 leaves |
+| A filled section takes addresses from another | incomplete | out (`cut_section_overlaps`) | 1 leaves |
+| Dynamic relocations stop at the image, or lie in a missing section | complete | incomplete (`dynamic_relocations_open`) | 33 move |
+| A missing table at the address of an empty last section | complete | incomplete (`table_past_sections`) | 0 |
+| Reads of no bytes, or through another section, put a file outside | both | bytes read, by section | none leaves |
+
+- **Cost.** 539,882 test files scanned, and the 3,814 with one of these shapes compared under old
+  and new code: only one file's pefile warnings change. 26 certified files leave at 1% FPR, 18 to 21
+  at 0.1% (about 0.01 points). Training files were not scanned.
+- **Fuzzer.** Small 32-bit files with tables across every boundary, one to three hostile edits. Old
+  code, 28,000 files: 48 direction breaks, 89 wrong exact predictions, 204 closure failures. All
+  fixes, 16,000 new files: 0, 0, 0. It does not build 64-bit files or reach the symbol limit. A
+  smaller version, for the import and export features, is in `tests/test_ember2024_layouts.py`.
+
+Report and scripts: `artifacts/experiments/sixth-review-2026-12-22/` (`fuzz6.py`, `scan6.py`,
+`cost6.py`).
