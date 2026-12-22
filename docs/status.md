@@ -14,9 +14,9 @@ evaded in it. The fourth review found one that can be, and the parser fix (decis
 that; the stores and detectors predate the fix. Its format-exploit runs used a faulty
 attack (`docs/upstream-issues.md` §16, now patched).
 
-**Which files the guarantee covers (decisions 27, 34).** Complete files (78% of the test malware) and
-incomplete ones (about 9% more, weaker evidence); one detector serves both. Files with a table that
-points past the last section are now incomplete.
+**Which files the guarantee covers (decisions 27, 34).** Complete files (78% of the test malware)
+and incomplete ones (about 9%, weaker evidence). A file with a table that points past the last
+section is incomplete.
 
 **Theory.** Size bounds: `docs/evidence/theory-analysis.md`, part H; not in
 the manuscript.
@@ -28,7 +28,7 @@ The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. T
   Decision 31 makes the breakdown obsolete for Table 3.
 - **First: `docs/resume-prompt-issues.md`.** The stores and the evidence on incomplete files
   under the parser fix, then a fifth review.
-- Then the hierarchy of edits, in its own session.
+- Then the hierarchy of edits (own session).
 - Then the Table 3 rerun's plan (A3). Nothing to tigris before.
 
 Undecided: `docs/resume-prompt-pivot.md`.

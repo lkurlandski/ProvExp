@@ -5,10 +5,11 @@ repeat until one finds no bug; only then does the hierarchy of edits start (deci
 
 Read first: decision 34, and `docs/evidence/mab-actions.md`, "The parser fix, built and checked".
 
-**Where it stands.** The parser fix is built, tested and committed (not pushed). A table that points
-where the loader maps nothing is dropped, and its file counts as incomplete if an added section could
-supply the table. 128,858 edits on 7,004 real files break neither table, and no complete file leaves
-its group. The population text (5.4, D.3) and the counts in 5.4, 6.3 and Table 3 are updated.
+**Where it stands.** The parser fix is built, tested and committed (not pushed). A table that
+points where the loader maps nothing is dropped, and its file counts as incomplete if an added
+section could supply the table. 128,858 edits on 7,004 real files break neither table, and no
+complete file leaves its group. The population text (5.4, D.3) and the counts in 5.4, 6.3 and
+Table 3 are updated.
 
 ## 1. Ask the user first
 
