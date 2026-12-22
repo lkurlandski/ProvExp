@@ -32,6 +32,13 @@ two-sided, in the spirit of training on the sums, which recovers 1.5 points. Cau
 the user rejected features that are robust only while the attacker leaves some part of the file
 alone.
 
+**Defense to consider under step 2 (user, 2026-12-22):** MalSets (Herzog et al. 2026,
+`papers/herzog2026more.pdf`; notes in `docs/literature-defenses.md`). We might need to consider it
+more closely, and perhaps attack it. It is monotone under additions by construction, so an attack
+would have to remove or change features, which the paper puts out of scope, or find an addition that
+removes a feature, which it assumes cannot happen. It is built for Android feature strings; on EMBER
+the closest fit is the imports.
+
 ## Closed unless the user reopens them
 
 Converses of Corollary 1; a bound on the cost of robustness; redesigning the extractor for
