@@ -64,9 +64,9 @@ and `moved.parquet` (real files the last fixes affect). A smaller fuzzer is in
 
 ## 3. Finish `identity_check.sh`
 
-No shard runs any more. `1-audit/catalogue-checks/run.sh` must pass `--db "$DB"` when `DB` is set, in
-its default mode (`identity_check.sh` already sets it). Then run the check into a new `OUT_ROOT` under
-`artifacts/refactor-baseline/`, and compare with `id34-new` there.
+No shard runs any more. `1-audit/catalogue-checks/run.sh` must pass `--db "$DB"` when `DB` is set,
+in its default mode (`identity_check.sh` already sets it). Then run the check into a new `OUT_ROOT`
+under `artifacts/refactor-baseline/`, and compare with `id34-new` there.
 
 ## 4. Once the stopping rule is met
 
