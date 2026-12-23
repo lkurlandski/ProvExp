@@ -40,7 +40,10 @@ it strong. Its numbers are the first round's and are replaced by the rerun, so d
   table. State what the test does not reach.
 - Derived-Additions covers incomplete files: 6.1, Table 3's caption and its Certified cell, 6.3.
 - 5.2's table and text, 6.1, 6.3 and 6.4 for the new threat models and their names; 6.1's "fourteen
-  operations" (5.2's table lists fifteen).
+  operations" (5.2's table lists fifteen). Decision 40: the levels are additions, shifts, header,
+  content (rename "full" and "unused data"); code-level edits enter as part of the content level
+  (confirm at scale first); 6.1's attacks are rebuilt around our own attack, with the published ones
+  moved to Appendix D/E as a non-straw-man check.
 
 ## With the Table 3 rerun
 
@@ -66,8 +69,9 @@ it strong. Its numbers are the first round's and are replaced by the rerun, so d
 ## Last
 
 The introduction, discussion and abstract, with section 2's closing sentence and the contributions.
-The discussion names code transformations and packing as outside the threat model (decision 9),
-unless the feasibility study changes that.
+Code transformations are no longer simply out of scope (decision 40 brings them into the content
+level); the discussion's limitation becomes packing and crypters, and whatever the code-edit work
+settles. Rephrase §2/§5's exclusions and §7 once that is known.
 
 **Check before submission:**
 - `tong2019improving` in `main.bib` lists Chaowei Xiao and pages 285-302, from memory of the

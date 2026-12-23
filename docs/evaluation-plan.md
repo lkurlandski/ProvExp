@@ -35,19 +35,23 @@ trained on the old stores, whose body sums changed (decision 31), so they must b
 cost for PAD and density boosting is not in the table.
 
 **To settle or build first:**
-- *The threat models* (user, 2026-12-20; blocks everything below):
-  `docs/resume-prompt-hierarchy.md`. The reviews and the search for parser bugs are finished
-  (decision 38). Open:
+- *The threat models and the attack* (decision 40, 2026-12-23; blocks everything below):
+  `docs/resume-prompt-hierarchy.md`. Levels settled (additions, shifts, header, content, nested and
+  separate); code edits join the track and look like content overwrites (pilot:
+  `docs/evidence/code-edits-feasibility.md`); our attack becomes the main benchmark, the published
+  ones an appendix. The reviews and the parser-bug search are finished (decision 38). Open:
   - the new stores, direction table and catalogue check, from the jobs of 2026-12-23
     (`docs/resume-prompt-tigris.md`);
-  - the hierarchy of edits: its levels, order and names. Code transformations and packing do not
-    hold up the rerun (decision 39);
-  - whether overwriting the overlay is listed as an operation: `ent` followed by `crt` already does
-    it, and `ent` followed by `dbg` reaches code;
-  - the detector for the new threat model at full scale (8 to 19 CPU-hours), its column in Table 3,
-    and MAB-Malware's place in the columns;
-  - the adaptive attack's operations: it lacks the three overwrites, raising the image size, gaps
-    before later sections and unaligned sections, all of which the threat models have;
+  - the two pilots: the code-edit derivation and check at scale, and the attack's bulk-import gap
+    (231 additions files behind GAMMA's imports);
+  - the level and detector names (the content level's especially; "unused data" is poor);
+  - the detector for the content threat model at full scale (8 to 19 CPU-hours) and its column in
+    Table 3; whether a shifts detector joins (optional run 2.3);
+  - the Table 3 columns, now built from our attack's threat models rather than from named attacks;
+    where MAB-Malware and the published attacks sit (the appendix) and whether a Beyond column
+    survives;
+  - whether a functional code-edit attack (Ghidra) runs in the body, or code edits are shown only as
+    a level the detector resists;
   - the manuscript's side of it: `docs/resume-prompt-writing.md`.
 - *MAB-Malware's edits: documented* (`docs/evidence/mab-actions.md`). Append, rename and checksum
   equal our operations. Debug and certificate removal also zero the data, the slack action can write

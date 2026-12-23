@@ -706,6 +706,48 @@ are in git (`docs/README.md`).
     optional runs, and `literature-defenses.md` the defenses. Files deleted on this day are read
     with `git show 3a2b9d6:<path>`.
 
+40. **The hierarchy's shape, and code edits brought in now (user, 2026-12-23).** The brainstorming
+    session of `docs/resume-prompt-hierarchy.md`.
+    (a) *Levels stay nested and separate.* Additions, shifts, header overwrites (today's "full"),
+    content overwrites (today's `M_unused`), in one chain. *Shifts is not merged into additions:*
+    the gain is small (merging would save one column), and the comparison with pure-additions
+    monotone detectors stays clean; it is easier to merge later than to separate later. *Header and
+    content stay apart:* the step frees 683 body sums, far too large to hide. The threat models nest
+    both by what the attacker may change and by which features widen (the two orderings agree:
+    additions→shifts widens 35, shifts→header 332, header→content 683; `docs/evidence/`,
+    `code-edits-feasibility.md` neighbours).
+    (b) *The names are still poor and are not settled.* "Full" does not mean every edit, and "unused
+    data" is unclear. Claude proposed "header edits" and "content edits" (what the attacker may
+    change); not adopted, because the content level's name depends on (c).
+    (c) *Code transformations are brought into this track now, not deferred* (reverses decision 9's
+    "later"; narrows decision 39, which kept them beside the rerun — they proceed beside it now, as
+    a real unit). *Goal:* incorporate them into the framework. *Acceptable outcome:* even
+    showing only that the defense is ineffective against them; a total failure reverts to stating
+    them out of scope. *Order:* code edits first, packing later, crypters likely out of scope (they
+    change nearly every feature). *Pilot result (evidence, `code-edits-feasibility.md`):* in-place
+    substitution (IPR/CR), displacement to a new section or slack (Disp/MalGuise/PhantomCall) and a
+    random overwrite of all code bytes move only the 683 body sums, break nothing the content table
+    rules out, and leave no file out of the population, over 1,000 evaluation files. So code edits
+    look like a special case of content overwriting: no new level, no disassembler for the
+    *guarantee*. They also evade little (substitution and displacement evade 0; the random overwrite
+    12 of 446 on Derived-Sums). *To confirm at scale:* re-derive the content table with code edits
+    in the signature and run the catalogue check (resume prompt, step 1).
+    (d) *Our own attack is the main benchmark; the published attacks move to an appendix* as a
+    non-straw-man check (refines decision 17). The adaptive attack must first match the published
+    ones: it evades 231 additions-column files fewer than GAMMA's bulk-import attack (523 vs ours'
+    additions reach), almost all because it adds up to 20 functions of one library per step, not
+    many libraries at once; header growth covers at most 162 of them. The fix: bulk multi-library
+    imports (resume prompt, step 2). A black-box mode and low-query report are wanted; another
+    optimizer only if a gap remains.
+    (e) *Published defenses are run against our attacks unchanged,* not adapted (user: not
+    concerned about adapting them).
+    (f) *Ghidra, never IDA Pro or Binary Ninja, when disassembly is required* (user). Ghidra 12.2
+    needs JDK 25; the workstation has JDK 17, so installing it waits until a functional code attack
+    is built. The guarantee's scale-up needs no disassembler.
+    (g) *The software is reorganized and its quality improved as part of this work* (user), since
+    the attack and the levels change much of it anyway. Substantial modular units may go to
+    sub-agents.
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as

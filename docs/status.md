@@ -30,14 +30,23 @@ population list and the catalogue check to `artifacts/stores-2026-12-23`: 147108
 **Until they end, change no code in tigris's checkout.** Reading them:
 `docs/resume-prompt-tigris.md`.
 
+**The hierarchy and code edits (decision 40, 2026-12-23).** The levels are settled: additions,
+shifts, header overwrites (old "full"), content overwrites (old `M_unused`), nested and separate.
+Code-level attacks join this track now. A pilot (`docs/evidence/code-edits-feasibility.md`)
+shows substitution, displacement and a random code overwrite move only the 683 body sums, break
+nothing the content table rules out, and evade little; so code edits look like content overwrites,
+needing no new level or disassembler for the guarantee. Our own attack becomes Table 3's main
+benchmark, the published ones an appendix check. Next: two pilots (scale the code-edit derive and
+check; close the attack's 231-file bulk-import gap), then the names.
+
 ## Next
 
-1. The hierarchy of edits: `docs/resume-prompt-hierarchy.md`. It does not wait for the jobs.
+1. The hierarchy and code edits: `docs/resume-prompt-hierarchy.md`. Does not wait for the jobs.
 2. The Table 3 rerun: `docs/resume-prompt-experiments.md`.
 
 ## Waiting on the user
 
-- The threat models: levels, names, operations.
+- The level and detector names (the levels themselves are settled).
 - Whether the new stores replace the old, once they are read.
 - What theory enters the manuscript (`docs/resume-prompt-theory.md`).
 - A full read of the manuscript, when the user chooses. Do not send it in snippets.
