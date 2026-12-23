@@ -3,7 +3,7 @@
 Written 2026-12-16 from a session in which Claude recapped the work on the population hole and the
 user agreed with the assessment. Part 1 is that recap, lightly compressed. Part 2 is the plan for
 the limitations, proposed by Claude, whose elements are taken in order, each in its own session.
-Details: `docs/evidence/closure-options.md`, `docs/evaluation-plan.md` (*The population hole*).
+Details: `docs/evidence/closure-options.md`, `docs/evidence/population-hole.md`.
 
 **Closed (decisions 24, 25 and 27).** Part 1 is background. Part 2 is replaced by the
 tasks of decision 25, now done: element 4 in a small form, element 5 only as an attack
@@ -263,7 +263,7 @@ complete files as well, closure becomes its simplest case.
 
 - **The other unusual layouts.** About 1,500 detected files, 0.8% of the test malware, spread over
   several clauses that would each need their own treatment.
-- **The price**, beyond the sweep. It has its own track (`docs/resume-prompt-pivot.md`).
+- **The price**, beyond the sweep. See `docs/evaluation-plan.md`, A2.
 
 ## Constraints from the user
 

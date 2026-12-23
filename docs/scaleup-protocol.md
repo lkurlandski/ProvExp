@@ -413,34 +413,4 @@ task touches the scale-up's protocol, its jobs, or reading its results (PLAN.md 
    min per epoch, ~17.2 h per model (`pipeline/systems/sporc.sh`). The knobs stay in
    `learned/run.sh`; `pipeline/submit.sh` keeps ERDALT on tigris.
 
-   **Next round** (methodology changes recorded here and applied together in a later full rerun, not
-   one by one; user, session 105; the wider register of candidates, with reasons and sources:
-   `docs/experiments-to-reconsider.md`):
-   - drop the toolkit attacks that stay ineffective at the generous budget (criterion to state; the
-     learned defenses' material changes with them).
-   - **decided (user, session 114):** the adaptive search without the entry write (`ent`) as an
-     extra run, so its result is not one trick; at scale nearly all evasions of the unconstrained
-     detector use it and 192 need nothing else. The paper meanwhile argues the write's legitimacy
-     (§4's catalogue).
-   - the adaptive search's soundness flag ignores the threat model: it flagged additions-only, whose
-     901 evasions all use overwrites outside M_add (session 114). Count a violation only for edits
-     inside the detector's threat model.
-   - gamma_api's "no room" failures (20 runs, session 114): fix the room computation, then rerun.
-   - lost exports in the validity rule (session 115, register 5.8): 4 of 73,502 material outputs
-     lose the export table; add exports beside sections, DLLs and imported functions.
-   - MAB-Malware's actions outside the threat model (session 114): RD and RC zero data, SP writes up
-     to the next section's start (past SizeOfRawData, or from offset 0 when it is 0). Harmless to
-     the guarantee; decide whether to record them per action in the results.
-   - optional: MAB-Malware against the official EMBER2024 "All PE files" model on our test malware.
-     At Zainab et al.'s setting ours evades 455 of 867 (52%) against their 83.4%; accepted (user,
-     session 105): their detector and malware differ (VirusShare/Dike/MalwareBazaar files all eight
-     of their models detect; Cuckoo executability) and code randomization is not the cause (they too
-     ran seven actions; Song et al. attribute 0.28% of EMBER evasions to code sequences). This run
-     would separate detector from malware.
-   - **scripted (session 114), not a full-rerun item:** the hand-table detector (`hand-overlay`),
-     `pv-free` and `trial-toolkit` are train targets of `4-detectors/train`; their adaptive and MAB
-     runs are `TAG=s114` arrays, then `6-results/trial-audit` (DETECTORS="trial trial-toolkit").
-   - candidate (session 108, deferred by the user): a monotone-sums detector for the *shifts* threat
-     model (the table exists in `3-directions/derived`; the adaptive search takes
-     `--threat_model M_shift`), attacked as the others; it would give §5.4's width paragraph a
-     middle point (additions, shifts, full).
+   **Next round:** `docs/evaluation-plan.md`, A3 and "Changes to consider for the rerun".

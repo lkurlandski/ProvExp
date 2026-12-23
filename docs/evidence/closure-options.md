@@ -44,7 +44,7 @@ it; this block holds what changed since.
   and 3 both conclude that D is sound for the sequences, and Corollary 1 assumes only that.
 
 The analysis behind decision 24: take option (c), or do nothing. Written to be
-reread cold. Decision 19 and `docs/evaluation-plan.md` (*The population hole*) hold the earlier
+reread cold. Decision 19 and `docs/evidence/population-hole.md` hold the earlier
 steps.
 
 ## The problem in one paragraph

@@ -342,8 +342,8 @@ shift 3, padding 1, all also evaded by the adaptive attack ("any" = 557). Smooth
 cell discards 5 lost runs (863 attacked, 475 still detected).
 MEASURED: retraining's TPR, provexp.detectors.detection_at on 4-detectors/retraining-10 (97.32% at
 1%, 91.23% at 0.1%; thresholds on vl). Retraining's rounds (962 ... 309), smoothing's 820 of 867
-and median 420, Either's 177, test-set certified counts: docs/resume-prompt-pivot.md, "Results so
-far". Unconstrained's entry-write and MAB counts (933, 192, 151) and Derived-Sums' 26 MAB drops are
+and median 420, Either's 177, test-set certified counts: "Results so far" in
+`git show 1f1bcce^:docs/resume-prompt-pivot.md`. Unconstrained's entry-write and MAB counts (933, 192, 151) and Derived-Sums' 26 MAB drops are
 the earlier protocol's, unchanged (same detector, same attacks).
 
 SCALE-UP, provisional until the Table 3 rerun (decision 26): the PAD, density boosting and ERDALT
