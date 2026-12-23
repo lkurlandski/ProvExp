@@ -39,23 +39,22 @@ allowed (the Rich header is already freed by `dos`/`hdr`).
    `rel`, which also frees `basereloc_size` and `basereloc_virtual_address`. *Left for the cluster:*
    the table from all training files on the new stores, and the full catalogue check. The jobs of
    2026-12-23 ran older code, so their table lacks both operations.
-2. **Close the attack gap (step 2).** The adaptive attack evaded 231 additions-column files fewer
-   than GAMMA's import attack, because it added one library per step. *Done at pilot scale
-   (commit 9661ae0):* a bulk multi-library import candidate (`adaptive._imp_bulk_candidate`, wired
-   into `full_menu`'s `imp` block as subsets of 8 and 20 donor libraries), scored by an exact
-   multi-library prediction (`catalogue.predict_add_import_libraries`, verified against
-   re-extraction; `predict_add_imports` now delegates to it). Header growth composes (a bulk `imp`
-   needing a slot applies only after `hgr`). *Left:* the actual **additions-column rerun on the
-   unconstrained detector** (`artifacts/models/gbdt/seed-0`), with `hgr` in ops so header growth
-   fires, as GAMMA does. *Pass:* at most ~10 files evaded only by a published attack. The rerun
-   needs the EMBER db (`EMBER2024_DATA`); it is a cluster/hand-over job. GAMMA writes one section
-   per donor library (`docs/upstream-issues.md`, item 7).
-
-   *Review note (session on Opus 4.8):* the prediction's correctness turns on merge semantics (a
-   donor DLL or function the file already imports). On local PEs the bulk prediction matched
-   re-extraction on every modelled feature; the sole difference was the unmodelled
-   `pefilewarnings:…packed executables` feature, identical for single and bulk. Worth a careful
-   re-read on 5.6.
+2. **The gap to GAMMA's imports: closed at pilot scale.** Our import edit was allowed but too
+   narrow (one library per step). It now also adds 8 or 20 libraries, or a random part of every
+   donor library's functions as GAMMA does, and stops at pefile's symbol limit. On a random 96 of
+   the 231 gap files, 1,000 candidates, additions only: the 8-or-20 version evaded 36, and of the
+   47 that GAMMA evades without growing the headers, 35; the broad version evades the other 12.
+   GAMMA grew the headers on the other 49 files, which makes its edits shifts; with header growth
+   ours evades all 49. *Left for tigris,* with the appendix runs (no long check on the
+   workstation; user, 2026-12-23): our attack against the published ones on the scale-up's
+   `unconstrained` detector, GAMMA's results split by header growth. *Pass:* at most ~10 files
+   evaded only by a published attack using the same operations. Outputs:
+   `artifacts/experiments/attack-gap-2026-12-23/`.
+3. **The content level in the attack's menu.** `THREAT` (`src/provexp/attacks/adaptive.py`) stops at
+   `M_full`: the content overwrites are missing, and so are code edits (`cod`, `rel`), whose
+   functional version is the user's decision (below). New attack edits only need a writer:
+   `--score real` extracts the written file, so derive an exact prediction only if the guarantee's
+   checks need it.
 
 Both are modular; either can go to a sub-agent (triage first, one deep agent at a time:
 memory `agent-pipelines`). Keep worker counts at 16 (memory `compute-limits`).
