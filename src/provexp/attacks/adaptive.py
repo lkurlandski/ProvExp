@@ -99,6 +99,7 @@ class Donors:
         self.fields: list[dict[str, int]] = []
         self.checksums: list[int] = []
         self.imports: list[tuple[str, list[str]]] = []
+        self.libraries: dict[str, list[str]] = {}  # every function the donors import, per library (lower case)
         self.certificates: list[bytes] = []  # WIN_CERTIFICATE blobs from signed donors (for signature cloning, `ent`)
         for _, data in goodware:
             try:
@@ -121,6 +122,8 @@ class Donors:
                 names = [i.name.decode() for i in entry.imports if i.name]
                 if names:
                     self.imports.append((entry.dll.decode(), names[:20]))
+                    library = entry.dll.decode().lower()
+                    self.libraries[library] = list(dict.fromkeys(self.libraries.get(library, []) + names))
         if not (self.sections and self.stubs and self.imports):
             raise RuntimeError("The donor pool has no sections, stubs, or imports.")
 
@@ -600,16 +603,29 @@ def _imp_candidate(engine: Engine, library: str, functions: list[str]) -> Candid
 def _imp_bulk_candidate(engine: Engine, libraries: list[tuple[str, list[str]]]) -> Candidate:
     """
     Add imports of several donor libraries in one import section (`catalogue.predict_add_import_libraries`), as GAMMA's
-    import attack does: its edge over the one-library `imp` candidate is breadth, so a bulk candidate lets the search
-    raise the distinct-library and function-histogram features in a single step.
+    import attack does. It does not apply where the import table would pass pefile's limit on symbols, which takes the
+    file out of the population.
     """
-    libs = [(lib.encode(), [f.encode() for f in fns][:20]) for lib, fns in libraries]
+    libs = [(lib.encode(), [f.encode() for f in fns]) for lib, fns in libraries]
 
     def thunk(z: bytes) -> tuple[np.ndarray, bytes, int]:
-        return engine.structural(z, lambda: catalogue.predict_add_import_libraries(engine.ext, engine.table(z), z, libs, False),
-                                 lambda: catalogue.written_add_import_libraries(z, libs, False))
+        phi, new, nbytes = engine.structural(
+            z, lambda: catalogue.predict_add_import_libraries(engine.ext, engine.table(z), z, libs, False),
+            lambda: catalogue.written_add_import_libraries(z, libs, False))
+        if catalogue.imports_past_limit(pefile.PE(data=new, fast_load=True)):
+            raise RuntimeError("the import table would pass the limit on symbols")
+        return phi, new, nbytes
 
-    return ("imp", 1 << 16, thunk)
+    # A function takes its name, a hint and two thunks of at most 8 bytes; a library its name, a descriptor and two ends.
+    size = sum(len(lib) + 40 + sum(len(f) + 20 for f in fns) for lib, fns in libs)
+    return ("imp", (1 << 16) + size, thunk)
+
+
+def _broad_imports(donors: Donors, rng: np.random.Generator, share: float) -> list[tuple[str, list[str]]]:
+    """Of every donor library, the first functions up to a random part, at most `share`, of them (GAMMA's genes)."""
+    parts = share * rng.random(len(donors.libraries))
+    cut = [(lib, fns[: int(len(fns) * part)]) for (lib, fns), part in zip(donors.libraries.items(), parts, strict=True)]
+    return [(lib, fns) for lib, fns in cut if fns]
 
 
 def _ren_candidate(engine: Engine, name: str) -> Candidate:
@@ -948,6 +964,10 @@ def full_menu(engine: Engine, donors: Donors, rng: np.random.Generator, targets:
         for k in (8, 20):
             pick = rng.permutation(len(donors.imports))[: min(k, len(donors.imports))]
             out.append(room(_imp_bulk_candidate(engine, [donors.imports[int(i)] for i in pick])))
+        for share in (1.0, float(rng.random())):
+            broad = _broad_imports(donors, rng, share)
+            if broad:
+                out.append(room(_imp_bulk_candidate(engine, broad)))
     if "ren" in ops:
         for i in (int(x) for x in rng.permutation(len(targets))[:3]):
             out.append(_ren_candidate(engine, names[targets[i]]))

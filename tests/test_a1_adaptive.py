@@ -257,6 +257,15 @@ class TestHeaderGrowth:
         dlls = {e.dll.lower() for e in pefile.PE(data=written).DIRECTORY_ENTRY_IMPORT}
         assert {b"pvone.dll", b"pvtwo.dll", b"pvthree.dll"} <= dlls
 
+    def test_bulk_import_stops_at_the_symbol_limit(self, sample: bytes) -> None:
+        """An import table past pefile's limit would take the file out of the population."""
+        needs_files()
+        libs = [("pvone.dll", [f"F{i}" for i in range(pefile.MAX_IMPORT_SYMBOLS + 1)])]
+        if catalogue.written_add_import_libraries(sample, [(b"pvone.dll", [b"F"])], False) is None:
+            pytest.skip("No room or no import directory for this file.")
+        with pytest.raises(RuntimeError, match="limit on symbols"):
+            _imp_bulk_candidate(RealEngine(EXTRACTOR, EXTRACTOR), libs)[2](sample)
+
 
 ################################################################################
 # The edits of incomplete files (`fil`, `img`)
