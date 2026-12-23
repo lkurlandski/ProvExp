@@ -52,8 +52,9 @@ CHECKPOINTS="${CHECKPOINTS:-200 1000 2000 5000}"
 # TAG: a run of some detectors apart from the rest (e.g. TAG=erdalt DETECTORS=erdalt ESCAPES=none EXPERT=0, session
 # 82) writes shard-<k>-<TAG>/, which 6-results reads beside shard-<k>/ (a (defense, file) found twice is an error).
 TAG="${TAG:-}"
-# THREAT_MODEL: M_full (the default), or M_add for the additions column of the evaluation plan
-# (the three adding operations only), whose outputs go under adaptive/M_add/ with the same layout.
+# THREAT_MODEL: M_full (the default), M_add for the additions column of the evaluation plan (the
+# three adding operations only), or M_unused for Tier IV (the content overwrites and the functional
+# code edit `cod`; set DISASM_DIR too). Outputs go under adaptive/<THREAT_MODEL>/, same layout.
 THREAT_MODEL="${THREAT_MODEL:-M_full}"
 # A budget other than 5,000 candidates (QUERIES; the doubled budget of the evaluation plan) writes
 # under adaptive/queries-<QUERIES>/ with the same layout, which 6-results does not read with the rest.
@@ -75,6 +76,10 @@ if [[ -n "${DB:-}" ]]; then PROTO+=(--db "$DB"); fi
 EXTRA=("${PROTO[@]}")
 if [[ -n "${NUM_MALWARE:-}" ]]; then EXTRA+=(--num_malware "$NUM_MALWARE"); fi
 if [[ "${SAVE_ROWS:-0}" == 1 ]]; then EXTRA+=(--save_rows); fi
+# DISASM_DIR: the per-file instruction-boundary exports (pipeline/setup/disassemble.py) for the
+# functional code edit `cod` (Tier IV / M_unused). Without it the search offers no code candidate,
+# so a run is unchanged. Must be on a filesystem the job sees; the exports are keyed by file name.
+if [[ -n "${DISASM_DIR:-}" ]]; then EXTRA+=(--disasm_dir "$DISASM_DIR"); fi
 
 JOBS=()
 for escape in $ESCAPES; do
