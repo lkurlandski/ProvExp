@@ -35,7 +35,9 @@ shifts, header overwrites (old "full"), content overwrites (old `M_unused`), nes
 Code edits join the content level (decision 41): rewriting code moves only body sums, but
 displacement also changes the relocation table, so its size and address are freed too (pilot cost:
 1.2 points at 1% FPR). Our own attack becomes Table 3's main benchmark, the published ones an
-appendix check. Next: close the attack's 231-file bulk-import gap, then the names.
+appendix check. The attack's 231-file bulk-import gap: the bulk multi-library import candidate is
+built and tested at pilot scale (commit 9661ae0, session on Opus 4.8); the additions-column rerun
+that measures whether it closes the gap is pending (needs the EMBER db). Then the names.
 
 ## Next
 

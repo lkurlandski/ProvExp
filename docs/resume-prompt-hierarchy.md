@@ -39,12 +39,23 @@ allowed (the Rich header is already freed by `dos`/`hdr`).
    `rel`, which also frees `basereloc_size` and `basereloc_virtual_address`. *Left for the cluster:*
    the table from all training files on the new stores, and the full catalogue check. The jobs of
    2026-12-23 ran older code, so their table lacks both operations.
-2. **Close the attack gap (step 2).** The adaptive attack evades 231 additions-column files fewer
-   than GAMMA's import attack, because it adds one library per step. Add a bulk multi-library import
-   candidate (and confirm header growth fires), then rerun the additions column on the unconstrained
-   detector. *Pass:* at most ~10 files evaded only by a published attack. Attack code:
-   `src/provexp/attacks/adaptive.py`, `full_menu`/`_imp_candidate`; GAMMA writes one section per
-   donor library (`docs/upstream-issues.md`, item 7).
+2. **Close the attack gap (step 2).** The adaptive attack evaded 231 additions-column files fewer
+   than GAMMA's import attack, because it added one library per step. *Done at pilot scale
+   (commit 9661ae0):* a bulk multi-library import candidate (`adaptive._imp_bulk_candidate`, wired
+   into `full_menu`'s `imp` block as subsets of 8 and 20 donor libraries), scored by an exact
+   multi-library prediction (`catalogue.predict_add_import_libraries`, verified against
+   re-extraction; `predict_add_imports` now delegates to it). Header growth composes (a bulk `imp`
+   needing a slot applies only after `hgr`). *Left:* the actual **additions-column rerun on the
+   unconstrained detector** (`artifacts/models/gbdt/seed-0`), with `hgr` in ops so header growth
+   fires, as GAMMA does. *Pass:* at most ~10 files evaded only by a published attack. The rerun
+   needs the EMBER db (`EMBER2024_DATA`); it is a cluster/hand-over job. GAMMA writes one section
+   per donor library (`docs/upstream-issues.md`, item 7).
+
+   *Review note (session on Opus 4.8):* the prediction's correctness turns on merge semantics (a
+   donor DLL or function the file already imports). On local PEs the bulk prediction matched
+   re-extraction on every modelled feature; the sole difference was the unmodelled
+   `pefilewarnings:…packed executables` feature, identical for single and bulk. Worth a careful
+   re-read on 5.6.
 
 Both are modular; either can go to a sub-agent (triage first, one deep agent at a time:
 memory `agent-pipelines`). Keep worker counts at 16 (memory `compute-limits`).
