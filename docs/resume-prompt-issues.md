@@ -21,17 +21,17 @@ and `net_full` 0, `step_full` above 0, no errors. Decision 35 needs it.
 - The direction tables, `fill-exports-image` first: the entry-name cells of `app`, `shf` and `hgr`
   become `+-` (40 cells; the hand-changed copy is
   `artifacts/experiments/layout-search-2026-12-22/directions_sums.csv`). Compare with it.
-- Not measured before: the training files, and pefile's warning features on all test files.
+- Measured on 16,384 training files: 0.09% of the rows change beyond pefile's warnings, 1.9% with
+  them. Cost of `sums`: at most 100 CPU-hours, 6 to 7 hours here or about 1.5 on a tigris node.
+- Decide first: re-extract every file, or only patch the rows that change.
 - Expected on the test files: one more complete malware file becomes incomplete, on top of decision
   36's and 37's counts.
-- Estimate the time from the slowest file, with a smoke test, before asking.
 
 ## 3. The full catalogue check on tigris
 
-First fix or limit the exact prediction (`_c1`) of the `dbg` overwrites, which took up to 3.3 hours
-for one edit. No estimate of its cost holds until then (`docs/evidence/mab-actions.md`, "The
-catalogue check on 200 evaluation files"). The local shards s0 and s2 were stopped: do not rerun
-them.
+First ask the user to approve the fix of its slow step: merge the overlapping ranges of `dbg`
+(`docs/evidence/mab-actions.md`, "Before the stores' update"). It turns 48 minutes into seconds, and
+the check then costs about 190 CPU-hours. The local shards s0 and s2 were stopped: do not rerun them.
 
 ## 4. The hierarchy of edits, in its own session
 

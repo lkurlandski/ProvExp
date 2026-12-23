@@ -807,3 +807,34 @@ predates part of decisions 34, 36 and 37. Four of the 100 files leave the comple
 relocations stop at the image, one that also has a missing table past its last section, and one with
 imports past the parser's limit. On the others an added section makes no imports, exports or dynamic
 relocations appear, so those cells become fixed.
+
+## Before the stores' update: three measurements (2026-12-22 night; nothing changed)
+
+**Why the `dbg` predictions are slow.** In the copies with a debug entry stretched past the end of
+the file, the parser reads thousands of garbage records. `catalogue.regions` then gives 2,521 to
+3,192 overlapping ranges on the three files tested (1.4 GB in total on one of 3 MB), and `_c1`
+predicts them one by one. Merged (`items.merge_ranges`), they are 2 ranges of the same bytes. The
+slowest edit of shards 1 and 3, 48 minutes, takes 4 to 9 seconds, and all 15 predictions tried stay
+exact. *Not applied:* the user decides. Only the bytes of the `random` and `printable` fills would
+differ. With it, the full check on 2,000 files is about 190 CPU-hours: 7.8 per 100 files without
+`dbg`, and about a minute per file for it. The slowest file took 61 minutes without `dbg`.
+
+**Training and validation files with the shapes of decision 38's fixes** (2,339,771 files; 712 do
+not parse). Upper bounds: the population was not checked. No feature of theirs changes.
+
+| Shape | Training | Validation |
+|---|---|---|
+| Entry section without a name | 14,648 | 1,412 |
+| `sec` lowers the image and the relocations stop | 4 | 0 |
+| Certificate offset near 2^32 | 6 | 0 |
+| Section data over the section table | 4,301 | 423 |
+| Directory past the last section, inside the file's length | 403 | 95 |
+
+**The store's update, on 16,384 training files** (every 127th shard, `sums`). 307 rows differ from
+the stored ones, 304 of them in pefile's warnings. Beyond the warnings 14 do (0.09%; 13 malware), in
+the imports or the data directories: about 1,800 of the 2.07 million training files. The 16 shards
+took 2 min 10 s on 16 workers. All 2,814 shards are at most 100 CPU-hours: 6 to 7 hours here, or
+about 1.5 on a 72-core node.
+
+Scripts, in `artifacts/experiments/layout-search-2026-12-22/`: `dbg_profile.py`, `dbg_merged.py`,
+`scan_train.py`, `compare_store.py`.
