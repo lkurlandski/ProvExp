@@ -29,27 +29,13 @@ except what is marked as the user's decision:
 Explain each item from the start: what it is, why it matters, an example. Test a claim before
 recommending anything that rests on it.
 
-**Do not edit, pull or switch branches in tigris's checkout until jobs 1464139 and 1464140 are
-done.** Each array task imports the code when it starts, so a change would reach the tasks still
-waiting. Then pull, to get the loader.
+## The seed runs and the breakdown: read
 
-## On tigris: read the seed runs and the breakdown
-
-The user keeps 64 leaves per tree (2026-12-20; the numbers are in the plan). Submitted that day and
-still queued when this was written, so no log has been checked yet:
-- job 1464139 (`seeds`, tasks 11-19): Unconstrained seeds 1-4, Derived-Additions seeds 0-4;
-- job 1464140 (`breakdown`, tasks 0-38): 13 variants, three seeds each.
-
-1. `sacct -M tigris -j 1464139,1464140 -o JobID,State,Elapsed,TotalCPU,MaxRSS`, then correct both
-   scripts' time, cores and memory. Logs: `artifacts/scaleup/4-detectors/{seeds,breakdown}/logs/`.
-   Check that no constrained run fell back to LightGBM's basic method.
-2. `STEP=table bash pipeline/4-detectors/price-list/breakdown.sh`, once both jobs are done. The
-   mean and spread of the seed runs are its reference rows; Derived-Additions is not in it.
-   The breakdown uses the table from before the issues session. If that table changed, its variants
-   must be derived and trained again; Unconstrained's and Derived-Additions' seeds stay valid unless
-   the features or the additions changed.
-3. Show the user the breakdown and what it changes in section 6.4: its 3.8 points for import
-   addition, and the reason given, hold only on the old table. Writing waits for a writing session.
+Done on 2026-12-20 and read on 2026-12-23: `docs/evaluation-plan.md`, A2. Still to do: correct both
+scripts' time, cores and memory (`sacct -M tigris -j 1464139,1464140
+-o JobID,State,Elapsed,TotalCPU,MaxRSS`); decide with the user which models to train again on the
+new stores; and in a writing session, section 6.4, whose 3.8 points for import addition hold only on the
+old table.
 
 ## The Table 3 rerun
 

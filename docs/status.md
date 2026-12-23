@@ -16,7 +16,7 @@ attack (`docs/upstream-issues.md` §16, now patched).
 
 **Which files the guarantee covers (decisions 27, 34).** Complete files (78% of the test malware)
 and incomplete ones (about 9%, weaker evidence). Derived-Additions is to cover both too (decision
-35), if tigris job 1468103 is clean.
+35); tigris job 1468103 is clean.
 
 **Theory.** Size bounds: `docs/evidence/theory-analysis.md`, part H; not in
 the manuscript.
@@ -24,10 +24,9 @@ the manuscript.
 ## Next
 
 The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. Trees keep 64 leaves.
-- Tigris job 1468103 (sequences on incomplete files) is done and clean. The seed runs and breakdown finished
-  2026-12-20, unread; decision 31 makes the breakdown obsolete for Table 3.
-- **First: `docs/resume-prompt-issues.md`.** The search for parser bugs met its stopping rule
-  (decision 38). Next, the one update of the stores and tables.
+- **First: `docs/resume-prompt-tigris.md`.** The search for parser bugs met its stopping rule
+  (decision 38), and job 1468103 is clean. Next, on tigris: the one update of the stores and tables.
+- The seed runs and the cost breakdown of 2026-12-20 are read (A2 of the evaluation plan).
 - Then the hierarchy of edits (own session).
 - Then the Table 3 rerun's plan (A3). Nothing to tigris before.
 

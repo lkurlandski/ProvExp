@@ -16,8 +16,8 @@ As expected, so decision 35's condition is met. Numbers: `docs/evidence/mab-acti
 ## 2. Update the stores, on tigris
 
 The user decided (2026-12-23): re-extract every file, on tigris. Write to a new `OUT_ROOT`
-(`artifacts/stores-2026-12-23`), compare, and only then put it in place of the old one. Needs a push,
-which needs the user's word. The batch, 72 cores each:
+(`artifacts/stores-2026-12-23`), compare, and only then put it in place of the old one. How:
+**`docs/resume-prompt-tigris.md`**. The batch, 72 cores each:
 1. `featurize`, one job per extractor: `sums`, `sums-exports`, `expert` (about 1.3 hours each).
 2. `3-directions/derived`, `VARIANTS=fill-exports-image` (about 40 minutes with its check).
 3. After 1: `1-audit/population`, `ALL=1` (7 minutes).

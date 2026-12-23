@@ -146,6 +146,34 @@ hold only on the old table.
 its old cost. **Against us:** the three together recover little of the cost. It is then spread out,
 and section 6.4's claim that a few operations cause most of it is wrong.
 
+**Result (jobs 1464139 and 1464140, read 2026-12-23).** All 48 tasks finished; no run fell back to
+the basic method. Test malware detected at 1% and 0.1% FPR, means over the seeds:
+
+| Detector | 1% | 0.1% | Cost at 1% |
+|---|---|---|---|
+| Unconstrained (5 seeds) | 98.3 | 93.6 | |
+| Derived-Additions (5) | 97.1 | 90.5 | 1.2 |
+| Derived-Sums (5) | 93.4 | 80.4 | 4.9 |
+| without `ext` / `dos` / `ren` (3 each) | 93.5 / 93.5 / 93.7 | 80.6 / 80.6 / 79.9 | 4.8 / 4.7 / 4.6 |
+| without `hdr` | 94.2 | 81.7 | 4.0 |
+| without `imp` | 94.6 | 82.8 | 3.7 |
+| without `chk` | 95.2 | 85.0 | 3.1 |
+| without `ent` | 95.7 | 85.8 | 2.6 |
+| without the overwrites | 95.7 | 86.1 | 2.5 |
+| exports free | 93.5 | 79.9 | 4.8 |
+| import buckets free | 95.9 | 85.1 | 2.4 |
+| byte and string content free | 97.4 | 90.5 | 0.9 |
+| import buckets free, no `ent`, no overwrites | 97.6 | 91.3 | 0.6 |
+| two-sided features dropped, nothing constrained | 97.8 | 91.8 | 0.5 |
+
+- As expected, the import buckets, `ent` and `chk` matter. Together with the other overwrites they
+  account for 4.3 of the 4.9 points, so the cost is not spread out. The parts overlap and do not add
+  up. *Not expected:* the byte and string content accounts for the most of any one group (4.0).
+- Import addition alone accounts for 1.2 points, not the 3.8 of section 6.4, as step 2 predicted.
+- *How far it is outdated.* Trained on 2026-12-20, before decisions 31 to 38 changed the body sums
+  and the parse of some files. Use it to understand the cost; the paper's numbers need detectors
+  trained on the new stores. Nothing here says yet which of these runs must be repeated.
+
 **After both:** Table 3 is rerun once (decision 26). Finer constraints stay out (decision 18).
 
 ### A3: the Table 3 rerun (draft, 2026-12-20; not approved)
