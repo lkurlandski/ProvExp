@@ -1,25 +1,73 @@
 # Resume: writing
 
-**State:** section 6 (`manuscript/_f_evaluation.tex`, ~3,000 words) is rewritten as the evaluation
-of a defense (decisions 15-17), and the user found it strong ("doesn't really even need to be
-edited"). Its subsections: 6.1 Setup, 6.2 Robustness Against Attack (Table 3, the main table), 6.3
-The Certificate Holds, and 6.4 What the Guarantee Costs. The hand-analysis material now sits in
-Appendix E.2 (*Constraints Written by Hand*). The next round of experiments is being planned
-(`docs/resume-prompt-pivot.md`) and will add to section 6, so do not polish it further now.
+**This file is the only list of changes to make in the manuscript.** Add to it from any track.
 
-**Next writing tasks, in order:**
-1. Table 3 is final (no synthetic cells, 2026-12-14), at 5,000 candidates. The user kept that
-   budget although the doubled-budget rule fired on retraining (24 more evaded); 6.1.3 and 6.2 say
-   so.
+**State.** Sections 2-7 and Appendices A-E are drafted. The introduction, discussion, abstract,
+ethics and open science are empty. Section 6 (decisions 15 to 17) has 6.1 Setup, 6.2 Robustness
+Against Attack (Table 3), 6.3 The Certificate Holds and 6.4 What the Guarantee Costs. The user found
+it strong. Its numbers are the first round's and are replaced by the rerun, so do not polish it now.
+
+## Can be done now
+
+1. Section 4's TODO on training on the sums (`_d2_detectors.tex`). Its last paragraph still says
+   section 6 measures "both costs for each source", which no longer describes section 6.
 2. Appendix E needs its own pass. E.2 (hand analysis) and E.4 (*Defenses That Learn from Edits*,
-   with Table 8, the former Table 4) were moved there mechanically from the old section 6. The
-   per-attack table now has Table 3's detectors first.
-   PAD, density boosting and ERDALT joined Table 3 with minimal text (2026-12-19). Still to write:
-   how PAD and density boosting were adapted to our data (nothing in Appendix E yet; notes in
-   `docs/literature-defenses.md`), and whether ERDALT's row stays in Table 8 as well.
-3. Section 4's TODO on training on the sums (`_d2_detectors.tex`). Section 4's last paragraph still
-   says section 6 measures "both costs for each source", which no longer describes section 6.
-4. The introduction, discussion and abstract come last.
+   Table 8) were moved there mechanically. Still to write: how PAD and density boosting were adapted
+   to our data (notes in `docs/literature-defenses.md`), and whether ERDALT's row stays in Table 8.
+3. Appendix E.2 says that the hand table covers all fourteen operations. Session 106 noted two as
+   missing (the entry write, header growth), with no record of them being added. Check.
+4. PV and the training-set size: an appendix paragraph and a sentence, if wanted. The numbers are
+   entry 4.2 of `git show 3a2b9d6:docs/experiments-to-reconsider.md`.
+5. A literature count for one sentence: how many comparable papers run their adversarial files in a
+   sandbox (user, 2026-12-14; the papers are in `docs/literature-defenses.md`).
+
+## One batch, once the stores and the threat models are settled
+
+- 5.4 and D.3 were accepted (user). 5.4's "up to nine edits" also needed job 1468103, which is
+  clean.
+- D.3 for decision 36: some section holds data; an incomplete file whose kept imports or exports the
+  end cuts is left out; a relocation table that goes on past the image makes a file incomplete. The
+  sentence "those the parser already read stay as they are" is true only with the second rule.
+- D.3 for decision 37: the imports stay within the parser's limit; a section the end cuts does not
+  overlap another; a load configuration that names a missing section makes a file incomplete.
+- D.3 for decision 38: a data directory past the last section makes a file incomplete. This part of
+  the guarantee is tested by the search, not proven; say what it does not show.
+- D.3 for decisions 31 and 32, as amended ("Inserted bytes land between two pieces",
+  `_j2_ember.tex`): the text still requires aligned section data, still excludes a section that
+  starts in another's slack, and lacks the rule on tables before an unaligned section's start.
+- The counts: 939 + 33 + 1 test malware move from complete to incomplete, 63 + 28 leave.
+- 6.3, "Evidence on incomplete files": the counts of job 1468103, and the 592 files with a skipped
+  table. State what the test does not reach.
+- Derived-Additions covers incomplete files: 6.1, Table 3's caption and its Certified cell, 6.3.
+- 5.2's table and text, 6.1, 6.3 and 6.4 for the new threat models and their names; 6.1's "fourteen
+  operations" (5.2's table lists fifteen).
+
+## With the Table 3 rerun
+
+- Every number of section 6 and Appendix E.
+- 6.4: the cost is 4.9 points at 1% FPR and 13.2 at 0.1% with the longer training (the text says 8.8
+  and 20.8). The 3.8 points for import addition, and their reason, hold only on the old table: 1.2
+  on the new one.
+- 6.3's `\synthetic` cells, from `5-attacks/incomplete` on the retrained detector. "Never below its
+  threshold" may stop being true, since MAB-Malware's debug removal evades the newer Derived-Sums on
+  one file.
+- The Beyond column: attacks that first raise the image size are now inside the threat model.
+- Whether Table 3 keeps its 0.1% FPR cells.
+
+## Decisions that wait on the user
+
+- 5.1's overlay paragraph is a candidate for Appendix D (user).
+- When polishing, the user reviews the population text for too much detail. Candidates to cut: the
+  1,024-byte sentence (5.4), the evidence on incomplete files (6.3), the layout rules (D.3).
+- Fixes R4, R5, R15 and R21 (`docs/reviews/2026-11-12-triage.md`). The user rejected parts of R4 and
+  R5: check first.
+- What theory enters the paper: `docs/resume-prompt-theory.md`.
+
+## Last
+
+The introduction, discussion and abstract, with section 2's closing sentence and the contributions.
+The discussion names code transformations and packing as outside the threat model (decision 9),
+unless the feasibility study changes that.
 
 **Check before submission:**
 - `tong2019improving` in `main.bib` lists Chaowei Xiao and pages 285-302, from memory of the
@@ -31,11 +79,13 @@ Appendix E.2 (*Constraints Written by Hand*). The next round of experiments is b
 
 **Settled:**
 - The detectors are Derived-Sums, Derived-Features and Derived-Additions, never "the derived
-  detector". The defense is called certified (decision 16a).
+  detector" (the hierarchy may rename them). The defense is called certified (decision 16a).
 - The same 1,000 audit malware are used for every detector, with results out of 1,000. The body
   reports counts at one operating point, 1% FPR. Table 3 also gives TPR at 0.1%.
-- The attack columns are threat models (Additions, Full, Beyond). A new defense is a row, and a new
-  attack joins the column it stays within (decision 17).
+- The attack columns are threat models. A new defense is a row, and a new attack joins the column it
+  stays within (decision 17).
+- 5,000 candidates per file, although the doubled-budget rule fired on retraining (24 more evaded);
+  6.1.3 and 6.2 say so.
 
 **How the user likes to work:** keep the current sentences where they still serve and change what
 each comment names, then show old and new. Read the rendered text before showing it. Check with

@@ -1,70 +1,48 @@
-# Resume: experiments
+# Resume: experiments (the Table 3 rerun)
 
-**Goal.** Reduce and explain what the guarantee costs in detection, then rerun Table 3 once
-(decisions 26 and 29). The plan, with what we expect and what would count against us:
-`docs/evaluation-plan.md`, section A2.
+**Goal.** Finish planning the Table 3 rerun with the user, then run it once (decisions 26 and 29).
+The draft, its costs and what to settle: `docs/evaluation-plan.md`, A3 and "Changes to consider for
+the rerun".
 
-**Blocked on `docs/resume-prompt-issues.md` (decision 30, 2026-12-20).** Published attacks
-overwrite the debug data, the certificate and the bytes between sections, which no operation of the
-full threat model does. The user chose another threat model for them (decisions 30 and 33), after
-fixes to our own operations and to the format exploit (decisions 31 and 32). All of it changes what
-the rerun runs: the operations, the body sums, the tables, the toolkit's format exploit, a new
-detector and a new column in Table 3. Reviews of it come first; what is open is listed in
-`docs/evaluation-plan.md`, A3.
+**Waits for:**
+1. the new stores and direction table, read and accepted (`docs/resume-prompt-tigris.md`);
+2. the threat models (`docs/resume-prompt-hierarchy.md`).
 
-**Next task, once that is settled: finish planning the Table 3 rerun with the user**, before
-anything moves to tigris. The draft is in `docs/evaluation-plan.md`, A3. Take none of it as settled
-except what is marked as the user's decision:
-1. Apply the outcome to A3: which detectors are retrained, on which table; which operations the
-   adaptive attack and adversarial retraining use; which version of MAB-Malware runs.
-2. Settle the Beyond column. No proposal stands: whether it is needed depends on the outcome. The
-   attacks repeated after a single header write no longer leave the guarantee (A3).
-3. Check A3's remaining steps and costs against the code and the past runs' outputs. Done so far:
-   the total agrees with the step costs; `tr.parquet` holds 10,000 malware (and 10,000 benign), so
-   20 rounds need 10,000 more. Step 3's 700-900 CPU-hours is a pilot estimate, not a measurement.
-4. Settle with the user, one question at a time, what is left in A3: how the paper presents the
-   edits of incomplete files (appends and added sections, checked), fourteen against fifteen
-   operations, and the feature stores of Either flags.
+## Then, in order
+
+1. Apply the hierarchy to A3: which detectors are trained, on which table; which operations the
+   adaptive attack and adversarial retraining use; which columns the table has.
+2. Go through "Changes to consider for the rerun" with the user, one question at a time.
+3. Check the steps and costs against the code and the past runs' outputs. The total of 5,000-6,000
+   CPU-hours is a rough sum. Step 3's 700-900 is a pilot estimate. `tr.parquet` holds 10,000 malware
+   (and 10,000 benign), so 20 rounds of retraining need 10,000 more.
+4. Decide which of the 48 seed and breakdown models to train again on the new stores. They were
+   trained before decisions 31 to 38 changed the body sums and the parse of some files.
+5. Get the user's approval, smoke-test every step, then submit on tigris.
 
 Explain each item from the start: what it is, why it matters, an example. Test a claim before
 recommending anything that rests on it.
 
-## The seed runs and the breakdown: read
+## What the rerun replaces
 
-Done on 2026-12-20 and read on 2026-12-23: `docs/evaluation-plan.md`, A2. Still to do: correct both
-scripts' time, cores and memory (`sacct -M tigris -j 1464139,1464140
--o JobID,State,Elapsed,TotalCPU,MaxRSS`); decide with the user which models to train again on the
-new stores; and in a writing session, section 6.4, whose 3.8 points for import addition hold only on the
-old table.
+Every number of Table 3, and everything trained or attacked on the old stores: the results of the
+faulty format exploit (`docs/upstream-issues.md` §16, patched 2026-12-21), the leave-one-out table
+(`_j3_attacks.tex`), and the material of PV, ERDALT and adversarial retraining. The attack on
+incomplete files (`5-attacks/incomplete`) runs again on the retrained detector; it needs the new
+`1-audit/population/all/files.parquet`.
 
-## The Table 3 rerun
+## Settled
 
-It also replaces every result of the faulty format exploit (`docs/upstream-issues.md` §16, patched
-2026-12-21): Table 3's toolkit numbers, the leave-one-out table (`_j3_attacks.tex`), and the
-material of PV, ERDALT and adversarial retraining, which must be generated again. The body sums changed too
-(decision 31), so every detector on them is retrained, on a sums store updated by
-`pipeline/2-features/recut-body`. The adaptive attack inserts its gap before the first section only:
-decide whether its menu gains the later sections.
-
-The draft, which needs the review above and then the user's approval: `docs/evaluation-plan.md`, A3.
-Run it on tigris once both jobs are done: it has more cores, the new models are there, and toolkit
-results compare only within one machine. PAD's adaptive results are on the workstation only. Unless
-the table changes, Derived-Sums is `seeds/fill-exports-image-seed0`, the model that the attack on
-incomplete files already ran on (decision 27).
-
-**Not before the rerun (user, 2026-12-20):** whether the 0.1% FPR columns stay (a writing session
-decides), and whether to add more defenses (decided after the rerun).
-
-**Not to do:** finer constraints to lower the cost (decision 18; the user: hacky or a dead end).
-
-## The shared loader (done)
-
-`src/provexp/models/loader.py` loads every detector. It changes no result: scores of ten detectors,
-small slices of the three attacks, and `scaleup_tables.py`'s tables are identical before and after.
-`trial_audit.py`'s replay, which also uses it, was not run.
+- 64 leaves per tree, up to 10,000 trees, feature fractions 1, and the intermediate method where
+  there are constraints (A1, A2). 20 rounds of retraining. 5,000 candidates per file.
+- No finer constraints to lower the cost (decision 18).
+- After the rerun, not before: whether to add defenses (`docs/literature-defenses.md`), and whether
+  the 0.1% FPR columns stay (a writing session).
 
 ## Running things
 
+- Toolkit results compare only within one machine: GAMMA's donor order depends on it. PAD's adaptive
+  results are on the workstation only.
 - The user pushes. GitHub is unreachable from compute nodes; the workstation's checkout is separate
   from tigris's, and only the workstation has TeX and `papers/`.
 - `source pipeline/common.sh` sets the hash seed and one thread per process. The head node is for
@@ -73,10 +51,13 @@ small slices of the three attacks, and `scaleup_tables.py`'s tables are identica
 - Read a job's log within minutes of its start. Tell the user before every `scancel` or
   resubmission, and check the queue once, not repeatedly.
 - No number enters the paper that was not read from an output.
+- `provexp.models.loader` loads every detector. How to add one: `docs/literature-defenses.md`.
 
 ## Known loose ends
 
 - `pipeline/setup/identity_check.sh` compares with the pilot's baseline, which later changes break.
+  With a new `OUT_ROOT` it hangs at the catalogue step, which finds no file store.
 - The adaptive search logs ~7,500 harmless pefile warnings per run (`parse_debug_directory failed`).
 - 129 of 127,184 toolkit runs carry an error (0.1%).
 - Still serial: extraction in `toolkit.py` and `mab.py`, `6-results`, `expert_adaptive.py`.
+- `trial_audit.py`'s replay was not run with the shared loader.

@@ -1,6 +1,9 @@
 # Paper mock (rewritten 2026-11-09, after the holistic review; layout accepted provisionally by the user, to be judged
 # once §4-5 are written)
 
+**Historical (2026-12-23).** Kept because other files cite it. It describes an older version of the
+paper: the manuscript is the authority on the paper's content.
+
 At most two pages. It decides what the paper contains; what is not listed here stays out. Written
 against the manuscript's new §3 and PLAN.md's "Decisions of 2026-11-09". "Measured" means a
 pilot-scale number exists; final numbers need the scale-up (user's decision). The 2026-11-02 mock is

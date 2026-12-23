@@ -1,64 +1,48 @@
 # Status
 
-Updated 2026-12-22. At most 500 words.
+Updated 2026-12-23. At most 500 words. The tracks and their order are in `PLAN.md`.
 
 ## Where things stand
 
-**Manuscript.** Sections 2-7 and Appendices A-E are drafted, and every number is from the scale-up.
-Section 6 evaluates a defense (decision 17) around Table 3: nine detectors, attack columns by
-threat model. The introduction, discussion, abstract, ethics and open science are empty, and come
-last.
+**Manuscript.** Sections 2-7 and Appendices A-E are drafted; the introduction, discussion, abstract,
+ethics and open science are empty and come last. Section 6 evaluates a defense (decision 17) around
+Table 3: nine detectors, attack columns by threat model. All changes to make:
+`docs/resume-prompt-writing.md`.
 
-**Experiments.** The first round is finished (`docs/evaluation-plan.md`). No certified file was
-evaded in it. The fourth review found one that can be, and the parser fix (decision 34) closes
-that; the stores and detectors predate the fix. Its format-exploit runs used a faulty
-attack (`docs/upstream-issues.md` §16, now patched).
+**Experiments.** The first round is finished, and its numbers are provisional until the Table 3
+rerun (decision 26). Its lessons: Derived-Sums keeps every file it detects; the best rival,
+adversarial retraining, keeps 382 of 954. With longer training the guarantee costs 4.9 points at 1%
+FPR, where the paper says 8.8. Most of the cost comes from allowing overwrites: Derived-Additions
+costs 1.2. Details: `docs/evaluation-plan.md`, A2.
 
-**Which files the guarantee covers (decisions 27, 34).** Complete files (78% of the test malware)
-and incomplete ones (about 9%, weaker evidence). Derived-Additions is to cover both too (decision
-35); tigris job 1468103 is clean.
+**The guarantee.** It covers complete files (78% of the test malware) and incomplete ones (about 9%,
+weaker evidence), for Derived-Sums and Derived-Additions (decisions 27, 34, 35). In the first round
+no certified file was evaded. A review later found one that can be, and the parser fix (decision 34)
+closes that; the detectors predate the fix. The search for parser bugs met its stopping rule
+(decision 38).
 
-**Theory.** Size bounds: `docs/evidence/theory-analysis.md`, part H; not in
-the manuscript.
+**Theory.** Size bounds: `docs/evidence/theory-analysis.md`, part H; not in the manuscript.
+
+## Running
+
+Seven jobs on tigris, submitted 2026-12-23, write new feature stores, the direction table, the
+population list and the catalogue check to `artifacts/stores-2026-12-23`: 1471084 to 1471090.
+**Until they end, change no code in tigris's checkout.** Reading them:
+`docs/resume-prompt-tigris.md`.
 
 ## Next
 
-The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. Trees keep 64 leaves.
-- **First: `docs/resume-prompt-tigris.md`.** The search for parser bugs met its stopping rule
-  (decision 38), and job 1468103 is clean. Next, on tigris: the one update of the stores and tables.
-- The seed runs and the cost breakdown of 2026-12-20 are read (A2 of the evaluation plan).
-- Then the hierarchy of edits (own session).
-- Then the Table 3 rerun's plan (A3). Nothing to tigris before.
-
-Undecided: `docs/resume-prompt-pivot.md`.
+1. The hierarchy of edits: `docs/resume-prompt-hierarchy.md`. It does not wait for the jobs.
+2. The Table 3 rerun: `docs/resume-prompt-experiments.md`.
 
 ## Waiting on the user
 
-- Which theory enters the manuscript (`docs/resume-prompt-theory.md`).
+- The threat models: levels, names, operations.
+- Whether the new stores replace the old, once they are read.
+- What theory enters the manuscript (`docs/resume-prompt-theory.md`).
 - A full read of the manuscript, when the user chooses. Do not send it in snippets.
 
-## Open items in the manuscript
-
-- Whether Table 3 keeps its 0.1% FPR cells.
-- When polishing, the user reviews the population text for too much detail. Candidates to cut: the
-  1,024-byte sentence (5.4), the evidence on incomplete files (6.3), the layout rules (D.3).
-- With the Table 3 rerun: 6.1's "fourteen operations", and the Beyond column, whose attacks that
-  first raise the image size are now inside the threat model. 6.3's placeholders: run
-  `5-attacks/incomplete` on the retrained detector (`DETECTOR=...`), with
-  `1-audit/population/all/files.parquet` replaced by the one under `artifacts/recount-2026-12-18/`:
-  both machines' copies predate decision 27's rule.
-- Appendix E's moved text needs its own pass.
-- Section 4: how to present training on the sums (TODO in `_d2_detectors.tex`), and its last
-  sentence about section 6.
-- Section 2's closing sentence and the contributions wait for the introduction.
-- 5.1's overlay paragraph is a candidate for Appendix D (user).
-- Fixes R4, R5, R15 and R21 (`docs/reviews/2026-11-12-triage.md`). The user rejected parts of R4
-  and R5: check first.
-- Comparing with Tsingenopoulos et al.: user's call.
-
-## Open items elsewhere
+## Open elsewhere
 
 - Lemma 1 on EMBER: until the population's clauses are written as counts over items, closure is
   checked, not proven.
-- Appendix E.2 says the hand table covers all fourteen operations. Session 106 noted two as missing
-  (the entry write, header growth), with no record of them being added. Check before submission.

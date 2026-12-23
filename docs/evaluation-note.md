@@ -1,5 +1,8 @@
 # §5 working note: what the section evaluates, and how it is organized (session 108, 2026-11-23)
 
+**Historical (2026-12-23).** Kept because other files cite it. It describes an older version of the
+paper: section 6 as it stands follows decisions 15 to 17.
+
 Planning note for rebuilding §5 *Evaluation* from the ground up, as `docs/archive/instances-note.md`
 was for §4. Archive it once §5's new structure is accepted. The current text
 (`manuscript/_f_evaluation.tex`) and decision 10 (`docs/decisions.md`: three findings, not a

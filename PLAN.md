@@ -14,30 +14,26 @@ evade (Corollary 1).
 The framework is format-free. PE malware with EMBER is the primary instance. Other domains may come
 later, and the paper's structure must accommodate them.
 
-## Next steps
+## Tracks
 
-1. **The defense paper** (decision 15): a literature review and where our work fits
-   (`docs/resume-prompt-pivot.md`), then the experiments redesigned as a direct evaluation of
-   robustness (`docs/resume-prompt-experiments.md`). Section 6 is rewritten after that.
-2. **Other experiments to fold in.** Candidates: reducing the price of the guarantee, 8.8
-   points of detection at a 1% false-positive rate (`docs/experiments-to-reconsider.md`, 5.4), and
-   the next round of reruns (the list at the end of `docs/scaleup-protocol.md`), held so that one
-   rerun covers both.
-3. **Theory:** the user decides what of the bounds on size enters the paper.
-4. **A second domain**, the user's call.
-5. **Introduction, discussion, abstract, ethics, open science**, once the body is settled.
+Sorted with the user on 2026-12-23 (decision 39). A track's details are in the file named, not here.
 
-**Idea to consider under step 2 (user, 2026-12-09):** modified EMBER features that avoid being
-two-sided, in the spirit of training on the sums, which recovers 1.5 points. Caution: in session 71
-the user rejected features that are robust only while the attacker leaves some part of the file
-alone.
+| Track | State | Where | What moves it |
+|---|---|---|---|
+| The stores' update | **Active** | `docs/resume-prompt-tigris.md` | the seven jobs of 2026-12-23 end |
+| The hierarchy of edits | **Next, 1** | `docs/resume-prompt-hierarchy.md` | a session with the user; can start now |
+| The Table 3 rerun | **Next, 2** | `docs/resume-prompt-experiments.md` | the two above |
+| Writing | **Next, 3** | `docs/resume-prompt-writing.md` | some items can be done now, most after the rerun |
+| Code transformations and packing | Beside the rerun | `docs/resume-prompt-hierarchy.md` | a short feasibility study |
+| Theory | On hold | `docs/resume-prompt-theory.md` | the user decides what enters the paper |
+| A second domain | On hold | `docs/domain-selection-brainstorming.md` | revisit while the rerun runs |
+| Additional defenses and comparisons | On hold | `docs/literature-defenses.md`, second part | the rerun is done |
+| Optional runs | On hold | `docs/evaluation-plan.md` | the rerun is done |
+| Line length of the code | On hold | `docs/resume-prompt-linelength.md` | no job is queued |
+| Which files the guarantee covers; parser bugs | Closed | decisions 27 and 38 | the stores' jobs show a break |
 
-**Defense to consider under step 2 (user, 2026-12-22):** MalSets (Herzog et al. 2026,
-`papers/herzog2026more.pdf`; notes in `docs/literature-defenses.md`). We might need to consider it
-more closely, and perhaps attack it. It is monotone under additions by construction, so an attack
-would have to remove or change features, which the paper puts out of scope, or find an addition that
-removes a feature, which it assumes cannot happen. It is built for Android feature strings; on EMBER
-the closest fit is the imports.
+A second domain is, in Claude's view, the largest gap left in the paper: one extractor carries its
+claims of generality. The user wants the PE work finished first.
 
 ## Closed unless the user reopens them
 
