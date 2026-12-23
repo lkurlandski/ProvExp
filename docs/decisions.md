@@ -757,6 +757,21 @@ are in git (`docs/README.md`).
     Nothing else widens, and 16,071 edits on the evaluation files break nothing. The header level is
     unchanged and does not cover such edits. Evidence: `docs/evidence/code-edits-feasibility.md`.
 
+42. **Tier names, and a functional code attack in the body (user, 2026-12-23).** Answers the two
+    naming/scope questions left open by decisions 40 and 41.
+    (a) *The levels are Tier I–IV,* not `M_add`/`M_shift`/`M_full`/`M_unused` or the "header/content
+    edits" of 40(b): Tier I additions, Tier II shifts, Tier III header overwrites, Tier IV content
+    overwrites and code edits (the deepest). The code names stay in the code.
+    (b) *A functional code attack enters the body as part of Tier IV, the deepest layer* (user: "as
+    I clearly stated at the start of our taxonomy work, code transformations are going to be the
+    deepest layer"). Reverses Claude's unit-C recommendation to keep code edits as content
+    overwrites only (`docs/evidence/code-attack-functional.md`); the feature-level bound stays, but
+    the attack
+    must now also produce running outputs. Keeps 41's "no level of their own": code edits sit inside
+    Tier IV, they do not form a Tier V. The build is the cheapest functional form first (IPR, same-
+    length register swaps) on a Ghidra boundary export (decision 40(f); Ghidra 12.2 needs JDK 25),
+    its own unit.
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as

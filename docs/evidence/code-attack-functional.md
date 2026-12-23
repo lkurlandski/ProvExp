@@ -69,7 +69,14 @@ outputs but would not change any feature-space or evasion conclusion — the con
 treats the 683 sums as adversarial, so it is no weaker against code edits than the unconstrained
 detector is.
 
-## Recommendation
+## Decision (user, 2026-12-23)
+
+**Build it.** The user chose a functional code attack in the body, as part of Tier IV, the deepest
+layer (decision 42(b)), overriding the recommendation below. Start with the cheapest functional form
+(IPR, same-length register swaps) on a Ghidra boundary export; this becomes its own unit. The
+analysis below is kept as the input to that decision, not as the standing position.
+
+## Recommendation (superseded by the decision above)
 
 Keep code edits in the body only as content overwrites (the guarantee covers them soundly and the
 attack already writes those bytes), and do **not** build a functional code attack for the body now.
