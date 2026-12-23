@@ -31,6 +31,7 @@ from provexp.items import ItemTable
 from provexp.items import merge_ranges
 from provexp.models.loader import Detector
 from provexp.reach import ByteEdit
+from provexp.attacks.adaptive import disasm
 from provexp.attacks.adaptive.donors import Donors
 from provexp.attacks.adaptive.edits import pack_field
 from provexp.attacks.adaptive.engine import Candidate
@@ -349,6 +350,23 @@ def unused_fills(donors: Donors, rng: np.random.Generator) -> list[Callable[[int
     return fills
 
 
+def cod_candidate(engine: Engine, boundaries: disasm.Boundaries, rng: np.random.Generator) -> Candidate:
+    """
+    The functional code edit (`cod`, Tier IV): in-place register-swap rewrites (IPR) on Ghidra's real instruction
+    boundaries (`disasm.swap_edits`). Same-length, so no bytes are added and no code moves; the swap is an x86 identity,
+    equivalent by construction. A fresh coin per candidate so repeated draws rewrite different subsets of the sites.
+    """
+    coin = np.random.default_rng(int(rng.integers(1 << 32)))
+
+    def thunk(z: bytes) -> tuple[np.ndarray, bytes, int]:
+        edits = disasm.swap_edits(z, pefile.PE(data=z, fast_load=True), boundaries, coin)
+        if not edits:
+            raise RuntimeError("no cod swap sites")
+        return engine.inplace(z, edits)
+
+    return ("cod", 0, thunk)
+
+
 def gap_candidate(engine: Engine, op: str, at_pe_header: bool, kind: int, donor: bytes) -> Candidate:
     """Insert a FileAlignment-sized gap before the PE header (`ext`) or the first section's data (`shf`); extracted."""
 
@@ -528,7 +546,7 @@ def _fill_candidates(engine: Engine, donors: Donors, rng: np.random.Generator, m
 
 def full_menu(engine: Engine, donors: Donors, rng: np.random.Generator, targets: list[tuple[int, int]],
               names: dict[tuple[int, int], str], ops: Sequence[str], sec_targeted: int = 8,
-              max_size: int = MAX_LENGTH) -> list[Candidate]:
+              max_size: int = MAX_LENGTH, boundaries: Optional[disasm.Boundaries] = None) -> list[Candidate]:
     """
     A candidate set spanning every operation of the threat model (`ops`), each scored by the exact prediction of our
     own writer and materialized by that writer. Targeted section names and renames aim at the defense's most-used
@@ -540,6 +558,8 @@ def full_menu(engine: Engine, donors: Donors, rng: np.random.Generator, targets:
     on top of it, not in place of it, so adding them cannot weaken the search by starving it of section candidates.
 
     `max_size` bounds the files the fills write (`fil`); the beam search checks the other operations' bytes itself.
+    `boundaries` is the file's Ghidra instruction boundaries (`disasm.load`); the functional code edit (`cod`) is
+    offered only when it is given, so a search without a disassembly export simply has no code candidate.
     """
     out: list[Candidate] = []
     room: Callable[[Candidate], Candidate] = (lambda c: with_room(engine, c)) if "hgr" in ops else (lambda c: c)
@@ -577,6 +597,8 @@ def full_menu(engine: Engine, donors: Donors, rng: np.random.Generator, targets:
         if op in ops:
             for fill in unused_fills(donors, rng):
                 out.append(unused_candidate(engine, op, fill))
+    if "cod" in ops and boundaries is not None:
+        out.append(cod_candidate(engine, boundaries, rng))
     for op, at in (("ext", True), ("shf", False)):
         if op in ops:
             donor = donors.sections[int(rng.integers(len(donors.sections)))][1] if donors.sections else b""

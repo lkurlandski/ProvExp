@@ -69,6 +69,45 @@ outputs but would not change any feature-space or evasion conclusion — the con
 treats the 683 sums as adversarial, so it is no weaker against code edits than the unconstrained
 detector is.
 
+## Built: functional IPR (2026-12-23)
+
+The cheapest functional form is done, wired into the attack, and validated end-to-end.
+
+**Toolchain.** Ghidra 12.2 + JDK 25 (Temurin 25.0.5.1) on scratch; `disasm.export` (in
+`provexp.attacks.adaptive`) runs headless Ghidra via `GHIDRA_HOME`/`GHIDRA_JDK` (install not
+committed; see the memory note). A per-file run is ~25-30 s wall, ~1.2 GB RSS. The batch export is
+`pipeline/setup/disassemble.py` (`<name>.txt` per binary, parallel over NUM_WORKERS).
+
+**The export.** `ExportInstructions.java` (a package resource) writes each decoded instruction in
+an executable block as `rva length`, image-base-relative. RVAs, not file offsets, so an export is
+reused after an earlier edit shifts the file; `disasm.swap_edits` maps the RVA to the current
+offset with pefile.
+
+**The swap (`disasm.swap_edits`).** Reuses `instances.SWAPS` on real boundaries in place of the
+pilot's byte-pattern scan: a byte run is rewritten only when Ghidra confirms it is one same-length
+register-to-register op -- a bare two-byte `op r/m, r` (mod == 11), or that with one REX prefix
+whose R and B bits are exchanged along with the ModR/M fields. The swap flips the opcode's
+direction bit and exchanges the operands: a documented x86 identity, so equivalence holds by
+construction and no code moves. The menu offers it as the `cod` candidate (`menu.cod_candidate`)
+when a search is given `--disasm_dir`; `cod` is now in `levels.IMPLEMENTED`, so Tier IV (M_unused)
+carries it. `rel` (displacement's relocation rewrite) stays unrealized -- it needs the CFG and, on
+x64, unwind data.
+
+**Static equivalence check (the user's choice of 2026-12-23).** By construction (each changed run
+is a known equivalent encoding), spot-checked by re-disassembly: after swapping every register op
+of an i386 goodware sample (560 sites), Ghidra re-disassembles to the identical boundary set
+(8,486 instructions, 0 differences) -- no decode desync. On that file the real boundaries give 560
+swap sites where the pilot's byte-pattern scan found 626 "matches", 66 (~11%) of them not real
+instruction starts: exactly the sites a byte rewrite would corrupt. Every edit lies inside the
+`cod` region, so the move stays within Tier IV's content bound by construction (the scaled
+catalogue check with code edits is the formal confirmation). Outputs parse; only code bytes
+change; the length is kept. Tests: `tests/test_disasm.py` (hermetic swap tests, and a
+Ghidra-guarded round trip skipped without `GHIDRA_HOME`).
+
+**Next:** the batch export over the whole attacked set, then the protocol run with `--disasm_dir`
+(a longer job; the smoke above covers correctness). The equivalence check is static, as chosen; a
+dynamic trace stays the fallback and would be needed for `rel`/displacement.
+
 ## Decision (user, 2026-12-23)
 
 **Build it.** The user chose a functional code attack in the body, as part of Tier IV, the deepest

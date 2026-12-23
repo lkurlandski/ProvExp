@@ -39,6 +39,7 @@ from provexp.attacks.adaptive.levels import THREAT
 from provexp.attacks.adaptive.levels import UNUSED
 from provexp.attacks.adaptive.menu import bucket_names
 from provexp.attacks.adaptive.menu import chk_candidate
+from provexp.attacks.adaptive.menu import cod_candidate
 from provexp.attacks.adaptive.menu import complete_candidate
 from provexp.attacks.adaptive.menu import dos_candidate
 from provexp.attacks.adaptive.menu import ent_clone_candidate
@@ -81,7 +82,8 @@ __all__ = [
     "BeamState", "Candidate", "DATA_CHARACTERISTICS", "DATA_PROPS", "DEBUG_ENTRY", "Donors", "Engine", "FILLS",
     "HDR_FIELDS", "Operation", "POPULATIONS", "PredictorSet", "Prepared", "RealEngine", "SECURITY_ENTRY",
     "SmoothedBooster", "SmoothedEngine", "THREAT", "UNUSED", "W", "add_imports", "add_section", "attack_file",
-    "beam_search", "bucket_names", "chk_candidate", "complete_candidate", "dos_candidate", "engine_predictors",
+    "beam_search", "bucket_names", "chk_candidate", "cod_candidate", "complete_candidate", "dos_candidate",
+    "engine_predictors",
     "ent_clone_candidate", "ent_past_end_candidate", "ent_zero_candidate", "fill_candidate", "full_menu",
     "gap_candidate", "greedy_search", "hdr_candidate", "headers_grew", "hgr_candidate", "image_candidate",
     "imp_bulk_candidate", "imp_candidate", "init_worker", "lief_preserves", "logit", "lost", "menu",

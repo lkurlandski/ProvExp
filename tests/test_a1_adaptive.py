@@ -43,7 +43,6 @@ from provexp.attacks.adaptive import engine_predictors  # noqa: E402
 from provexp.attacks.adaptive import menu  # noqa: E402
 from provexp.attacks.adaptive import prepare_files  # noqa: E402
 from provexp.featuresets.ember2024 import catalogue  # noqa: E402
-from provexp.featuresets.ember2024.directions import CODE  # noqa: E402
 from provexp.featuresets.ember2024.directions import THREAT_MODELS  # noqa: E402
 from provexp.featuresets.ember2024.edits import add_section as write_section  # noqa: E402
 from provexp.featuresets.ember2024.escapes import WRITES as ESCAPES  # noqa: E402
@@ -211,9 +210,11 @@ class TestHeaderGrowth:
     def test_threat_models_match_directions(self, model: str) -> None:
         assert set(THREAT[model]) == set(THREAT_MODELS[model])
 
-    def test_unused_threat_model_is_the_content_level_without_code(self) -> None:
-        # The attack's M_unused is the directions' content level less its code edits, which the attack cannot yet run.
-        assert set(THREAT["M_unused"]) == set(THREAT_MODELS["M_unused"]) - set(CODE)
+    def test_unused_threat_model_is_the_content_level_with_cod_but_not_rel(self) -> None:
+        # The attack's M_unused (Tier IV) is the directions' content level with the functional code edit `cod`
+        # (decision 42(b), disasm) but still without `rel`, whose relocation rewrite has no running writer yet.
+        assert set(THREAT["M_unused"]) == set(THREAT_MODELS["M_unused"]) - {"rel"}
+        assert "cod" in THREAT["M_unused"] and "rel" not in THREAT["M_unused"]
 
     @pytest.mark.parametrize("with_hgr", [True, False])
     def test_menu_offers_hgr_only_in_its_threat_model(self, with_hgr: bool) -> None:

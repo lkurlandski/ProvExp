@@ -2,9 +2,11 @@
 The attack's threat-model levels and the populations a search is counted against.
 
 The levels are the directions' threat models (`featuresets.ember2024.directions.THREAT_MODELS`)
-restricted to the operations the search can realize: the content level's code edits (`directions.CODE`:
-`cod`, `rel`) have no running writer yet (decision 42), so they are dropped here while the detector
-still covers them. This is the single source of the level sets; nothing in the attack repeats them.
+restricted to the operations the search can realize: of the content level's code edits
+(`directions.CODE`: `cod`, `rel`) the functional register swap `cod` is now realized (decision 42(b),
+`disasm`), but `rel` (displacement's relocation rewrite) still has no running writer and so is dropped
+here while the detector covers it. This is the single source of the level sets; nothing in the attack
+repeats them.
 """
 
 from __future__ import annotations
@@ -24,9 +26,12 @@ HDR_FIELDS = (("FILE_HEADER", "TimeDateStamp"), ("FILE_HEADER", "NumberOfSymbols
 DEBUG_ENTRY, SECURITY_ENTRY = 6, 4
 
 
-# The content level's operations the search can realize (decision 42): everything but the code edits.
+# The content level's operations the search can realize. `cod` is the functional code edit (IPR, decision 42(b),
+# `disasm`); `rel` (displacement's relocation rewrite) still has no running writer, so it alone is dropped here while
+# the detector covers it.
 UNUSED = ("dbg", "crt", "gap")
-IMPLEMENTED = ("app", "sec", "imp", "ext", "shf", "hgr", "slk", "dos", "hdr", "chk", "ren", "rdb", "rsg", "ent") + UNUSED
+IMPLEMENTED = (("app", "sec", "imp", "ext", "shf", "hgr", "slk", "dos", "hdr", "chk", "ren", "rdb", "rsg", "ent")
+               + UNUSED + ("cod",))
 
 
 # What else a search on incomplete files may do, as menu entries of their own so that M_full's searches stay as they
@@ -41,8 +46,8 @@ def _level(name: str) -> tuple[str, ...]:
 
 
 # The threat models the search accepts. M_full_fill is M_full with the incomplete-file edits (`FILLS`); every other
-# level is a directions level restricted to the implemented operations, so M_unused is the content level without its
-# code edits (decision 42).
+# level is a directions level restricted to the implemented operations, so M_unused (Tier IV) is the content level
+# with the functional code edit `cod` but still without `rel` (decision 42).
 THREAT: dict[str, tuple[str, ...]] = {name: _level(name) for name in ("M_add", "M_shift", "M_full", "M_unused")}
 THREAT["M_full_fill"] = THREAT["M_full"] + FILLS
 

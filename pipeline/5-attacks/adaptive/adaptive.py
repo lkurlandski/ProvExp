@@ -168,6 +168,9 @@ def main() -> None:
                         "fill-image, also those with too large an image size.")
     parser.add_argument("--operations", nargs="*", default=None, help="Restrict to these operation names "
                         "(default: every operation of the threat model).")
+    parser.add_argument("--disasm_dir", type=Path, default=None, help="Directory of Ghidra instruction-boundary "
+                        "exports (<name>.txt, from pipeline/setup/disassemble.py); needed for the functional code "
+                        "edit `cod` (Tier IV). A file without an export simply gets no code candidate.")
     parser.add_argument("--fpr", type=float, default=0.01)
     parser.add_argument("--queries", type=int, default=100)
     parser.add_argument("--candidates", type=int, default=12, help="Kept for compatibility; the full menu self-sizes.")
@@ -258,7 +261,7 @@ def main() -> None:
               "beam": args.beam, "draws": args.draws, "patience": args.patience,
               "checkpoints": tuple(args.checkpoints), "score": args.score, "save_rows": args.save_rows,
               "protocol": args.protocol, "donors": args.donors, "smooth_copies": args.smooth_copies,
-              "groups": groups}
+              "groups": groups, "disasm_dir": str(args.disasm_dir) if args.disasm_dir else None}
     tasks: list[tuple[str, str, float, list[tuple[int, int]], str, bytes, float, bool, bool]] = []
     # The rows a neural defense's features are ranked on.
     Xp = np.stack([a[4] for a in attacks]) if attacks else None

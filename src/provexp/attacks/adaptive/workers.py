@@ -29,6 +29,7 @@ from provexp.featuresets.ember2024.smoothing import load_config
 from provexp.featuresets.ember2024.smoothing import smoothed_probability
 from provexp.featuresets.ember2024.sums import extractor_for_table
 from provexp.models.loader import load_detector
+from provexp.attacks.adaptive import disasm
 from provexp.attacks.adaptive.donors import Donors
 from provexp.attacks.adaptive.engine import Candidate
 from provexp.attacks.adaptive.engine import Engine
@@ -177,8 +178,15 @@ def attack_file(task: tuple[str, str, float, list[tuple[int, int]], str, bytes, 
                                 cfg["seed"])
         booster = SmoothedBooster(base, cfg["smooth_copies"], engine.vector.dim)
 
+    boundaries = None
+    if "cod" in cfg["ops"] and cfg.get("disasm_dir"):
+        path = Path(cfg["disasm_dir"]) / f"{name}.txt"
+        if path.exists():
+            boundaries = disasm.load(path)
+
     def make_menu(rng: np.random.Generator) -> list[Candidate]:
-        return full_menu(engine, W["donors"], rng, targets, W["names"], cfg["ops"], max_size=cfg["max_size"])
+        return full_menu(engine, W["donors"], rng, targets, W["names"], cfg["ops"], max_size=cfg["max_size"],
+                         boundaries=boundaries)
 
     engine.pending.clear()
 
