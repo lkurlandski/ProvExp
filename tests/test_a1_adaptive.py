@@ -22,6 +22,7 @@ ROOT = Path(__file__).parent.parent
 from provexp.attacks.adaptive import DATA_PROPS  # noqa: E402
 from provexp.attacks.adaptive import Donors  # noqa: E402
 from provexp.attacks.adaptive import THREAT  # noqa: E402
+from provexp.attacks.adaptive import UNUSED  # noqa: E402
 from provexp.attacks.adaptive import RealEngine  # noqa: E402
 from provexp.attacks.adaptive import _chk_candidate  # noqa: E402
 from provexp.attacks.adaptive import _complete_candidate  # noqa: E402
@@ -33,6 +34,8 @@ from provexp.attacks.adaptive import _image_candidate  # noqa: E402
 from provexp.attacks.adaptive import _sec_candidate  # noqa: E402
 from provexp.attacks.adaptive import _section_fill_candidate  # noqa: E402
 from provexp.attacks.adaptive import _tie_order  # noqa: E402
+from provexp.attacks.adaptive import _unused_candidate  # noqa: E402
+from provexp.attacks.adaptive import _unused_fills  # noqa: E402
 from provexp.attacks.adaptive import _with_room  # noqa: E402
 from provexp.attacks.adaptive import full_menu  # noqa: E402
 from provexp.attacks.adaptive import bucket_names  # noqa: E402
@@ -40,6 +43,7 @@ from provexp.attacks.adaptive import engine_predictors  # noqa: E402
 from provexp.attacks.adaptive import menu  # noqa: E402
 from provexp.attacks.adaptive import prepare_files  # noqa: E402
 from provexp.featuresets.ember2024 import catalogue  # noqa: E402
+from provexp.featuresets.ember2024.directions import CODE  # noqa: E402
 from provexp.featuresets.ember2024.directions import THREAT_MODELS  # noqa: E402
 from provexp.featuresets.ember2024.edits import add_section as write_section  # noqa: E402
 from provexp.featuresets.ember2024.escapes import WRITES as ESCAPES  # noqa: E402
@@ -47,6 +51,7 @@ from provexp.featuresets.ember2024.fill import past_end_slots  # noqa: E402
 from provexp.featuresets.ember2024.hand import predict_add_section  # noqa: E402
 from provexp.featuresets.ember2024.hand import predict_append  # noqa: E402
 from provexp.featuresets.ember2024.instances import section_fills  # noqa: E402
+from provexp.items import merge_ranges  # noqa: E402
 
 DATA = ROOT / "tests" / "data"
 FILES = sorted(f for f in DATA.glob("*/*") if f.is_file())[:12]
@@ -206,6 +211,10 @@ class TestHeaderGrowth:
     def test_threat_models_match_directions(self, model: str) -> None:
         assert set(THREAT[model]) == set(THREAT_MODELS[model])
 
+    def test_unused_threat_model_is_the_content_level_without_code(self) -> None:
+        # The attack's M_unused is the directions' content level less its code edits, which the attack cannot yet run.
+        assert set(THREAT["M_unused"]) == set(THREAT_MODELS["M_unused"]) - set(CODE)
+
     @pytest.mark.parametrize("with_hgr", [True, False])
     def test_menu_offers_hgr_only_in_its_threat_model(self, with_hgr: bool) -> None:
         needs_files()
@@ -349,6 +358,59 @@ class TestFills:
         written = _image_candidate(RealEngine(EXTRACTOR, EXTRACTOR), which)[2](sample)[1]
         assert pefile.PE(data=written, fast_load=True).OPTIONAL_HEADER.SizeOfImage > before
         assert len(written) == len(sample)
+
+
+################################################################################
+# The unused-data overwrites (dbg, crt, gap)
+################################################################################
+
+
+class TestUnused:
+
+    def test_menu_offers_unused_only_in_its_threat_model(self) -> None:
+        needs_files()
+        engine = RealEngine(EXTRACTOR, EXTRACTOR)
+        donors = Donors([(f.name, f.read_bytes()) for f in FILES])
+        names = bucket_names()
+        kinds = {m: {c[0] for c in full_menu(engine, donors, np.random.default_rng(0), list(names)[:8], names,
+                                             THREAT[m])}
+                 for m in ("M_full", "M_unused")}
+        assert set(UNUSED) & kinds["M_full"] == set()
+        assert set(UNUSED) <= kinds["M_unused"]
+
+    @pytest.mark.parametrize("op", list(UNUSED))
+    def test_overwrite_changes_only_its_region_and_keeps_length(self, sample: bytes, op: str) -> None:
+        # Every byte an unused overwrite changes must lie in the operation's own region, and the length must not change.
+        needs_files()
+        engine = RealEngine(EXTRACTOR, EXTRACTOR)
+        donors = Donors([(f.name, f.read_bytes()) for f in FILES])
+        changed = False
+        for fill in _unused_fills(donors, np.random.default_rng(0)):
+            try:
+                written = _unused_candidate(engine, op, fill)[2](sample)[1]
+            except RuntimeError:
+                continue  # the region is empty on this file (e.g. no debug entry, no certificate, no gap)
+            changed = True
+            assert len(written) == len(sample)
+            region = merge_ranges(catalogue.regions(pefile.PE(data=sample), sample, engine.table(sample))[op])
+            diff = {i for i in range(len(sample)) if written[i] != sample[i]}
+            assert all(any(lo <= i < hi for lo, hi in region) for i in diff)
+        if not changed:
+            pytest.skip(f"The {op} region is empty on this file.")
+
+    def test_donor_fill_writes_donor_bytes(self, sample: bytes) -> None:
+        # The last fill is donor bytes tiled to length; where a gap region exists, the overwrite must equal them.
+        needs_files()
+        engine = RealEngine(EXTRACTOR, EXTRACTOR)
+        donors = Donors([(f.name, f.read_bytes()) for f in FILES])
+        region = merge_ranges(catalogue.regions(pefile.PE(data=sample), sample, engine.table(sample))["gap"])
+        fills = _unused_fills(donors, np.random.default_rng(0))
+        if not region or len(fills) < 4:
+            pytest.skip("No gap region or no donor fill on this file.")
+        donor_fill = fills[-1]  # the donor fill (pure: a donor section's bytes tiled to length)
+        written = _unused_candidate(engine, "gap", donor_fill)[2](sample)[1]
+        for lo, hi in region:
+            assert written[lo:hi] == donor_fill(hi - lo)
 
 
 ################################################################################

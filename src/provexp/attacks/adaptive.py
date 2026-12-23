@@ -48,6 +48,7 @@ from provexp.featuresets.ember2024.smoothing import smoothed_probability
 from provexp.featuresets.ember2024.smoothing import smoothed_vectors
 from provexp.featuresets.ember2024.sums import extractor_for_table
 from provexp.items import ItemTable
+from provexp.items import merge_ranges
 from provexp.models.loader import Detector
 from provexp.models.loader import load_detector
 from provexp.reach import ByteEdit
@@ -61,8 +62,10 @@ __all__ = ["Donors", "Engine", "FILLS", "HDR_FIELDS", "Operation", "POPULATIONS"
            "target_buckets", "zero_directory_entry"]
 
 
-# The threat models' operation sets (pipeline/3-directions/derived/directions.py): additions, gap insertions, in-place overwrites.
+# The threat models' operation sets (pipeline/3-directions/derived/directions.py): additions, gap insertions, in-place
+# overwrites, and overwrites of unused data the body sums still count (debug data, certificate, gaps between sections).
 ADD, INSERT, OVERWRITE = ("app", "sec", "imp"), ("ext", "shf", "hgr"), ("slk", "dos", "hdr", "chk", "ren", "rdb", "rsg", "ent")
+UNUSED = ("dbg", "crt", "gap")
 
 
 # What else M_full allows on an incomplete file, as menu entries of their own so that M_full's searches stay as they
@@ -70,8 +73,11 @@ ADD, INSERT, OVERWRITE = ("app", "sec", "imp"), ("ext", "shf", "hgr"), ("slk", "
 # `sec`), and SizeOfImage raised (`img`, decision 20).
 FILLS = ("fil", "img")
 
+# NOTE: the attack's M_unused is the directions' content level (directions.THREAT_MODELS["M_unused"]) without its code
+# edits (`cod`, `rel`): their pilot writers (instances.code_instances) are found by byte pattern and are not claimed to
+# run, so the attack has no running realization of them yet (decision 40(f), 41); the detector still covers them.
 THREAT = {"M_add": ADD, "M_shift": ADD + INSERT, "M_full": ADD + INSERT + OVERWRITE,
-          "M_full_fill": ADD + INSERT + OVERWRITE + FILLS}
+          "M_full_fill": ADD + INSERT + OVERWRITE + FILLS, "M_unused": ADD + INSERT + OVERWRITE + UNUSED}
 
 # The populations a search can be counted against (`catalogue.passes_precondition`'s arguments): the complete files,
 # and those that also hold the incomplete ones, without and with too large an image size.
@@ -755,6 +761,42 @@ def _slk_candidate(engine: Engine, content: bytes) -> Candidate:
     return ("slk", 0, thunk)
 
 
+def _unused_candidate(engine: Engine, op: str, fill: Callable[[int], bytes]) -> Candidate:
+    """
+    Overwrite an unused-data region (`dbg`, `crt`, `gap`: debug data, certificate, the gaps between sections) with
+    `fill(n)` bytes, in place (reach.predict). `catalogue.regions` gives the bytes the operation may write on this file;
+    the ranges are merged (a stale debug entry stretched past the end can give thousands) and overwritten at once.
+    """
+
+    def thunk(z: bytes) -> tuple[np.ndarray, bytes, int]:
+        ranges = merge_ranges(catalogue.regions(pefile.PE(data=z), z, engine.table(z))[op])
+        if not ranges:
+            raise RuntimeError(f"no {op} region")
+        edits = [ByteEdit(lo, hi, fill(hi - lo)) for lo, hi in ranges]
+        return engine.inplace(z, edits)
+
+    return (op, 0, thunk)
+
+
+def _unused_fills(donors: Donors, rng: np.random.Generator) -> list[Callable[[int], bytes]]:
+    """
+    The fills the unused-data overwrites offer, each a function of the region's byte count: all zeros, random printable
+    bytes (to extend a trailing string), random bytes (to move the byte histogram and entropy), and a donor section's
+    bytes tiled to length (so the overwrite reads as goodware content, not noise).
+    """
+    printable = np.random.default_rng(int(rng.integers(1 << 32)))
+    randomized = np.random.default_rng(int(rng.integers(1 << 32)))
+    fills: list[Callable[[int], bytes]] = [
+        lambda n: b"\x00" * n,
+        lambda n: printable.integers(0x20, 0x7F, n, dtype=np.uint8).tobytes(),
+        lambda n: randomized.integers(0, 256, n, dtype=np.uint8).tobytes()]
+    if donors.sections:
+        donor = donors.sections[int(rng.integers(len(donors.sections)))][1]
+        if donor:
+            fills.append(lambda n: (donor * (n // len(donor) + 1))[:n])
+    return fills
+
+
 def _gap_candidate(engine: Engine, op: str, at_pe_header: bool, kind: int, donor: bytes) -> Candidate:
     """Insert a FileAlignment-sized gap before the PE header (`ext`) or the first section's data (`shf`); extracted."""
 
@@ -979,6 +1021,10 @@ def full_menu(engine: Engine, donors: Donors, rng: np.random.Generator, targets:
         out.append(_dos_candidate(engine, donors.stubs[int(rng.integers(len(donors.stubs)))]))
     if "slk" in ops and donors.sections:
         out.append(_slk_candidate(engine, donors.sections[int(rng.integers(len(donors.sections)))][1]))
+    for op in UNUSED:
+        if op in ops:
+            for fill in _unused_fills(donors, rng):
+                out.append(_unused_candidate(engine, op, fill))
     for op, at in (("ext", True), ("shf", False)):
         if op in ops:
             donor = donors.sections[int(rng.integers(len(donors.sections)))][1] if donors.sections else b""
