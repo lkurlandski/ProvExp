@@ -24,19 +24,19 @@ from provexp.attacks.adaptive import Donors  # noqa: E402
 from provexp.attacks.adaptive import THREAT  # noqa: E402
 from provexp.attacks.adaptive import UNUSED  # noqa: E402
 from provexp.attacks.adaptive import RealEngine  # noqa: E402
-from provexp.attacks.adaptive import _chk_candidate  # noqa: E402
-from provexp.attacks.adaptive import _complete_candidate  # noqa: E402
-from provexp.attacks.adaptive import _fill_candidate  # noqa: E402
-from provexp.attacks.adaptive import _headers_grew  # noqa: E402
-from provexp.attacks.adaptive import _hgr_candidate  # noqa: E402
-from provexp.attacks.adaptive import _imp_bulk_candidate  # noqa: E402
-from provexp.attacks.adaptive import _image_candidate  # noqa: E402
-from provexp.attacks.adaptive import _sec_candidate  # noqa: E402
-from provexp.attacks.adaptive import _section_fill_candidate  # noqa: E402
-from provexp.attacks.adaptive import _tie_order  # noqa: E402
-from provexp.attacks.adaptive import _unused_candidate  # noqa: E402
-from provexp.attacks.adaptive import _unused_fills  # noqa: E402
-from provexp.attacks.adaptive import _with_room  # noqa: E402
+from provexp.attacks.adaptive import chk_candidate  # noqa: E402
+from provexp.attacks.adaptive import complete_candidate  # noqa: E402
+from provexp.attacks.adaptive import fill_candidate  # noqa: E402
+from provexp.attacks.adaptive import headers_grew  # noqa: E402
+from provexp.attacks.adaptive import hgr_candidate  # noqa: E402
+from provexp.attacks.adaptive import imp_bulk_candidate  # noqa: E402
+from provexp.attacks.adaptive import image_candidate  # noqa: E402
+from provexp.attacks.adaptive import sec_candidate  # noqa: E402
+from provexp.attacks.adaptive import section_fill_candidate  # noqa: E402
+from provexp.attacks.adaptive import tie_order  # noqa: E402
+from provexp.attacks.adaptive import unused_candidate  # noqa: E402
+from provexp.attacks.adaptive import unused_fills  # noqa: E402
+from provexp.attacks.adaptive import with_room  # noqa: E402
 from provexp.attacks.adaptive import full_menu  # noqa: E402
 from provexp.attacks.adaptive import bucket_names  # noqa: E402
 from provexp.attacks.adaptive import engine_predictors  # noqa: E402
@@ -228,8 +228,8 @@ class TestHeaderGrowth:
     def test_section_grows_headers_only_without_room(self, sample: bytes) -> None:
         needs_files()
         engine = RealEngine(EXTRACTOR, EXTRACTOR)
-        plain = _sec_candidate(engine, ".abc", b"\x01" * 512)
-        grown = _with_room(engine, plain)
+        plain = sec_candidate(engine, ".abc", b"\x01" * 512)
+        grown = with_room(engine, plain)
         if catalogue.section_slots(sample, 1) >= 1:
             try:
                 expected = plain[2](sample)[1]
@@ -243,7 +243,7 @@ class TestHeaderGrowth:
                 grown[2](sample)
             return
         written = grown[2](sample)[1]
-        assert _headers_grew(sample, written)
+        assert headers_grew(sample, written)
         assert len(pefile.PE(data=written).sections) == len(pefile.PE(data=sample).sections) + 1
 
     def test_hgr_frees_a_slot(self, sample: bytes) -> None:
@@ -251,16 +251,16 @@ class TestHeaderGrowth:
         have = catalogue.section_slots(sample, 64)
         if catalogue.grow_headers_for(sample, have + 1) is None:
             pytest.skip("The headers of this file cannot grow.")
-        written = _hgr_candidate(RealEngine(EXTRACTOR, EXTRACTOR))[2](sample)[1]
+        written = hgr_candidate(RealEngine(EXTRACTOR, EXTRACTOR))[2](sample)[1]
         assert catalogue.section_slots(written, have + 1) >= have + 1
-        assert _headers_grew(sample, written)
+        assert headers_grew(sample, written)
 
     def test_bulk_import_adds_every_library(self, sample: bytes) -> None:
         """The bulk `imp` candidate writes one import section with a descriptor for each donor library (breadth)."""
         needs_files()
         libs = [("pvone.dll", ["A", "B"]), ("pvtwo.dll", ["C"]), ("pvthree.dll", ["D"])]
         try:
-            written = _imp_bulk_candidate(RealEngine(EXTRACTOR, EXTRACTOR), libs)[2](sample)[1]
+            written = imp_bulk_candidate(RealEngine(EXTRACTOR, EXTRACTOR), libs)[2](sample)[1]
         except RuntimeError:
             pytest.skip("No room or no import directory for this file.")
         dlls = {e.dll.lower() for e in pefile.PE(data=written).DIRECTORY_ENTRY_IMPORT}
@@ -273,7 +273,7 @@ class TestHeaderGrowth:
         if catalogue.written_add_import_libraries(sample, [(b"pvone.dll", [b"F"])], False) is None:
             pytest.skip("No room or no import directory for this file.")
         with pytest.raises(RuntimeError, match="limit on symbols"):
-            _imp_bulk_candidate(RealEngine(EXTRACTOR, EXTRACTOR), libs)[2](sample)
+            imp_bulk_candidate(RealEngine(EXTRACTOR, EXTRACTOR), libs)[2](sample)
 
 
 ################################################################################
@@ -312,9 +312,9 @@ class TestFills:
         needs_files()
         z = cut_at_last_section(sample, entry)
         engine = RealEngine(EXTRACTOR, EXTRACTOR)
-        whole = _fill_candidate(engine, "pvext.dll", self.FUNCTIONS, 0.0, None, 4_000_000)[2]
-        part = _fill_candidate(engine, "pvext.dll", self.FUNCTIONS, 0.0, cut, 4_000_000)[2]
-        rest = _complete_candidate(engine, 4_000_000)[2]
+        whole = fill_candidate(engine, "pvext.dll", self.FUNCTIONS, 0.0, None, 4_000_000)[2]
+        part = fill_candidate(engine, "pvext.dll", self.FUNCTIONS, 0.0, cut, 4_000_000)[2]
+        rest = complete_candidate(engine, 4_000_000)[2]
         full = whole(z)[1]
         pe = pefile.PE(data=full)
         if entry == 1:
@@ -325,7 +325,7 @@ class TestFills:
         assert len(z) < len(piece) < len(full) and full.startswith(piece)
         assert rest(piece)[1] == full
         # An edit elsewhere in the file leaves the cut table completable.
-        edited = _chk_candidate(engine, 0x1234)[2](piece)[1]
+        edited = chk_candidate(engine, 0x1234)[2](piece)[1]
         assert rest(edited)[1][len(z):] == full[len(z):]
         with pytest.raises(RuntimeError):
             rest(full)
@@ -339,7 +339,7 @@ class TestFills:
         if not completed:
             pytest.skip("No added section reaches the table, or none can cut it.")
         engine = RealEngine(EXTRACTOR, EXTRACTOR)
-        written = {_section_fill_candidate(engine, w, 4_000_000)[2](z)[1] for w in (0.0, 0.2, 0.4, 0.6, 0.8, 0.99)}
+        written = {section_fill_candidate(engine, w, 4_000_000)[2](z)[1] for w in (0.0, 0.2, 0.4, 0.6, 0.8, 0.99)}
         assert completed <= written
         for new in completed:
             names = [i.name for e in pefile.PE(data=new).DIRECTORY_ENTRY_IMPORT for i in e.imports]
@@ -349,13 +349,13 @@ class TestFills:
         needs_files()
         z = cut_at_last_section(sample, 1)
         with pytest.raises(RuntimeError):
-            _fill_candidate(RealEngine(EXTRACTOR, EXTRACTOR), "pvext.dll", self.FUNCTIONS, 0.0, None, len(z) + 10)[2](z)
+            fill_candidate(RealEngine(EXTRACTOR, EXTRACTOR), "pvext.dll", self.FUNCTIONS, 0.0, None, len(z) + 10)[2](z)
 
     @pytest.mark.parametrize("which", [0.0, 0.5, 0.99])
     def test_image_is_only_raised(self, sample: bytes, which: float) -> None:
         needs_files()
         before = pefile.PE(data=sample, fast_load=True).OPTIONAL_HEADER.SizeOfImage
-        written = _image_candidate(RealEngine(EXTRACTOR, EXTRACTOR), which)[2](sample)[1]
+        written = image_candidate(RealEngine(EXTRACTOR, EXTRACTOR), which)[2](sample)[1]
         assert pefile.PE(data=written, fast_load=True).OPTIONAL_HEADER.SizeOfImage > before
         assert len(written) == len(sample)
 
@@ -385,9 +385,9 @@ class TestUnused:
         engine = RealEngine(EXTRACTOR, EXTRACTOR)
         donors = Donors([(f.name, f.read_bytes()) for f in FILES])
         changed = False
-        for fill in _unused_fills(donors, np.random.default_rng(0)):
+        for fill in unused_fills(donors, np.random.default_rng(0)):
             try:
-                written = _unused_candidate(engine, op, fill)[2](sample)[1]
+                written = unused_candidate(engine, op, fill)[2](sample)[1]
             except RuntimeError:
                 continue  # the region is empty on this file (e.g. no debug entry, no certificate, no gap)
             changed = True
@@ -404,11 +404,11 @@ class TestUnused:
         engine = RealEngine(EXTRACTOR, EXTRACTOR)
         donors = Donors([(f.name, f.read_bytes()) for f in FILES])
         region = merge_ranges(catalogue.regions(pefile.PE(data=sample), sample, engine.table(sample))["gap"])
-        fills = _unused_fills(donors, np.random.default_rng(0))
+        fills = unused_fills(donors, np.random.default_rng(0))
         if not region or len(fills) < 4:
             pytest.skip("No gap region or no donor fill on this file.")
         donor_fill = fills[-1]  # the donor fill (pure: a donor section's bytes tiled to length)
-        written = _unused_candidate(engine, "gap", donor_fill)[2](sample)[1]
+        written = unused_candidate(engine, "gap", donor_fill)[2](sample)[1]
         for lo, hi in region:
             assert written[lo:hi] == donor_fill(hi - lo)
 
@@ -422,16 +422,16 @@ class TestTieOrder:
 
     def test_sorted_ascending(self) -> None:
         logits = [3.0, -1.0, 2.0, 0.5]
-        order = _tie_order(logits, np.random.default_rng(0))
+        order = tie_order(logits, np.random.default_rng(0))
         assert [logits[i] for i in order] == sorted(logits)
 
     @pytest.mark.parametrize("eps", [0.0, 1e-12])
     def test_ties_permuted_by_seed(self, eps: float) -> None:
         logits = [1.0 + eps * i for i in range(8)] + [0.0]
-        orders = {tuple(_tie_order(logits, np.random.default_rng(seed))) for seed in range(20)}
+        orders = {tuple(tie_order(logits, np.random.default_rng(seed))) for seed in range(20)}
         assert all(o[0] == 8 for o in orders)  # the strict minimum always first
         assert len(orders) > 1  # the eight tied entries are not left in index order
-        assert tuple(_tie_order(logits, np.random.default_rng(3))) == tuple(_tie_order(logits, np.random.default_rng(3)))
+        assert tuple(tie_order(logits, np.random.default_rng(3))) == tuple(tie_order(logits, np.random.default_rng(3)))
 
 
 ################################################################################

@@ -248,8 +248,8 @@ def main() -> None:
               "checkpoints": (200, 1000, 2000), "score": "real"}
     malware, goodware = load_pilot(config["pilot_files"], config["db"])
     data_of = dict(malware)
-    A._init_worker(config, malware=malware, goodware=goodware)
-    engine = A._W["engine"]
+    A.init_worker(config, malware=malware, goodware=goodware)
+    engine = A.W["engine"]
     names = engine.vector.feature_names
     if args.mab is not None:
         for row in res.iter_rows(named=True):
@@ -264,17 +264,17 @@ def main() -> None:
             p1 = float(booster.predict(x1)[0])
             flag = "" if abs(p1 - row["p_adv"]) < 1e-6 else f"  !! stored {row['p_adv']:.4g}"
             print(f"{d:14s} {name[:12]} applied={found[0].name[len(name) + 1:]} in_population={row['precondition']} "
-                  f"logit {A._logit(row['p_clean']):+.2f} -> {A._logit(p1):+.2f} (tau {A._logit(row['tau']):+.2f}){flag}")
+                  f"logit {A.logit(row['p_clean']):+.2f} -> {A.logit(p1):+.2f} (tau {A.logit(row['tau']):+.2f}){flag}")
             explain(booster, x0, x1, engine.dim, names, marking(d), args.top)
         return
     for row in res.iter_rows(named=True):
         d, name = row["defense"], row["name"]
         booster = load_detector(DEFENSES[d], engine.feature_names)
-        targets = [(b, s) for b in A.target_buckets(booster, A._W["extractor"].feature_names, 8, None) for s in (-1, 1)]
+        targets = [(b, s) for b in A.target_buckets(booster, A.W["extractor"].feature_names, 8, None) for s in (-1, 1)]
         rec = Recorder(engine)
 
         def menu(rng: np.random.Generator, rec: Recorder = rec, targets: list[tuple[int, int]] = targets) -> list[Any]:
-            return A.full_menu(cast(A.Engine, rec), A._W["donors"], rng, targets, A._W["names"], config["ops"])
+            return A.full_menu(cast(A.Engine, rec), A.W["donors"], rng, targets, A.W["names"], config["ops"])
 
         z = data_of[name]
         cap = max(int(0.05 * len(z)), 512 * 1024)
@@ -286,8 +286,8 @@ def main() -> None:
         phis = [phi for _, phi in rec.seen]
         x0 = engine.score(z).reshape(1, -1)
         x1 = phis[int(np.argmin(booster.predict(np.stack(phis))))].reshape(1, -1)
-        print(f"{d:14s} {name[:12]} ops={r['ops']} logit {A._logit(row['p_clean']):+.2f} -> "
-              f"{A._logit(r['p_adv_real']):+.2f} (tau {row['tau_logit']:+.2f})")
+        print(f"{d:14s} {name[:12]} ops={r['ops']} logit {A.logit(row['p_clean']):+.2f} -> "
+              f"{A.logit(r['p_adv_real']):+.2f} (tau {row['tau_logit']:+.2f})")
         explain(booster, x0, x1, engine.dim, names, marking(d), args.top)
 
 

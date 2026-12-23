@@ -205,7 +205,7 @@ EDITS: dict[str, Callable[[bytes, Optional[bytes]], Optional[bytes]]] = {
 _STATE: dict[str, Any] = {}
 
 
-def _init_worker(cases: list[str], donors: list[tuple[str, bytes]]) -> None:
+def init_worker(cases: list[str], donors: list[tuple[str, bytes]]) -> None:
     """Open the file store and build the extractor once per worker."""
     import lief
 
@@ -282,7 +282,7 @@ def main() -> None:
 
     rows: list[dict[str, Any]] = []
     applies = {case: 0 for case in args.cases}
-    with get_context("forkserver").Pool(args.workers, initializer=_init_worker,
+    with get_context("forkserver").Pool(args.workers, initializer=init_worker,
                                         initargs=(args.cases, donors[: args.donors])) as pool:
         for r, a, log in tqdm(pool.imap_unordered(_witness_file, files), total=len(files), mininterval=30, file=sys.stdout):
             rows += r

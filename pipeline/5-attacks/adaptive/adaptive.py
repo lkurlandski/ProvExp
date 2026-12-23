@@ -51,10 +51,10 @@ import pefile
 from provexp.attacks.adaptive import FILLS
 from provexp.attacks.adaptive import POPULATIONS
 from provexp.attacks.adaptive import THREAT
-from provexp.attacks.adaptive import _attack_file
-from provexp.attacks.adaptive import _init_worker
-from provexp.attacks.adaptive import _lost
-from provexp.attacks.adaptive import _parse_defenses
+from provexp.attacks.adaptive import attack_file
+from provexp.attacks.adaptive import init_worker
+from provexp.attacks.adaptive import lost
+from provexp.attacks.adaptive import parse_defenses
 from provexp.attacks.adaptive import prepare_files
 from provexp.attacks.adaptive import target_buckets
 from provexp.attacks.validity import unreadable
@@ -206,7 +206,7 @@ def main() -> None:
     import lief
     lief.logging.disable()
     args.outdir.mkdir(parents=True, exist_ok=True)
-    defenses = _parse_defenses(args.defense)
+    defenses = parse_defenses(args.defense)
 
     manifest = load_manifest(args.features)
     extractor = fix_quirks(PEFeatureExtractor())
@@ -290,19 +290,19 @@ def main() -> None:
 
     t0 = time.time()
     if args.num_workers > 1:
-        with get_context("spawn").Pool(args.num_workers, initializer=_init_worker, initargs=(config,)) as pool:
-            rows = map_watchdog(pool, _attack_file, tasks, lost=_lost, stall_timeout=args.stall_timeout)
+        with get_context("spawn").Pool(args.num_workers, initializer=init_worker, initargs=(config,)) as pool:
+            rows = map_watchdog(pool, attack_file, tasks, lost=lost, stall_timeout=args.stall_timeout)
     else:
-        _init_worker(config, malware=malware, goodware=goodware)
+        init_worker(config, malware=malware, goodware=goodware)
         rows = []
         for i, t in enumerate(tasks):
-            rows.append(_attack_file(t))
+            rows.append(attack_file(t))
             if (i + 1) % 10 == 0:
                 print(f"  progress: {i + 1}/{len(tasks)} tasks in {time.time() - t0:.0f}s", flush=True)
     # A search given up by the watchdog has no row; its (defense, file) is recorded so that the tables can leave it out
     # of the count and report how many were (user, session 85).
-    lost = [{"defense": t[0], "name": t[4]} for t, r in zip(tasks, rows) if r is None]
-    pl.DataFrame(lost, schema={"defense": pl.Utf8, "name": pl.Utf8}).write_parquet(args.outdir / "lost.parquet")
+    lost_rows = [{"defense": t[0], "name": t[4]} for t, r in zip(tasks, rows) if r is None]
+    pl.DataFrame(lost_rows, schema={"defense": pl.Utf8, "name": pl.Utf8}).write_parquet(args.outdir / "lost.parquet")
     rows = [r for r in rows if r is not None]
     if args.save_rows:
         for d in defenses:
@@ -340,7 +340,7 @@ def main() -> None:
             net = min((v for row in r["lowest"] for v in json.loads(row).values()), default=0.0)
         broken = (worst if net is None else net) < -1e-6
         report["defenses"][d] = {
-            "detected": detected, "lost": sum(x["defense"] == d for x in lost),
+            "detected": detected, "lost": sum(x["defense"] == d for x in lost_rows),
             "not_applicable": not_applicable[d], "invalid": int((~r["valid"]).sum()) if detected else 0,
             "evaded": evaded, "rate": (evaded / detected) if detected else None,
             "min_delta_logit": worst,
