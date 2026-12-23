@@ -2,7 +2,8 @@
 
 The plan's standing decisions, moved verbatim out of `PLAN.md` on 2026-11-17 so that the plan holds
 only what comes next. "Decision N" anywhere in the project means item N below. Open this file when a
-task touches one of them; do not read it every session.
+task touches one of them; do not read it every session. Documents named here that no longer exist
+are in git (`docs/README.md`).
 
 ## Decisions of 2026-11-09 (the holistic review)
 
@@ -532,20 +533,6 @@ task touches one of them; do not read it every session.
     ERDALT (53 of 1,000, against 5). Final numbers come with the Table 3 rerun (decision 26).
     Plan: `docs/resume-prompt-defenses.md`.
 
-## Settled decisions (carried over)
-
-- The domain is adversarial examples in practical security tasks; the framework is as agnostic as
-  Pierazzi et al.'s (CLAUDE.md, framework conventions).
-- The GBDT is the first classifier; the MLP is set aside temporarily, not dropped.
-- No result rests on an implementation quirk of the extractor: quirks are patched by pure additions,
-  every row runs on the patched variant, upstream reports in `docs/upstream-issues.md`.
-- "Feature provenance" was the project's name; the paper's object is the sum-then-readout extractor.
-- No engagement with database-theory provenance (semirings, aggregate provenance) beyond citation.
-- Pilot scale for research; the scale-up only when the user decides.
-- Dropped, with reasons, in `docs/graveyard.md`: explanation provenance (2026-10-22) and A'
-  (2026-11-02). Coupling (old claim C2) and reachable regions (C3) were left out of the paper on
-  2026-11-02 (the paper mock); the region's soundness survives inside A (run 111).
-
 29. **The price: settle the training, then break down the cost, then rerun Table 3 (user,
     2026-12-19).** The plan is in `docs/evaluation-plan.md`, A2. The user left the 256-leaf test to
     Claude's judgment, and does not want hard decision rules set in advance: the results are read
@@ -704,3 +691,31 @@ task touches one of them; do not read it every session.
     leaves their shape out. Not a proof: the paper says this part is tested.
     *Met on 2026-12-22* by the second final run, after the first one found three causes. No known
     limit is left. Evidence: `docs/evidence/mab-actions.md`, "The layout search".
+
+39. **The tracks are sorted, and one file holds each kind of information (user, 2026-12-23).**
+    *Closed:* which files the guarantee covers, with the parser bugs, once the stores' jobs of
+    2026-12-23 are read and clean; adding published defenses, until the Table 3 rerun is done; the
+    planning track ("pivot"). *Next, in order:* the hierarchy of edits, the Table 3 rerun, writing.
+    *On hold:* additional defenses and comparisons (MalSets is one candidate among them), a second
+    domain, what theory enters the paper, optional runs, the code's line length. *Code
+    transformations and packing do not hold up the rerun:* the hierarchy is built around the three
+    overwrites, and the two get a short feasibility study beside it. This narrows decision 33, which
+    wanted them added before submission if they can be. The risk: if one works, Table 3 needs another
+    column, run on every detector. *Documents:* `PLAN.md` lists the tracks, `status.md` the state,
+    a resume prompt says how to continue one track, `evaluation-plan.md` holds the rerun and the
+    optional runs, and `literature-defenses.md` the defenses. Files deleted on this day are read
+    with `git show 3a2b9d6:<path>`.
+
+## Settled decisions (carried over)
+
+- The domain is adversarial examples in practical security tasks; the framework is as agnostic as
+  Pierazzi et al.'s (CLAUDE.md, framework conventions).
+- The GBDT is the first classifier; the MLP is set aside temporarily, not dropped.
+- No result rests on an implementation quirk of the extractor: quirks are patched by pure additions,
+  every row runs on the patched variant, upstream reports in `docs/upstream-issues.md`.
+- "Feature provenance" was the project's name; the paper's object is the sum-then-readout extractor.
+- No engagement with database-theory provenance (semirings, aggregate provenance) beyond citation.
+- Pilot scale for research; the scale-up only when the user decides.
+- Dropped, with reasons, in `docs/graveyard.md`: explanation provenance (2026-10-22) and A'
+  (2026-11-02). Coupling (old claim C2) and reachable regions (C3) were left out of the paper on
+  2026-11-02 (the paper mock); the region's soundness survives inside A (run 111).
