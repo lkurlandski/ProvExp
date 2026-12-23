@@ -754,3 +754,55 @@ feature against the direction table (the first seven rows):
 
 Report and scripts: `artifacts/experiments/sixth-review-2026-12-22/` (`fuzz6.py`, `scan6.py`,
 `cost6.py`).
+
+## The layout search: the stopping rule is met (2026-12-22; decision 38)
+
+`pipeline/1-audit/layout-search/` builds odd files, or rewrites header fields of real ones, applies
+one to three hostile edits (all 17 operations), and checks the directions, closure, the exact
+predictions and the parsed tables. It found six causes, all fixed, each with a test that fails on
+the old code:
+
+| Cause | What failed | Found in | Test files with the shape |
+|---|---|---|---|
+| The entry section has no name | exact prediction of `sec` | building | 3,210 (1,603 covered) |
+| A cut section, filled, takes the entry point | the per-operation column of `app` | building | not counted |
+| `sec` lowers a far too large SizeOfImage, and the relocations then stop | closure | building | 18, none covered |
+| A certificate offset near 2^32 wraps when raised | a direction | first final run | 1, not covered |
+| A section's data covers the section table | exact prediction | first final run | 569 (4 covered) |
+| A directory past the last section, in a file longer than that address | closure | first final run | 60 (26 covered) |
+
+- **Cost.** Scanned on 539,882 test files. One complete malware file becomes incomplete (the last
+  row). The other fixes flag a prediction, or change what an operation writes. Training files were
+  not scanned.
+- **The second cause changes the direction table.** The entry-name cells of `app`, `shf` and `hgr`
+  can now move both ways. Every threat model allowed that already, so no constraint changes. The
+  search used a hand-changed copy (40 cells), equal to a small derivation; the stores' update must
+  derive the table again.
+- **First final run** (commit 88fcd13): 1,200,000 generated files, no find; 20,000 altered real
+  files, 40 finds, the last three causes. Only 993 altered files had been tried before it.
+- **Second final run** (commit f153a3b, new seeds, more fields altered): 1,000,000 generated files,
+  200,000 more of the two rarest shapes, and 20,000 altered real files of at most 200 KB: no find
+  and no error. 755,794 files were covered (248,368 complete), with 1.93 million first edits and
+  1.07 million exact predictions checked.
+- **The earlier fixes.** All 37, switched off one at a time, are found again. Five need their shape
+  forced (`SHAPES`): the mix shows them too rarely.
+- **The recorder's list is complete**: a trace of every field the four parsers read shows no other.
+- **Hits.** 138 of the 163 pairs of (table, value, operation) have at least 3,000. The other 25:
+  - *an address in no section, and the count of import symbols*, under `app`, `ext`, `hgr`, `shf`
+    and `hdr` (17 pairs): never in a complete file, where it would be a closure failure. In an
+    incomplete one it is a result of the file's length or a read cut by its end, counted apart.
+  - *the headers' length*, under `sec` and `imp` (8 pairs): pefile ends the headers with the section
+    table if a section's data starts before that, so a new section header lengthens them. A table
+    read from there is outside the population (`table_in_headers`).
+- **What it does not show.** Shapes it does not build, failures that need three or more values at
+  once, real files above 200 KB, and what Windows does. Tested, not proven.
+
+Reports: `artifacts/experiments/layout-search-2026-12-22/` (`final1/`, `final2/`; `scan*.parquet`
+and `scan2*.parquet`: the real files with each shape).
+
+**The identity check** (`id38-new` against `id34-new`, `artifacts/refactor-baseline/`): the features,
+the catalogue check, the adaptive search and MAB-Malware's results are the same. The manifests
+differ in the code's hash. The direction tables of the complete files differ for one reason: the
+baseline was made before a file with a missing table past its last section counted as incomplete
+(decision 34). Four of the 88 files leave, and on the others an added section makes no imports,
+exports or dynamic relocations appear, so those cells become fixed.

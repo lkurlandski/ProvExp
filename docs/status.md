@@ -26,8 +26,8 @@ the manuscript.
 The price of the guarantee (decision 29): `docs/resume-prompt-experiments.md`. Trees keep 64 leaves.
 - On tigris: job 1468103 (sequences on incomplete files). The seed runs and breakdown finished
   2026-12-20, unread; decision 31 makes the breakdown obsolete for Table 3.
-- **First: `docs/resume-prompt-issues.md`.** The sixth review's bugs are fixed (decision 37).
-  Next, plan how to find the rest and when to stop; then the stores.
+- **First: `docs/resume-prompt-issues.md`.** The search for parser bugs met its stopping rule
+  (decision 38). Next, the one update of the stores and tables.
 - Then the hierarchy of edits (own session).
 - Then the Table 3 rerun's plan (A3). Nothing to tigris before.
 

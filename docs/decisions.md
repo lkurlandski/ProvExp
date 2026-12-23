@@ -702,3 +702,5 @@ task touches one of them; do not read it every session.
     *Finds are sorted, not all fixed:* one that affects a real file, or has a simple and cheap fix, is
     fixed. The others are written down as known limits, with a file that shows each, and the search
     leaves their shape out. Not a proof: the paper says this part is tested.
+    *Met on 2026-12-22* by the second final run, after the first one found three causes. No known
+    limit is left. Evidence: `docs/evidence/mab-actions.md`, "The layout search".

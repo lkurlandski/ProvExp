@@ -1,82 +1,41 @@
-# Resume: plan how to find the remaining bugs, then the stores
+# Resume: update the stores once, then the hierarchy of edits
 
-**Goal.** Six rounds of review each found bugs that the one before missed. Before looking for more,
-plan a method that finds them systematically and says when to stop. Then carry it out, update the
-stores once, and start the hierarchy of edits (decisions 33, 35, 36, 37).
+**Goal.** The search for parser and population bugs is over: its stopping rule is met (decision 38).
+Update the stores, population lists and direction tables once, for all fixes since decision 31. Then
+start the hierarchy of edits (decisions 33, 35).
 
-Read first: decision 37, and in `docs/evidence/mab-actions.md` the sections on the reviews, the
-parser fix and the unaligned section. They are the list of known bugs.
+Read first: decision 38, and in `docs/evidence/mab-actions.md` the section "The layout search".
+Do not look for more bugs. If one turns up, sort it by decision 38: fix it if it affects a real file
+or the fix is cheap, otherwise write it down as a known limit.
 
-**Where it stands.** The sixth review's bugs are fixed, tested and committed (not pushed). All its
-cases are generated files. The last run of its fuzzer, on 16,000 generated files, found nothing.
+## 1. Read tigris job 1468103
 
-## 1. Plan the method (first task; no bug hunting before the user agrees to the plan)
+6.3's sequences on 1,375 incomplete files, with the code from before decision 36. Still queued on
+2026-12-22 (`ssh lk3591@tigris.rc.rit.edu`; the short name does not resolve). Report:
+`artifacts/sequences-2026-12-22/1-audit/fill-sequences/check-image/` there. Expected: `net_union`
+and `net_full` 0, `step_full` above 0, no errors. Decision 35 needs it.
 
-**Why the rounds did not converge.**
-- The claims rest on how pefile behaves after any allowed edit of any covered file. Its special
-  cases combine, and a reader finds only the combinations they think of.
-- Each fix covered the shape found, and most of the sixth review's bugs were in or next to earlier
-  fixes.
-- Tests on real files say little: these shapes are rare or absent there.
-- The fuzzer came only in round six. It found five causes that reading had missed.
+## 2. Update the stores (ask the user first: long runs)
 
-**What the plan must settle.**
-1. *The claims to test*, each as a check a program can make: directions (one edit, and original to
-   final), closure of the complete files, exact predictions. Which file group and which operations
-   each covers.
-2. *The known bugs, sorted by cause*, all six rounds: what the parse depended on (the file's
-   length, SizeOfImage, a pointer, the read before, a limit) and which operation changed it. Which
-   pairs of dependency and operation has nobody tried?
-3. *How to search.* Compare at least these, and combine them if that is better:
-   - extend the fuzzer: 64-bit files, SectionAlignment below a page, certificates and overlays, the
-     symbol limit, every operation (the overwrites included), and altered copies of real files;
-   - list every value pefile's parse of the four tables reads, from the code or from a trace, and
-     argue or test each one against each operation;
-   - define the population by what a normal layout is, instead of by a growing list of exclusions.
-     This could rule out whole families of bugs. Its cost in certified malware is not measured, and
-     it would touch decision 32 (unaligned sections stay in): the user decides.
-4. *Proof that the search works.* Switch off each earlier fix in turn: the search must find that
-   bug again. One it cannot find shows what it does not build.
-5. *A stopping rule, set before the run*: how many files and edits, of which kinds, with no find,
-   and whether one last read of the code follows. State what the rule cannot show: a fuzzer never
-   finds a shape it does not build.
-6. *The cost*: CPU time from a smoke test, and what is new code.
+- Feature stores and population lists, on both machines. Tigris's store also needs `recut-body`.
+- The direction tables, `fill-exports-image` first: the entry-name cells of `app`, `shf` and `hgr`
+  become `+-` (40 cells; the hand-changed copy is
+  `artifacts/experiments/layout-search-2026-12-22/directions_sums.csv`). Compare with it.
+- Not measured before: the training files, and pefile's warning features on all test files.
+- Expected on the test files: one more complete malware file becomes incomplete, on top of decision
+  36's and 37's counts.
+- Estimate the time from the slowest file, with a smoke test, before asking.
 
-Give the user the plan with a recommendation and the case against it.
+## 3. The full catalogue check on tigris
 
-**What exists.** `artifacts/experiments/sixth-review-2026-12-22/`: `fuzz6.py SEED SECONDS TAG`
-(checks the whole direction table; small 32-bit files, no overwrites), `triage6.py` (sorts finds by
-known shape), `scan6.py` and `cost6.py` (real files with a shape, and a fix's cost), `lost.parquet`
-and `moved.parquet` (real files the last fixes affect). A smaller fuzzer is in
-`tests/test_ember2024_layouts.py`.
+First fix or limit the exact prediction (`_c1`) of the `dbg` overwrites, which took up to 3.3 hours
+for one edit. No estimate of its cost holds until then (`docs/evidence/mab-actions.md`, "The
+catalogue check on 200 evaluation files"). The local shards s0 and s2 were stopped: do not rerun
+them.
 
-**Also to check.** The speed of the population checks: each now parses the import table once more.
+## 4. The hierarchy of edits, in its own session
 
-## 2. Read the runs that were going
-
-- **Tigris job 1468103** (6.3's sequences on 1,375 incomplete files), queued on 2026-12-22 with the
-  code from before decision 36. Report: `artifacts/sequences-2026-12-22/1-audit/fill-sequences/`
-  `check-image/` there. Expected: `net_union` and `net_full` 0, `step_full` above 0, no errors.
-  Decision 35 needs it. It does not cover the fifth review's bug 1 or the sixth's.
-- **The catalogue check** (workstation, code from before decision 36) is over: 100 complete files
-  (s1, s3) and 40 incomplete ones passed. s0 and s2 were stopped, and their results are lost. Do not
-  rerun them: the full check replaces them, once its slow step is fixed (section 4).
-
-## 3. Finish `identity_check.sh`
-
-No shard runs any more. `1-audit/catalogue-checks/run.sh` must pass `--db "$DB"` when `DB` is set,
-in its default mode (`identity_check.sh` already sets it). Then run the check into a new `OUT_ROOT`
-under `artifacts/refactor-baseline/`, and compare with `id34-new` there.
-
-## 4. Once the stopping rule is met
-
-- One update of the feature stores and population lists, on both machines. Not measured before: the
-  training files, and pefile's warning features on all test files. Tigris's store also needs
-  `recut-body`.
-- The full catalogue check on tigris. First fix or limit the exact prediction (`_c1`) of the `dbg`
-  overwrites, which took up to 3.3 hours for one edit. No estimate of its cost holds until then
-  (`docs/evidence/mab-actions.md`, "The catalogue check on 200 evaluation files").
-- The hierarchy of edits, in its own session. Details: `docs/evaluation-plan.md`, A3.
+Details: `docs/evaluation-plan.md`, A3.
 
 ## Manuscript changes to make as one batch
 
@@ -86,7 +45,9 @@ under `artifacts/refactor-baseline/`, and compare with `id34-new` there.
   sentence "those the parser already read stay as they are" is true only with the second rule.
 - D.3 for decision 37: the imports stay within the parser's limit; a section the end cuts does not
   overlap another; a load configuration that names a missing section makes a file incomplete.
-- The counts: 939 + 33 test malware move from complete to incomplete, 63 + 28 leave.
+- D.3 for decision 38: a data directory past the last section makes a file incomplete. This part of
+  the guarantee is tested by the search, not proven; say what it does not show.
+- The counts: 939 + 33 + 1 test malware move from complete to incomplete, 63 + 28 leave.
 - 6.3, "Evidence on incomplete files": the counts of job 1468103, and the 592 files with a skipped
   table. State what the test does not reach.
 - Derived-Additions covers incomplete files: 6.1, Table 3's caption and its Certified cell, 6.3. Its
@@ -94,13 +55,10 @@ under `artifacts/refactor-baseline/`, and compare with `id34-new` there.
 
 ## Lessons
 
-- Give a hostile test a file that must break. The first fills of `attack63.py` broke nothing at all.
+- Give a hostile test a file that must break, and count its errors before believing a zero.
+- Try every mode of a search at scale before a final run: 993 altered real files were too few.
 - Before a run, estimate from the slowest single file, and tell the user.
-- Count a test's errors before believing a zero, and name the features a scan leaves out.
 - Do not call a break "generated files only" before trying the edits on real certified files.
-
-- A fuzzer finds what reading does not: 5 of the sixth review's causes came from it. Check that a
-  feature is constrained before calling its fall a break.
 
 ## Constraints
 
