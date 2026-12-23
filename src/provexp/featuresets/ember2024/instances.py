@@ -55,6 +55,7 @@ from provexp.featuresets.ember2024.fill import import_blob
 from provexp.featuresets.ember2024.fill import past_end_slots
 from provexp.featuresets.ember2024.fill import reloc_blob
 from provexp.items import ItemTable
+from provexp.items import merge_ranges
 from provexp.reach import ByteEdit
 from provexp.reach import Prediction
 
@@ -296,8 +297,11 @@ def ent_instances(z: bytes, pe: pefile.PE, rng: np.random.Generator) -> list[Ins
 
 
 def unused_instances(z: bytes, pe: pefile.PE, table: ItemTable, rng: np.random.Generator) -> list[Instance]:
-    """The overwrites of unused data (`dbg`, `crt`, `gap`): all the bytes each may write, at once."""
-    reg = regions(pe, z, table)
+    """
+    The overwrites of unused data (`dbg`, `crt`, `gap`): all the bytes each may write, at once. Overlapping ranges are
+    merged: a debug entry stretched past the end of the file gives thousands of them, each predicted on its own.
+    """
+    reg = {op: merge_ranges(ranges) for op, ranges in regions(pe, z, table).items()}
     out: list[Instance] = []
     for op in UNUSED:
         if not reg[op]:

@@ -815,9 +815,10 @@ the file, the parser reads thousands of garbage records. `catalogue.regions` the
 3,192 overlapping ranges on the three files tested (1.4 GB in total on one of 3 MB), and `_c1`
 predicts them one by one. Merged (`items.merge_ranges`), they are 2 ranges of the same bytes. The
 slowest edit of shards 1 and 3, 48 minutes, takes 4 to 9 seconds, and all 15 predictions tried stay
-exact. *Not applied:* the user decides. Only the bytes of the `random` and `printable` fills would
-differ. With it, the full check on 2,000 files is about 190 CPU-hours: 7.8 per 100 files without
-`dbg`, and about a minute per file for it. The slowest file took 61 minutes without `dbg`.
+exact. *Applied on 2026-12-23* (user), in `instances.unused_instances`: on six of the slow files
+`dbg` takes 49 seconds in place of 3,287, and all 2,583 edits pass, are closed and exact. The full
+check on 2,000 files is about 190 CPU-hours: 7.8 per 100 files without `dbg`, and about a minute per
+file for it. The slowest file took 61 minutes without `dbg`.
 
 **Training and validation files with the shapes of decision 38's fixes** (2,339,771 files; 712 do
 not parse). Upper bounds: the population was not checked. No feature of theirs changes.
@@ -838,3 +839,12 @@ about 1.5 on a 72-core node.
 
 Scripts, in `artifacts/experiments/layout-search-2026-12-22/`: `dbg_profile.py`, `dbg_merged.py`,
 `scan_train.py`, `compare_store.py`.
+
+## Sequences on incomplete files, with the image admitted (tigris job 1468103, 2026-12-22)
+
+1,375 incomplete files, 745,810 edited files, no errors, in one hour. From the original to the final
+file nothing breaks the table (`net_union` and `net_full` 0). Between neighbouring steps 20,853 do,
+on 834 files, as expected: one edit at a time is claimed for complete files only. 145,653 states had
+left the population. An added section supplied a skipped table on only 6 files; the test of
+2026-12-22 on 592 files covers that. The code is from before decisions 36 to 38.
+Report: `artifacts/sequences-2026-12-22/1-audit/fill-sequences/check-image/` on tigris.
