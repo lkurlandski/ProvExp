@@ -1,76 +1,51 @@
-# Resume: finish our own attack
+# Resume: the functional code attack (Tier IV)
 
-**Goal.** One generic attack: a list of allowed edits, and a search for the sequence that lowers a
-detector's score most. It becomes Table 3's main benchmark; the published attacks move to an
-appendix as a check (decision 40). The Table 3 rerun waits on this.
+**Goal.** Build a functional code attack as Tier IV's deepest edit (decision 42b): outputs that run,
+not just the feature-level bound we already have. Start with the cheapest form, IPR (same-length
+register swaps), on real instruction boundaries from Ghidra.
 
-Read first: decisions 40 and 41; `docs/evidence/code-edits-feasibility.md`.
+Read first: decision 42; `docs/evidence/code-attack-functional.md` (how the published code attacks
+pick functional sites, what Ghidra supplies, the cost); `docs/evidence/code-edits-feasibility.md`.
 
-## State
+## State (units A-D done, 2026-12-23)
 
-The attack exists: `beam_search` and `full_menu` in `src/provexp/attacks/adaptive.py`, run by
-`pipeline/5-attacks/adaptive/` (`--operations` picks the edits, `--threat_model` a level).
+The attack is finished and reorganized. `src/provexp/attacks/adaptive/` is now a package: `levels`
+(THREAT derived from `directions.THREAT_MODELS`), `donors`, `edits`, `engine`, `menu`, `search`,
+`workers`, and `disasm` (reserved, empty, the home for this unit). The content overwrites `dbg`,
+`crt`, `gap` are in `full_menu`; `M_unused` is the content level without the code edits `cod`/`rel`.
+The package refactor changed no computation (a before/after diff of the search: every output equal
+but `seconds`). The appendix comparison is `pipeline/6-results/published_split.py`.
 
-| Level | Code name | In the attack | Detector |
-|---|---|---|---|
-| Additions | `M_add` | yes | Derived-Additions |
-| Shifts (adds the three insertions) | `M_shift` | yes | none trained |
-| Header overwrites | `M_full` | yes | Derived-Sums |
-| Content overwrites, code edits | `M_unused` | **no** | none at full scale |
+The levels are **Tier I-IV** (decision 42a): additions, shifts, header overwrites, content
+overwrites and code edits. The code keeps the names `M_add`/`M_shift`/`M_full`/`M_unused`.
 
-- *Imports:* ours now reach as far as GAMMA's. On a pilot of 96 files that GAMMA evaded and ours had
-  not, 1,000 candidates each, no miss is left where both use the same edits. Outputs:
-  `artifacts/experiments/attack-gap-2026-12-23/`.
-- *Header growth is a shift* (Claude's reading of decision 40; the user has not objected). Where
-  GAMMA grew the headers, compare it with our shifts attack, not with additions.
+## This unit
 
-## How to run this session
+- **Toolchain.** Ghidra 12.2 needs JDK 25; the workstation has JDK 17 (decision 40f). Install both,
+  then a headless-Ghidra script that exports, per binary, the instruction boundaries (and, for the
+  larger builds, the CFG and function ranges) into `disasm.py`'s format.
+- **Functional IPR.** Reuse `instances.SWAPS` with real boundaries in place of the pattern match: a
+  `cod` candidate in `menu.py` that rewrites confidently-decoded same-length register ops. No code
+  moves, so no relocations or x64 unwind data. Add `cod` (and later `rel`) to the implemented ops in
+  `levels.py` so Tier IV's menu offers it.
+- **Validate.** Outputs parse and run (decide the equivalence check with the user: static, or a
+  dynamic trace as MalGuise does); only code bytes change; the feature movement matches the content
+  table. Smoke on a few files, then the protocol run.
 
-Work the units directly. They are independent except that D changes the same file as A, so D comes
-after A.
+Decisions for the user: the equivalence check (static vs dynamic); detector names (a "Tier-N
+detector", or keep Derived-Additions/Derived-Sums); packing (read how published attacks use it
+before deriving; may stay a limitation).
 
-## Units
+## Waiting on tigris (after the seven jobs end; `docs/resume-prompt-tigris.md`)
 
-| Unit | Files | Done when |
-|---|---|---|
-| A. Content overwrites in the attack | `adaptive.py`, its test | see below |
-| B. The comparison for the appendix | a new script in `pipeline/6-results/` | see below |
-| C. What a functional code attack takes | none (reading only) | see below |
-| D. Reorganize the attack code | `adaptive.py` and its importers | after A; see below |
+- The appendix's new runs with `published_split.py`: our attack against the published ones on
+  `artifacts/scaleup/4-detectors/unconstrained`, with an `M_shift` adaptive run so GAMMA's
+  header-growth outputs are set against our shifts search. *Pass:* at most ~10 files evaded only by
+  a published attack at its own level (now 107 at M_add and 124 at M_shift, pre-fix).
+- The direction table from all training files and the full catalogue check, both with the code edits
+  (the jobs of 2026-12-23 predate them).
 
-A, B and C are independent. D changes the same file as A, so it comes after.
+## Manuscript (defer to the writing track)
 
-- **A.** Add `dbg`, `crt` and `gap` (debug data, certificate, gaps between sections) to `full_menu`
-  and a `M_unused` entry to `THREAT`. `catalogue.regions` gives the bytes each may write;
-  `instances.unused_instances` shows how. Also offer donor bytes, not only random ones. No exact
-  prediction is needed: the runs use `--score real`. *Done:* outputs valid, only allowed bytes
-  changed, a smoke test on a few files. Leave out `cod` and `rel`: the pilot's versions are not
-  claimed to run.
-- **B.** From stored results, per published attack: files only it evades, only ours evades, and
-  both, with GAMMA split by `header_growth` and each part set against our attack at the same level.
-  *Done:* on the first round's additions results it gives 231 files evaded only by `gamma_api`, 124
-  of them with header growth. The new runs themselves go to tigris with the appendix. *Pass there:*
-  at most ~10 files evaded only by a published attack using the same edits.
-- **C.** How the published code attacks choose sites that keep a program working, what Ghidra would
-  have to supply, and what a small version costs. *Done:* one page for the user's decision.
-- **D.** (decision 40g) Plan it first and show the user: `adaptive.py` holds the edits, the menu,
-  two searches and the workers, and repeats the levels of `featuresets/ember2024/directions.py`.
-  *Done:* `pipeline/setup/identity_check.sh` unchanged.
-
-## For the user to decide
-
-- The level and detector names. "Header edits" and "content edits" were proposed, not adopted.
-- Whether a functional code attack enters the body (after C).
-- Packing: read how published attacks use it before deriving anything; it may stay a limitation.
-
-## Waiting on tigris
-
-- No code in its checkout may change until the seven jobs end (`docs/resume-prompt-tigris.md`).
-- Then: the direction table from all training files and the full catalogue check, both with the code
-  edits, which the jobs of 2026-12-23 predate; and our attack against the published ones, on
-  `artifacts/scaleup/4-detectors/unconstrained`.
-
-## When this is finished
-
-Record the names as a decision, update A3 of `docs/evaluation-plan.md`, add the manuscript's changes
-to `docs/resume-prompt-writing.md` (5.2's table, 6.1's "fourteen operations"), and delete this file.
+Tier I-IV naming throughout; §5.2's table gains Tier IV's content overwrites; §6.1's "fourteen
+operations" becomes seventeen (`dbg`, `crt`, `gap`). Noted in `docs/resume-prompt-writing.md`.

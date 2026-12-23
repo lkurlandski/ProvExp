@@ -30,23 +30,24 @@ population list and the catalogue check to `artifacts/stores-2026-12-23`: 147108
 **Until they end, change no code in tigris's checkout.** Reading them:
 `docs/resume-prompt-tigris.md`.
 
-**The hierarchy and code edits (decision 40, 2026-12-23).** The levels are settled: additions,
-shifts, header overwrites (old "full"), content overwrites (old `M_unused`), nested and separate.
-Code edits join the content level (decision 41): rewriting code moves only body sums, but
-displacement also changes the relocation table, so its size and address are freed too (pilot cost:
-1.2 points at 1% FPR). Our own attack becomes Table 3's main benchmark, the published ones an
-appendix check. The attack's gap behind GAMMA's imports is closed at pilot scale by a broader import
-edit; the full comparison runs on tigris with the appendix. The content level's edits are not in the
-attack's menu yet. Then the names.
+**The hierarchy, code edits, and our attack (decisions 40-42, 2026-12-23).** The levels are Tier
+I-IV (additions, shifts, header overwrites, content overwrites and code edits), nested and separate.
+Code edits join Tier IV (decision 41): rewriting code moves only body sums, but displacement also
+changes the relocation table, so its size and address are freed too (pilot cost 1.2 points at 1%
+FPR). Our own attack is Table 3's main benchmark, the published ones an appendix check. The attack
+is finished (units A-D): the content overwrites (`dbg`, `crt`, `gap`) are in its menu, and the file
+is reorganized into a package (`attacks/adaptive/`), verified by a before/after diff of the search.
+The appendix comparison is scripted (`6-results/published_split.py`).
 
 ## Next
 
-1. Finish our own attack: `docs/resume-prompt-hierarchy.md`. Can start now.
-2. The Table 3 rerun: `docs/resume-prompt-experiments.md`.
+1. A functional code attack in the body as Tier IV's deepest edit (decision 42b, reversing unit C):
+   IPR on a Ghidra boundary export. The next large unit. `docs/evidence/code-attack-functional.md`.
+2. On tigris, after the jobs end: the appendix reruns and the code-edit direction table/catalogue.
+3. The Table 3 rerun: `docs/resume-prompt-experiments.md`.
 
 ## Waiting on the user
 
-- The level and detector names (the levels themselves are settled).
 - Whether the new stores replace the old, once they are read.
 - What theory enters the manuscript (`docs/resume-prompt-theory.md`).
 - A full read of the manuscript, when the user chooses. Do not send it in snippets.

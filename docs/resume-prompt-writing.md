@@ -38,6 +38,13 @@ it strong. Its numbers are the first round's and are replaced by the rerun, so d
 - The counts: 939 + 33 + 1 test malware move from complete to incomplete, 63 + 28 leave.
 - 6.3, "Evidence on incomplete files": the counts of job 1468103, and the 592 files with a skipped
   table. State what the test does not reach.
+- Tier I-IV naming (decision 42a): the levels are Tier I (additions), II (shifts), III (header
+  overwrites), IV (content overwrites and code edits) throughout, replacing "full"/`M_unused` and
+  any "header/content edits". Detector names (Derived-*) are the user's call; see
+  `docs/resume-prompt-hierarchy.md`.
+- §5.2's operation table gains Tier IV's content overwrites (`dbg`, `crt`, `gap`); §6.1's "fourteen
+  operations" becomes seventeen. A functional code attack (Tier IV, decision 42b) enters the body
+  once built; the published code attacks stay an appendix check (`published_split.py`).
 - Derived-Additions covers incomplete files: 6.1, Table 3's caption and its Certified cell, 6.3.
 - 5.2's table and text, 6.1, 6.3 and 6.4 for the new threat models and their names; 6.1's "fourteen
   operations" (5.2's table lists fifteen). Decision 40: the levels are additions, shifts, header,
