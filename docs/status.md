@@ -41,7 +41,7 @@ attack's menu yet. Then the names.
 
 ## Next
 
-1. Finish our own attack, with sub-agents: `docs/resume-prompt-hierarchy.md`. Can start now.
+1. Finish our own attack: `docs/resume-prompt-hierarchy.md`. Can start now.
 2. The Table 3 rerun: `docs/resume-prompt-experiments.md`.
 
 ## Waiting on the user
