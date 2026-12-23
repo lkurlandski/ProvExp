@@ -37,12 +37,15 @@ changes the relocation table, so its size and address are freed too (pilot cost 
 FPR). Our own attack is Table 3's main benchmark, the published ones an appendix check. The attack
 is finished (units A-D): the content overwrites (`dbg`, `crt`, `gap`) are in its menu, and the file
 is reorganized into a package (`attacks/adaptive/`), verified by a before/after diff of the search.
-The appendix comparison is scripted (`6-results/published_split.py`).
+The appendix comparison is scripted (`6-results/published_split.py`). The **functional code attack**
+(Tier IV `cod`, decision 42b) is now built: register swaps (IPR) on real Ghidra instruction
+boundaries, equivalent by construction (static check, the user's choice), smoke-validated.
+`docs/evidence/code-attack-functional.md`; `disasm.py`.
 
 ## Next
 
-1. A functional code attack in the body as Tier IV's deepest edit (decision 42b, reversing unit C):
-   IPR on a Ghidra boundary export. The next large unit. `docs/evidence/code-attack-functional.md`.
+1. The functional attack's batch export over the attacked set (`pipeline/setup/disassemble.py`),
+   then the protocol run at `M_unused --disasm_dir`. `docs/resume-prompt-hierarchy.md`.
 2. On tigris, after the jobs end: the appendix reruns and the code-edit direction table/catalogue.
 3. The Table 3 rerun: `docs/resume-prompt-experiments.md`.
 

@@ -11,30 +11,41 @@ pick functional sites, what Ghidra supplies, the cost); `docs/evidence/code-edit
 
 The attack is finished and reorganized. `src/provexp/attacks/adaptive/` is now a package: `levels`
 (THREAT derived from `directions.THREAT_MODELS`), `donors`, `edits`, `engine`, `menu`, `search`,
-`workers`, and `disasm` (reserved, empty, the home for this unit). The content overwrites `dbg`,
-`crt`, `gap` are in `full_menu`; `M_unused` is the content level without the code edits `cod`/`rel`.
+`workers`, and `disasm` (now the functional code attack, this unit). The content overwrites `dbg`,
+`crt`, `gap` are in `full_menu`; `M_unused` (Tier IV) is the content level with `cod` but not `rel`.
 The package refactor changed no computation (a before/after diff of the search: every output equal
 but `seconds`). The appendix comparison is `pipeline/6-results/published_split.py`.
 
 The levels are **Tier I-IV** (decision 42a): additions, shifts, header overwrites, content
 overwrites and code edits. The code keeps the names `M_add`/`M_shift`/`M_full`/`M_unused`.
 
-## This unit
+## This unit: functional IPR is built (2026-12-23)
 
-- **Toolchain.** Ghidra 12.2 needs JDK 25; the workstation has JDK 17 (decision 40f). Install both,
-  then a headless-Ghidra script that exports, per binary, the instruction boundaries (and, for the
-  larger builds, the CFG and function ranges) into `disasm.py`'s format.
-- **Functional IPR.** Reuse `instances.SWAPS` with real boundaries in place of the pattern match: a
-  `cod` candidate in `menu.py` that rewrites confidently-decoded same-length register ops. No code
-  moves, so no relocations or x64 unwind data. Add `cod` (and later `rel`) to the implemented ops in
-  `levels.py` so Tier IV's menu offers it.
-- **Validate.** Outputs parse and run (decide the equivalence check with the user: static, or a
-  dynamic trace as MalGuise does); only code bytes change; the feature movement matches the content
-  table. Smoke on a few files, then the protocol run.
+Done, wired, and validated on a smoke set. Details and numbers:
+`docs/evidence/code-attack-functional.md`, "Built: functional IPR".
 
-Decisions for the user: the equivalence check (static vs dynamic); detector names (a "Tier-N
-detector", or keep Derived-Additions/Derived-Sums); packing (read how published attacks use it
-before deriving; may stay a limitation).
+- **Toolchain.** Ghidra 12.2 + JDK 25 on scratch (not committed; the `ghidra-toolchain` memory note
+  holds the paths). `disasm.export` runs it via `GHIDRA_HOME`/`GHIDRA_JDK`.
+- **Functional IPR.** `disasm.py` (+ `ExportInstructions.java`): per-file instruction boundaries as
+  RVAs, and `swap_edits`, the register swap on real boundaries (2-byte, or REX+2 with R/B swapped),
+  reusing `instances.SWAPS`. `menu.cod_candidate` offers it given `--disasm_dir`; `cod` is in
+  `levels.IMPLEMENTED`, so Tier IV carries it. `rel` is still not realized (needs CFG + x64 unwind).
+- **Equivalence check: static, by construction** (user, 2026-12-23), spot-checked by re-disassembly.
+  A dynamic trace stays the fallback and would be needed for `rel`/displacement.
+- **Validated:** 560 real swap sites vs the pilot's 626 byte matches (66 not real starts);
+  re-disassembly of the swapped output identical; every edit inside the `cod` region; output parses.
+  Tests in `tests/test_disasm.py`.
+
+### Next for this unit
+
+- **Batch export** over the whole attacked set: `pipeline/setup/disassemble.py --files <list>
+  --db <simpledb> --outdir <dir>` (export ~25-30 s, ~1.2 GB RSS per file; parallel). A longer job --
+  smoke-test a slice, then run or hand off.
+- **Protocol run** of the adaptive attack at `M_unused` with `--disasm_dir`; confirm the
+  catalogue/feature movement at scale (ties into the tigris code-edit direction table below).
+
+Still for the user: detector names (a "Tier-N detector", or keep Derived-Additions/Derived-Sums);
+packing (read how published attacks use it before deriving; may stay a limitation).
 
 ## Waiting on tigris (after the seven jobs end; `docs/resume-prompt-tigris.md`)
 
