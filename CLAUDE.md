@@ -9,8 +9,8 @@ in the threat model can evade. PE malware with EMBER 2024 is the instance.
 ## Orientation
 
 - Start from the resume prompt the user names
-  (`docs/resume-prompt-{writing,experiments,theory}.md`), or `docs/status.md` if none. Open anything
-  else only when the task needs it (index: `docs/README.md`).
+  (`docs/resume-prompt-{hierarchy,experiments,writing,theory}.md`), or `docs/status.md` if none.
+  Open anything else only when the task needs it (index: `docs/README.md`).
 - `docs/decisions.md` holds the standing decisions. Check it before proposing to change the paper's
   structure or claims.
 - `tmp/` is the user's scratch space: do not mention, list, or ask about it.
