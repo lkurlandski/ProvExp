@@ -32,12 +32,10 @@ population list and the catalogue check to `artifacts/stores-2026-12-23`: 147108
 
 **The hierarchy and code edits (decision 40, 2026-12-23).** The levels are settled: additions,
 shifts, header overwrites (old "full"), content overwrites (old `M_unused`), nested and separate.
-Code-level attacks join this track now. A pilot (`docs/evidence/code-edits-feasibility.md`)
-shows substitution, displacement and a random code overwrite move only the 683 body sums, break
-nothing the content table rules out, and evade little; so code edits look like content overwrites,
-needing no new level or disassembler for the guarantee. Our own attack becomes Table 3's main
-benchmark, the published ones an appendix check. Next: two pilots (scale the code-edit derive and
-check; close the attack's 231-file bulk-import gap), then the names.
+Code edits join the content level (decision 41): rewriting code moves only body sums, but
+displacement also changes the relocation table, so its size and address are freed too (pilot cost:
+1.2 points at 1% FPR). Our own attack becomes Table 3's main benchmark, the published ones an
+appendix check. Next: close the attack's 231-file bulk-import gap, then the names.
 
 ## Next
 

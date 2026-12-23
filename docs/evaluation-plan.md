@@ -37,13 +37,14 @@ cost for PAD and density boosting is not in the table.
 **To settle or build first:**
 - *The threat models and the attack* (decision 40, 2026-12-23; blocks everything below):
   `docs/resume-prompt-hierarchy.md`. Levels settled (additions, shifts, header, content, nested and
-  separate); code edits join the track and look like content overwrites (pilot:
+  separate); code edits join the content level, with the relocation table freed (decision 41;
   `docs/evidence/code-edits-feasibility.md`); our attack becomes the main benchmark, the published
   ones an appendix. The reviews and the parser-bug search are finished (decision 38). Open:
   - the new stores, direction table and catalogue check, from the jobs of 2026-12-23
     (`docs/resume-prompt-tigris.md`);
-  - the two pilots: the code-edit derivation and check at scale, and the attack's bulk-import gap
-    (231 additions files behind GAMMA's imports);
+  - the direction table and catalogue check again, with the code edits (the jobs of 2026-12-23
+    predate them);
+  - the attack's bulk-import gap (231 additions files behind GAMMA's imports);
   - the level and detector names (the content level's especially; "unused data" is poor);
   - the detector for the content threat model at full scale (8 to 19 CPU-hours) and its column in
     Table 3; whether a shifts detector joins (optional run 2.3);

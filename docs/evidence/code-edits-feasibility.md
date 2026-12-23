@@ -64,12 +64,58 @@ Substitution and displacement evade nothing, on either detector. Only the random
 and few. EMBER sees code only through body totals, and the content detector already treats those as
 adversarial, so it is no weaker against code edits than the unconstrained detector is.
 
-## Residuals for the scale-up
+## The relocation table: what the pilot missed (2026-12-23)
 
-- **Relocations.** `section`/`slack` here redirect calls but do not rewrite the relocation table; a
-  faithful Disp updates relocations for displaced IP-relative instructions. Only two features depend
-  on relocations (`has_relocs`, `has_dynamic_relocs`, in `datadirectories`). The scale-up derivation
-  with code edits in the signature must confirm the content table allows those two to move.
-- **Functional correctness** is untested; the guarantee does not need it, but a Table 3 attack does.
-- **Cost:** up to ~237 s on a 4 MB file (the random overwrite re-extracts it); cap the size or
-  shard for the scale-up.
+An instruction that holds an absolute address is listed in the relocation table. Moving it means
+changing the table. Disp's published code (Lucas et al., `orp/peLib.py`, `_adjust_reloc`) rebuilds
+the table and writes its new size to the header, so `basereloc_size` moves; the table's address
+stays. The pilot never touched relocations. An earlier version of this file named `has_relocs` and
+`has_dynamic_relocs` as the features at risk: wrong, additions already free both.
+
+The feature is Derived-Sums' third by training gain (7.3%; the address is tenth, 1.5%). Changing
+only the size in the feature vectors of the 437 detected test malware with relocations (first-round
+detector, 1% FPR; no files written, so not attacks):
+
+| Sizes allowed | Score falls | Below the threshold |
+|---|---|---|
+| Near the original (our approximation of Disp's changes) | 206 | 3 |
+| Any that fits where the table is | 417 | 60 |
+| Any seen in the malware | 435 | 194 |
+
+That detector is the header level's, which does not claim to cover the edit.
+
+## Code edits in the signature (decision 41)
+
+Two operations join the content level (`directions.CODE`):
+- `cod`: any bytes in the executable sections, outside the headers, the parsed tables, the
+  directories' data and the certificate; and a section's virtual size raised over its slack.
+- `rel`: any valid relocation table, where the old one is or in an added section, and its entry.
+
+**The table** (640 training files): `cod` widens nothing beyond the three content overwrites. `rel`
+widens `basereloc_size` and `basereloc_virtual_address`, fixed to both, and nothing else.
+
+**The check** (2,000 evaluation files; 1,832 give rows): 16,071 edits, no move the table rules out,
+no file out of the population, every output parses. The single small write per file is predicted
+exactly (1,815 of 1,815). Displacement (`dsp`) is checked as a sequence: 1,322 with calls, 514 with
+the relocation table rewritten in place, 538 with it moved. On the altered copies (entries escaped,
+image raised) of about 80 files below 400 kB: 4,388 edits, also clean.
+
+**The cost** (content level's detector, pilot store `ember2024-sums-10-v2`, 177,021 training files,
+detected test malware in %, thresholds from the test split's benign files, seeds 0 / 1):
+
+| Relocation size and address | 1% FPR | 0.1% FPR |
+|---|---|---|
+| both kept (does not cover Disp) | 85.78 / 86.00 | 67.76 / 66.63 |
+| size freed | 85.63 / 85.26 | 66.29 / 64.81 |
+| both freed (chosen) | 84.90 / 84.44 | 64.66 / 65.34 |
+
+About 1.2 points at 1% FPR and 2.2 at 0.1%. Two seeds, and a store older than the parser fix.
+
+**Not done:**
+- the table from all training files, on the new stores;
+- the altered copies for all files, and code edits in the layout search and mixed sequences;
+- working outputs: the sites are found by byte pattern, so an attack needs a disassembler. 64-bit
+  code also has unwind data (the exception directory), which we did not look into.
+
+Scripts: `reloc_size.py`, `retrain.sh`, `derive/`, `check-2000/`, `check-copies/` in the directory
+above. Operations: `catalogue.py`, `instances.code_instances`.

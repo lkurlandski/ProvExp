@@ -1,12 +1,11 @@
 # Resume: the hierarchy of edits, and code-level attacks
 
-**Goal.** Finish bringing code-level edits into the framework, and build our own attack so it can be
-Table 3's main benchmark. The levels and the plan are settled (decision 40); what remains is to run
-the two pilots, then decide the names and whether code edits get their own level. This still blocks
-the Table 3 rerun, which waits on the threat models and the attack.
+**Goal.** Build our own attack so it can be Table 3's main benchmark, then settle the names. The
+levels are settled (decision 40), and code edits have joined the content level (decision 41). This
+still blocks the Table 3 rerun, which waits on the threat models and the attack.
 
-Read first: decision 40, then 30, 33, 39; `docs/evidence/code-edits-feasibility.md`; section 5.2 of
-the manuscript (`_e_instances.tex`).
+Read first: decisions 40 and 41, then 30, 33, 39; `docs/evidence/code-edits-feasibility.md`; section
+5.2 of the manuscript (`_e_instances.tex`).
 
 ## Settled (decision 40)
 
@@ -28,7 +27,7 @@ the manuscript (`_e_instances.tex`).
 | `M_add` | append, add a section, add imports | Derived-Additions | 97.1 / 90.5 |
 | `M_shift` | those, and the three insertions | none trained | - |
 | `M_full` | those, and the overwrites | Derived-Sums | 93.4 / 80.4 |
-| `M_unused` | those, and the three content overwrites | none at full scale | - |
+| `M_unused` | those, the three content overwrites, code edits | none at full scale | - |
 
 Widening, newest table (`layout-search-2026-12-22/directions_sums.csv`): add→shift 35 features,
 shift→full 332, full→content 683 (all body sums). Shift widens only 2 once overwrites are
@@ -36,14 +35,10 @@ allowed (the Rich header is already freed by `dos`/`hdr`).
 
 ## Next, in order
 
-1. **Scale the code-edit pilot (step 1 of the feasibility study).** Re-derive the content table with
-   the code edits in the signature (an in-place write to executable section content, and an added
-   executable section for displacement), then run the catalogue check on the 2,000 evaluation files.
-   *Pass:* nothing beyond the 683 body sums and the two relocation flags widens, and no file leaves
-   the population. *Then:* code edits fold into the content level with no new operation, and the
-   content level is renamed (and `M_unused`'s poor name with it). *If anything else widens:* code
-   edits may need their own level after all — bring it to the user. Pilot code and the residuals
-   (relocations, cost): `docs/evidence/code-edits-feasibility.md`.
+1. **Code edits: done at pilot scale (decision 41).** They join the content level as `cod` and
+   `rel`, which also frees `basereloc_size` and `basereloc_virtual_address`. *Left for the cluster:*
+   the table from all training files on the new stores, and the full catalogue check. The jobs of
+   2026-12-23 ran older code, so their table lacks both operations.
 2. **Close the attack gap (step 2).** The adaptive attack evades 231 additions-column files fewer
    than GAMMA's import attack, because it adds one library per step. Add a bulk multi-library import
    candidate (and confirm header growth fires), then rerun the additions column on the unconstrained
@@ -56,9 +51,9 @@ memory `agent-pipelines`). Keep worker counts at 16 (memory `compute-limits`).
 
 ## Then: names, a functional code attack, refactoring
 
-- **Names.** Once step 1 settles whether code folds in, name the levels and detectors by what the
-  attacker may change ("header edits", "content edits" were proposed, not adopted). Record as a
-  decision; update `docs/resume-prompt-writing.md` (5.2's table, 6.1's "fourteen operations").
+- **Names.** Code folds into the content level (decision 41), so name the levels and detectors by
+  what the attacker may change ("header edits", "content edits" were proposed, not adopted). Record
+  as a decision; update `docs/resume-prompt-writing.md` (5.2's table, 6.1's "fourteen operations").
 - **A functional code attack** for the Table 3 column, if the user wants one in the body: Ghidra
   headless to pick same-length substitution and displacement sites that preserve behaviour. The
   guarantee does not need it; only the attack does.

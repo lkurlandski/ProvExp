@@ -748,6 +748,15 @@ are in git (`docs/README.md`).
     the attack and the levels change much of it anyway. Substantial modular units may go to
     sub-agents.
 
+41. **Code edits join the content level, which frees the relocation table's size and address (user,
+    2026-12-23).** Settles decision 40(c)'s open question: no level of their own. Published
+    displacement (Disp) rebuilds the relocation table, so `basereloc_size` moves, which the content
+    table held fixed. *Not chosen:* freeing the size alone (it matches Disp, but moving the table to
+    a new section would fall outside the guarantee), and leaving relocation edits out (no cost, but
+    a published attack is left out). *Cost,* pilot, two seeds: 1.2 points at 1% FPR, 2.2 at 0.1%.
+    Nothing else widens, and 16,071 edits on the evaluation files break nothing. The header level is
+    unchanged and does not cover such edits. Evidence: `docs/evidence/code-edits-feasibility.md`.
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as
