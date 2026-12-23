@@ -32,6 +32,7 @@ from provexp.featuresets.ember2024.catalogue import declared_changes
 from provexp.featuresets.ember2024.catalogue import file_region_changes
 from provexp.featuresets.ember2024.catalogue import plain_layout
 from provexp.featuresets.ember2024.catalogue import predict_add_imports
+from provexp.featuresets.ember2024.catalogue import predict_add_import_libraries
 from provexp.featuresets.ember2024.catalogue import predict_add_section
 from provexp.featuresets.ember2024.catalogue import gap_splits_data
 from provexp.featuresets.ember2024.catalogue import headers_reach
@@ -63,6 +64,7 @@ from provexp.featuresets.ember2024.catalogue import write_import_libraries
 from provexp.featuresets.ember2024.catalogue import write_relocations
 from provexp.featuresets.ember2024.catalogue import write_section
 from provexp.featuresets.ember2024.catalogue import written_add_imports
+from provexp.featuresets.ember2024.catalogue import written_add_import_libraries
 from provexp.featuresets.ember2024.catalogue import written_add_section
 from provexp.featuresets.ember2024.catalogue import written_rename
 from provexp.featuresets.ember2024.catalogue import written_zero_entry
@@ -614,6 +616,15 @@ class TestDeclaredOperations:
     def test_add_imports(self, extractor: PEFeatureExtractor, sample: bytes, library: bytes, functions: list[bytes]) -> None:
         _check_exact(extractor, predict_add_imports(extractor, extractor.item_table(sample), sample, library, functions, False))
 
+    @pytest.mark.parametrize("libraries", [
+        [(b"pvext.dll", [b"PvOne"]), (b"pvtwo.dll", [b"PvA", b"PvB"])],
+        # A library the file very likely already imports (merge), a descriptor with no functions (skipped), and a novel.
+        [(b"KERNEL32.dll", [b"Sleep", b"GetTickCount"]), (b"pvempty.dll", []), (b"pvnovel.dll", [b"Only"])],
+    ])
+    def test_add_import_libraries(self, extractor: PEFeatureExtractor, sample: bytes,
+                                  libraries: list[tuple[bytes, list[bytes]]]) -> None:
+        _check_exact(extractor, predict_add_import_libraries(extractor, extractor.item_table(sample), sample, libraries, False))
+
     @pytest.mark.parametrize("at_pe_header", [True, False])
     @pytest.mark.parametrize("fill", [b"\x00", b"A"])
     def test_insert_gap(self, extractor: PEFeatureExtractor, sample: bytes, at_pe_header: bool, fill: bytes) -> None:
@@ -657,6 +668,11 @@ class TestWrittenOnly:
     def test_add_imports(self, extractor: PEFeatureExtractor, sample: bytes, library: bytes, functions: list[bytes]) -> None:
         p = predict_add_imports(extractor, extractor.item_table(sample), sample, library, functions, False)
         assert written_add_imports(sample, library, functions, False) == _new(p)
+
+    def test_add_import_libraries(self, extractor: PEFeatureExtractor, sample: bytes) -> None:
+        libs = [(b"pvext.dll", [b"PvOne"]), (b"pvtwo.dll", [b"PvA", b"PvB"])]
+        p = predict_add_import_libraries(extractor, extractor.item_table(sample), sample, libs, False)
+        assert written_add_import_libraries(sample, libs, False) == _new(p)
 
     @pytest.mark.parametrize("index,name", [(0, b".data"), (0, b""), (99, b".x")])
     def test_rename(self, extractor: PEFeatureExtractor, sample: bytes, index: int, name: bytes) -> None:

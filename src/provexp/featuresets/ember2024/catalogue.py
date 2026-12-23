@@ -108,12 +108,14 @@ __all__ = [
     "write_zero_entry",
     "predict_add_section",
     "predict_add_imports",
+    "predict_add_import_libraries",
     "predict_insert_gap",
     "predict_header_growth",
     "predict_rename",
     "predict_zero_entry",
     "written_add_section",
     "written_add_imports",
+    "written_add_import_libraries",
     "written_rename",
     "written_zero_entry",
 ]
@@ -1636,28 +1638,36 @@ def predict_add_section(extractor: PEFeatureExtractor, table: ItemTable, z: byte
     return predict_structural(table, z, written.edits, removed, added, kept, extractor.recognizers)
 
 
-def predict_add_imports(extractor: PEFeatureExtractor, table: ItemTable, z: bytes, library: bytes,
-                        functions: list[bytes], before_overlay: bool) -> Optional[Prediction]:
+def predict_add_import_libraries(extractor: PEFeatureExtractor, table: ItemTable, z: bytes,
+                                 libraries: Sequence[tuple[bytes, list[bytes]]], before_overlay: bool
+                                 ) -> Optional[Prediction]:
     """
-    `imp`, written by `write_imports` and declared item by item: the section that holds the new import table (as
-    `predict_add_section`), and one library and one import item per function for the new descriptor (pefile skips a
-    descriptor without functions, so it adds nothing). The old imports are kept: the new table copies their descriptors.
+    `imp` from several libraries at once (`write_import_libraries`), declared as `predict_add_imports` declares one: the
+    section that holds the new import table (as `predict_add_section`), and, per library with functions, one library
+    item and one import item per function (pefile skips a descriptor without functions, so it adds nothing). A library
+    the file already imports gets a second descriptor, and a function it already imports a second import item; the
+    extractor emits a library item per descriptor and an import item per function and merges the descriptors
+    (`merge_import_descriptors`), so the `libraries` readout (a distinct count of keys) and `num_imports` (a count of
+    every function) both match re-extraction. The old imports are kept: the new table copies their descriptors.
     """
     pe = _parse(z)
-    written = write_imports(z, library, functions, before_overlay)
+    written = write_import_libraries(z, libraries, before_overlay)
     if pe is None or written is None:
         return None
     removed, added, excluded = _declare_section(extractor, table, z, pe, written)
-    if functions:
-        n = len(written.new)
-        lo, hi = written.layout["offset"], written.layout["offset"] + written.layout["raw"]
-        r = clipped(n, [(lo, hi)])
-        # NOTE: the new items' ranges are the whole import section (their own names lie within it).
-        old = table.of_group("imports")
-        locating = old[0].locating if old else section_locating(pe)
+    n = len(written.new)
+    lo, hi = written.layout["offset"], written.layout["offset"] + written.layout["raw"]
+    r = clipped(n, [(lo, hi)])
+    # NOTE: the new items' ranges are the whole import section (their own names lie within it).
+    old = table.of_group("imports")
+    locating = old[0].locating if old else section_locating(pe)
+    new_items: list[Item] = []
+    for library, functions in libraries:
+        if not functions:
+            continue
         dll = library.decode().lower()
         (b,), _ = feature_hash(256, [dll])
-        new_items = [Item("library", terms=(Term("keyed", "imports:libraries", index=int(b), key=dll, ranges=r),), locating=locating)]
+        new_items.append(Item("library", terms=(Term("keyed", "imports:libraries", index=int(b), key=dll, ranges=r),), locating=locating))
         keys = [dll + ":" + f.decode()[:10000] for f in functions]
         buckets, _ = feature_hash(1024, keys)
         for key, fb in zip(keys, buckets.tolist(), strict=True):
@@ -1665,9 +1675,15 @@ def predict_add_imports(extractor: PEFeatureExtractor, table: ItemTable, z: byte
                 Term("count", "imports:num_imports", ranges=r),
                 Term("hashed", "imports:functions", index=fb, key=key, ranges=r),
             ), attrs={"dll": dll}, locating=locating))
-        added += _tagged(new_items, "imports")
+    added += _tagged(new_items, "imports")
     kept = _kept(table, len(z), removed, excluded)
     return predict_structural(table, z, written.edits, removed, added, kept, extractor.recognizers)
+
+
+def predict_add_imports(extractor: PEFeatureExtractor, table: ItemTable, z: bytes, library: bytes,
+                        functions: list[bytes], before_overlay: bool) -> Optional[Prediction]:
+    """`imp` from one library: `predict_add_import_libraries` with a single descriptor."""
+    return predict_add_import_libraries(extractor, table, z, [(library, functions)], before_overlay)
 
 
 def predict_insert_gap(extractor: PEFeatureExtractor, table: ItemTable, z: bytes, at_pe_header: bool, gap: bytes,
@@ -1802,6 +1818,13 @@ def written_add_section(z: bytes, name: bytes, content: bytes, characteristics: 
                         before_overlay: bool, aligned: bool = True) -> Optional[bytes]:
     """The file `predict_add_section` writes, or None where it does not apply."""
     written = write_section(z, name, content, characteristics, before_overlay, aligned=aligned)
+    return None if _parse(z) is None or written is None else written.new
+
+
+def written_add_import_libraries(z: bytes, libraries: Sequence[tuple[bytes, list[bytes]]], before_overlay: bool
+                                 ) -> Optional[bytes]:
+    """The file `predict_add_import_libraries` writes, or None where it does not apply."""
+    written = write_import_libraries(z, libraries, before_overlay)
     return None if _parse(z) is None or written is None else written.new
 
 

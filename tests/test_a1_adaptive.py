@@ -28,6 +28,7 @@ from provexp.attacks.adaptive import _complete_candidate  # noqa: E402
 from provexp.attacks.adaptive import _fill_candidate  # noqa: E402
 from provexp.attacks.adaptive import _headers_grew  # noqa: E402
 from provexp.attacks.adaptive import _hgr_candidate  # noqa: E402
+from provexp.attacks.adaptive import _imp_bulk_candidate  # noqa: E402
 from provexp.attacks.adaptive import _image_candidate  # noqa: E402
 from provexp.attacks.adaptive import _sec_candidate  # noqa: E402
 from provexp.attacks.adaptive import _section_fill_candidate  # noqa: E402
@@ -244,6 +245,17 @@ class TestHeaderGrowth:
         written = _hgr_candidate(RealEngine(EXTRACTOR, EXTRACTOR))[2](sample)[1]
         assert catalogue.section_slots(written, have + 1) >= have + 1
         assert _headers_grew(sample, written)
+
+    def test_bulk_import_adds_every_library(self, sample: bytes) -> None:
+        """The bulk `imp` candidate writes one import section with a descriptor for each donor library (breadth)."""
+        needs_files()
+        libs = [("pvone.dll", ["A", "B"]), ("pvtwo.dll", ["C"]), ("pvthree.dll", ["D"])]
+        try:
+            written = _imp_bulk_candidate(RealEngine(EXTRACTOR, EXTRACTOR), libs)[2](sample)[1]
+        except RuntimeError:
+            pytest.skip("No room or no import directory for this file.")
+        dlls = {e.dll.lower() for e in pefile.PE(data=written).DIRECTORY_ENTRY_IMPORT}
+        assert {b"pvone.dll", b"pvtwo.dll", b"pvthree.dll"} <= dlls
 
 
 ################################################################################

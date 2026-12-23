@@ -597,6 +597,21 @@ def _imp_candidate(engine: Engine, library: str, functions: list[str]) -> Candid
     return ("imp", 1 << 16, thunk)
 
 
+def _imp_bulk_candidate(engine: Engine, libraries: list[tuple[str, list[str]]]) -> Candidate:
+    """
+    Add imports of several donor libraries in one import section (`catalogue.predict_add_import_libraries`), as GAMMA's
+    import attack does: its edge over the one-library `imp` candidate is breadth, so a bulk candidate lets the search
+    raise the distinct-library and function-histogram features in a single step.
+    """
+    libs = [(lib.encode(), [f.encode() for f in fns][:20]) for lib, fns in libraries]
+
+    def thunk(z: bytes) -> tuple[np.ndarray, bytes, int]:
+        return engine.structural(z, lambda: catalogue.predict_add_import_libraries(engine.ext, engine.table(z), z, libs, False),
+                                 lambda: catalogue.written_add_import_libraries(z, libs, False))
+
+    return ("imp", 1 << 16, thunk)
+
+
 def _ren_candidate(engine: Engine, name: str) -> Candidate:
     """Rename the first section to `name` (catalogue.predict_rename; in place, no length change)."""
     raw = name.encode()[:8]
@@ -930,6 +945,9 @@ def full_menu(engine: Engine, donors: Donors, rng: np.random.Generator, targets:
         for _ in range(2):
             library, functions = donors.imports[int(rng.integers(len(donors.imports)))]
             out.append(room(_imp_candidate(engine, library, functions)))
+        for k in (8, 20):
+            pick = rng.permutation(len(donors.imports))[: min(k, len(donors.imports))]
+            out.append(room(_imp_bulk_candidate(engine, [donors.imports[int(i)] for i in pick])))
     if "ren" in ops:
         for i in (int(x) for x in rng.permutation(len(targets))[:3]):
             out.append(_ren_candidate(engine, names[targets[i]]))
