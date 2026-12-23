@@ -16,8 +16,11 @@ import pefile
 import pytest
 
 from provexp.featuresets.ember2024 import features
+from provexp.featuresets.ember2024.catalogue import CODE_SECTION_CHANGES
 from provexp.featuresets.ember2024.catalogue import DATA_CHARACTERISTICS
 from provexp.featuresets.ember2024.catalogue import DEBUG_ENTRY
+from provexp.featuresets.ember2024.catalogue import EXECUTABLE
+from provexp.featuresets.ember2024.catalogue import RELOC_ENTRY
 from provexp.featuresets.ember2024.catalogue import SECURITY_ENTRY
 from provexp.featuresets.ember2024.catalogue import HEADER_OVERWRITES
 from provexp.featuresets.ember2024.catalogue import SECTION_ENTROPY
@@ -50,10 +53,14 @@ from provexp.featuresets.ember2024.catalogue import import_table_libraries
 from provexp.featuresets.ember2024.catalogue import section_slots
 from provexp.featuresets.ember2024.catalogue import section_data_starts
 from provexp.featuresets.ember2024.catalogue import section_table_end
+from provexp.featuresets.ember2024.catalogue import move_relocations
 from provexp.featuresets.ember2024.catalogue import regions
+from provexp.featuresets.ember2024.catalogue import relocation_blocks
+from provexp.featuresets.ember2024.catalogue import relocation_table
 from provexp.featuresets.ember2024.catalogue import write_gap
 from provexp.featuresets.ember2024.catalogue import write_header_growth
 from provexp.featuresets.ember2024.catalogue import write_import_libraries
+from provexp.featuresets.ember2024.catalogue import write_relocations
 from provexp.featuresets.ember2024.catalogue import write_section
 from provexp.featuresets.ember2024.catalogue import written_add_imports
 from provexp.featuresets.ember2024.catalogue import written_add_section
@@ -63,6 +70,7 @@ from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import field_range
 from provexp.featuresets.ember2024.features import fix_quirks
 from provexp.featuresets.ember2024.features import table_reads
+from provexp.featuresets.ember2024.instances import code_instances
 from provexp.featuresets.ember2024.sums import SumsFeatureExtractor
 from provexp.reach import Prediction
 from provexp.reach import Vocabulary
@@ -877,3 +885,101 @@ class TestUnusedData:
             assert (set(UNUSED_BODY_CHANGES) <= changes[op]) == bool(region[op])
             assert not any(c.kind.startswith("body_") for c in without[op])
         assert set(UNUSED_BODY_CHANGES) <= changes["crt"]
+
+
+################################################################################
+# Code-level edits (`cod`, `rel`)
+################################################################################
+
+
+class TestCode:
+
+    def test_region(self, sample: bytes, extractor: PEFeatureExtractor) -> None:
+        # Only executable sections' data, and none of the bytes the parser reads for a table.
+        pe = pefile.PE(data=sample)
+        region = regions(pe, sample, extractor.item_table(sample))["cod"]
+        code = [(s.PointerToRawData // 512 * 512, s.PointerToRawData + s.SizeOfRawData) for s in pe.sections
+                if s.Characteristics & EXECUTABLE]
+        read = [(r.offset, r.offset + r.size) for r in table_reads(pe) if r.offset is not None and r.size]
+        for lo, hi in region:
+            assert any(a <= lo and hi <= b for a, b in code)
+            assert not any(a < hi and lo < b for a, b in read)
+
+    def test_overwrite_moves_only_content(self, sample: bytes, extractor: PEFeatureExtractor) -> None:
+        pe, table = pefile.PE(data=sample), extractor.item_table(sample)
+        new = _overwrite(sample, regions(pe, sample, table)["cod"])
+        a, b = (np.asarray(extractor.feature_vector(f)) for f in (sample, new))  # type: ignore[no-untyped-call]
+        moved = {extractor.feature_names[i].split(":")[0] for i in np.where((a != b) & ~(np.isnan(a) & np.isnan(b)))[0]}
+        assert moved <= {"general", "histogram", "byteentropy", "strings", "section", "pefilewarnings"}
+        after = extractor.item_table(new)
+        assert precondition(pefile.PE(data=new), after, fill=True, image=True) == precondition(pe, table, fill=True, image=True)
+
+    def test_changes_are_declared(self, sample: bytes) -> None:
+        pe, table = pefile.PE(data=sample), SumsFeatureExtractor().item_table(sample)
+        changes = file_region_changes(pe, sample, table)["cod"]
+        declared = {*UNUSED_BODY_CHANGES, *(c for c in CODE_SECTION_CHANGES if c.families and c.families <= set(table.families))}
+        assert (declared <= changes) == bool(regions(pe, sample, table)["cod"])
+
+
+class TestRelocations:
+
+    @staticmethod
+    def _read(z: bytes) -> list[int]:
+        """The addresses the parser relocates."""
+        return sorted(e.rva for b in getattr(pefile.PE(data=z), "DIRECTORY_ENTRY_BASERELOC", []) for e in b.entries if e.type)
+
+    @staticmethod
+    def _blocks(sample: bytes) -> list[tuple[int, list[int]]]:
+        blocks = relocation_blocks(pefile.PE(data=sample), sample)
+        if not blocks:
+            pytest.skip("No relocations.")
+        return blocks
+
+    def test_round_trip(self, sample: bytes) -> None:
+        # Written back as it is, the table relocates the same addresses.
+        edits = write_relocations(sample, self._blocks(sample))
+        assert edits is not None
+        z = sample
+        for e in edits:
+            z = e.apply(z)
+        assert self._read(z) == self._read(sample)
+
+    def test_shorter_table(self, sample: bytes) -> None:
+        # The size falls to the new table's, and the parser reads the new table alone.
+        blocks = self._blocks(sample)[:1]
+        edits = write_relocations(sample, blocks)
+        assert edits is not None
+        z = sample
+        for e in edits:
+            z = e.apply(z)
+        assert len(z) == len(sample)
+        assert pefile.PE(data=z).OPTIONAL_HEADER.DATA_DIRECTORY[RELOC_ENTRY].Size == len(relocation_table(blocks))
+        assert self._read(z) == sorted(p + (w & 0xFFF) for p, ws in blocks for w in ws if w >> 12)
+
+    def test_no_room(self, sample: bytes) -> None:
+        blocks = self._blocks(sample)
+        assert write_relocations(sample, blocks * (len(sample) // len(relocation_table(blocks)) + 1)) is None
+
+    def test_moved_table(self, sample: bytes) -> None:
+        # In a section of its own the table may grow; entries that relocate nothing change its size alone.
+        blocks = self._blocks(sample)
+        page, entries = blocks[0]
+        z = move_relocations(sample, [(page, [*entries, 0, 0, 0, 0]), *blocks[1:]])
+        if z is None:
+            pytest.skip("No room for a section.")
+        old, new = (pefile.PE(data=f).OPTIONAL_HEADER.DATA_DIRECTORY[RELOC_ENTRY] for f in (sample, z))
+        assert new.VirtualAddress > old.VirtualAddress
+        assert self._read(z) == self._read(sample)
+
+    def test_entry_in_no_section(self, sample: bytes, extractor: PEFeatureExtractor) -> None:
+        # A block may name a page between or past the sections: the edits are still built, and all parse.
+        blocks = self._blocks(sample)
+        pe = pefile.PE(data=sample)
+        beyond = (max(s.VirtualAddress + max(s.Misc_VirtualSize, s.SizeOfRawData) for s in pe.sections) + 0xFFF) & ~0xFFF
+        size = pe.OPTIONAL_HEADER.SizeOfImage
+        z = _put(sample, field_range(pe.OPTIONAL_HEADER, "SizeOfImage")[0], size + 0x10000)
+        d = pe.OPTIONAL_HEADER.DATA_DIRECTORY[RELOC_ENTRY]
+        z = _put(z, pe.get_offset_from_rva(d.VirtualAddress), beyond + 0x1000)
+        assert relocation_blocks(pefile.PE(data=z), z)[0] == (beyond + 0x1000, blocks[0][1])
+        made = code_instances(z, pefile.PE(data=z), extractor.item_table(z), np.random.default_rng(0))
+        assert all(pefile.PE(data=new) for _, _, new, _, _ in made if new is not None)

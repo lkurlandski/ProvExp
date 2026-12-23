@@ -802,7 +802,7 @@ def _init(directions: str, switch: str, files: list[str], every: int, trait: str
     _W.update(
         sums=sums, names=sums.feature_names, merged=F.fix_quirks(F.PEFeatureExtractor()), files=files, every=every, trait=trait,
         models={m: [signs[v] for v in d[f"{m}_pre"].to_list()] for m in THREAT_MODELS},
-        ops={op: [v or "" for v in d[f"op_{op}_pre"].to_list()] for op in THREAT_MODELS["M_unused"]},
+        ops={op: [v or "" for v in d[f"op_{op}_pre"].to_list()] for op in THREAT_MODELS["M_unused"] if f"op_{op}_pre" in d.columns},
         reader=FileReader() if files else None)
     _W["modeled"] = ~np.array([n.startswith("pefilewarnings:") for n in _W["merged"].feature_names])
 

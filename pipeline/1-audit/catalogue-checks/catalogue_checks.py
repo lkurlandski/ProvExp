@@ -90,9 +90,11 @@ from provexp.featuresets.ember2024.catalogue import predict_add_section
 from provexp.featuresets.ember2024.edits import DATA_CHARACTERISTICS
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 from provexp.featuresets.ember2024.features import fix_quirks
+from provexp.featuresets.ember2024.directions import CODE
 from provexp.featuresets.ember2024.directions import UNUSED
 from provexp.featuresets.ember2024.instances import LOOSE_OPS
 from provexp.featuresets.ember2024.instances import OPS
+from provexp.featuresets.ember2024.instances import code_instances
 from provexp.featuresets.ember2024.instances import ent_instances
 from provexp.featuresets.ember2024.instances import escaped
 from provexp.featuresets.ember2024.instances import fill_instances
@@ -115,13 +117,13 @@ _STATE: dict[str, Any] = {}
 
 
 def _table_ops(directions: Path, loose: bool) -> tuple[str, ...]:
-    """The operations to check: the loose ones (or the strict), and those on unused data if the table has them."""
+    """The operations to check: the loose ones (or the strict), and those on unused data and code if the table has them."""
     columns = pl.read_csv(directions, infer_schema=False, n_rows=1).columns
-    return (*(LOOSE_OPS if loose else OPS), *(op for op in UNUSED if loose and f"op_{op}" in columns))
+    return (*(LOOSE_OPS if loose else OPS), *(op for op in UNUSED + CODE if loose and f"op_{op}" in columns))
 
 
 def _init_worker(directions: Path, loose: bool, fill: bool = False, db: Optional[Path] = None,
-                 image: bool = False) -> None:
+                 image: bool = False, only: tuple[str, ...] = (), copies: bool = True) -> None:
     warnings.filterwarnings("ignore")
     d = pl.read_csv(directions, infer_schema=False).sort(pl.col("index").cast(pl.Int64))
     sums = extractor_for_table(d["group"].to_list())
@@ -139,8 +141,12 @@ def _init_worker(directions: Path, loose: bool, fill: bool = False, db: Optional
         merged=fix_quirks(PEFeatureExtractor()),
         strict={op: [s or "" for s in d[f"op_{op}"].to_list()] for op in ops},
         pre={op: [s or "" for s in d[f"op_{op}_pre"].to_list()] for op in ops},
-        loose=loose, image=image,
+        loose=loose, image=image, only=only, copies=copies,
     )
+    if "cod" in ops:
+        # Displacement is a sequence of operations: the content level's constraints must allow what it moves.
+        _STATE["strict"]["dsp"] = [signs[s] for s in d["M_unused"].to_list()]
+        _STATE["pre"]["dsp"] = [signs[s] for s in d["M_unused_pre"].to_list()]
     if image:
         # The write is no operation of the table: the detector's constraints (M_full) must allow what it moves.
         _STATE["strict"]["img"] = [signs[s] for s in d["M_full"].to_list()]
@@ -194,7 +200,7 @@ def _check_file(task: tuple[str, int]) -> list[dict[str, Any]]:
     if pe is None:
         return []
     rows = _check_base(name, "orig", z, pe, seed)
-    if loose and passes_precondition(merged, z, loose=True, fill=_STATE["fill"], image=_STATE["image"]):
+    if loose and _STATE["copies"] and passes_precondition(merged, z, loose=True, fill=_STATE["fill"], image=_STATE["image"]):
         copies = escaped(z, pe)
         if _STATE["image"]:
             copies += [(f"image_{label}", e) for _, label, e, _, _ in image_instances(z, pe) if e is not None]
@@ -222,10 +228,16 @@ def _check_base(name: str, base: str, z: bytes, pe: pefile.PE, seed: int) -> lis
     # The paper's validity rule (provexp.attacks.validity) decides whether an edit counts as evidence that a feature can
     # move (`valid`; the trial table, coverage). The soundness check counts every edit, valid or not.
     original, _ = structure(z)
-    todo = instances(z, pe, table, rng) + (ent_instances(z, pe, rng) if loose else [])
-    todo += fill_instances(z, pe) if fill else []
-    todo += image_instances(z, pe) if image else []
-    todo += unused_instances(z, pe, table, rng) if "dbg" in _STATE["pre"] else []
+    only: tuple[str, ...] = _STATE["only"]
+    if only and set(only) <= {*CODE, "dsp"}:
+        todo = []
+    else:
+        todo = instances(z, pe, table, rng) + (ent_instances(z, pe, rng) if loose else [])
+        todo += fill_instances(z, pe) if fill else []
+        todo += image_instances(z, pe) if image else []
+        todo += unused_instances(z, pe, table, rng) if "dbg" in _STATE["pre"] else []
+    todo += code_instances(z, pe, table, rng) if "cod" in _STATE["pre"] else []
+    todo = [t for t in todo if not only or t[0] in only]
     for op, label, edited, edits, declared in todo:
         row: dict[str, Any] = {"name": name, "base": base, "op": op, "instance": label, "applies": edited is not None,
                                "precondition": pre, "parses": False, "valid": False, "changed": 0, "violations_strict": [],
@@ -360,6 +372,9 @@ def main() -> None:
     parser.add_argument("--image", action="store_true",
                         help="Too large an image admitted (implies --loose): SizeOfImage written alone (`img`), "
                              "and every operation after each such write.")
+    parser.add_argument("--ops", nargs="+", default=[], help="Only these operations (default: all).")
+    parser.add_argument("--no_copies", action="store_true",
+                        help="Only the original files, without their escaped and image copies.")
     parser.add_argument("--db", type=Path, default=None,
                         help="Read the files from this SimpleDB instead of the file store.")
     parser.add_argument("--category", default="",
@@ -370,6 +385,10 @@ def main() -> None:
     args = parser.parse_args()
     args.loose = args.loose or args.fill or args.image
     ops = (*_table_ops(args.directions, args.loose), *(("img",) if args.image else ()))
+    ops = (*ops, "dsp") if "cod" in ops else ops
+    if set(args.ops) - set(ops):
+        raise ValueError(f"The table has no operations {sorted(set(args.ops) - set(ops))}.")
+    ops = tuple(op for op in ops if not args.ops or op in args.ops)
 
     df = pl.read_parquet(args.files)
     if "status" in df.columns:
@@ -404,8 +423,10 @@ def main() -> None:
 
     rows: list[dict[str, Any]] = []
     t0 = time.perf_counter()
-    with get_context("forkserver").Pool(args.workers, initializer=_init_worker, initargs=(args.directions, args.loose, args.fill, args.db, args.image)) as pool:
-        tasks = [(f, args.seed) for f in files]
+    with get_context("forkserver").Pool(args.workers, initializer=_init_worker, initargs=(args.directions, args.loose, args.fill, args.db, args.image, tuple(args.ops), not args.no_copies)) as pool:
+        # The largest files first, so that none of them is left for the end (the rows are sorted below).
+        sizes = dict(df.select("name", "size").rows()) if "size" in df.columns else {}
+        tasks = [(f, args.seed) for f in sorted(files, key=lambda f: -sizes.get(f, 0))]
         for r in tqdm(pool.imap_unordered(_check_file, tasks), total=len(files), mininterval=30, file=sys.stdout):
             rows += r
             for row in r:

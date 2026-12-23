@@ -72,6 +72,7 @@ from provexp.featuresets.ember2024.catalogue import declared_changes
 from provexp.featuresets.ember2024.catalogue import file_region_changes
 from provexp.featuresets.ember2024.catalogue import precondition
 from provexp.featuresets.ember2024.directions import ADD
+from provexp.featuresets.ember2024.directions import CODE
 from provexp.featuresets.ember2024.directions import HEADER_WRITES
 from provexp.featuresets.ember2024.directions import INSERT
 from provexp.featuresets.ember2024.directions import OPS
@@ -115,7 +116,7 @@ class Rule(NamedTuple):
 
 # Region-restricted counts (section bodies without slack, plus the overlay): the additions raise them, and the
 # overwrites of unused data in them move them either way.
-BODY = signs(app="+", sec="+", imp="+", dbg="+-", crt="+-", gap="+-")
+BODY = signs(app="+", sec="+", imp="+", dbg="+-", crt="+-", gap="+-", cod="+-", rel="+-")
 NOTE_BODY = "counts over section bodies and the overlay only (no header region, no slack)"
 NOTE_BLOCK = "an insertion or a header write can change the 512-byte block an unaligned section is read from"
 # The operations that can write there: the DOS overwrite cannot, since no section is read from before the PE header.
@@ -148,7 +149,7 @@ def feature_rule(group: str, name: str, regexes: dict[str, str]) -> Rule:
 
     if group == "strings":
         # In-place writes can merge or break existing strings, insertions can merge two strings across the gap.
-        counted = {**every("+-", HEADER_WRITES + ("slk", *UNUSED)), "app": "+"}
+        counted = {**every("+-", HEADER_WRITES + ("slk", *UNUSED, *CODE)), "app": "+"}
         if name in ("numstrings", "printables"):
             return Rule(counted, "appends only add or extend strings", reencoding=NOTE_BODY, resigns=BODY)
         if name.startswith("printable_"):
@@ -229,6 +230,8 @@ def feature_rule(group: str, name: str, regexes: dict[str, str]) -> Rule:
             return Rule(signs(imp="+-"), "the import directory moves to a new section")
         if name.startswith("security_"):
             return Rule(signs(ext="+", shf="+", hgr="+", rsg="-"), "a file offset: insertions move it, removal zeroes it")
+        if name.startswith("basereloc_"):
+            return Rule(signs(rel="+-"), "the relocation table is rewritten or moved to a new section")
         if name.startswith("debug_"):
             return Rule(signs(rdb="-"), "removal zeroes it")
         return Rule(signs(), "not written by any operation")

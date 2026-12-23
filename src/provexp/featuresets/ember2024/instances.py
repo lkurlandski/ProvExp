@@ -10,6 +10,7 @@ The catalogue check (pipeline/1-audit/catalogue-checks) applies each to the orig
 from __future__ import annotations
 
 import struct
+from typing import Any
 from typing import Callable
 from typing import Optional
 
@@ -17,9 +18,11 @@ import numpy as np
 import pefile
 
 from provexp.featuresets.ember2024.catalogue import DEBUG_ENTRY
+from provexp.featuresets.ember2024.catalogue import EXECUTABLE
 from provexp.featuresets.ember2024.catalogue import HDR_FIELDS
 from provexp.featuresets.ember2024.catalogue import LOOSE_ENTRIES
 from provexp.featuresets.ember2024.catalogue import SECURITY_ENTRY
+from provexp.featuresets.ember2024.catalogue import move_relocations
 from provexp.featuresets.ember2024.catalogue import predict_add_imports
 from provexp.featuresets.ember2024.catalogue import predict_add_section
 from provexp.featuresets.ember2024.catalogue import predict_header_growth
@@ -27,8 +30,10 @@ from provexp.featuresets.ember2024.catalogue import predict_insert_gap
 from provexp.featuresets.ember2024.catalogue import predict_rename
 from provexp.featuresets.ember2024.catalogue import predict_zero_entry
 from provexp.featuresets.ember2024.catalogue import regions
+from provexp.featuresets.ember2024.catalogue import relocation_blocks
 from provexp.featuresets.ember2024.catalogue import section_data_starts
 from provexp.featuresets.ember2024.catalogue import table_past_sections
+from provexp.featuresets.ember2024.catalogue import write_relocations
 from provexp.featuresets.ember2024.catalogue import write_section
 from provexp.featuresets.ember2024.catalogue import written_add_section
 from provexp.featuresets.ember2024.edits import CODE_CHARACTERISTICS
@@ -59,7 +64,7 @@ from provexp.items import merge_ranges
 from provexp.reach import ByteEdit
 from provexp.reach import Prediction
 
-__all__ = ["LOOSE_OPS", "MAX_FILL", "MAX_SPAN", "OPS", "PADDED_OPS", "Declared", "Instance", "cut_structure", "ent_instances", "escaped",
+__all__ = ["LOOSE_OPS", "MAX_FILL", "MAX_SPAN", "OPS", "PADDED_OPS", "Declared", "Instance", "code_instances", "cut_structure", "ent_instances", "escaped",
            "fill_instances", "image_instances", "instances", "missing_table_fills", "observed_signs", "parse_pe",
            "printable_bytes", "random_bytes", "section_fills", "unused_instances", "violations"]
 
@@ -309,6 +314,148 @@ def unused_instances(z: bytes, pe: pefile.PE, table: ItemTable, rng: np.random.G
             continue
         for label, fill in (("zeros", bytes), ("printable", lambda m: printable_bytes(m, rng)), ("random", lambda m: random_bytes(m, rng))):
             out.append(_in_place(op, label, z, [ByteEdit(lo, hi, fill(hi - lo)) for lo, hi in reg[op]]))
+    return out
+
+
+# Same-length rewrites `op r/m, r` <-> `op r, r/m` with the registers swapped (IPR's and MAB-Malware's substitutions).
+SWAPS = {a ^ b: a ^ b ^ 2 for a in (0x89, 0x01, 0x29, 0x31, 0x21, 0x09) for b in (0, 2)}
+JUMP = 5  # the bytes of a near jump or call
+MAX_SITES = 200
+
+
+def _swapped(z: bytes, region: list[tuple[int, int]], rng: np.random.Generator) -> bytes:
+    """Half of the two-byte register operations of the region in their other encoding."""
+    out = bytearray(z)
+    for lo, hi in region:
+        i = lo
+        while i < hi - 1:
+            if out[i] in SWAPS and out[i + 1] >= 0xC0:
+                if rng.random() < 0.5:
+                    m = out[i + 1]
+                    out[i], out[i + 1] = SWAPS[out[i]], 0xC0 | (m & 7) << 3 | (m >> 3 & 7)
+                i += 2
+            else:
+                i += 1
+    return bytes(out)
+
+
+def _displaced(z: bytes, pe: pefile.PE, region: list[tuple[int, int]], rng: np.random.Generator) -> dict[str, Optional[bytes]]:
+    """
+    Instructions moved to a new executable section, a jump to each left in its place, and the relocation entries of the
+    moved operands moved along (Disp): the table rewritten where it is (`in_place`) or in one more section (`moved`).
+    `calls` moves relative calls, which need no relocation (MalGuise).
+    """
+    starts = [lo for lo, _ in region]
+
+    def inside(at: int) -> bool:
+        k = int(np.searchsorted(starts, at, side="right")) - 1
+        return k >= 0 and at + JUMP <= region[k][1]
+
+    def offset(rva: int) -> Optional[int]:
+        try:
+            return int(pe.get_offset_from_rva(rva))
+        except pefile.PEFormatError:  # an entry can name an address in no section
+            return None
+
+    def pick(sites: list[Any]) -> list[Any]:
+        kept: list[Any] = []
+        most = int(rng.choice([1, 6, MAX_SITES]))
+        for s in sorted(sites[int(i)] for i in rng.permutation(len(sites))[:most]):
+            if not kept or s[0] >= kept[-1][0] + JUMP:
+                kept.append(s)
+        return kept
+
+    calls = [(lo + int(i),) for lo, hi in region for i in np.flatnonzero(np.frombuffer(z[lo:hi], np.uint8) == 0xE8)
+             if lo + int(i) + JUMP <= hi]
+    blocks = relocation_blocks(pe, z)
+    operands = []
+    for b, (page, entries) in enumerate(blocks):
+        for e, entry in enumerate(entries):
+            at = offset(page + (entry & 0xFFF)) if entry >> 12 == 3 else None
+            if at is not None and inside(at - 1):
+                operands.append((at - 1, b, e))
+    out: dict[str, Optional[bytes]] = {}
+    for label, sites in (("calls", pick(calls)), ("in_place", pick(operands)), ("moved", [])):
+        if label == "moved":
+            sites = pick(operands)
+        if not sites:
+            continue
+        # Each moved instruction, some filler (semantic nops), and room for the jump back.
+        gap = int(rng.integers(JUMP, 60))
+        content = b"".join(z[s[0]:s[0] + JUMP] + random_bytes(gap, rng) for s in sites)
+        written = write_section(z, b".ropf", content, CODE_CHARACTERISTICS, False)
+        if written is None:
+            continue
+        new, rva = bytearray(written.new), written.layout["rva"]
+        for k, s in enumerate(sites):
+            source = pe.get_rva_from_offset(s[0])
+            new[s[0]:s[0] + JUMP] = b"\xe9" + struct.pack("<I", (rva + k * (JUMP + gap) - source - JUMP) & 0xFFFFFFFF)
+        if label == "calls":
+            out[label] = bytes(new)
+            continue
+        gone = {(b, e) for _, b, e in sites}
+        table = [(page, [w for e, w in enumerate(entries) if (b, e) not in gone]) for b, (page, entries) in enumerate(blocks)]
+        added: dict[int, list[int]] = {}
+        for k in range(len(sites)):
+            to = rva + k * (JUMP + gap) + 1
+            added.setdefault(to & ~0xFFF, []).append(3 << 12 | to & 0xFFF)
+        table = [(page, entries) for page, entries in table if any(entries)] + sorted(added.items())
+        if label == "moved":
+            out[label] = move_relocations(bytes(new), table)
+            continue
+        edits = write_relocations(bytes(new), table)
+        out[label] = None if edits is None else _in_place("rel", label, bytes(new), edits)[2]
+    return out
+
+
+def code_instances(z: bytes, pe: pefile.PE, table: ItemTable, rng: np.random.Generator) -> list[Instance]:
+    """
+    The code-level edits (decision 40). `cod`: every byte of the region at once, register operations in their other
+    encoding, and a section's slack written with its virtual size raised over it. `rel`: the relocation table with a
+    block split, with entries that relocate nothing, and cut to its first block. `dsp`, not an operation but a sequence
+    of them (`cod`, `sec`, `rel`): displacement. NOTE: only which bytes change matters to the directions, so the sites
+    are found by byte pattern and the outputs are not claimed to run.
+    """
+    region = merge_ranges(regions(pe, z, table)["cod"])
+    out: list[Instance] = []
+
+    def whole(op: str, label: str, new: Optional[bytes]) -> None:
+        out.append((op, label, new if new != z else None, None, None))
+
+    def written(edits: list[tuple[int, bytes]]) -> bytes:
+        new = bytearray(z)
+        for at, content in edits:
+            new[at:at + len(content)] = content
+        return bytes(new)
+
+    if region:
+        for label, fill in (("zeros", bytes), ("printable", lambda m: printable_bytes(m, rng)), ("random", lambda m: random_bytes(m, rng))):
+            whole("cod", label, written([(lo, fill(hi - lo)) for lo, hi in region]))
+        whole("cod", "swapped", _swapped(z, list(region), rng))
+        # One write small enough for the exact prediction.
+        lo, hi = max(region, key=lambda r: r[1] - r[0])
+        out.append(_in_place("cod", "random_64", z, [ByteEdit(lo, min(lo + 64, hi), random_bytes(min(64, hi - lo), rng))]))
+    for s in pe.sections:
+        vs, raw, start = int(s.Misc_VirtualSize), int(s.SizeOfRawData), int(s.PointerToRawData)
+        above = [int(t.VirtualAddress) for t in pe.sections if t.VirtualAddress > s.VirtualAddress]
+        new_vs = min([raw, *(a - int(s.VirtualAddress) for a in above)])
+        slack = [(max(lo, start + vs), min(hi, start + new_vs)) for lo, hi in region]
+        slack = [(lo, hi) for lo, hi in slack if hi > lo]
+        if s.Characteristics & EXECUTABLE and 0 < vs < new_vs and slack:
+            size = (field_range(s, "Misc_VirtualSize")[0], struct.pack("<I", new_vs))
+            whole("cod", "slack", written([(lo, random_bytes(hi - lo, rng)) for lo, hi in slack] + [size]))
+            break
+    blocks = relocation_blocks(pe, z)
+    if blocks:
+        page, entries = blocks[0]
+        variants = {"split": [(page, entries[:1]), (page, entries[1:]), *blocks[1:]],
+                    "padded": [(page, [*entries, 0, 0, 0, 0]), *blocks[1:]], "first_block": blocks[:1]}
+        for label, new_blocks in variants.items():
+            edits = write_relocations(z, new_blocks)
+            whole("rel", label, None if edits is None else _in_place("rel", label, z, edits)[2])
+    if region:
+        for label, new in _displaced(z, pe, list(region), rng).items():
+            whole("dsp", label, new)
     return out
 
 

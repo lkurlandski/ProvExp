@@ -281,12 +281,24 @@ REGION_OPS: dict[str, tuple[bool, dict[str, ChangeHow], bool, tuple[Change, ...]
     "dbg": (False, {}, False, ()),
     "crt": (False, {}, False, ()),
     "gap": (False, {}, False, ()),
+    # Code rewritten in place, or displaced into its section's slack (decision 40); see `CODE_SECTION_CHANGES`.
+    "cod": (False, {}, False, ()),
 }
 UNUSED_OPS = ("dbg", "crt", "gap")
 # What they do to the body kinds, as `CONTENT_KINDS` says for the whole file's. NOTE: not derived from the bytes written,
 # as the other in-place changes are: those name what the corpus's files hold there (a pattern no sampled debug record
 # matches would stay rising-only), and never a string that disappears.
 UNUSED_BODY_CHANGES = (Change("rewrite", "body_bytes"), Change("rewrite", "body_window"), Change("flag", "body_string"))
+
+# The operations whose changes to the body kinds are declared.
+BODY_WRITES = (*UNUSED_OPS, "cod")
+# Code displaced into a section's slack raises the section's virtual size to cover it, at most to its raw size.
+CODE_SECTION_CHANGES = (
+    Change("modify", "section", group="section", families=frozenset({"section:vsize_hash"}),
+           attrs=frozenset({"vsize", "vsize_ratio"})),
+    Change("modify", "section", group="section_split", families=frozenset({"section_split:vsize"}),
+           attrs=frozenset({"vsize"})),
+)
 
 # The data directories whose entries `ent` writes, and whose data the widened population lets lie past the end.
 LOOSE_ENTRIES = (4, 6)  # SECURITY_ENTRY, DEBUG_ENTRY
@@ -382,6 +394,10 @@ def regions(pe: pefile.PE, z: bytes, table: ItemTable) -> dict[str, tuple[Range,
     in mapped sections, so `dbg` cannot leave those out: an entry that points at code makes the code writable. So can
     other edits widen these regions (`ent` sets both entries; a section added at the end makes the overlay a gap). The
     directions and the population hold there too; that such an edit can break the program does not matter to them.
+
+    The code (`cod`) is all the raw data of the executable sections, without the headers, the tables, the directories'
+    data and the certificate. NOTE: which of those bytes are instructions is not decided, so no disassembler is needed;
+    the region holds every byte a code transformation writes in place.
     """
     n = len(z)
     e_lfanew = int(pe.DOS_HEADER.e_lfanew)
@@ -407,6 +423,8 @@ def regions(pe: pefile.PE, z: bytes, table: ItemTable) -> dict[str, tuple[Range,
         certificate = list(clipped(n, [(d.VirtualAddress, d.VirtualAddress + d.Size)]))
     claimed = [(int(s.PointerToRawData), int(s.PointerToRawData + s.SizeOfRawData)) for s in pe.sections if s.SizeOfRawData]
     gaps = [(lo, hi) for lo, hi in cut([(0, n)], claimed) if hi < n]
+    code = clipped(n, [(section_data_range(s)[0], int(s.PointerToRawData + s.SizeOfRawData)) for s in pe.sections
+                       if s.SizeOfRawData and s.Characteristics & EXECUTABLE])
     slack: list[Range] = []
     for s in pe.sections:
         lo = s.PointerToRawData + _mapped(s)
@@ -425,6 +443,7 @@ def regions(pe: pefile.PE, z: bytes, table: ItemTable) -> dict[str, tuple[Range,
         "dbg": tuple(cut(debug_data(pe, z), tables + certificate)),
         "crt": tuple(cut(certificate, tables + mapped + claimed)),
         "gap": tuple(cut(gaps, tables + mapped + certificate)),
+        "cod": tuple(cut(code, tables + certificate)),
     }
 
 
@@ -477,7 +496,9 @@ def file_region_changes(pe: pefile.PE, z: bytes, table: ItemTable) -> dict[str, 
         out[op] = set(region_changes(t, region, CONTENT_KINDS, zero=zero, declared=declared))
         if any(meets(item.locating, r) for item in t.items for r in region):
             out[op].update(extra)
-        if op in UNUSED_OPS and region and any(f.startswith("body_") for f in table.families):
+        if op == "cod" and region:
+            out[op].update(c for c in CODE_SECTION_CHANGES if c.families and c.families <= set(table.families))
+        if op in BODY_WRITES and region and any(f.startswith("body_") for f in table.families):
             out[op].update(UNUSED_BODY_CHANGES)
         if op in HEADER_OVERWRITES and region:
             # Declared on every file, not derived: few files have a section read from a block that holds these fields.
@@ -597,7 +618,15 @@ def declared_changes(profiles: Mapping[tuple[str, str], KindProfile], regex_mono
     hgr = insertion + [
         Change("modify", "field", group="header", families=frozenset(), entries=_fields(profiles, "header", ["SizeOfHeaders"], UP)),
     ]
-    return {"app": app, "sec": sec, "imp": imp, "ext": ext, "shf": insertion + body + body_grow, "hgr": hgr}
+    # The relocation table rewritten, where it is or in an added section (`sec`): any valid table, and its entry.
+    rel = in_place + entropy + (list(UNUSED_BODY_CHANGES) if sums else [])
+    if "datadirectories" in groups:
+        rel += [
+            Change("flag", "relocs", group="datadirectories"),
+            Change("modify", "field", group="datadirectories", families=frozenset(), entries=_fields(
+                profiles, "datadirectories", [f"IMAGE_DIRECTORY_ENTRY_BASERELOC.{a}" for a in ("VirtualAddress", "Size")], BOTH)),
+        ]
+    return {"app": app, "sec": sec, "imp": imp, "ext": ext, "shf": insertion + body + body_grow, "hgr": hgr, "rel": rel}
 
 
 def _align_up(x: int, a: int) -> int:
@@ -992,6 +1021,7 @@ def outside_fill(table: ItemTable, n: int) -> list[str]:
 
 PAGE = 0x1000
 SCN_CODE = 0x00000020
+EXECUTABLE = SCN_CODE | 0x20000000  # contains code, or may be executed
 DATA_CHARACTERISTICS = 0x00000040 | 0x40000000 | 0x80000000  # initialized data, read, write
 IMPORT_ENTRY = 1
 
@@ -1364,6 +1394,69 @@ def write_rename(pe: pefile.PE, z: bytes, index: int, name: bytes) -> Written:
     lo = pe.sections[index].get_file_offset()
     edits = [ByteEdit(lo, lo + 8, name[:8].ljust(8, b"\x00"))]
     return Written(_apply(z, edits), edits, {"index": index})
+
+
+def relocation_blocks(pe: pefile.PE, z: bytes) -> list[tuple[int, list[int]]]:
+    """The relocation table's blocks as (page, entries), read from the bytes; empty if the parser reads no table."""
+    directories = pe.OPTIONAL_HEADER.DATA_DIRECTORY
+    if len(directories) <= RELOC_ENTRY or not pe.has_relocs():
+        return []
+    d = directories[RELOC_ENTRY]
+    at = pe.get_offset_from_rva(d.VirtualAddress)
+    end = min(at + d.Size, len(z))
+    out: list[tuple[int, list[int]]] = []
+    while at + 8 <= end:
+        page, size = struct.unpack_from("<II", z, at)
+        if size < 8 or at + size > end:
+            break
+        out.append((page, list(struct.unpack_from(f"<{(size - 8) // 2}H", z, at + 8))))
+        at += size
+    return out
+
+
+def relocation_table(blocks: Sequence[tuple[int, Sequence[int]]]) -> bytes:
+    """The bytes of a relocation table, each block padded to a multiple of four with an entry that relocates nothing."""
+    out = b""
+    for page, entries in blocks:
+        padded = [*entries, 0] if len(entries) % 2 else list(entries)
+        out += struct.pack(f"<II{len(padded)}H", page, 8 + 2 * len(padded), *padded)
+    return out
+
+
+def write_relocations(z: bytes, blocks: Sequence[tuple[int, Sequence[int]]]) -> Optional[list[ByteEdit]]:
+    """
+    Rewrite the relocation table where it is (`rel`): its bytes (zeros where the old one was longer) and its size.
+
+    Returns:
+        The edits, or None if there is no table, or the new one needs more than the old one's bytes and the zeros
+        that follow them in the section's raw data.
+    """
+    pe = _parse(z)
+    if pe is None or not relocation_blocks(pe, z):
+        return None
+    d = pe.OPTIONAL_HEADER.DATA_DIRECTORY[RELOC_ENTRY]
+    at = pe.get_offset_from_rva(d.VirtualAddress)
+    section = pe.get_section_by_rva(d.VirtualAddress)
+    new = relocation_table(blocks)
+    end = min(int(section.PointerToRawData + section.SizeOfRawData), len(z)) if section is not None else 0
+    if at + max(len(new), d.Size) > end or any(z[at + d.Size:at + len(new)]):
+        return None
+    content = new.ljust(d.Size, b"\x00")
+    return [ByteEdit(at, at + len(content), content), _field(field_range(d, "Size")[0], "<I", len(new))]
+
+
+def move_relocations(z: bytes, blocks: Sequence[tuple[int, Sequence[int]]]) -> Optional[bytes]:
+    """
+    Put the relocation table in an added section (`sec`, then `rel`), where it can have any size; the old one stays as
+    unused bytes. None if the headers have no room for a section, or the file has no relocation entry.
+    """
+    written = write_section(z, b".reloc2", relocation_table(blocks), DATA_CHARACTERISTICS, False)
+    pe = _parse(z, fast=True)
+    if written is None or pe is None or len(pe.OPTIONAL_HEADER.DATA_DIRECTORY) <= RELOC_ENTRY:
+        return None
+    d = pe.OPTIONAL_HEADER.DATA_DIRECTORY[RELOC_ENTRY]
+    return _apply(written.new, [_field(field_range(d, "VirtualAddress")[0], "<I", written.layout["rva"]),
+                                _field(field_range(d, "Size")[0], "<I", len(relocation_table(blocks)))])
 
 
 def write_zero_entry(pe: pefile.PE, z: bytes, index: int) -> Optional[Written]:
