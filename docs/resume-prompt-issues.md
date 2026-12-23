@@ -8,14 +8,20 @@ Read first: decision 38, and in `docs/evidence/mab-actions.md` the section "The 
 Do not look for more bugs. If one turns up, sort it by decision 38: fix it if it affects a real file
 or the fix is cheap, otherwise write it down as a known limit.
 
-## 1. Read tigris job 1468103
+## 1. Tigris job 1468103: done, clean
 
-6.3's sequences on 1,375 incomplete files, with the code from before decision 36. Still queued on
-2026-12-22 (`ssh lk3591@tigris.rc.rit.edu`; the short name does not resolve). Report:
-`artifacts/sequences-2026-12-22/1-audit/fill-sequences/check-image/` there. Expected: `net_union`
-and `net_full` 0, `step_full` above 0, no errors. Decision 35 needs it.
+As expected, so decision 35's condition is met. Numbers: `docs/evidence/mab-actions.md`,
+"Sequences on incomplete files". Tigris's checkout is free to update.
 
-## 2. Update the stores (ask the user first: long runs)
+## 2. Update the stores, on tigris
+
+The user decided (2026-12-23): re-extract every file, on tigris. Write to a new `OUT_ROOT`
+(`artifacts/stores-2026-12-23`), compare, and only then put it in place of the old one. Needs a push,
+which needs the user's word. The batch, 72 cores each:
+1. `featurize`, one job per extractor: `sums`, `sums-exports`, `expert` (about 1.3 hours each).
+2. `3-directions/derived`, `VARIANTS=fill-exports-image` (about 40 minutes with its check).
+3. After 1: `1-audit/population`, `ALL=1` (7 minutes).
+4. After 2: `1-audit/catalogue-checks`, `IMAGE=1` (about 190 CPU-hours a group, 3 to 4 hours).
 
 - Feature stores and population lists, on both machines. Tigris's store also needs `recut-body`.
 - The direction tables, `fill-exports-image` first: the entry-name cells of `app`, `shf` and `hgr`
@@ -23,15 +29,13 @@ and `net_full` 0, `step_full` above 0, no errors. Decision 35 needs it.
   `artifacts/experiments/layout-search-2026-12-22/directions_sums.csv`). Compare with it.
 - Measured on 16,384 training files: 0.09% of the rows change beyond pefile's warnings, 1.9% with
   them. Cost of `sums`: at most 100 CPU-hours, 6 to 7 hours here or about 1.5 on a tigris node.
-- Decide first: re-extract every file, or only patch the rows that change.
 - Expected on the test files: one more complete malware file becomes incomplete, on top of decision
   36's and 37's counts.
 
 ## 3. The full catalogue check on tigris
 
-First ask the user to approve the fix of its slow step: merge the overlapping ranges of `dbg`
-(`docs/evidence/mab-actions.md`, "Before the stores' update"). It turns 48 minutes into seconds, and
-the check then costs about 190 CPU-hours. The local shards s0 and s2 were stopped: do not rerun them.
+Its slow step is fixed (2026-12-23). It is job 4 above. The local shards s0 and s2 were stopped: do
+not rerun them.
 
 ## 4. The hierarchy of edits, in its own session
 
@@ -64,6 +68,5 @@ Details: `docs/evaluation-plan.md`, A3.
 
 - At most 16 CPUs and one or two GPUs. Ask before anything over about 10 minutes, and send long runs
   to tigris.
-- Do not pull or change tigris's checkout while job 1468103 is queued or running.
 - Detectors trained before the store updates were trained on other body sums: do not rescore them
   from the store.
