@@ -800,9 +800,10 @@ the old code:
 Reports: `artifacts/experiments/layout-search-2026-12-22/` (`final1/`, `final2/`; `scan*.parquet`
 and `scan2*.parquet`: the real files with each shape).
 
-**The identity check** (`id38-new` against `id34-new`, `artifacts/refactor-baseline/`): the features,
+**The identity check** (`artifacts/refactor-baseline/`, `id38-new` against `id34-new`): the features,
 the catalogue check, the adaptive search and MAB-Malware's results are the same. The manifests
-differ in the code's hash. The direction tables of the complete files differ for one reason: the
-baseline was made before a file with a missing table past its last section counted as incomplete
-(decision 34). Four of the 88 files leave, and on the others an added section makes no imports,
-exports or dynamic relocations appear, so those cells become fixed.
+differ in the code's hash. The direction tables of the complete files differ because the baseline
+predates part of decisions 34, 36 and 37. Four of the 100 files leave the complete ones: two whose
+relocations stop at the image, one that also has a missing table past its last section, and one with
+imports past the parser's limit. On the others an added section makes no imports, exports or dynamic
+relocations appear, so those cells become fixed.
