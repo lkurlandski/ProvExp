@@ -29,14 +29,15 @@ results stay. Costs are today's runs', or their scripts' estimates; the total is
 | 5. Adversarial retraining | 4 | 625 CPU-h and 20 h for ten rounds, about twice that for 20 |
 | 6. Every attack on the nine detectors | 2, 4, 5 | about 350-400 CPU-h each |
 
-About 5,000-6,000 CPU-hours in all. *Corrected on 2026-12-23:* the draft reused the seed jobs' models,
-and attacked PAD and density boosting again without retraining them. All of them were trained on the
-old stores, whose body sums changed (decision 31), so they must be trained again; the cost for PAD and
-density boosting is not in the table.
+About 5,000-6,000 CPU-hours in all. *Corrected on 2026-12-23:* the draft reused the seed jobs'
+models, and attacked PAD and density boosting again without retraining them. All of them were
+trained on the old stores, whose body sums changed (decision 31), so they must be trained again; the
+cost for PAD and density boosting is not in the table.
 
 **To settle or build first:**
 - *The threat models* (user, 2026-12-20; blocks everything below):
-  `docs/resume-prompt-hierarchy.md`. The reviews and the search for parser bugs are finished (decision 38). Open:
+  `docs/resume-prompt-hierarchy.md`. The reviews and the search for parser bugs are finished
+  (decision 38). Open:
   - the new stores, direction table and catalogue check, from the jobs of 2026-12-23
     (`docs/resume-prompt-tigris.md`);
   - the hierarchy of edits: its levels, order and names. Code transformations and packing do not
@@ -164,13 +165,14 @@ of MAB's 276 evasions of trial.
 section, DLL or imported function, not an export; 4 of the material's 73,502 outputs lose the export
 table (diag/s115/exports_*). Add exports for consistency.
 
-*Since 4.1 was written:* the LightGBM detectors have five seeds each (A2). The attacks run on seed 0.
+*Since 4.1 was written:* the LightGBM detectors have five seeds each (A2). The attacks run on seed
+0.
 
 **Proposed by Claude on 2026-12-17, not decided:**
 - a small table in section 6 where only the source of the constraints differs. Table 3 has no rival
-  whose constraints come from another source; that comparison is in Appendix E, where trial is evaded
-  on most files, and a detector with one of our hand table's errors on 3 of 816. *Against:* decision
-  17 moved it to the appendix;
+  whose constraints come from another source; that comparison is in Appendix E, where trial is
+  evaded on most files, and a detector with one of our hand table's errors on 3 of 816. *Against:*
+  decision 17 moved it to the appendix;
 - another name for Table 3's "Beyond" column, which reads as robustness to any other edit.
 
 ## Optional runs
