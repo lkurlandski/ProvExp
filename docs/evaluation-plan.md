@@ -87,7 +87,8 @@ attacks are paid for.
 - PAD and density boosting have no job header: they ran on the workstation, and need the rounds'
   rows copied there or a header.
 
-**Blocks everything:** the new stores and population list (decision 48) and the full Tier IV table.
+**Blocks everything:** the new stores and population list (decision 48). The full Tier IV table is
+done and checked (below, "The gap this exposed").
 
 **Known before the rerun:**
 - *MAB-Malware's edits: documented* (`docs/evidence/mab-actions.md`). Debug and certificate removal
@@ -157,9 +158,19 @@ the control (one step against the one before) finds 69,451, on 1,359 files. Ever
   that. It gives another result on 10 of about 3,400 files; the six in this sample ran again, clean,
   and are counted above in place of their first run. Three quarters of the rest ran with the old
   writer, which gives the same result on them.
+- *The full Tier IV table agrees with the pilot table* that the test used (2026-12-24,
+  `artifacts/experiments/tier4-2026-12-24/`): all 17 files a detector is trained from are identical,
+  and so is the table rebuilt from the evaluation set. Tier IV widens 685 features over Tier III:
+  683 body sums, 2 on the relocation table.
+- *The catalogue check of the code edits* (`cod`, `rel`, `dsp`; 2,000 files, 103,330 edits on the
+  complete files, 107,831 with the incomplete ones): no violation, all predictions exact. It was not
+  closed at first: 3 edits left the population. The check's own writer raised a section's virtual
+  size past a lowered SizeOfImage, which Windows does not load. It now stops at SizeOfImage. That
+  can change edits on 28 of the 2,000 files; on those the check ran again: pass, closed, exact.
+  Our attack never writes a virtual size. The sequence test ran with the old writer; the states it
+  took out of the population were not counted there.
 - *What it allows.* The Tier II and Tier IV detectors may claim incomplete files, on the same
-  evidence as Tier III, once the full Tier IV table is found to agree with the pilot table that the
-  test used.
+  evidence as Tier III.
 
 **Attacks one tier above the detector** (first round's detectors, 60 audit malware, 1,000
 candidates). Tier I detector: Tier II edits evade 1 of 58, Tier III edits all 58. Tier III detector:

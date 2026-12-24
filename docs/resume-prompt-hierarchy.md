@@ -28,7 +28,7 @@ One detector per tier, each named by the deepest tier whose constraints none of 
 | Tier I | additions | Derived-Additions | retrain on the new feature stores |
 | Tier II | + shifts | none | **new**, in the training plan (decision 46) |
 | Tier III | + header overwrites | Derived-Sums | retrain on the new feature stores |
-| Tier IV | + content and code edits | none at scale | **new**; needs its table redone first |
+| Tier IV | + content and code edits | none at scale | **new**; its table is done and checked |
 
 - **Verified 2026-12-24** (`/tmp` scratch, re-run any time): for each model, which of its used
   features break each tier's directions, weighted by training gain. Tier III detectors break at Tier
@@ -51,9 +51,9 @@ are drawn (`2-features/files/tr-rounds.parquet`) but not yet in the file store.
 
 ## Open tasks, in order
 
-1. **Redo Tier IV's direction table and catalogue check.** The code edits (`cod`, `rel`) are in the
-   signature now, but the tigris jobs of 2026-12-23 predate them, so their table has no faithful
-   Tier IV column. This is a tigris step once the store jobs end (`docs/resume-prompt-tigris.md`).
+1. **Tier IV's direction table and catalogue check: done** (2026-12-24). Equal to the pilot table;
+   `artifacts/experiments/tier4-2026-12-24/`. The jobs of 2026-12-23 predate the code edits, so use
+   this table, not theirs, when the new stores are put in place.
 2. **Train the Tier II and IV detectors** (`4-detectors/train`, `DETECTORS="shifts-only content"`)
    on the sums against the redone table, and retrain Tiers I and III
    on the new stores. Part of the Table 3 rerun (`docs/resume-prompt-experiments.md`).
@@ -75,8 +75,8 @@ are drawn (`2-features/files/tr-rounds.parquet`) but not yet in the file store.
 - **Writing** (`docs/resume-prompt-writing.md`): the Tier I-IV detector rename throughout, now that
   the mapping is settled (decision 44); the four-row Table 3; §5's code-edit text (no longer "future
   work"); §7's limitation is packing, set aside until this track is done (decision 44, user).
-- **tigris** (`docs/resume-prompt-tigris.md`): the Tier IV table and catalogue check, after the
-  store jobs.
+- **tigris** (`docs/resume-prompt-tigris.md`): reading the last two store jobs, then putting the
+  stores and the Tier IV table in place.
 - **Experiments** (`docs/resume-prompt-experiments.md`): the Table 3 rerun, around the four-detector
   design.
 

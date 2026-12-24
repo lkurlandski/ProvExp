@@ -39,8 +39,8 @@ files have code sites. `docs/evidence/code-attack-functional.md`.
 The core experiment was redesigned on 2026-12-24 (decisions 44, 46, 47): one detector per tier, a
 combined one (unconstrained + II + IV) in place of Either flags, each attacked at its own tier and
 above, 1% FPR only. First detection rates: 95.0, 94.8, 88.5, 85.3 for Tiers I-IV; combined 96.5.
-All built and smoke-tested. The full sequence test is clean, so Tiers II and IV may
-also claim incomplete files if the full Tier IV table agrees with the pilot's (running on tigris).
+All built and smoke-tested. The full sequence test is clean and the full Tier IV table
+equals the pilot's, so Tiers II and IV may also claim incomplete files.
 
 1. After the store jobs: put the new stores in place, then train the five detectors (approved,
    decision 49). `docs/resume-prompt-tigris.md`, `docs/resume-prompt-hierarchy.md`.
