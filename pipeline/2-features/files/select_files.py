@@ -17,6 +17,10 @@ With --donor_sets K, K disjoint sets of --donors_per_set goodware are also drawn
 written next to the list (`<stem>-donors-<k>.parquet`): on the training split, the attacks' donor files (set 0 for the
 learned defenses' training material, set 1 for the attacks on the evaluation set; R19's control swaps them).
 
+With --extra_malware N, `<stem>-rounds.parquet` holds the selected malware and the N drawn next in the same order: the
+training malware of adversarial retraining, whose rounds need more than the list has. The list itself is the same with or
+without it.
+
 Usage:
     python pipeline/2-features/files/select_files.py --num_samples 2000
     python pipeline/2-features/files/select_files.py --num_samples 2000 --complete_only --outfile <scale-up list>
@@ -96,7 +100,11 @@ def main() -> None:
     parser.add_argument("--donor_sets", type=int, default=0, help="Disjoint donor sets drawn from the selected goodware.")
     parser.add_argument("--donors_per_set", type=int, default=100)
     parser.add_argument("--complete_only", action="store_true", help="Only files below 4,000,000 bytes (not truncated).")
+    parser.add_argument("--extra_malware", type=int, default=0, help="Malware drawn after the selected ones, written "
+                        "with them to <stem>-rounds.parquet.")
     args = parser.parse_args()
+    if args.extra_malware < 0:
+        raise ValueError(f"extra_malware must not be negative, got {args.extra_malware}.")
 
     meta = size_bins(load_meta(args.features, args.split, args.partial))
     report: dict[str, object] = {"candidates": meta.height, "population": composition(meta)}
@@ -129,6 +137,13 @@ def main() -> None:
 
     args.outfile.parent.mkdir(parents=True, exist_ok=True)
     selected.write_parquet(args.outfile)
+    if args.extra_malware:
+        malware = groups[(1,)]
+        if malware.height < quota + args.extra_malware:
+            raise RuntimeError(f"{quota + args.extra_malware} malware requested, only {malware.height} candidates.")
+        rounds = malware.head(quota + args.extra_malware).sort("row")
+        rounds.write_parquet(args.outfile.with_name(f"{args.outfile.stem}-rounds.parquet"))
+        report["rounds_malware"] = rounds.height
     if args.donor_sets:
         good = selected.filter(pl.col("label") == 0).sample(fraction=1.0, shuffle=True, seed=args.seed)
         need = args.donor_sets * args.donors_per_set

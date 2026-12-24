@@ -20,11 +20,15 @@
 # training malware attacked once by the eight toolkit attacks (4-detectors/adversarial-training), and two disjoint
 # sets of 100 training goodware as donors: set 0 for that material, set 1 for every attack on the evaluation set (no
 # test file in the attacker's hands; R19's donor-overlap control attacks with set 0 instead).
-# Output: $OUT_ROOT/2-features/files/ts.parquet (name, label, truncated, ...), tr.parquet, tr-donors-{0,1}.parquet,
+# Adversarial retraining's 20 rounds of 1,000 (4-detectors/iterated) need 20,000 training malware: tr-rounds.parquet
+# holds the 10,000 of tr.parquet and the next 10,000 of the same draw. tr.parquet stays as it is, since the material and
+# the direction tables read it.
+# Output: $OUT_ROOT/2-features/files/ts.parquet (name, label, truncated, ...), tr.parquet, tr-rounds.parquet,
+# tr-donors-{0,1}.parquet,
 # and a .json per list (the counts at each stage). ~1 min (ts) and ~7 min (tr).
 # Knobs: FEATURES (a featurized store with ts/ and tr/meta.parquet; default the scale-up's), METADATA (the released
 # metadata of build_metadata.py, for the family cap), NUM_SAMPLES (default 2000, half per label), NUM_TRAINING
-# (default 20000, half per label), DONORS (per set, default 100), SEED.
+# (default 20000, half per label), DONORS (per set, default 100), EXTRA_MALWARE (default 10000), SEED.
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh
@@ -55,7 +59,8 @@ python pipeline/2-features/files/select_files.py \
   --complete_only \
   --donor_sets 2 \
   --donors_per_set "${DONORS:-100}" \
+  --extra_malware "${EXTRA_MALWARE:-10000}" \
   --seed "${SEED:-0}" \
   --outfile "$OUT/tr.parquet" \
   &> "$OUT/logs/files-tr.log"
-echo "Done. Lists: $OUT/tr.parquet, $OUT/tr-donors-{0,1}.parquet"
+echo "Done. Lists: $OUT/tr.parquet, $OUT/tr-rounds.parquet, $OUT/tr-donors-{0,1}.parquet"

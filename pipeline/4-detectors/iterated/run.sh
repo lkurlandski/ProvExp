@@ -17,7 +17,7 @@
 # training malware, to build a defense.
 #   round k (1..ROUNDS): the beam (QUERIES extraction-scored candidates, the operations OPERATIONS)
 #   against the previous round's detector (round 1: adversarial-training) on PER_ROUND training
-#   malware of 2-features/files/tr.parquet (round k takes the list's malware (k-1)*PER_ROUND to
+#   malware of 2-features/files/tr-rounds.parquet (round k takes the list's malware (k-1)*PER_ROUND to
 #   k*PER_ROUND by name order, so the rounds are disjoint), donors from donor set 0; each attacked
 #   file's best candidate saved as a feature row (--save_rows: every valid end file, evasive or
 #   not, as Tong et al. add every attack output); then NAME-k: the unconstrained detector's setup
@@ -38,7 +38,7 @@
 # The rounds' outputs are also material for ERDALT (4-detectors/learned) and PAD (4-detectors/pad),
 # which therefore train after this step.
 # Knobs: NAME (default retraining), ROUNDS (20), PER_ROUND (1000), REPEAT (6), QUERIES (5000),
-# OPERATIONS (above), FILES (the training malware, default 2-features/files/tr.parquet; it must hold
+# OPERATIONS (above), FILES (the training malware, default 2-features/files/tr-rounds.parquet; it must hold
 # ROUNDS x PER_ROUND malware, or the step stops before the first round), LIMIT (training rows per split; smoke tests).
 # Cost: session 85's two rounds (13 operations, against weaker detectors) took 42 and 61 CPU-h; a
 # round against a detector that holds can approach ~100 CPU-h (~370 s per file at the full
@@ -55,7 +55,7 @@ QUERIES="${QUERIES:-5000}"
 REPEAT="${REPEAT:-6}"
 OPERATIONS="${OPERATIONS:-app sec imp ext shf hgr slk dos hdr chk ren rdb rsg ent dbg crt gap fil img}"
 LISTS=$OUT_ROOT/2-features/files
-FILES="${FILES:-$LISTS/tr.parquet}"
+FILES="${FILES:-$LISTS/tr-rounds.parquet}"
 SUMS=$OUT_ROOT/2-features/sums
 DIR=$OUT_ROOT/3-directions/loose
 OUT=$OUT_ROOT/4-detectors

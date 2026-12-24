@@ -20,6 +20,7 @@
 # malware the defenses' material attacks, and all of them for the direction tables, 3-directions/derived; session 102:
 # the SimpleDB is fast to iterate, slow to read by name). TRAINING=malware keeps only the malware, TRAINING=none
 # none. Each shard is decompressed once.
+# Retraining's malware (tr-rounds.parquet, 20,000, half of them also in tr.parquet) joins them where that list exists.
 # Input: the lists of 2-features/files. Output: files.sqlite and files.json (counts, size, seconds).
 # Knobs: TRAINING (all, the default; malware; none), NUM_WORKERS (shard readers, ~1 GB of memory each; default 8 here).
 # Cost: one shard read per distinct shard (~1.4 s each, up to ~530 per split). Job 1011150 (12,200 files, training
@@ -40,6 +41,9 @@ case "${TRAINING:-all}" in
   none) ;;
   *) echo "TRAINING must be all, malware or none, got ${TRAINING}" >&2; exit 1 ;;
 esac
+if [[ "${TRAINING:-all}" != none && -f $FILES/tr-rounds.parquet ]]; then
+  LISTS+=(--list "$FILES/tr-rounds.parquet=tr:malware")
+fi
 
 echo "Building the file store. Log: $FILES/logs/file-store.log"
 python pipeline/2-features/file-store/build_store.py \
