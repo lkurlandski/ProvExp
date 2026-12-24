@@ -72,6 +72,7 @@ cost for PAD and density boosting is not in the table.
   Decide whether retraining learns from the same attack that it is tested with.
 - *Rounds: 20* (user, 2026-12-20). `2-features/files/tr.parquet` has 10,000 malware, and ten rounds
   of 1,000 use them all, so ten more rounds need 10,000 more, in the list and in the file store.
+  `4-detectors/iterated` stops at once when the list is too short.
 - *Either flags.* Derived-Sums now reads `sums-exports` (3,911 features), and the sweep's
   unconstrained detector `sums` (3,655), the first 3,655 of the same columns. The loader refuses
   rows wider than a LightGBM model. It must take the model's columns, or the unconstrained detector
@@ -134,9 +135,12 @@ points from complete to incomplete. These detectors were trained on the table fo
 the incomplete column shows what the rerun's table would cover, not what these models guarantee.
 
 **The gap this exposes.** The evidence for incomplete files is the sequence test
-(`1-audit/fill-sequences`). It has run with every Tier III operation and with additions alone, never
-with shifts alone or with the Tier IV edits. Until it does, the Tier II and Tier IV detectors may
-claim complete files only.
+(`1-audit/fill-sequences`). It had run with every Tier III operation and with additions alone, never
+with shifts alone or with the Tier IV edits. It now can (`KINDS`), and a pilot found nothing: 100
+incomplete files, 23,472 edited files, no net change against the Tier II or Tier IV column, while
+the control (one step against the one before) found 6,474. All five new edits occurred, `crt` on 8
+files only. The full sample (1,366 of the 1,431 files are still in the population) is ~30 CPU-hours.
+Until it has run, the Tier II and Tier IV detectors may claim complete files only.
 
 **Attacks one tier above the detector** (first round's detectors, 60 audit malware, 1,000
 candidates). Tier I detector: Tier II edits evade 1 of 58, Tier III edits all 58. Tier III detector:
@@ -146,14 +150,18 @@ unconstrained detector and of retraining, 82% of the Tier I detector's.
 
 **What was decided** (decision 47), and what each part still needs:
 1. *Guaranteed next to attacked, per tier.* Both groups of files, counted apart.
-2. *The combined detector* (unconstrained + II + IV) replaces Either flags. To build: `either` takes
-   two members today.
+2. *The combined detector* (unconstrained + II + IV) replaces Either flags. Built:
+   `4-detectors/either` with `NAME=combined`; in the registry `combined`, `shifts-only` (Tier II)
+   and `content` (Tier IV). Smoke test with Tier IV edits, 12 files, 100 candidates: the 9 files
+   that the Tier IV member flags at its share all held, the 3 that it does not were all evaded.
 3. *The rivals.* One detector per defense, not one per tier. Those that learn from edits all learn
    from the same material: the toolkit's outputs and our attack's Tier IV outputs, on training
    malware.
+   - Built and smoke-tested: the steps' defaults follow the points below.
    - Adversarial retraining: its rounds use the Tier IV operations. `cod` is left out: it needs
      10,000 or more training files disassembled, and code edits evaded nothing in the pilot.
-   - ERDALT learns from the toolkit's outputs only; it also gets the rounds' outputs.
+   - ERDALT learned from the toolkit's outputs only; it also gets the rounds' outputs. Its
+     leave-one-out folds do not, since they test an attack that was held out.
    - PAD's inner attack may lower the features that observed edits lowered, the rounds' included, so
      it follows once it is trained after them.
    - Smoothing and density boosting use no knowledge of edits. They stay as they are.

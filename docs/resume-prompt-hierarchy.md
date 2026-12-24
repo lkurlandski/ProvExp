@@ -17,7 +17,7 @@ deepens -- the cost of a stronger guarantee.
 
 The session of 2026-12-24 found the detector set had drifted out of step with the tiers and
 **redesigned the core experiment** (decision 44). This is the work in progress: it is not a polish,
-and it gates the Table 3 rerun. Read decisions 40-45 and `docs/evaluation-plan.md` (A3) first.
+and it gates the Table 3 rerun. Read decisions 40-47 and `docs/evaluation-plan.md` (A3) first.
 
 ## The redesign (decision 44)
 
@@ -43,23 +43,32 @@ One detector per tier, each named by the deepest tier whose constraints none of 
 
 `docs/evaluation-plan.md`, "The evaluation reviewed as a whole": the first detection rates per tier,
 and what decision 47 settled about Table 3. Where the redesign above differs, decision 47 holds.
-Built: the single attack for every file. To build, none of it waiting for tigris:
-- **The sequence test for Tiers II and IV** on incomplete files (`1-audit/fill-sequences`): shifts
-  alone, and with `dbg`, `crt`, `gap`, `cod` and `rel`. Without it those two detectors may claim
-  complete files only. The old runs took about an hour on tigris.
-- **The combined detector:** `either` for three members, and the attack on it.
-- **Retraining on the Tier IV operations,** and its outputs given to ERDALT.
+Built: the single attack for every file; the combined detector (`4-detectors/either`,
+`NAME=combined`); retraining on the Tier IV operations but `cod`, its rounds also given to ERDALT.
+Left, and not waiting for tigris:
+- **The full sequence test for Tiers II and IV** on incomplete files. The pilot (100 files) found no
+  violation; the full sample is ~30 CPU-hours, and the user has to approve it. Without it those two
+  detectors may claim complete files only. The command, whose sample and table are local:
+
+      IMAGE=1 NUM_WORKERS=16 KINDS="shifts content content_pairs" \
+        SAMPLE=artifacts/experiments/tier-sequences-2026-12-24 \
+        DIRECTIONS=artifacts/experiments/code-edits-2026-12-23/derive/directions_sums.csv \
+        CHECK_OUT=artifacts/experiments/tier-sequences-2026-12-24/full \
+        bash pipeline/1-audit/fill-sequences/run.sh
+
+- **10,000 more training malware** for retraining's 20 rounds, in the list and the file store.
 
 ## Open tasks, in order
 
 1. **Redo Tier IV's direction table and catalogue check.** The code edits (`cod`, `rel`) are in the
    signature now, but the tigris jobs of 2026-12-23 predate them, so their table has no faithful
    Tier IV column. This is a tigris step once the store jobs end (`docs/resume-prompt-tigris.md`).
-2. **Train the Tier IV detector** on the sums against the redone table, and retrain Tiers I and III
+2. **Train the Tier II and IV detectors** (`4-detectors/train`, `DETECTORS="shifts-only content"`)
+   on the sums against the redone table, and retrain Tiers I and III
    on the new stores. Part of the Table 3 rerun (`docs/resume-prompt-experiments.md`).
-3. **The soundness flag: done** (2026-12-24; `docs/evaluation-plan.md`, change 5.1). When the Tier
-   IV detector is trained, add it to `registry.GUARANTEES` with `M_unused`, and run the attacks on
-   the new detectors with `POPULATION=fill-image`.
+3. **The soundness flag: done** (2026-12-24; `docs/evaluation-plan.md`, change 5.1). The
+   Tier II and IV detectors are in `registry.GUARANTEES`. Run the attacks on the new detectors with
+   `POPULATION=fill-image`.
 4. **The code-transformation attack at scale.** The functional edit is built and exported for the
    evaluation set; `rel` is left unbuilt and documented as a scope limit (decision 45a). The
    coverage figure (a per-file capability, not universal) is reported honestly (decision 45c). The

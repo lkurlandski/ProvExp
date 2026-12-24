@@ -21,8 +21,6 @@ no certified file was evaded. A review later found one that can be, and the pars
 closes that; the detectors predate the fix. The search for parser bugs met its stopping rule
 (decision 38).
 
-**Theory.** Size bounds: `docs/evidence/theory-analysis.md`, part H; not in the manuscript.
-
 ## Running
 
 Seven jobs on tigris, submitted 2026-12-23, write new feature stores, the direction table, the
@@ -30,36 +28,30 @@ population list and the catalogue check to `artifacts/stores-2026-12-23`: 147108
 **Until they end, change no code in tigris's checkout.** Reading them:
 `docs/resume-prompt-tigris.md`.
 
-**The hierarchy, code edits, and our attack (decisions 40-42, 2026-12-23).** The levels are Tier
-I-IV (additions, shifts, header overwrites, content overwrites and code edits), nested and separate.
-Code edits join Tier IV (decision 41): rewriting code moves body sums; displacement also frees the
-relocation table. Our own attack is Table 3's main benchmark, the
-published ones an appendix check (scripted, `6-results/published_split.py`). The attack is finished
-(units A-D): the content overwrites (`dbg`, `crt`, `gap`) are in its menu, and it is now a package
-(`attacks/adaptive/`). The **functional code attack**
-(Tier IV `cod`, decision 42b) is built: register swaps (IPR) on real Ghidra instruction boundaries,
-equivalent by construction (static check, the user's choice). The batch export is done: 976 of
-1,000 disassembled, 714 with code sites, in `artifacts/scaleup/setup/disasm/`. `disassemble.py`
-reads the scale-up's file store; `adaptive/run.sh` plumbs `DISASM_DIR`.
-`docs/evidence/code-attack-functional.md`; `disasm.py`.
+**The tiers and our attack (decisions 40-42).** Tiers I-IV: additions, shifts, header overwrites,
+content overwrites with code edits; nested. Our own attack (`attacks/adaptive/`) is Table 3's main
+benchmark and finished; the published ones are an appendix check. Its code edit (`cod`, register
+swaps) needs the Ghidra export in `artifacts/scaleup/setup/disasm/` (`DISASM_DIR`): 714 of 1,000
+files have code sites. `docs/evidence/code-attack-functional.md`.
 
 ## Next
 
-The 2026-12-24 review redesigned the core experiment (decision 44): the detector set had drifted out
-of step with the Tier I-IV levels (two Tier III detectors, none for Tier IV). The new design is one
-detector per tier (Tier I, III, IV; II optional), each attacked at every tier -- Table 3 becomes
-four detector rows plus rivals. This is not a polish; it gates the rerun, and the procedure still
-needs real work. Continue on the workstation (mkwics), not tigris (frozen).
+The core experiment was redesigned on 2026-12-24 (decisions 44, 46, 47): one detector per tier, a
+combined one (unconstrained + II + IV) in place of Either flags, each attacked at its own tier and
+above, 1% FPR only. First detection rates: 95.0, 94.8, 88.5, 85.3 for Tiers I-IV; combined 96.5.
+All built and smoke-tested. Whether Tiers II and IV may also claim incomplete
+files waits for the full sequence test (pilot clean).
 
-1. The hierarchy/detector redesign: `docs/resume-prompt-hierarchy.md` (decisions 44, 45).
+1. The detector redesign: `docs/resume-prompt-hierarchy.md`.
 2. On tigris, after the store jobs end: the Tier IV direction table and catalogue check (the jobs of
    2026-12-23 predate the code edits), then the appendix reruns. `docs/resume-prompt-tigris.md`.
-3. The Table 3 rerun, around the four-detector design: `docs/resume-prompt-experiments.md`.
+3. The Table 3 rerun, around the new design: `docs/resume-prompt-experiments.md`.
 
 ## Waiting on the user
 
+- The full sequence test for Tiers II and IV: ~30 CPU-hours, about two hours on 16 cores.
 - Whether the new stores replace the old, once they are read.
-- What theory enters the manuscript (`docs/resume-prompt-theory.md`).
+- What theory enters the manuscript (`docs/resume-prompt-theory.md`; size bounds are ready).
 - A full read of the manuscript, when the user chooses. Do not send it in snippets.
 
 ## Open elsewhere
