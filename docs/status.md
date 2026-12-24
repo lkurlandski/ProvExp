@@ -35,8 +35,8 @@ I-IV (additions, shifts, header overwrites, content overwrites and code edits), 
 Code edits join Tier IV (decision 41): rewriting code moves body sums; displacement also frees the
 relocation table. Our own attack is Table 3's main benchmark, the
 published ones an appendix check (scripted, `6-results/published_split.py`). The attack is finished
-(units A-D): the content overwrites (`dbg`, `crt`, `gap`) are in its menu, and it is reorganized
-into a package (`attacks/adaptive/`), verified by a search diff. The **functional code attack**
+(units A-D): the content overwrites (`dbg`, `crt`, `gap`) are in its menu, and it is now a package
+(`attacks/adaptive/`). The **functional code attack**
 (Tier IV `cod`, decision 42b) is built: register swaps (IPR) on real Ghidra instruction boundaries,
 equivalent by construction (static check, the user's choice). The batch export is done: 976 of
 1,000 disassembled, 714 with code sites, in `artifacts/scaleup/setup/disasm/`. `disassemble.py`
@@ -45,8 +45,9 @@ reads the scale-up's file store; `adaptive/run.sh` plumbs `DISASM_DIR`.
 
 ## Next
 
-1. The functional attack's `M_unused --disasm_dir` protocol run on tigris: prepared, not submitted
-   (a cluster batch; waits for the user and the store jobs). `docs/resume-prompt-hierarchy.md`.
+1. A holistic review of the hierarchy track: triage its loose ends (detector labels, the Tier IV
+   guarantee under `cod`, the prepared `M_unused` run, `rel`, coverage) and fix them.
+   `docs/resume-prompt-hierarchy.md`.
 2. On tigris, after the jobs end: the appendix reruns and the code-edit direction table/catalogue.
 3. The Table 3 rerun: `docs/resume-prompt-experiments.md`.
 
