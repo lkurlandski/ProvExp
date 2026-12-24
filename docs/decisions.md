@@ -820,6 +820,10 @@ are in git (`docs/README.md`).
     per-file capability:* it applies only where an eligible site exists, which the paper reports
     rather than claiming universal coverage.
 
+46. **A Tier II detector joins the training plan (user, 2026-12-24).** Built for additions and
+    shifts, on the sums, trained with the others in the rerun. This fills the gap that decision
+    44(a) left open, so every tier has a detector.
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as

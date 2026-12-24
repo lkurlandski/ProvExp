@@ -26,7 +26,7 @@ One detector per tier, each named by the deepest tier whose constraints none of 
 | Detector | Built for | Was | State |
 |---|---|---|---|
 | Tier I | additions | Derived-Additions | retrain on the new feature stores |
-| Tier II | + shifts | none | optional (`docs/evaluation-plan.md`, 2.3) |
+| Tier II | + shifts | none | **new**, in the training plan (decision 46) |
 | Tier III | + header overwrites | Derived-Sums | retrain on the new feature stores |
 | Tier IV | + content and code edits | none at scale | **new**; needs its table redone first |
 
@@ -38,6 +38,11 @@ One detector per tier, each named by the deepest tier whose constraints none of 
   belongs in the price discussion or an appendix, not the main table.
 - **Table 3 becomes** four detector rows (Tiers I, III, IV) plus the rival defenses, each attacked
   at all four tiers (decision 44c). Below/at the tier: guarantee holds. Above: measured failure.
+
+## The review of the evaluation (2026-12-24)
+
+`docs/evaluation-plan.md`, "The evaluation reviewed as a whole": findings and seven proposals, not
+decided. Go through them with the user before building anything for the rerun.
 
 ## Open tasks, in order
 

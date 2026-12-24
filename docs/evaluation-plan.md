@@ -92,6 +92,56 @@ cost for PAD and density boosting is not in the table.
 - *83% of Derived-Sums' training gain is on 201 features that no modeled edit moves,* 38% on the DLL
   flag alone (first round's detector). The guarantee assumes that nobody edits them.
 
+## The evaluation reviewed as a whole (2026-12-24; proposals not decided)
+
+**One detector per tier, first measurement.** Full training split, first round's settings, one seed,
+old direction table (`loose`; Tier IV adds the 685 features that the pilot table and decision 41
+free). Exploratory, not for the paper. Test malware detected (%), thresholds from validation:
+
+| Built for | 1% FPR | 0.1% FPR | Test FPR at each |
+|---|---|---|---|
+| nothing (unconstrained) | 97.4 | 91.5 | 1.005 / 0.134 |
+| Tier I | 95.0 | 85.9 | 0.934 / 0.117 |
+| Tier II | 94.8 | 84.8 | 0.979 / 0.115 |
+| Tier III | 88.5 | 70.0 | 0.926 / 0.091 |
+| Tier IV | 85.3 | 67.2 | 0.922 / 0.098 |
+
+**Detectors combined** ("flags if any does", equal shares of one false-positive budget). Share of the
+test malware that the members built for at least that tier flag, at 1% FPR:
+
+| Members | No attack | Tiers I-II | Tier III | Tier IV |
+|---|---|---|---|---|
+| unconstrained + III (today's Either) | 96.6 | 84.4 | 84.4 | 0 |
+| unconstrained + II + IV | 96.5 | 92.6 | 78.7 | 78.7 |
+| II + IV | 93.6 | 93.6 | 80.8 | 80.8 |
+| II + III + IV | 93.3 | 93.3 | 85.2 | 79.8 |
+
+These are detection floors; the guarantee itself also needs the file to be in the population.
+
+**Attacks one tier above the detector** (first round's detectors, 60 audit malware, 1,000
+candidates). Tier I detector: Tier II edits evade 1 of 58, Tier III edits all 58. Tier III detector:
+Tier IV edits evade 3 of 48. So a detector is not simply lost above its tier: what breaks it is the
+header overwrites. In the stored Tier III runs the entry write is in 96% of the evasions of the
+unconstrained detector and of retraining, 82% of the Tier I detector's.
+
+**Proposals:**
+1. Table 3 reports, per tier, the guaranteed detection next to the detection after attack.
+2. The combined detector (unconstrained + II + IV) replaces Either flags.
+3. Retraining's rounds use every Tier IV operation that the attack has.
+4. One row where only the source of the constraints differs: trial widened with the toolkit's
+   outputs. In the stored runs the adaptive attack leaves it 316 of 846. (Decision 17 has it in an
+   appendix.)
+5. One attack for every file: the edits of incomplete files (`fil`) and the raised image size
+   (`img`) join the normal menu. The paper lists `img` as an operation, but `M_full` leaves it out.
+   The separate incomplete run and the escape runs then go.
+6. Our detectors are attacked only at their own tier and above; at a lower tier the result follows.
+   That saves six runs of 75 to 90 CPU-hours.
+7. The table gives each detector's false-positive rate on the test set. At 0.1% the unconstrained
+   detector's is 0.134% against 0.091% for Tier III, so part of the price there is the threshold: 19.4
+   points at equal test rates, against 21.5.
+
+Scripts, models and the two attacks: `artifacts/experiments/tiers-2026-12-24/`.
+
 ## Changes to consider for the rerun
 
 Merged on 2026-12-23 from the "next round" list of `docs/scaleup-protocol.md` and the open entries
@@ -197,8 +247,8 @@ the malware's.
 table lacks the entry write and header growth, while §5.2 says "each of the fourteen operations".
 Extend it and check whether its errors (Table 3) change.
 
-**2.3 A monotone-sums detector for the *shifts* threat model.** *Candidate, deferred (user, session
-108).* The derivation already computes the *shifts* table and the adaptive search accepts
+**2.3 A monotone-sums detector for the *shifts* threat model.** *In the training plan (decision 46;
+earlier deferred, session 108).* The derivation already computes the *shifts* table and the adaptive search accepts
 `--threat_model M_shift`; no detector is trained or attacked. It would give §5.4's
 width-of-the-threat-model paragraph a middle point between additions and full, and it is the threat
 model GAMMA's attacks need. Used in the paper only if implemented and run
