@@ -12,84 +12,95 @@ session 105). Lessons for planning a run are at the end.
 | A2, A1 | results: training settings, seeds, where the cost lies |
 | The first round | the plan of 2026-12-11, run and written up as section 6 |
 
-## A3: the Table 3 rerun (draft, 2026-12-20; not approved)
+## A3: the Table 3 rerun (plan of 2026-12-24; only the five detectors are approved)
 
-**Not reviewed.** The user wants every item here assessed before anything goes to tigris. The steps
-and costs were put together from the scripts' headers, not checked against the code or a dry run.
+**The question.** What does each guarantee cost in detection, and what does it buy, next to defenses
+that promise less? Table 3 has eleven detectors and one attack, ours, at four depths.
 
-On tigris, under a new output root with links to today's features and file lists, so that the old
-results stay. Costs are today's runs', or their scripts' estimates; the total is a rough sum.
+| Rows | Attacked at |
+|---|---|
+| Unconstrained; adversarial retraining (20 rounds); smoothing; PAD; density boosting; ERDALT | Tiers I-IV |
+| Tier I, Tier II, Tier III, Tier IV | their own tier and every deeper one |
+| Combined (unconstrained + II + IV) | Tiers I-IV |
 
-| Step | Needs | Cost |
-|---|---|---|
-| 1. LightGBM detectors, trained again | the new stores | 8-19 CPU-h each |
-| 2. Either flags, smoothing | 1 | 52 CPU-h |
-| 3. Toolkit attacks on 10,000 training malware | 1 | 700-900 CPU-h |
-| 4. Adversarial training, ERDALT | 3 | 25 min; 6.7 h on one GPU |
-| 5. Adversarial retraining | 4 | 625 CPU-h and 20 h for ten rounds, about twice that for 20 |
-| 6. Every attack on the nine detectors | 2, 4, 5 | about 350-400 CPU-h each |
+Columns: false-positive rate on the test set, malware detected, and for each tier the malware still
+detected after the attack, next to the number guaranteed (complete and incomplete files apart). All
+at 1% FPR, on the evaluation set's 1,000 malware, 5,000 candidates per file. A file evaded at one
+tier counts as evaded at every deeper one, since the deeper attacker may make the same edits.
 
-About 5,000-6,000 CPU-hours in all. *Corrected on 2026-12-23:* the draft reused the seed jobs'
-models, and attacked PAD and density boosting again without retraining them. All of them were
-trained on the old stores, whose body sums changed (decision 31), so they must be trained again; the
-cost for PAD and density boosting is not in the table.
+**What I expect.** No covered file of a Tier N detector is evaded at Tier N. Retraining keeps more
+than the first round's 397 of 954 at Tier III, and less at Tier IV. The combined detector keeps at
+least what its guaranteed members flag. **Against us:** retraining keeps more malware than the
+combined detector at Tiers III and IV. The guarantee would then buy certainty, not detection, and
+the paper would have to say so.
 
-**To settle or build first:**
-- *The threat models and the attack* (decision 40, 2026-12-23; blocks everything below):
-  `docs/resume-prompt-hierarchy.md`. Levels settled (additions, shifts, header, content, nested and
-  separate); code edits join the content level, with the relocation table freed (decision 41;
-  `docs/evidence/code-edits-feasibility.md`); our attack becomes the main benchmark, the published
-  ones an appendix. The reviews and the parser-bug search are finished (decision 38). Open:
-  - the new stores, direction table and catalogue check, from the jobs of 2026-12-23
-    (`docs/resume-prompt-tigris.md`);
-  - the direction table and catalogue check again, with the code edits (the jobs of 2026-12-23
-    predate them);
-  - the attack's bulk-import gap (231 additions files behind GAMMA's imports);
-  - the level and detector names (the content level's especially; "unused data" is poor);
-  - the detector for the content threat model at full scale (8 to 19 CPU-hours) and its column in
-    Table 3; whether a shifts detector joins (optional run 2.3);
-  - the Table 3 columns, now built from our attack's threat models rather than from named attacks;
-    where MAB-Malware and the published attacks sit (the appendix) and whether a Beyond column
-    survives;
-  - whether a functional code-edit attack (Ghidra) runs in the body, or code edits are shown only as
-    a level the detector resists;
-  - the manuscript's side of it: `docs/resume-prompt-writing.md`.
-- *MAB-Malware's edits: documented* (`docs/evidence/mab-actions.md`). Append, rename and checksum
-  equal our operations. Debug and certificate removal also zero the data, the slack action can write
-  past the slack, and the added section starts unaligned. Debug removal alone evades the new
-  Derived-Sums on one audit file that it covers, so expect its Beyond cell to fall below its full
-  one, and 6.3's "never below its threshold" to change.
-- *The Beyond column.* It holds MAB-Malware, and the full attacks repeated after raising the image
-  size. Raising it is now an operation (decision 20), so the second part tests nothing outside the
-  guarantee. Nor would our other single-field writes: on 147 audit malware in the fill-image
-  population, none of the six in `escapes.py` took a file out of it. Keeping only MAB-Malware was
-  proposed and not accepted.
-- *The edits of incomplete files: checked* (same document). `fil` is an append or an added section,
-  byte for byte, with a valid table as content; `img` is the operation "raise the image size". How
-  the paper says it is still to be settled.
-- *Operation counts.* Section 5's table (`tab:instances:catalogue`) lists fifteen operations, 6.1
-  says fourteen, and adversarial retraining's `OPERATIONS` has fourteen, without `img` or `fil`.
-  Decide whether retraining learns from the same attack that it is tested with.
-- *Rounds: 20* (user, 2026-12-20). `2-features/files/tr.parquet` has 10,000 malware, and ten rounds
-  of 1,000 use them all, so ten more rounds need 10,000 more, in the list and in the file store.
-  `4-detectors/iterated` stops at once when the list is too short.
-- *Either flags.* Derived-Sums now reads `sums-exports` (3,911 features), and the sweep's
-  unconstrained detector `sums` (3,655), the first 3,655 of the same columns. The loader refuses
-  rows wider than a LightGBM model. It must take the model's columns, or the unconstrained detector
-  must be retrained on `sums-exports`. `registry.py` gives every detector of a set one store.
+**Costs.** Measured in the first round unless marked. A search records its own time, so the attack
+figures are CPU time; a job also holds idle cores while its longest search ends (a third more).
+
+| Step | After | CPU-hours | Time |
+|---|---|---|---|
+| 1. Five LightGBM detectors, combined (**approved**) | new stores | 40-95 | 20-30 min each |
+| 2. Toolkit attacks on 10,000 training malware | 1 | 860 | 2.5 h on ten jobs |
+| 3. Adversarial training (one model) | 2 | 8-19 | 30 min |
+| 4. Retraining, 20 rounds | 3 | 1,560-1,980 | 50-60 h, one job |
+| 5. ERDALT, PAD, density boosting | 4 (density: 1) | GPU: 7 h, 2.5 h, 0.5 h | in parallel |
+| 6. Smoothing | 1 | 54 | 70 min |
+| 7. Our attack, 38 runs | 1, 4-6 | 1,800-2,600 | about a day |
+| 8. Published attacks, for the appendix | 1, 4 | 470 | 3 h |
+| **Total** | | **4,800-6,100** | **4-5 days, queue aside** |
+
+- *Step 4* is ten measured rounds (600 CPU-hours; the last ones 73 to 82 each), ten more at 80 to
+  100, and 20 trainings at 8 to 19. The last two figures are estimates. Its job must ask for more
+  than today's two days, or be submitted again (it resumes).
+- *Step 7.* A search that never succeeds uses its full budget: 330 to 400 s per file, so 75 to 90
+  CPU-hours for a detector that holds, and 5 to 20 for one that breaks. The old draft's "350-400 per
+  detector" was wrong. Our four detectors, ten runs: 550-830. Combined, four runs: 340-480. The six
+  others, 24 runs: 920-1,310. Tier II has never been run at scale against them, and Tier IV costs
+  more per candidate in the pilot (104 ms against 74), so those are ranges.
+- *Step 8* runs the toolkit (61 per detector) and MAB-Malware (6) on seven detectors: unconstrained,
+  retraining, Tiers I-IV and combined. Its purpose is to show that our attack is at least as strong
+  as the published ones (decision 40d), which the other rivals add nothing to.
+
+**Two approvals, not one.** Steps 2 to 6 train the rivals (2,500-2,900 CPU-hours); 7 and 8 attack
+(2,300-3,100). Reading the trained detectors first costs nothing and catches a bad model before the
+attacks are paid for.
+
+**Decided while planning, unless the user objects:**
+- *The rivals get our training.* The settled settings (10,000 trees; decision 29) reached only the
+  sweep and seed scripts. `train`, `learned` and `iterated` still used 500 trees and the old store
+  and table, so the approved training would have repeated the first round's models. All now read
+  `4-detectors/gbdt.sh`, `SUMS_STORE` and `TABLE`. For retraining this adds 160 to 380 CPU-hours;
+  without it, part of the difference between the rows would be training length.
+- *The training material is attacked again,* not featurized again from the stored files. Reuse would
+  save about 850 CPU-hours, but those attacks aimed at the old unconstrained detector and include
+  the faulty format exploit (`docs/upstream-issues.md` §16).
+- *Not in this rerun:* the escape runs, the separate attack on incomplete files, `fill` runs and the
+  0.1% columns (decision 47); the doubled budget (280 CPU-hours), PV, trial and the leave-one-out
+  folds, which are appendix material and depend on nothing here but step 2.
+
+**To build first** (no approval needed):
+- one submission script for the steps above, with a new output root that links to the new stores;
+- `6-results`: it reads Tier I and Tier III runs only, and has no guaranteed-next-to-attacked table;
+- on tigris: the file store with `tr-rounds.parquet`, and the code-edit exports
+  (`artifacts/scaleup/setup/disasm`, 229 MB, on the workstation only), without which Tier IV offers
+  no code edit and says nothing about it;
+- PAD and density boosting have no job header: they ran on the workstation, and need the rounds'
+  rows copied there or a header.
+
+**Blocks everything:** the new stores and population list (decision 48) and the full Tier IV table.
 
 **Known before the rerun:**
+- *MAB-Malware's edits: documented* (`docs/evidence/mab-actions.md`). Debug and certificate removal
+  zero the data too, the slack action can write past the slack, and the added section starts
+  unaligned. Debug removal alone evades the new Tier III detector on one audit file that it covers:
+  that edit belongs to Tier IV.
 - *Retraining was stopped while still improving.* Evaded training malware per round: 962, 903, 718,
-  590, 530, 469, 443, 379, 329, 309. Hence the 20 rounds.
-- *The budget stays at 5,000 candidates (user, 2026-12-14).* At 10,000 the adaptive attack evades 24
-  more of retraining's files (581 against 557), above the plan's threshold of 10, but no core
-  finding can change. A rerun at a larger budget may come with the new attacks.
+  590, 530, 469, 443, 379, 329, 309. Hence the 20 rounds (user, 2026-12-20).
+- *The budget stays at 5,000 candidates (user, 2026-12-14).* At 10,000 the attack evades 24 more of
+  retraining's files (581 against 557), but no core finding can change.
 - *What a change reruns.* A new row that does not depend on our detectors can be added at any time.
-  Either flags contains Derived-Sums, so it follows any change to it. A new attack must run on every
-  row, and on a detector that holds it costs the full budget on every file.
-- *Either at 0.1% FPR.* The tables tighten Either's 1% threshold (90.5%), while Either built at 0.1%
-  gives each half an equal share (89.9%, the figure section 6 uses). This matters only if the 0.1%
-  counts are reported.
+  Combined contains Tiers II and IV, so it follows any change to them. A new attack must run on every
+  row.
 - *83% of Derived-Sums' training gain is on 201 features that no modeled edit moves,* 38% on the DLL
   flag alone (first round's detector). The guarantee assumes that nobody edits them.
 

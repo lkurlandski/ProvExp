@@ -42,13 +42,15 @@ above, 1% FPR only. First detection rates: 95.0, 94.8, 88.5, 85.3 for Tiers I-IV
 All built and smoke-tested. The full sequence test is clean, so Tiers II and IV may
 also claim incomplete files if the full Tier IV table agrees with the pilot's (running on tigris).
 
-1. The detector redesign: `docs/resume-prompt-hierarchy.md`.
-2. On tigris, after the store jobs end: the Tier IV direction table and catalogue check (the jobs of
-   2026-12-23 predate the code edits), then the appendix reruns. `docs/resume-prompt-tigris.md`.
-3. The Table 3 rerun, around the new design: `docs/resume-prompt-experiments.md`.
+1. After the store jobs: put the new stores in place, then train the five detectors (approved,
+   decision 49). `docs/resume-prompt-tigris.md`, `docs/resume-prompt-hierarchy.md`.
+2. Before the rerun: its submission script, `6-results` per tier (`docs/evaluation-plan.md`, A3).
+3. The Table 3 rerun itself: `docs/resume-prompt-experiments.md`.
 
 ## Waiting on the user
 
+- The rerun's plan, rewritten with measured costs: 4,800-6,100 CPU-hours, in two approvals
+  (training the rivals; the attacks). `docs/evaluation-plan.md`, A3.
 - What theory enters the manuscript (`docs/resume-prompt-theory.md`; size bounds are ready).
 - A full read of the manuscript, when the user chooses. Do not send it in snippets.
 

@@ -1,24 +1,19 @@
 # Resume: experiments (the Table 3 rerun)
 
-**Goal.** Finish planning the Table 3 rerun with the user, then run it once (decisions 26 and 29).
-The draft, its costs and what to settle: `docs/evaluation-plan.md`, A3 and "Changes to consider for
-the rerun".
+**Goal.** Run the Table 3 rerun once (decisions 26 and 29). The plan, with measured costs and what
+to build first: `docs/evaluation-plan.md`, A3 (rewritten 2026-12-24).
 
-**Waits for:**
-1. the new stores and direction table, read and accepted (`docs/resume-prompt-tigris.md`);
-2. the threat models (`docs/resume-prompt-hierarchy.md`).
+**Waits for:** the new stores and population list (`docs/resume-prompt-tigris.md`), and the full
+Tier IV table (`docs/resume-prompt-hierarchy.md`).
 
 ## Then, in order
 
-1. Apply the hierarchy to A3: which detectors are trained, on which table; which operations the
-   adaptive attack and adversarial retraining use; which columns the table has.
-2. Go through "Changes to consider for the rerun" with the user, one question at a time.
-3. Check the steps and costs against the code and the past runs' outputs. The total of 5,000-6,000
-   CPU-hours is a rough sum. Step 3's 700-900 is a pilot estimate. `tr.parquet` holds 10,000 malware
-   (and 10,000 benign), so 20 rounds of retraining need 10,000 more.
-4. Decide which of the 48 seed and breakdown models to train again on the new stores. They were
+1. Train the five detectors (approved, decision 49), with the settings of `4-detectors/gbdt.sh`.
+2. Build what A3 lists: the submission script, `6-results` per tier, the inputs tigris lacks.
+3. Get the user's approval for training the rivals, then, once those are read, for the attacks.
+4. Go through "Changes to consider for the rerun" for what is still open.
+5. Decide which of the 48 seed and breakdown models to train again on the new stores. They were
    trained before decisions 31 to 38 changed the body sums and the parse of some files.
-5. Get the user's approval, smoke-test every step, then submit on tigris.
 
 Explain each item from the start: what it is, why it matters, an example. Test a claim before
 recommending anything that rests on it.
