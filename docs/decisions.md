@@ -772,6 +772,14 @@ are in git (`docs/README.md`).
     length register swaps) on a Ghidra boundary export (decision 40(f); Ghidra 12.2 needs JDK 25),
     its own unit.
 
+43. **Rename the monotone detectors to Tier-N detectors (user, 2026-12-24).** The detectors now
+    named Derived-Sums, Derived-Features and Derived-Additions are to be renamed to align with the
+    Tier I–IV attack levels of decision 42(a), so a detector's name states the level it provably
+    resists. The rename is manuscript-wide (every table, caption and definition) and a writing-track
+    task, not done piecemeal; it is gated on first pinning down the detector-to-Tier mapping (which
+    Tier each detector resists). Packing is set aside for now (user, 2026-12-23): a stated
+    limitation, not a task.
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as

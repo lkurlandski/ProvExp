@@ -104,9 +104,25 @@ catalogue check with code edits is the formal confirmation). Outputs parse; only
 change; the length is kept. Tests: `tests/test_disasm.py` (hermetic swap tests, and a
 Ghidra-guarded round trip skipped without `GHIDRA_HOME`).
 
-**Next:** the batch export over the whole attacked set, then the protocol run with `--disasm_dir`
-(a longer job; the smoke above covers correctness). The equivalence check is static, as chosen; a
-dynamic trace stays the fallback and would be needed for `rel`/displacement.
+### Batch export done (2026-12-24)
+
+`pipeline/setup/disassemble.py` exported the whole attacked set (the 1,000 evaluation-set malware)
+into `artifacts/scaleup/setup/disasm/` on 16 workers in ~32 min. It reads the bytes from the
+scale-up's file store (not a SimpleDB), so an export matches the bytes the attack disassembles. 976
+of 1,000 were disassembled; 25 Ghidra could not load (malformed PEs), and 42 more decoded to no
+instructions (likely packed) -- all of these get no `cod` candidate, as designed.
+
+Running all 977 exports through `swap_edits` uncovered a crash the single-file smoke had missed: an
+executable block Ghidra decoded can map past the file's end (a section's virtual tail, or a block
+the file does not back), and the read ran off the buffer. Fixed (`1425169`) by skipping any site
+whose bytes are not fully file-backed -- never a legal file edit anyway. After the fix: 0 crashes,
+every edit in-bounds and length-preserving; **714 of the 1,000 files carry swap-eligible code
+sites**, 2.8M in all at `p = 1`.
+
+**Next:** the `M_unused --disasm_dir` protocol run on tigris (prepared, not submitted;
+`docs/resume-prompt-hierarchy.md`), whose scaled catalogue check with code edits is the formal
+confirmation of the bound. The equivalence check is static, as chosen; a dynamic trace stays the
+fallback and would be needed for `rel`/displacement.
 
 ## Decision (user, 2026-12-23)
 

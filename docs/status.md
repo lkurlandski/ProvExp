@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-23. At most 500 words. The tracks and their order are in `PLAN.md`.
+Updated 2026-12-24. At most 500 words. The tracks and their order are in `PLAN.md`.
 
 ## Where things stand
 
@@ -32,20 +32,21 @@ population list and the catalogue check to `artifacts/stores-2026-12-23`: 147108
 
 **The hierarchy, code edits, and our attack (decisions 40-42, 2026-12-23).** The levels are Tier
 I-IV (additions, shifts, header overwrites, content overwrites and code edits), nested and separate.
-Code edits join Tier IV (decision 41): rewriting code moves only body sums, but displacement also
-changes the relocation table, so its size and address are freed too (pilot cost 1.2 points at 1%
-FPR). Our own attack is Table 3's main benchmark, the published ones an appendix check. The attack
-is finished (units A-D): the content overwrites (`dbg`, `crt`, `gap`) are in its menu, and the file
-is reorganized into a package (`attacks/adaptive/`), verified by a before/after diff of the search.
-The appendix comparison is scripted (`6-results/published_split.py`). The **functional code attack**
-(Tier IV `cod`, decision 42b) is now built: register swaps (IPR) on real Ghidra instruction
-boundaries, equivalent by construction (static check, the user's choice), smoke-validated.
+Code edits join Tier IV (decision 41): rewriting code moves body sums; displacement also frees the
+relocation table. Our own attack is Table 3's main benchmark, the
+published ones an appendix check (scripted, `6-results/published_split.py`). The attack is finished
+(units A-D): the content overwrites (`dbg`, `crt`, `gap`) are in its menu, and it is reorganized
+into a package (`attacks/adaptive/`), verified by a search diff. The **functional code attack**
+(Tier IV `cod`, decision 42b) is built: register swaps (IPR) on real Ghidra instruction boundaries,
+equivalent by construction (static check, the user's choice). The batch export is done: 976 of
+1,000 disassembled, 714 with code sites, in `artifacts/scaleup/setup/disasm/`. `disassemble.py`
+reads the scale-up's file store; `adaptive/run.sh` plumbs `DISASM_DIR`.
 `docs/evidence/code-attack-functional.md`; `disasm.py`.
 
 ## Next
 
-1. The functional attack's batch export over the attacked set (`pipeline/setup/disassemble.py`),
-   then the protocol run at `M_unused --disasm_dir`. `docs/resume-prompt-hierarchy.md`.
+1. The functional attack's `M_unused --disasm_dir` protocol run on tigris: prepared, not submitted
+   (a cluster batch; waits for the user and the store jobs). `docs/resume-prompt-hierarchy.md`.
 2. On tigris, after the jobs end: the appendix reruns and the code-edit direction table/catalogue.
 3. The Table 3 rerun: `docs/resume-prompt-experiments.md`.
 
