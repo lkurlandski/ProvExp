@@ -39,6 +39,8 @@ DESCRIPTIONS: dict[str, str] = {
     "monotone-features": "GBDT monotone in the derived directions of the features",
     "monotone-sums": "GBDT monotone in the derived directions of the re-encoding over sums",
     "additions-only": "monotone-sums for the threat model of additions only",
+    "shifts-only": "monotone-sums for the threat model of additions and shifts (Tier II)",
+    "content": "monotone-sums for the content threat model, code edits included (Tier IV)",
     "adversarial-training": "GBDT retrained on toolkit-attacked training malware",
     "pv": "Gimenez et al.'s PV: features the toolkit attacks move dropped",
     "erdalt": "Gimenez et al.'s ERDALT",
@@ -48,11 +50,12 @@ DESCRIPTIONS: dict[str, str] = {
     "iterated-2": "the same, two rounds (Table 4's iterated adversarial training)",
     "smoothing": "unconstrained, smoothed by deletion in the slack and overlay (Bostani et al.)",
     "either": "flags when unconstrained or monotone-sums does, equal shares of FPR (Incer et al.)",
+    "combined": "flags when unconstrained, shifts-only or content does, equal shares of FPR",
     "pad": "Li et al.'s PAD: f and an input-convex g trained against their feature-space attack, equal shares of FPR",
     "density": "Tian et al.'s density boosting: a network on compressed features, trained with sparse values drawn in",
     # Tong et al.'s adversarial retraining (4-detectors/iterated with its defaults; the evaluation plan).
-    **{f"retraining-{k}": f"adversarial-training retrained on the adaptive search's outputs, all"
-       f" fourteen operations, round {k}" for k in range(1, 11)},
+    **{f"retraining-{k}": f"adversarial-training retrained on the adaptive search's outputs, the"
+       f" operations of 4-detectors/iterated, round {k}" for k in range(1, 21)},
     "hand-overlay": "monotone-sums with the hand table's overlay rule (the overlay size nondecreasing; §5.2)",
     "pv-free": "PV with the features no toolkit attack moved left free (§5.3)",
     "trial-toolkit": "trial widened with the toolkit attacks' outputs on training malware (§5.3)",
@@ -62,8 +65,10 @@ DESCRIPTIONS: dict[str, str] = {
 
 # The detectors that carry the guarantee (monotone in directions derived from the extractor), each with the threat
 # model it covers: a lower score under edits of that model, on a file of the population, is a bug, reported as a
-# soundness violation by the adaptive search. Edits outside the model may lower it.
-GUARANTEES: dict[str, str] = {"monotone-features": "M_full", "monotone-sums": "M_full", "additions-only": "M_add"}
+# soundness violation by the adaptive search. Edits outside the model may lower it. A combination (`either`, `combined`)
+# is not listed: its score may fall, and only the files that a guaranteed member flags are covered.
+GUARANTEES: dict[str, str] = {"monotone-features": "M_full", "monotone-sums": "M_full", "additions-only": "M_add",
+                              "shifts-only": "M_shift", "content": "M_unused"}
 
 _M = "artifacts/models"
 _S10 = "artifacts/features/ember2024-sums-10-v2"

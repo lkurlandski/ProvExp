@@ -14,18 +14,28 @@
 # Derived-Sums (monotone-sums), the two sharing the false-positive budget equally on the benign
 # validation files. Built from their stored predictions in seconds (either.py); the attacks then
 # load it as one detector (provexp.models.either).
-# Input: 4-detectors/{unconstrained,monotone-sums}. Output: $OUT_ROOT/4-detectors/either/.
+# With NAME=combined (decision 47a), the members are the unconstrained, the Tier II (shifts-only)
+# and the Tier IV (content) detectors, three equal shares.
+# Input: the members' directories in 4-detectors/. Output: $OUT_ROOT/4-detectors/$NAME/.
+# Knobs: NAME (either, the default, or combined).
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh
 
+NAME="${NAME:-either}"
+case $NAME in
+  either) MEMBERS="unconstrained monotone-sums" ;;
+  combined) MEMBERS="unconstrained shifts-only content" ;;
+  *) echo "Unknown NAME $NAME (either combined)." >&2; exit 1 ;;
+esac
 OUT=$OUT_ROOT/4-detectors
-mkdir -p "$OUT/either"
-echo "Building Either flags. Log: $OUT/either/either.log"
+mkdir -p "$OUT/$NAME"
+echo "Building $NAME from $MEMBERS. Log: $OUT/$NAME/either.log"
+# shellcheck disable=SC2086
 python pipeline/4-detectors/either/either.py \
   --detectors "$OUT" \
-  --members unconstrained monotone-sums \
-  --model_dir "$OUT/either" \
-  &> "$OUT/either/either.log"
-tail -3 "$OUT/either/either.log"
-echo "Done. Either flags: $OUT/either/"
+  --members $MEMBERS \
+  --model_dir "$OUT/$NAME" \
+  &> "$OUT/$NAME/either.log"
+tail -3 "$OUT/$NAME/either.log"
+echo "Done: $OUT/$NAME/"

@@ -1,6 +1,6 @@
 """
-Either flags (Incer et al., 2018, section 6; docs/evaluation-plan.md): a file is flagged when the
-unconstrained detector or Derived-Sums flags it, the two sharing the false-positive budget equally
+Either flags (Incer et al., 2018, section 6; docs/evaluation-plan.md): a file is flagged when any
+of its members flags it (by default the unconstrained detector and Derived-Sums), the members sharing the false-positive budget equally
 on the benign validation files (provexp.models.either). Built from the members' stored scores; no
 training.
 

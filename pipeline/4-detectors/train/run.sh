@@ -17,6 +17,9 @@
 #   monotone-features   monotone in the derived directions of EMBER's features (the loose table, M_full)
 #   monotone-sums       monotone in the derived directions of the re-encoding over sums (the loose table, M_full)
 #   additions-only      monotone-sums for the threat model of additions only (the loose table, M_add)
+#   shifts-only         monotone-sums for additions and shifts (Tier II; M_shift; not in the default list)
+#   content             monotone-sums for the content threat model, code edits included (Tier IV; M_unused; needs a
+#                       table derived with the code edits; not in the default list)
 #   expert-set          Gimenez et al.'s 40 expert features, monotone increasing in all of them (their model)
 #   trial               monotone in the directions learned by trying the operations (3-directions/trial)
 #   monotone-sums-fill  monotone-sums for the fill population, incomplete files included (the fill-exports table, M_full,
@@ -88,6 +91,20 @@ for name in $DETECTORS; do
       train additions-only "$SUMS" \
         --neutralize "$DIR/M_add-pre.neutralize.txt" \
         --monotone "$DIR/M_add-pre.monotone.tsv" ;;
+    shifts-only)
+      train shifts-only "$SUMS" \
+        --neutralize "$DIR/M_shift-pre.neutralize.txt" \
+        --monotone "$DIR/M_shift-pre.monotone.tsv" ;;
+    content)
+      # A table from before the code edits has no op_cod_pre column, or no M_unused at all.
+      if [[ ! -f $DIR/M_unused-pre.monotone.tsv ]] \
+        || ! head -1 "$DIR/directions_sums.csv" | tr ',' '\n' | grep -qx op_cod_pre; then
+        echo "content: the table in $DIR lacks the code edits (3-directions/derived); derive it again." >&2
+        exit 1
+      fi
+      train content "$SUMS" \
+        --neutralize "$DIR/M_unused-pre.neutralize.txt" \
+        --monotone "$DIR/M_unused-pre.monotone.tsv" ;;
     expert-set)
       # Gimenez et al.'s expert model: monotone increasing in every one of its 40 features.
       python -c "import json, sys; print(''.join(f'{n}\t1\n' for n in json.load(open(sys.argv[1]))['feature_names']), end='')" \
@@ -137,7 +154,7 @@ for name in $DETECTORS; do
         --monotone "$TRIAL/trial-toolkit.monotone.tsv" ;;
     *)
       echo "Unknown detector $name (this step trains: unconstrained monotone-features monotone-sums additions-only" \
-        "expert-set trial monotone-sums-fill hand-overlay pv-free trial-toolkit)." >&2
+        "shifts-only content expert-set trial monotone-sums-fill hand-overlay pv-free trial-toolkit)." >&2
       exit 1 ;;
   esac
 done
