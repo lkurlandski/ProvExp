@@ -841,6 +841,11 @@ are in git (`docs/README.md`).
 48. **The new feature stores replace the old (user, 2026-12-24),** once the last two jobs of
     2026-12-23 have ended and been read (`docs/resume-prompt-tigris.md`).
 
+49. **Training the new detectors is approved (user, 2026-12-24):** the unconstrained detector and
+    Tiers I-IV, on tigris, 40 to 95 CPU-hours in all, once the new stores are in place and the full
+    Tier IV table has passed its check. The rest of the Table 3 rerun is not approved: its plan and
+    costs are to be rewritten first (`docs/evaluation-plan.md`, A3).
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as
