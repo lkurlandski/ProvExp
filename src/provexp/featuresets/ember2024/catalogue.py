@@ -1439,7 +1439,8 @@ def write_relocations(z: bytes, blocks: Sequence[tuple[int, Sequence[int]]]) -> 
 
     Returns:
         The edits, or None if there is no table, or the new one needs more than the old one's bytes and the zeros
-        that follow them in the section's raw data.
+        that follow them in the section's raw data and belong to no other table or directory (a packed file's import
+        table can follow at once, and start with zeros).
     """
     pe = _parse(z)
     if pe is None or not relocation_blocks(pe, z):
@@ -1451,6 +1452,14 @@ def write_relocations(z: bytes, blocks: Sequence[tuple[int, Sequence[int]]]) -> 
     end = min(int(section.PointerToRawData + section.SizeOfRawData), len(z)) if section is not None else 0
     if at + max(len(new), d.Size) > end or any(z[at + d.Size:at + len(new)]):
         return None
+    if len(new) > d.Size:
+        others = [(o.offset, o.offset + o.size) for o in table_reads(pe) if o.offset is not None and o.size]
+        others += [rng for i, o in enumerate(pe.OPTIONAL_HEADER.DATA_DIRECTORY)
+                   if i not in (RELOC_ENTRY, SECURITY_ENTRY) and o.VirtualAddress and o.Size
+                   for rng in rva_ranges(pe, o.VirtualAddress, o.Size)]
+        grown = [(at + d.Size, at + len(new))]
+        if cut(grown, others) != grown:
+            return None
     content = new.ljust(d.Size, b"\x00")
     return [ByteEdit(at, at + len(content), content), _field(field_range(d, "Size")[0], "<I", len(new))]
 

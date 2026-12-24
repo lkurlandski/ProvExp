@@ -976,6 +976,22 @@ class TestRelocations:
         blocks = self._blocks(sample)
         assert write_relocations(sample, blocks * (len(sample) // len(relocation_table(blocks)) + 1)) is None
 
+    def test_zeros_of_another_directory(self, sample: bytes) -> None:
+        # The zeros after the table are free only while no other directory holds them (a packed file's import table
+        # starts there, with zeros).
+        blocks = self._blocks(sample)
+        page, entries = blocks[0]
+        longer = [(page, [*entries, 0, 0, 0, 0]), *blocks[1:]]
+        pe = pefile.PE(data=sample)
+        directories = pe.OPTIONAL_HEADER.DATA_DIRECTORY
+        reloc = directories[RELOC_ENTRY]
+        if len(relocation_table(longer)) <= reloc.Size or write_relocations(sample, longer) is None:
+            pytest.skip("The longer table does not grow into free zeros.")
+        lo = directories[DEBUG_ENTRY].get_file_offset()
+        taken = sample[:lo] + struct.pack("<II", reloc.VirtualAddress + reloc.Size, 4) + sample[lo + 8:]
+        assert write_relocations(taken, longer) is None
+        assert write_relocations(taken, blocks) is not None
+
     def test_moved_table(self, sample: bytes) -> None:
         # In a section of its own the table may grow; entries that relocate nothing change its size alone.
         blocks = self._blocks(sample)
