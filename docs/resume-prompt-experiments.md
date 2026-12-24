@@ -9,7 +9,7 @@ Tier IV table (`docs/resume-prompt-hierarchy.md`).
 ## Then, in order
 
 1. Train the five detectors (approved, decision 49), with the settings of `4-detectors/gbdt.sh`.
-2. Build what A3 lists: the submission script, `6-results` per tier, the inputs tigris lacks.
+2. Get the inputs tigris lacks in place (A3, "Still to do on tigris"); the rest of A3 is built.
 3. Get the user's approval for training the rivals, then, once those are read, for the attacks.
 4. Go through "Changes to consider for the rerun" for what is still open.
 5. Decide which of the 48 seed and breakdown models to train again on the new stores. They were
