@@ -473,7 +473,18 @@ def pv_deltas(path: Path, attacks: list[str], names: list[str]) -> npt.NDArray[n
 
 
 def adv_deltas(adv_dir: Path, adv_features: Path, attacks: list[str], names: list[str]) -> npt.NDArray[np.float32]:
-    """phi(z') - phi(z) for the attacked training malware in `adv_dir`, clean rows from `adv_features`' training split."""
+    """
+    phi(z') - phi(z) for the attacked training malware in `adv_dir`, clean rows from `adv_features`' training split.
+
+    Args:
+        adv_dir: X.npy and files.parquet, one row per attacked file.
+        adv_features: The store with the clean rows, in the same layout.
+        attacks: The toolkit attacks to keep. The adaptive search's rows (--save_rows) name no attack: all are kept.
+        names: The features to return, in order.
+
+    Returns:
+        The differences, one row per kept file.
+    """
     layout = load_manifest(adv_features)["feature_names"]
     index = {n: j for j, n in enumerate(layout)}
     missing = [n for n in names if n not in index]
@@ -484,7 +495,8 @@ def adv_deltas(adv_dir: Path, adv_features: Path, attacks: list[str], names: lis
     files = pl.read_parquet(adv_dir / "files.parquet").with_row_index("i")
     if files.height != Xa.shape[0] or Xa.shape[1] != len(layout):
         raise RuntimeError(f"{adv_dir.as_posix()}: X.npy {Xa.shape} vs {files.height} rows, {len(layout)} features.")
-    files = files.filter(pl.col("attack").is_in(attacks))
+    if "attack" in files.columns:
+        files = files.filter(pl.col("attack").is_in(attacks))
     X, meta = load_features(adv_features, "tr")
     rows = dict(zip(meta["name"].to_list(), meta["row"].to_list()))
     absent = [n for n in files["name"].to_list() if n not in rows]

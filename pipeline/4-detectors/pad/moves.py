@@ -2,7 +2,7 @@
 The features PAD's inner attack may lower: those that some edit we observed on training malware
 lowered (provexp.models.pad.observed_moves). The edits are the toolkit attacks' outputs on the
 unconstrained detector (4-detectors/material/sums, from which PV and ERDALT also learn) and the
-adaptive search's outputs of the ten retraining rounds (4-detectors/retraining/round-*/rows/*),
+adaptive search's outputs of the retraining rounds (4-detectors/retraining/round-*/rows/*),
 each compared with its file's row in the training split. Only EMBER's features (the first 2,568
 columns of the sums store, as ERDALT) are kept.
 

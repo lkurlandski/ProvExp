@@ -22,8 +22,11 @@
 #   file's best candidate saved as a feature row (--save_rows: every valid end file, evasive or
 #   not, as Tong et al. add every attack output); then NAME-k: the unconstrained detector's setup
 #   trained with the material and the rows of rounds 1..k appended, each round's rows REPEAT times.
-# The defaults are the plan's: all fourteen operations, ten rounds, and REPEAT=6, so that a round
+# The defaults are the plan's: the operations of Tier IV but `cod` (it needs each training file
+# disassembled; decision 47b), the fills of incomplete files and the image size included, as the
+# attack that tests it has them; 20 rounds; and REPEAT=6, so that a round
 # adds about 0.7% of the 877,832 training malware (~965 rows x 6), as Tong et al.'s 40 of 5,586 do.
+# Until 2026-12-24: ten rounds, OPERATIONS="app sec imp ext shf hgr slk dos hdr chk ren rdb rsg ent".
 # Session 85's iterated detector (the paper's former iterated-2) is NAME=iterated ROUNDS=2 REPEAT=1
 # OPERATIONS="app sec imp ext shf hgr slk dos hdr chk ren rdb rsg" (`ent` held out of the loop).
 # Inputs: 4-detectors/{adversarial-training,material} (4-detectors/learned), 2-features/sums,
@@ -32,8 +35,11 @@
 # Output: $OUT_ROOT/4-detectors/<NAME>/round-<k>/ (the search: adaptive.{parquet,json},
 # rows/<detector>/), and the models $OUT_ROOT/4-detectors/<NAME>-<k>/. A finished search or model
 # is skipped, so resubmitting resumes.
-# Knobs: NAME (default retraining), ROUNDS (10), PER_ROUND (1000), REPEAT (6), QUERIES (5000),
-# OPERATIONS (all fourteen), LIMIT (training rows per split; smoke tests).
+# The rounds' outputs are also material for ERDALT (4-detectors/learned) and PAD (4-detectors/pad),
+# which therefore train after this step.
+# Knobs: NAME (default retraining), ROUNDS (20), PER_ROUND (1000), REPEAT (6), QUERIES (5000),
+# OPERATIONS (above), FILES (the training malware, default 2-features/files/tr.parquet; it must hold
+# ROUNDS x PER_ROUND malware, or the step stops before the first round), LIMIT (training rows per split; smoke tests).
 # Cost: session 85's two rounds (13 operations, against weaker detectors) took 42 and 61 CPU-h; a
 # round against a detector that holds can approach ~100 CPU-h (~370 s per file at the full
 # budget). Retraining takes ~5 min on 48 threads. Session 85 (72 cores): 282 GiB of 300 GB, ~45%
@@ -43,12 +49,13 @@ cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh
 
 NAME="${NAME:-retraining}"
-ROUNDS="${ROUNDS:-10}"
+ROUNDS="${ROUNDS:-20}"
 PER_ROUND="${PER_ROUND:-1000}"
 QUERIES="${QUERIES:-5000}"
 REPEAT="${REPEAT:-6}"
-OPERATIONS="${OPERATIONS:-app sec imp ext shf hgr slk dos hdr chk ren rdb rsg ent}"
+OPERATIONS="${OPERATIONS:-app sec imp ext shf hgr slk dos hdr chk ren rdb rsg ent dbg crt gap fil img}"
 LISTS=$OUT_ROOT/2-features/files
+FILES="${FILES:-$LISTS/tr.parquet}"
 SUMS=$OUT_ROOT/2-features/sums
 DIR=$OUT_ROOT/3-directions/loose
 OUT=$OUT_ROOT/4-detectors
@@ -56,6 +63,11 @@ IT=$OUT/$NAME
 mkdir -p "$IT/logs"
 LIMIT_ARG=()
 if [[ -n "${LIMIT:-}" ]]; then LIMIT_ARG=(--limit "$LIMIT"); fi
+
+python -c "import polars as pl, sys; need = int(sys.argv[2]) * int(sys.argv[3]); \
+have = pl.read_parquet(sys.argv[1]).filter(pl.col('label') == 1).height; \
+sys.exit(f'{sys.argv[1]} has {have} malware; {need} are needed (ROUNDS x PER_ROUND).' if have < need else 0)" \
+  "$FILES" "$ROUNDS" "$PER_ROUND"
 
 previous=adversarial-training
 augment=("$OUT/material/sums")
@@ -65,7 +77,7 @@ for ((k = 1; k <= ROUNDS; k++)); do
   if [[ ! -f $R/adaptive.json ]]; then
     python -c "import polars as pl, sys; k, n = int(sys.argv[3]), int(sys.argv[4]); \
 pl.read_parquet(sys.argv[1]).filter(pl.col('label') == 1).sort('name')[(k - 1) * n:k * n].write_parquet(sys.argv[2])" \
-      "$LISTS/tr.parquet" "$R/files.parquet" "$k" "$PER_ROUND"
+      "$FILES" "$R/files.parquet" "$k" "$PER_ROUND"
     echo "Round $k: the beam ($OPERATIONS) against $previous on $PER_ROUND training malware." \
       "Log: $IT/logs/round-$k.log"
     python pipeline/5-attacks/adaptive/adaptive.py \
@@ -78,7 +90,8 @@ pl.read_parquet(sys.argv[1]).filter(pl.col('label') == 1).sort('name')[(k - 1) *
       --draws 2 \
       --patience 3 \
       --seed 0 \
-      --threat_model M_full \
+      --threat_model M_unused \
+      --population fill-image \
       --operations $OPERATIONS \
       --features "$SUMS" \
       --defense "$previous=$OUT/$previous" \

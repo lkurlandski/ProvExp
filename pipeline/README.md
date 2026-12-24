@@ -51,7 +51,7 @@ The order (each step's inputs are the outputs above it):
    `trial-toolkit`, session 114);
 4. `4-detectors/adversarial-training` (the material, array; `REPAIR=` mends finished shards from a
    list of lost tasks), then `4-detectors/learned` (PV, ERDALT, adversarial training, the
-   leave-one-out folds; GPUs), then `4-detectors/iterated`; `4-detectors/monotone-check` any time
+   leave-one-out folds; GPUs), then `4-detectors/iterated`, then ERDALT and PAD, which learn from its rounds; `4-detectors/monotone-check` any time
    after `train` and `learned` (not in `submit.sh`:
    `sbatch pipeline/4-detectors/monotone-check/run.sh`);
 5. `5-attacks/toolkit`, `5-attacks/adaptive` (arrays), `5-attacks/mab-malware`;

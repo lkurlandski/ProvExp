@@ -77,10 +77,10 @@ AT=$(submit 4-detectors/adversarial-training "$TR")
 # learned: the GBDTs on a CPU node at the header's size; the nine ERDALT models as an array on GPU nodes, one model per
 # task, each a single process that needs one GPU and few cores.
 L0=$(submit 4-detectors/learned "$AT" --export=ALL,PART=gbdt)
-L1=$(submit 4-detectors/learned "$AT" --export=ALL,PART=erdalt --array=0-8 --constraint=gh --gpus-per-node=1 \
+IT=$(submit 4-detectors/iterated "$L0")  # reads only the GBDT part's outputs (adversarial-training, the material)
+L1=$(submit 4-detectors/learned "$AT $IT" --export=ALL,PART=erdalt --array=0-8 --constraint=gh --gpus-per-node=1 \
   --output=./logs/%x_%A_%a.out --cpus-per-task=2 --mem=112G --time=0-07:30:00 --job-name=learned-erdalt)
 L="$L0 $L1"
-IT=$(submit 4-detectors/iterated "$L0")  # reads only the GBDT part's outputs (adversarial-training, the material)
 PL=$(submit 4-detectors/price-list "$TR")
 
 # 5. The attacks, on every detector.
