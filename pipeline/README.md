@@ -39,6 +39,9 @@ reused (`scancel` it first to rerun it), and `SKIP` leaves out steps or job name
 that recompute, such as `3-directions/derived`). `DRY=1` prints the chain. The job IDs go to
 `logs/submit-<date>.txt`.
 
+**The Table 3 rerun** has a script of its own, `pipeline/submit-table3.sh`, submitted by stage
+(`own`, `rivals`, `attacks`, `published`); its output root is `artifacts/table3`.
+
 The order (each step's inputs are the outputs above it):
 
 1. `2-features/featurize` (the stores, full splits), `2-features/files` (done: the lists),

@@ -1,4 +1,15 @@
 #!/bin/bash
+#SBATCH --account=admalware
+#SBATCH --partition=tigris
+#SBATCH --constraint=gh
+#SBATCH --gpus-per-node=1
+#SBATCH --job-name=pad
+#SBATCH --output=./logs/%x_%j.out
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=4
+#SBATCH --time=0-08:00:00
+#SBATCH --mem=160G
 #
 # PAD (Li et al., TDSC 2023; decision 28) on the full training split's complete files, with the
 # version the pilot kept (pilot.sh, pilot_eval.py). Their Malscan settings, rescaled to our data:
@@ -13,7 +24,7 @@
 # Knobs: SCALE (rank), MOVE_RULE (box), ROUNDING (0), EPOCHS (20), BATCH (4096), ROWS (0: all;
 # a draw for smoke tests), PRECISION (float32), OUT_NAME (pad).
 set -euo pipefail
-cd "$(dirname "$0")/../../.."
+cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh
 
 SCALE="${SCALE:-rank}"

@@ -1,4 +1,15 @@
 #!/bin/bash
+#SBATCH --account=admalware
+#SBATCH --partition=tigris
+#SBATCH --constraint=gh
+#SBATCH --gpus-per-node=1
+#SBATCH --job-name=density
+#SBATCH --output=./logs/%x_%j.out
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=1
+#SBATCH --cpus-per-task=8
+#SBATCH --time=0-04:00:00
+#SBATCH --mem=160G
 #
 # Density boosting (Tian et al., NDSS 2025; decision 28) on the full training split's complete
 # files: the compression at H = 8%, as in the paper, then their training loop on the GPU. Rescaled by
@@ -9,7 +20,7 @@
 # Output: $OUT_ROOT/4-detectors/density/ (the registry's `density`).
 # Knobs: EPOCHS (102), H (0.08), LOOP (gpu, or theirs), ROWS (0: all), SEED (0), OUT_NAME (density).
 set -euo pipefail
-cd "$(dirname "$0")/../../.."
+cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh
 
 EPOCHS="${EPOCHS:-102}"
