@@ -5,7 +5,7 @@
 # the number of updates: theirs is 600,000 files for 300 epochs at batch 2,048 (87,900 updates), ours
 # 1.76M files for 102 epochs at the same batch (87,924). Nothing else changes.
 # The compression takes ~6 min (one process for most of it) and ~35 GB of memory.
-# Input: 2-features/sums.
+# Input: 2-features/$SUMS_STORE.
 # Output: $OUT_ROOT/4-detectors/density/ (the registry's `density`).
 # Knobs: EPOCHS (102), H (0.08), LOOP (gpu, or theirs), ROWS (0: all), SEED (0), OUT_NAME (density).
 set -euo pipefail
@@ -22,7 +22,7 @@ mkdir -p "$OUT"
 echo "Training density boosting (H = $H, $LOOP loop, $EPOCHS epochs) on GPU ${GPUS[0]}." \
   "Log: $OUT/train.log"
 CUDA_VISIBLE_DEVICES=${GPUS[0]} python pipeline/4-detectors/density/train_density.py \
-  --features "$OUT_ROOT/2-features/sums" \
+  --features "$OUT_ROOT/2-features/$SUMS_STORE" \
   --out "$OUT" \
   --h "$H" \
   --loop "$LOOP" \

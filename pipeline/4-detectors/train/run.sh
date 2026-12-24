@@ -7,7 +7,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
 #SBATCH --cpus-per-task=72
-#SBATCH --time=0-00:45:00
+#SBATCH --time=0-04:00:00
 #SBATCH --mem=128G
 #
 # The detectors of Table 5 and the expert set (§5.2), on the full training split's complete files (--complete_only; the
@@ -36,17 +36,19 @@
 # $OUT_ROOT/3-directions/loose/ (3-directions/derived), the trial table $OUT_ROOT/3-directions/trial/ (3-directions/trial;
 # `trial` is skipped with a note while it is missing). A detector whose model.txt exists is skipped (rerun to resume).
 # Output: $OUT_ROOT/4-detectors/<name>/ (model.txt, metrics.json, {ts,vl}_predictions.parquet).
+# The learner's settings are 4-detectors/gbdt.sh's, the same for every LightGBM detector.
 # Knobs: DETECTORS (default all six), LIMIT (at most this many files per split; smoke tests). Resources: one GBDT at a time on NUM_WORKERS threads; the full split's sums
-# store is ~25-30 GB in memory. Scale-up (session 85's sacct): 9 min and 94 GiB for five detectors; the
-# trial detector 5 min, 82 GiB.
+# store is ~25-30 GB in memory. With these settings a model took 18 to 30 min and 8 to 19 CPU-h on 72
+# cores, peak 54 to 95 GiB (4-detectors/{sweep,seeds}); the first round's 500 trees, 9 min for five.
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh
+source pipeline/4-detectors/gbdt.sh
 
 DETECTORS="${DETECTORS:-unconstrained monotone-features monotone-sums additions-only expert-set trial}"
-SUMS=$OUT_ROOT/2-features/sums
+SUMS=$OUT_ROOT/2-features/$SUMS_STORE
 EXPERT=$OUT_ROOT/2-features/expert
-DIR=$OUT_ROOT/3-directions/loose
+DIR=$OUT_ROOT/3-directions/$TABLE
 TRIAL=$OUT_ROOT/3-directions/trial
 OUT=$OUT_ROOT/4-detectors
 mkdir -p "$OUT/logs"
@@ -60,7 +62,9 @@ train() {  # name, store, then train_classic's constraint arguments
     echo "$name exists ($OUT/$name); skipping."
     return
   fi
-  echo "Training $name on $store. Log: $log"
+  local params=$GBDT_PARAMS
+  if [[ " $* " == *" --monotone "* ]]; then params=$MONOTONE_PARAMS; fi
+  echo "Training $name on $store with $params. Log: $log"
   python pipeline/4-detectors/train/train_classic.py \
     --learner gbdt \
     --seed 0 \
@@ -68,6 +72,7 @@ train() {  # name, store, then train_classic's constraint arguments
     --features "$store" \
     --model_dir "$OUT/$name" \
     --num_threads "$NUM_WORKERS" \
+    --lgb_params "$params" \
     "${EXTRA[@]}" \
     "$@" \
     &> "$log"

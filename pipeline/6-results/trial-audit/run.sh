@@ -103,7 +103,7 @@ EOF
   echo "Explaining $name's evasions. Log: $OUT/logs/audit-$name.log"
   python pipeline/6-results/trial_audit.py \
     --rows "$dir" \
-    --store "$OUT_ROOT/2-features/sums" \
+    --store "$OUT_ROOT/2-features/$SUMS_STORE" \
     --models "$OUT_ROOT/4-detectors" \
     --table "$name=$(table "$name")" \
     --out "$OUT/audit-$name.json" \
@@ -118,7 +118,7 @@ echo "Explaining MAB-Malware's evasions of $DETECTORS. Log: $OUT/logs/audit-mab.
 python pipeline/6-results/trial_audit.py \
   --mab_rows "$OUT_ROOT/5-attacks/mab-malware" \
   --defense $DETECTORS \
-  --store "$OUT_ROOT/2-features/sums" \
+  --store "$OUT_ROOT/2-features/$SUMS_STORE" \
   --models "$OUT_ROOT/4-detectors" \
   --table "${TABLES[@]}" \
   --out "$OUT/$MAB_OUT" \

@@ -41,11 +41,11 @@ import polars as pl
 from provexp.data.filestore import FileStore
 from provexp.data.filestore import build_store
 from provexp.data.paths import EMBER2024_DATA
+from provexp.detectors import make_extractor
 from provexp.featuresets.ember2024.smoothing import CONFIG_NAME
 from provexp.featuresets.ember2024.smoothing import SmoothingConfig
 from provexp.featuresets.ember2024.smoothing import deletion_start
 from provexp.featuresets.ember2024.smoothing import smoothed_probability
-from provexp.featuresets.ember2024.sums import SumsFeatureExtractor
 
 __all__: list[str] = []
 
@@ -84,9 +84,9 @@ def draw(meta: pl.DataFrame, label: int, n: int, seed: int) -> list[str]:
 _W: dict[str, Any] = {}
 
 
-def _init(base: str, store: str, config: dict[str, Any]) -> None:
+def _init(base: str, store: str, features: str, config: dict[str, Any]) -> None:
     _W.update(booster=lightgbm.Booster(model_file=base), store=FileStore(Path(store)),
-              extractor=SumsFeatureExtractor(),
+              extractor=make_extractor(Path(features)),
               config=SmoothingConfig(int(config["copies"]), float(config["p"]),
                                      int(config["seed"])))
 
@@ -148,7 +148,7 @@ def main() -> None:
     out: dict[str, tuple[float, bool, float]] = {}
     with get_context("spawn").Pool(args.num_workers, initializer=_init,
                                    initargs=(str(args.base / "model.txt"), str(store),
-                                             config.to_dict())) as pool:
+                                             str(args.features), config.to_dict())) as pool:
         for i, (name, prob, empty, seconds) in enumerate(
                 pool.imap_unordered(_score, names, chunksize=4)):
             out[name] = (prob, empty, seconds)

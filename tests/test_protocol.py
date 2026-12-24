@@ -165,12 +165,15 @@ class TestLoadAttacked:
 
 class TestScaleupModels:
 
-    def test_layout(self) -> None:
+    def test_layout(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.delenv("SUMS_STORE", raising=False)
         models = scaleup_models("root")
         assert set(models) == set(DESCRIPTIONS)
-        assert models["unconstrained"] == Detector("root/4-detectors/unconstrained", "root/2-features/sums")
+        assert models["unconstrained"] == Detector("root/4-detectors/unconstrained", "root/2-features/sums-exports")
         assert models["expert-set"].features == "root/2-features/expert"
         assert {f"pv-loo-{a}" for a in TOOLKIT_ATTACKS} <= set(models)
+        monkeypatch.setenv("SUMS_STORE", "sums")  # the first round's detectors
+        assert scaleup_models("root")["unconstrained"].features == "root/2-features/sums"
 
     def test_guarantees(self) -> None:
         assert GUARANTEES["shifts-only"] == "M_shift" and GUARANTEES["content"] == "M_unused"

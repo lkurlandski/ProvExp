@@ -33,7 +33,7 @@ cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../..}"
 source pipeline/common.sh
 
 PARTS="${PARTS:-tables coverage erdalt}"
-DIR=$OUT_ROOT/3-directions/loose
+DIR=$OUT_ROOT/3-directions/$TABLE
 DET=$OUT_ROOT/4-detectors
 OUT=$OUT_ROOT/6-results
 mkdir -p "$OUT/logs"
@@ -53,8 +53,8 @@ for part in $PARTS; do
         --outdir "$OUT/coverage" \
         --directions_dir "$DIR" \
         --stem M_full-pre-control \
-        --adv_dir "$DET/material/sums" \
-        --adv_features "$OUT_ROOT/2-features/sums" \
+        --adv_dir "$DET/material/$SUMS_STORE" \
+        --adv_features "$OUT_ROOT/2-features/$SUMS_STORE" \
         --holes "$DET/pv-selection/hole.csv" \
         --edits "$OUT_ROOT/1-audit/catalogue/edits.parquet" \
         --sizes 100 1000 10000 \
@@ -66,7 +66,7 @@ for part in $PARTS; do
       python pipeline/6-results/erdalt_hole.py \
         --model "$DET/erdalt" \
         --directions "$DIR/M_full-pre-control" \
-        --features "$OUT_ROOT/2-features/sums" \
+        --features "$OUT_ROOT/2-features/$SUMS_STORE" \
         --protocol scaleup \
         --pilot_files "$OUT_ROOT/2-features/files/ts.parquet" \
         --outdir "$OUT/erdalt" \
@@ -75,8 +75,8 @@ for part in $PARTS; do
     pv-size)
       echo "PV's kept features against sample size. Log: $OUT/logs/pv-size.log"
       python pipeline/6-results/pv_sample_size.py \
-        --adv_dir "$DET/material/sums" \
-        --adv_features "$OUT_ROOT/2-features/sums" \
+        --adv_dir "$DET/material/$SUMS_STORE" \
+        --adv_features "$OUT_ROOT/2-features/$SUMS_STORE" \
         --exclude "$DIR/reencoded.neutralize.txt" \
         --outdir "$OUT/pv-size" \
         &> "$OUT/logs/pv-size.log"

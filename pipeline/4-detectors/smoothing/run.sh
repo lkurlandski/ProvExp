@@ -16,7 +16,7 @@
 # the splits (smooth.py): NUM_VL benign validation files, for the thresholds; NUM_TS test malware
 # and as many test goodware, for the detection rates; and the audit set's 1,000 malware, which the
 # attacks start from. The attacks read the directory as a smoothed detector (smoothing.json).
-# Input: 4-detectors/unconstrained, 2-features/sums (the metadata), 2-features/files/ts.parquet,
+# Input: 4-detectors/unconstrained, 2-features/$SUMS_STORE (the metadata), 2-features/files/ts.parquet,
 # and the SimpleDB (EMBER2024_DATA), from which the sampled files are copied into a store.
 # Output: $OUT_ROOT/4-detectors/smoothing/ (see smooth.py). A finished directory is skipped.
 # Knobs: COPIES (default 100), P (0.99, the setting Bostani et al. attack), NUM_VL (10000), NUM_TS
@@ -35,7 +35,7 @@ echo "Smoothing the unconstrained detector on samples of the splits. Log: $OUT/s
 python pipeline/4-detectors/smoothing/smooth.py \
   --base "$OUT_ROOT/4-detectors/unconstrained" \
   --model_dir "$OUT" \
-  --features "$OUT_ROOT/2-features/sums" \
+  --features "$OUT_ROOT/2-features/$SUMS_STORE" \
   --audit "$OUT_ROOT/2-features/files/ts.parquet" \
   --copies "${COPIES:-100}" \
   --p "${P:-0.99}" \

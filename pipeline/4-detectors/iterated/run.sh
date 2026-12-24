@@ -29,8 +29,8 @@
 # Until 2026-12-24: ten rounds, OPERATIONS="app sec imp ext shf hgr slk dos hdr chk ren rdb rsg ent".
 # Session 85's iterated detector (the paper's former iterated-2) is NAME=iterated ROUNDS=2 REPEAT=1
 # OPERATIONS="app sec imp ext shf hgr slk dos hdr chk ren rdb rsg" (`ent` held out of the loop).
-# Inputs: 4-detectors/{adversarial-training,material} (4-detectors/learned), 2-features/sums,
-# 3-directions/loose, and the file store (FILE_STORE, which holds the training malware and donor
+# Inputs: 4-detectors/{adversarial-training,material} (4-detectors/learned), 2-features/$SUMS_STORE,
+# 3-directions/$TABLE, and the file store (FILE_STORE, which holds the training malware and donor
 # set 0; 2-features/file-store).
 # Output: $OUT_ROOT/4-detectors/<NAME>/round-<k>/ (the search: adaptive.{parquet,json},
 # rows/<detector>/), and the models $OUT_ROOT/4-detectors/<NAME>-<k>/. A finished search or model
@@ -47,6 +47,7 @@
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh
+source pipeline/4-detectors/gbdt.sh
 
 NAME="${NAME:-retraining}"
 ROUNDS="${ROUNDS:-20}"
@@ -56,8 +57,8 @@ REPEAT="${REPEAT:-6}"
 OPERATIONS="${OPERATIONS:-app sec imp ext shf hgr slk dos hdr chk ren rdb rsg ent dbg crt gap fil img}"
 LISTS=$OUT_ROOT/2-features/files
 FILES="${FILES:-$LISTS/tr-rounds.parquet}"
-SUMS=$OUT_ROOT/2-features/sums
-DIR=$OUT_ROOT/3-directions/loose
+SUMS=$OUT_ROOT/2-features/$SUMS_STORE
+DIR=$OUT_ROOT/3-directions/$TABLE
 OUT=$OUT_ROOT/4-detectors
 IT=$OUT/$NAME
 mkdir -p "$IT/logs"
@@ -70,7 +71,7 @@ sys.exit(f'{sys.argv[1]} has {have} malware; {need} are needed (ROUNDS x PER_ROU
   "$FILES" "$ROUNDS" "$PER_ROUND"
 
 previous=adversarial-training
-augment=("$OUT/material/sums")
+augment=("$OUT/material/$SUMS_STORE")
 for ((k = 1; k <= ROUNDS; k++)); do
   R=$IT/round-$k
   mkdir -p "$R"
@@ -119,6 +120,7 @@ pl.read_parquet(sys.argv[1]).filter(pl.col('label') == 1).sort('name')[(k - 1) *
       --features "$SUMS" \
       --model_dir "$OUT/$name" \
       --num_threads "$NUM_WORKERS" \
+      --lgb_params "$GBDT_PARAMS" \
       --neutralize "$DIR/reencoded.neutralize.txt" \
       --augment "${augment[@]}" \
       "${LIMIT_ARG[@]}" \

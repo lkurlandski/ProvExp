@@ -1,7 +1,7 @@
 """
 The features PAD's inner attack may lower: those that some edit we observed on training malware
 lowered (provexp.models.pad.observed_moves). The edits are the toolkit attacks' outputs on the
-unconstrained detector (4-detectors/material/sums, from which PV and ERDALT also learn) and the
+unconstrained detector (4-detectors/material/<store>, from which PV and ERDALT also learn) and the
 adaptive search's outputs of the retraining rounds (4-detectors/retraining/round-*/rows/*),
 each compared with its file's row in the training split. Only EMBER's features (the first 2,568
 columns of the sums store, as ERDALT) are kept.
@@ -54,7 +54,7 @@ def main() -> None:
     X_tr, meta = load_features(args.features, "tr")
     tr_index = {n: i for i, n in enumerate(meta["name"].to_list())}
     names = json.loads((args.features / "manifest.json").read_text())["feature_names"][:EMBER]
-    sources = {"toolkit": [args.detectors / "material" / "sums"],
+    sources = {"toolkit": [args.detectors / "material" / args.features.name],
                "adaptive": sorted(args.detectors.glob("retraining/round-*/rows/*"))}
     raised = np.zeros(EMBER, dtype=bool)
     lowered = np.zeros(EMBER, dtype=bool)

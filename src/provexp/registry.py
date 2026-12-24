@@ -76,7 +76,8 @@ _S10 = "artifacts/features/ember2024-sums-10-v2"
 
 def scaleup_models(root: str) -> dict[str, Detector]:
     """The scale-up's detectors under `root` (pipeline/4-detectors/train and adversarial-training write them)."""
-    sums, expert = f"{root}/2-features/sums", f"{root}/2-features/expert"
+    sums = f"{root}/2-features/{os.environ.get('SUMS_STORE', 'sums-exports')}"  # set by pipeline/common.sh
+    expert = f"{root}/2-features/expert"
     return {name: Detector(f"{root}/4-detectors/{name}", expert if name == "expert-set" else sums)
             for name in DESCRIPTIONS}
 

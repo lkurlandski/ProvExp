@@ -40,7 +40,7 @@
 # submits the gbdt part at the header's size and the erdalt part as an array of 9 on GPU nodes with 2 cores each.
 # Whichever job arrives first merges the material, under a lock. A model whose predictions exist is skipped.
 # Inputs: 4-detectors/material/shards (4-detectors/adversarial-training), 4-detectors/unconstrained (4-detectors/train),
-# 2-features/sums, 3-directions/loose.
+# 2-features/$SUMS_STORE, 3-directions/$TABLE.
 # Output: $OUT_ROOT/4-detectors/<name>/ (the registry's names); PV's selections in 4-detectors/pv-selection/.
 # Knobs: PART (gbdt, erdalt, or all; default all), DEFENSES (default "adversarial-training pv erdalt loo"), SHARDS (the material's, default 10), EPOCHS (ERDALT,
 # default 68), RETRAINING (the retraining run whose rounds `erdalt` learns from, default retraining; empty: none),
@@ -60,6 +60,7 @@
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh
+source pipeline/4-detectors/gbdt.sh
 
 PART="${PART:-all}"
 DEFENSES="${DEFENSES:-adversarial-training pv erdalt loo}"
@@ -67,8 +68,8 @@ case $PART in all | gbdt | erdalt) ;; *) echo "Unknown PART $PART (gbdt erdalt a
 SHARDS="${SHARDS:-10}"
 EPOCHS="${EPOCHS:-68}"
 ATTACKS="gamma_sections gamma_api gamma_shift content_shift dos_extend header_fields padding format_exploit"
-SUMS=$OUT_ROOT/2-features/sums
-DIR=$OUT_ROOT/3-directions/loose
+SUMS=$OUT_ROOT/2-features/$SUMS_STORE
+DIR=$OUT_ROOT/3-directions/$TABLE
 OUT=$OUT_ROOT/4-detectors
 MAT=$OUT/material
 SEL=$OUT/pv-selection
@@ -89,7 +90,7 @@ ERDALT_SCRIPT="${ERDALT_SCRIPT:-pipeline/4-detectors/train/train_erdalt.py}"
 mkdir -p "$MAT"
 exec 9> "$MAT/.merge.lock"
 flock 9  # array tasks: one merges, the others wait for it and then find the merge done
-if [[ ! -f $MAT/sums/X.npy ]]; then
+if [[ ! -f $MAT/$SUMS_STORE/X.npy ]]; then
   echo "Merging the material's $SHARDS shards. Log: $OUT/logs/material-merge.log"
   python pipeline/4-detectors/adversarial-training/attack_training.py \
     --outdir "$MAT" \
@@ -146,7 +147,7 @@ erdalt_lane() {  # lane index; trains every lane-th job on its GPU; fails if one
     job=${ERDALT_JOBS[$i]}; name=${job%%:*}; attacks=${job#*:}
     log=$OUT/logs/train-$name.log
     if [[ -f $OUT/$name/ts_predictions.parquet ]]; then echo "  $name exists; skipping."; continue; fi
-    adv=("$MAT/sums")
+    adv=("$MAT/$SUMS_STORE")
     if [[ $name == erdalt && -n $RETRAINING ]]; then
       dirs=$(round_dirs) || { failed=1; continue; }
       mapfile -t -O 1 adv <<< "$dirs"
@@ -189,7 +190,9 @@ gbdt() {  # name, then train_classic's arguments
   local name=$1; shift
   local log=$OUT/logs/train-$name.log
   if [[ -f $OUT/$name/model.txt ]]; then echo "  $name exists; skipping."; return; fi
-  echo "  Training $name. Log: $log"
+  local params=$GBDT_PARAMS
+  if [[ " $* " == *" --monotone "* ]]; then params=$MONOTONE_PARAMS; fi
+  echo "  Training $name with $params. Log: $log"
   python pipeline/4-detectors/train/train_classic.py \
     --learner gbdt \
     --seed 0 \
@@ -197,6 +200,7 @@ gbdt() {  # name, then train_classic's arguments
     --features "$SUMS" \
     --model_dir "$OUT/$name" \
     --num_threads "$NUM_WORKERS" \
+    --lgb_params "$params" \
     "${LIMIT_ARG[@]}" \
     "$@" \
     &> "$log"
@@ -207,7 +211,7 @@ pv() {  # name, tag, attacks...
   if [[ ! -f $SEL/pv$tag.monotone.tsv ]]; then
     echo "  PV selection$tag from the outputs of $*. Log: $OUT/logs/pv-selection$tag.log"
     python pipeline/6-results/pv_hole.py \
-      --adv_dir "$MAT/sums" \
+      --adv_dir "$MAT/$SUMS_STORE" \
       --adv_features "$SUMS" \
       --exclude "$DIR/reencoded.neutralize.txt" \
       --attacks "$@" \
@@ -229,7 +233,7 @@ if [[ -n $DEFENSES ]]; then echo "GBDTs on the CPU, $NUM_WORKERS threads."; fi
 if wants adversarial-training; then
   gbdt adversarial-training \
     --neutralize "$DIR/reencoded.neutralize.txt" \
-    --augment "$MAT/sums"
+    --augment "$MAT/$SUMS_STORE"
 fi
 # shellcheck disable=SC2086
 if wants pv; then pv pv "" $ATTACKS; fi

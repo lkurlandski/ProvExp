@@ -49,7 +49,7 @@ import polars as pl
 from provexp.attacks.toolkit import adv_deltas
 from provexp.data.paths import ROOT
 from provexp.data.tabular import load_manifest
-from provexp.featuresets.ember2024.sums import SumsFeatureExtractor
+from provexp.detectors import make_extractor
 
 __all__ = ["adv_frame", "decreasable_features", "pv_kept"]
 
@@ -168,7 +168,7 @@ def main() -> None:
     else:
         # A model on the sums store (the 10% models of Table A1): thrember's features keep their names there, in the
         # sums extractor's order; the re-encoded groups' gain counts in the total only.
-        model_names = SumsFeatureExtractor().feature_names
+        model_names = make_extractor(args.adv_features).feature_names
         if booster.num_feature() != len(model_names) or not set(names) <= set(model_names):
             raise RuntimeError(f"The model has {booster.num_feature()} features, the deltas have {len(names)}.")
         by_name = dict(zip(model_names, gain.tolist()))

@@ -55,7 +55,7 @@ else
   echo "The trial table from the catalogue's edits and the probe. Log: $OUT/logs/table.log"
   python pipeline/3-directions/trial/trial_table.py \
     --outdir "$OUT" \
-    --directions_dir "$OUT_ROOT/3-directions/loose" \
+    --directions_dir "$OUT_ROOT/3-directions/$TABLE" \
     --stem M_full-pre-control \
     --edits "$EDITS" \
     --probe "$OUT/probe.parquet" \
@@ -68,12 +68,12 @@ if [[ "${TOOLKIT:-0}" == 1 ]]; then
   echo "The trial table widened with the toolkit's outputs ($MAT). Log: $OUT/logs/table-toolkit.log"
   python pipeline/3-directions/trial/trial_table.py \
     --outdir "$OUT" \
-    --directions_dir "$OUT_ROOT/3-directions/loose" \
+    --directions_dir "$OUT_ROOT/3-directions/$TABLE" \
     --stem M_full-pre-control \
     --edits "$EDITS" \
     --probe "$OUT/probe.parquet" \
     --toolkit_dir "$MAT" \
-    --adv_features "$OUT_ROOT/2-features/sums" \
+    --adv_features "$OUT_ROOT/2-features/$SUMS_STORE" \
     --tag=-toolkit \
     --workers "$NUM_WORKERS" \
     &> "$OUT/logs/table-toolkit.log"

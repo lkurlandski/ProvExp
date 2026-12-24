@@ -8,7 +8,7 @@
 # Single precision (theirs: double; ~3x faster at this batch, the same losses in a 200,000-row
 # smoke test). One process on the first GPU of CUDA_VISIBLE_DEVICES (~5.5 min per epoch on an
 # L40S, ~2 h; the smoke test of 2026-12-17: ~0.75 s per batch of 4,096, against ~2.1 s in double).
-# Input: 2-features/sums, 4-detectors/pad-moves/moves.json (pilot.sh or moves.py).
+# Input: 2-features/$SUMS_STORE, 4-detectors/pad-moves/moves.json (pilot.sh or moves.py).
 # Output: $OUT_ROOT/4-detectors/pad/ (the registry's `pad`).
 # Knobs: SCALE (rank), MOVE_RULE (box), ROUNDING (0), EPOCHS (20), BATCH (4096), ROWS (0: all;
 # a draw for smoke tests), PRECISION (float32), OUT_NAME (pad).
@@ -27,13 +27,22 @@ IFS=, read -r -a GPUS <<< "${CUDA_VISIBLE_DEVICES:-0}"
 OUT=$OUT_ROOT/4-detectors/$OUT_NAME
 MOVES=$OUT_ROOT/4-detectors/pad-moves/moves.json
 mkdir -p "$OUT"
+if [[ ! -f $MOVES ]]; then
+  mkdir -p "$(dirname "$MOVES")"
+  echo "Finding the features observed edits lowered. Log: $(dirname "$MOVES")/moves.log"
+  python pipeline/4-detectors/pad/moves.py \
+    --features "$OUT_ROOT/2-features/$SUMS_STORE" \
+    --detectors "$OUT_ROOT/4-detectors" \
+    --out "$(dirname "$MOVES")" \
+    &> "$(dirname "$MOVES")/moves.log"
+fi
 ROUND_ARG=()
 if [[ $ROUNDING == 1 ]]; then ROUND_ARG=(--rounding); fi
 
 echo "Training PAD ($SCALE scale, $MOVE_RULE rule, rounding $ROUNDING; $EPOCHS epochs at batch" \
   "$BATCH) on GPU ${GPUS[0]}. Log: $OUT/train.log"
 CUDA_VISIBLE_DEVICES=${GPUS[0]} python pipeline/4-detectors/pad/train.py \
-  --features "$OUT_ROOT/2-features/sums" \
+  --features "$OUT_ROOT/2-features/$SUMS_STORE" \
   --moves "$MOVES" \
   --out "$OUT" \
   --rows "$ROWS" \
