@@ -17,6 +17,8 @@
 #              both thresholds, files outside the population counted (Tables 4, 5 and 11; escapes per escape); the
 #              detected malware within the hand table's 0.56-logit maximum drop (R3); the monotone detectors' split-gain
 #              share on features no edit moves (R15)
+#   tiers      (tier_table.py) Table 3 of the rerun: per detector and threat model, the malware guaranteed to stay
+#              detected next to the malware still detected after our attack, at 1% FPR; DETECTORS names other rows
 #   coverage   (coverage.py) the lowerable features the toolkit's outputs on the training malware lowered, by class,
 #              `modeled` without pefile's warnings (§5.3; R12); PV's hole by class and witnessed by our edits
 #   erdalt     (erdalt_hole.py) ERDALT's first layer against the derived table, with the share without the warnings (R12)
@@ -25,14 +27,14 @@
 #              a few minutes
 # Inputs: everything upstream (2-features, 3-directions/loose, 4-detectors, 5-attacks, 1-audit/catalogue); a missing
 # detector or attack output is left out of the tables, not an error.
-# Output: $OUT_ROOT/6-results/{tables,coverage,erdalt}/. Knobs: PARTS (default "tables coverage erdalt").
+# Output: $OUT_ROOT/6-results/{tables,tiers,coverage,erdalt}/. Knobs: PARTS (default "tables tiers coverage erdalt").
 # Cost: minutes, plus coverage's population check of the 10,000 training malware (~10-20 min on 36 cores, so ~30-45 min
 # on the header's 16). Only coverage.py runs a pool; tables and erdalt run on one core, so more cores would sit idle.
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../..}"
 source pipeline/common.sh
 
-PARTS="${PARTS:-tables coverage erdalt}"
+PARTS="${PARTS:-tables tiers coverage erdalt}"
 DIR=$OUT_ROOT/3-directions/$TABLE
 DET=$OUT_ROOT/4-detectors
 OUT=$OUT_ROOT/6-results
@@ -47,6 +49,17 @@ for part in $PARTS; do
         --outdir "$OUT/tables" \
         &> "$OUT/logs/tables.log"
       grep -E "^\S+ +AUC" "$OUT/logs/tables.log" || tail -3 "$OUT/logs/tables.log" ;;
+    tiers)
+      echo "Table 3, per threat model. Log: $OUT/logs/tiers.log"
+      ROWS=()
+      if [[ -n "${DETECTORS:-}" ]]; then read -ra ROWS <<< "--detectors $DETECTORS"; fi
+      python pipeline/6-results/tier_table.py \
+        --root "$OUT_ROOT" \
+        --outdir "$OUT/tiers" \
+        --num_workers "$NUM_WORKERS" \
+        "${ROWS[@]}" \
+        &> "$OUT/logs/tiers.log" || { tail -5 "$OUT/logs/tiers.log" >&2; exit 1; }
+      grep " detected " "$OUT/logs/tiers.log" ;;
     coverage)
       echo "Coverage of the lowerable features by the toolkit's outputs. Log: $OUT/logs/coverage.log"
       python pipeline/6-results/coverage.py \
@@ -81,7 +94,7 @@ for part in $PARTS; do
         --outdir "$OUT/pv-size" \
         &> "$OUT/logs/pv-size.log"
       tail -3 "$OUT/logs/pv-size.log" ;;
-    *) echo "Unknown part $part (tables coverage erdalt pv-size)." >&2; exit 1 ;;
+    *) echo "Unknown part $part (tables tiers coverage erdalt pv-size)." >&2; exit 1 ;;
   esac
 done
-echo "Done. Outputs: $OUT/{tables,coverage,erdalt,pv-size}/"
+echo "Done. Outputs: $OUT/{tables,tiers,coverage,erdalt,pv-size}/"

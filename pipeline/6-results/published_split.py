@@ -59,7 +59,8 @@ LEVELS: dict[str, str] = {
 
 # A level's adaptive-search directory under `adaptive/` (pipeline/5-attacks/adaptive/run.sh): the main run (M_full)
 # writes to `none/`, the other threat models to `<model>/none/`.
-LEVEL_DIRS: dict[str, str] = {"M_full": "none", "M_add": "M_add/none", "M_shift": "M_shift/none"}
+LEVEL_DIRS: dict[str, str] = {"M_full": "none", "M_add": "M_add/none", "M_shift": "M_shift/none",
+                              "M_unused": "M_unused/none"}
 
 
 def our_outputs(root: Path, level: str) -> Optional[pl.DataFrame]:

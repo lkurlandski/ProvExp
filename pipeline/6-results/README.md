@@ -13,5 +13,7 @@ No attack or training here; each script reads the outputs of stages 1-5.
   share of all the evaluation set's malware still detected after each attack and after any (escapes
   apart), the detected malware within the hand table's 1.57-logit drop (R3), the monotone detectors'
   gain share on features no edit moves (R15).
-- `run.sh`: `scaleup_tables.py`, `coverage.py` (the `modeled` class: without the warnings, R12) and
+- `tier_table.py`: Table 3 of the rerun: per detector and threat model, the malware guaranteed to stay
+  detected (complete and incomplete files apart) next to the malware still detected after our attack.
+- `run.sh`: `scaleup_tables.py`, `tier_table.py`, `coverage.py` (the `modeled` class: without the warnings, R12) and
   `erdalt_hole.py` on the scale-up's outputs.

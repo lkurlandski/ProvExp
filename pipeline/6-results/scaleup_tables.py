@@ -56,6 +56,7 @@ from __future__ import annotations
 
 from argparse import ArgumentParser
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -96,7 +97,8 @@ OTHER_ESCAPE = "image_size"
 
 # The direction table each monotone detector was trained on (4-detectors/train/run.sh): its free features are those
 # no edit of the threat model moves.
-STEMS = {"monotone-features": "M_full-pre-control", "monotone-sums": "M_full-pre", "additions-only": "M_add-pre"}
+STEMS = {"monotone-features": "M_full-pre-control", "monotone-sums": "M_full-pre", "additions-only": "M_add-pre",
+         "shifts-only": "M_shift-pre", "content": "M_unused-pre"}
 
 
 ################################################################################
@@ -527,7 +529,7 @@ def main() -> None:
                 print(f"  WARNING {name}: the store's scores differ from the attacks' by up to {gap.max():.4g}; was "
                       "the store built by the attacks' extractor?", flush=True)
         if name in STEMS:
-            entry["fixed_gain"] = fixed_gain_share(mdir, names, args.root / "3-directions" / "loose", STEMS[name])
+            entry["fixed_gain"] = fixed_gain_share(mdir, names, args.root / "3-directions" / os.environ.get("TABLE", "fill-exports-image"), STEMS[name])
         report["detectors"][name] = entry
         print(f"{name:22s} AUC {entry['auc']:.4f}  TPR@1% {entry['0.01']['test_tpr']:.3f}  "
               f"TPR@0.1% {entry['0.001']['test_tpr']:.3f}  attack outputs {mine.height}", flush=True)
