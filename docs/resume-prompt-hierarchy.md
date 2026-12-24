@@ -41,8 +41,14 @@ One detector per tier, each named by the deepest tier whose constraints none of 
 
 ## The review of the evaluation (2026-12-24)
 
-`docs/evaluation-plan.md`, "The evaluation reviewed as a whole": findings and seven proposals, not
-decided. Go through them with the user before building anything for the rerun.
+`docs/evaluation-plan.md`, "The evaluation reviewed as a whole": the first detection rates per tier,
+and what decision 47 settled about Table 3. Where the redesign above differs, decision 47 holds.
+Built: the single attack for every file. To build, none of it waiting for tigris:
+- **The sequence test for Tiers II and IV** on incomplete files (`1-audit/fill-sequences`): shifts
+  alone, and with `dbg`, `crt`, `gap`, `cod` and `rel`. Without it those two detectors may claim
+  complete files only. The old runs took about an hour on tigris.
+- **The combined detector:** `either` for three members, and the attack on it.
+- **Retraining on the Tier IV operations,** and its outputs given to ERDALT.
 
 ## Open tasks, in order
 

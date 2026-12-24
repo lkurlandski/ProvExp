@@ -824,6 +824,20 @@ are in git (`docs/README.md`).
     shifts, on the sums, trained with the others in the rerun. This fills the gap that decision
     44(a) left open, so every tier has a detector.
 
+47. **What Table 3 compares and how (user, 2026-12-24).** From the review in
+    `docs/evaluation-plan.md`, "The evaluation reviewed as a whole", which has the numbers.
+    (a) A combined detector, which flags a file if the unconstrained, the Tier II or the Tier IV
+    detector does, replaces Either flags. (b) The rivals that learn from edits learn from the
+    deepest tier's; how each published defense fits in is worked out for all of them, not only for
+    adversarial retraining. (c) *Not adopted:* a row where only the source of the constraints
+    differs. The user: deriving the features is clearly what makes the method succeed; decision 17
+    stands. (d) Table 3 gives the guaranteed detection next to the detection after attack, per tier.
+    (e) One attack for every file, complete or not, with the image size among its operations. A
+    white-box and a black-box variant are wanted; the white-box one comes first. (f) Our detectors
+    are attacked at their own tier and above. More attacks against them, and ensembles of attacks,
+    may come later; the core comes first. (g) The table gives the false-positive rate on the test
+    set. The paper reports 1% only; the 0.1% columns go.
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as

@@ -62,7 +62,6 @@ it strong. Its numbers are the first round's and are replaced by the rerun, so d
   threshold" may stop being true, since MAB-Malware's debug removal evades the newer Derived-Sums on
   one file.
 - The Beyond column: attacks that first raise the image size are now inside the threat model.
-- Whether Table 3 keeps its 0.1% FPR cells.
 
 ## Decisions that wait on the user
 
@@ -94,12 +93,12 @@ settles. Rephrase §2/§5's exclusions and §7 once that is known.
   **Tier IV** detector (sums, built against the redone Tier IV table) joins; Derived-Features (the
   second Tier III) leaves the main table for the price discussion or an appendix (decision 44b).
   A manuscript-wide rename: change every table, caption and definition together. Table 3 becomes
-  four detector rows (Tiers I, III, IV) plus rivals, each attacked at all four tiers (decision 44c).
+  five rows of ours (Tiers I-IV and the combined detector) plus rivals (decisions 44c, 46, 47).
   Never "the derived detector". The defense is still called certified (decision 16a). Code edits are
   no longer future work (§5); §7's limitation becomes packing. This is gated on the redesign being
   built (`docs/resume-prompt-hierarchy.md`).
 - The same 1,000 audit malware are used for every detector, with results out of 1,000. The body
-  reports counts at one operating point, 1% FPR. Table 3 also gives TPR at 0.1%.
+  reports one operating point, 1% FPR, and the 0.1% columns go (decision 47).
 - The attack columns are threat models. A new defense is a row, and a new attack joins the column it
   stays within (decision 17).
 - 5,000 candidates per file, although the doubled-budget rule fired on retraining (24 more evaded);

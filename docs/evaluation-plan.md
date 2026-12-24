@@ -92,7 +92,7 @@ cost for PAD and density boosting is not in the table.
 - *83% of Derived-Sums' training gain is on 201 features that no modeled edit moves,* 38% on the DLL
   flag alone (first round's detector). The guarantee assumes that nobody edits them.
 
-## The evaluation reviewed as a whole (2026-12-24; proposals not decided)
+## The evaluation reviewed as a whole (2026-12-24; decided in decision 47)
 
 **One detector per tier, first measurement.** Full training split, first round's settings, one seed,
 old direction table (`loose`; Tier IV adds the 685 features that the pilot table and decision 41
@@ -116,7 +116,27 @@ the test malware that the members built for at least that tier flag, at 1% FPR:
 | II + IV | 93.6 | 93.6 | 80.8 | 80.8 |
 | II + III + IV | 93.3 | 93.3 | 85.2 | 79.8 |
 
-These are detection floors; the guarantee itself also needs the file to be in the population.
+**How much of this is guaranteed.** The floors above count every detected file. The guarantee holds
+for complete files (any number of edits) and incomplete ones (original against final file, weaker
+evidence), and not for the rest. Share of the test malware, at 1% FPR:
+
+| Detector | Detected | Complete | Incomplete | Neither |
+|---|---|---|---|---|
+| Tier I | 95.0 | 85.8 | 7.8 | 1.4 |
+| Tier II | 94.8 | 85.6 | 7.8 | 1.4 |
+| Tier III | 88.5 | 79.9 | 7.2 | 1.3 |
+| Tier IV | 85.3 | 76.8 | 7.3 | 1.3 |
+| combined, against Tiers I-II | 92.6 | 83.6 | 7.6 | 1.4 |
+| combined, against Tiers III-IV | 78.7 | 71.0 | 6.8 | 0.9 |
+
+The population list is the stored one, from before decisions 27 and 34 to 38, which move about 0.5
+points from complete to incomplete. These detectors were trained on the table for complete files, so
+the incomplete column shows what the rerun's table would cover, not what these models guarantee.
+
+**The gap this exposes.** The evidence for incomplete files is the sequence test
+(`1-audit/fill-sequences`). It has run with every Tier III operation and with additions alone, never
+with shifts alone or with the Tier IV edits. Until it does, the Tier II and Tier IV detectors may
+claim complete files only.
 
 **Attacks one tier above the detector** (first round's detectors, 60 audit malware, 1,000
 candidates). Tier I detector: Tier II edits evade 1 of 58, Tier III edits all 58. Tier III detector:
@@ -124,21 +144,26 @@ Tier IV edits evade 3 of 48. So a detector is not simply lost above its tier: wh
 header overwrites. In the stored Tier III runs the entry write is in 96% of the evasions of the
 unconstrained detector and of retraining, 82% of the Tier I detector's.
 
-**Proposals:**
-1. Table 3 reports, per tier, the guaranteed detection next to the detection after attack.
-2. The combined detector (unconstrained + II + IV) replaces Either flags.
-3. Retraining's rounds use every Tier IV operation that the attack has.
-4. One row where only the source of the constraints differs: trial widened with the toolkit's
-   outputs. In the stored runs the adaptive attack leaves it 316 of 846. (Decision 17 has it in an
-   appendix.)
-5. One attack for every file: the edits of incomplete files (`fil`) and the raised image size
-   (`img`) join the normal menu. The paper lists `img` as an operation, but `M_full` leaves it out.
-   The separate incomplete run and the escape runs then go.
-6. Our detectors are attacked only at their own tier and above; at a lower tier the result follows.
-   That saves six runs of 75 to 90 CPU-hours.
-7. The table gives each detector's false-positive rate on the test set. At 0.1% the unconstrained
-   detector's is 0.134% against 0.091% for Tier III, so part of the price there is the threshold:
-   19.4 points at equal test rates, against 21.5.
+**What was decided** (decision 47), and what each part still needs:
+1. *Guaranteed next to attacked, per tier.* Both groups of files, counted apart.
+2. *The combined detector* (unconstrained + II + IV) replaces Either flags. To build: `either` takes
+   two members today.
+3. *The rivals.* One detector per defense, not one per tier. Those that learn from edits all learn
+   from the same material: the toolkit's outputs and our attack's Tier IV outputs, on training
+   malware.
+   - Adversarial retraining: its rounds use the Tier IV operations. `cod` is left out: it needs
+     10,000 or more training files disassembled, and code edits evaded nothing in the pilot.
+   - ERDALT learns from the toolkit's outputs only; it also gets the rounds' outputs.
+   - PAD's inner attack may lower the features that observed edits lowered, the rounds' included, so
+     it follows once it is trained after them.
+   - Smoothing and density boosting use no knowledge of edits. They stay as they are.
+   So retraining runs first, then ERDALT and PAD.
+4. *No row for the source of the constraints.*
+5. *One attack for every file.* Done: `fil` is in every level and `img` in Tiers III and IV
+   (`levels.py`). Fills are offered only where a table lies past the end. The separate incomplete
+   run and the escape runs go. A black-box variant comes later.
+6. *Our detectors at their own tier and above.* Saves six runs of 75 to 90 CPU-hours.
+7. *The false-positive rate on the test set* gets a column, and 1% is the only operating point.
 
 Scripts, models and the two attacks: `artifacts/experiments/tiers-2026-12-24/`.
 
