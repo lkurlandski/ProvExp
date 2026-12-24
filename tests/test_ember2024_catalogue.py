@@ -1015,3 +1015,21 @@ class TestRelocations:
         assert relocation_blocks(pefile.PE(data=z), z)[0] == (beyond + 0x1000, blocks[0][1])
         made = code_instances(z, pefile.PE(data=z), extractor.item_table(z), np.random.default_rng(0))
         assert all(pefile.PE(data=new) for _, _, new, _, _ in made if new is not None)
+
+    def test_slack_stays_in_the_image(self, sample: bytes, extractor: PEFeatureExtractor) -> None:
+        # Slack in the last section, and an image that ends where the sections do: no virtual size passes its end.
+        pe = pefile.PE(data=sample)
+        s = max(pe.sections, key=lambda t: t.VirtualAddress)
+        z = _put(sample, field_range(s, "Characteristics")[0], s.Characteristics | 0x20000020)
+        z = _put(z, field_range(s, "Misc_VirtualSize")[0], max(s.SizeOfRawData - 64, 1))
+        for t in pe.sections:
+            if t.VirtualAddress != s.VirtualAddress:
+                z = _put(z, field_range(t, "Characteristics")[0], t.Characteristics & ~0x20000020)
+        end = s.VirtualAddress + max(s.SizeOfRawData - 64, 1)
+        made = []
+        for size in (end, end + 64, end + 0x10000):
+            y = _put(z, field_range(pe.OPTIONAL_HEADER, "SizeOfImage")[0], size)
+            edits = code_instances(y, pefile.PE(data=y), extractor.item_table(y), np.random.default_rng(0))
+            made.append(any(label == "slack" for _, label, _, _, _ in edits))
+        # The slack may hold something parsed, which the edit leaves alone: then no image has it.
+        assert not made[0] and made[1] == made[2]

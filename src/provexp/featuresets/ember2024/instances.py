@@ -438,6 +438,8 @@ def code_instances(z: bytes, pe: pefile.PE, table: ItemTable, rng: np.random.Gen
     for s in pe.sections:
         vs, raw, start = int(s.Misc_VirtualSize), int(s.SizeOfRawData), int(s.PointerToRawData)
         above = [int(t.VirtualAddress) for t in pe.sections if t.VirtualAddress > s.VirtualAddress]
+        # Not past SizeOfImage: Windows does not load a file with a section outside its image.
+        above.append(int(pe.OPTIONAL_HEADER.SizeOfImage))
         new_vs = min([raw, *(a - int(s.VirtualAddress) for a in above)])
         slack = [(max(lo, start + vs), min(hi, start + new_vs)) for lo, hi in region]
         slack = [(lo, hi) for lo, hi in slack if hi > lo]
