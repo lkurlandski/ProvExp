@@ -106,8 +106,8 @@ free). Exploratory, not for the paper. Test malware detected (%), thresholds fro
 | Tier III | 88.5 | 70.0 | 0.926 / 0.091 |
 | Tier IV | 85.3 | 67.2 | 0.922 / 0.098 |
 
-**Detectors combined** ("flags if any does", equal shares of one false-positive budget). Share of the
-test malware that the members built for at least that tier flag, at 1% FPR:
+**Detectors combined** ("flags if any does", equal shares of one false-positive budget). Share of
+the test malware that the members built for at least that tier flag, at 1% FPR:
 
 | Members | No attack | Tiers I-II | Tier III | Tier IV |
 |---|---|---|---|---|
@@ -137,8 +137,8 @@ unconstrained detector and of retraining, 82% of the Tier I detector's.
 6. Our detectors are attacked only at their own tier and above; at a lower tier the result follows.
    That saves six runs of 75 to 90 CPU-hours.
 7. The table gives each detector's false-positive rate on the test set. At 0.1% the unconstrained
-   detector's is 0.134% against 0.091% for Tier III, so part of the price there is the threshold: 19.4
-   points at equal test rates, against 21.5.
+   detector's is 0.134% against 0.091% for Tier III, so part of the price there is the threshold:
+   19.4 points at equal test rates, against 21.5.
 
 Scripts, models and the two attacks: `artifacts/experiments/tiers-2026-12-24/`.
 
@@ -248,8 +248,8 @@ table lacks the entry write and header growth, while §5.2 says "each of the fou
 Extend it and check whether its errors (Table 3) change.
 
 **2.3 A monotone-sums detector for the *shifts* threat model.** *In the training plan (decision 46;
-earlier deferred, session 108).* The derivation already computes the *shifts* table and the adaptive search accepts
-`--threat_model M_shift`; no detector is trained or attacked. It would give §5.4's
+earlier deferred, session 108).* The derivation already computes the *shifts* table and the adaptive search
+accepts `--threat_model M_shift`; no detector is trained or attacked. It would give §5.4's
 width-of-the-threat-model paragraph a middle point between additions and full, and it is the threat
 model GAMMA's attacks need. Used in the paper only if implemented and run
 (`docs/evaluation-note.md`, decision 6).
