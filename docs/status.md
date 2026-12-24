@@ -50,7 +50,6 @@ files waits for the full sequence test (pilot clean).
 ## Waiting on the user
 
 - The full sequence test for Tiers II and IV: ~30 CPU-hours, about two hours on 16 cores.
-- Whether the new stores replace the old, once they are read.
 - What theory enters the manuscript (`docs/resume-prompt-theory.md`; size bounds are ready).
 - A full read of the manuscript, when the user chooses. Do not send it in snippets.
 
