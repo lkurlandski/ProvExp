@@ -10,17 +10,24 @@ From each file z, the first steps fill content the headers locate past the end, 
     data                an added section of random bytes, and a plain append of printable bytes
     past                an added section that supplies a table past the last section, which the parser drops: whole, with
                         pointers into the headers, in part, or random bytes (`instances.missing_table_fills`)
-Then four kinds of sequences:
+Then the kinds of sequences that `--kinds` names (by default the first four that were run: pairs, random, additions,
+chunks):
     pairs    each first step, then every operation of the catalogue (provexp.featuresets.ember2024.instances), and the
              append that completes what the first step cut
     random   each first step, then 6 random steps: an operation drawn uniformly, then one of its instances; the
              appends and added sections include new fills of the current file, and the pending completion
     additions  the same as random, with the operations that only add (`ADDITIONS`); their union is the additions
              threat model, so `net_union` tests the constraints of a detector certified against additions
+    shifts   the same as random, with the operations of the shifts threat model only, against its column (M_shift)
+    content  the same as random, with every operation, the content overwrites and the code edits included, against the
+             content level's column (M_unused); also once from z itself, so that a content edit can come before any fill
+    content_pairs  each first step, then each content overwrite and code edit
     chunks   each whole table, and the missing section data, appended in 5 pieces with a random in-place edit between
 Every file on the way is re-extracted and compared twice:
     net      with z, against the union of the columns of the operations used, and against the M_full column (the
              detector's constraints): a violation counts against the guarantee
+             A kind of another threat model is held to that model's column instead (`net_level`), since its detector
+             is; there the other two columns are reported, not judged.
     step     with the file before it, against the M_full column: the control, which must find violations, since
              completing a cut name moves an import or export from one bucket to another
 
@@ -61,6 +68,9 @@ from provexp.data.filestore import FileStore
 from provexp.featuresets.ember2024.catalogue import passes_precondition
 from provexp.featuresets.ember2024.catalogue import table_past_sections
 from provexp.featuresets.ember2024.catalogue import write_section
+from provexp.featuresets.ember2024.directions import CODE
+from provexp.featuresets.ember2024.directions import THREAT_MODELS
+from provexp.featuresets.ember2024.directions import UNUSED
 from provexp.featuresets.ember2024.edits import DATA_CHARACTERISTICS
 from provexp.featuresets.ember2024.edits import add_section
 from provexp.featuresets.ember2024.edits import grow_headers
@@ -76,6 +86,7 @@ from provexp.featuresets.ember2024.fill import past_end_slots
 from provexp.featuresets.ember2024.fill import reloc_blob
 from provexp.featuresets.ember2024.instances import LOOSE_OPS
 from provexp.featuresets.ember2024.instances import MAX_FILL
+from provexp.featuresets.ember2024.instances import code_instances
 from provexp.featuresets.ember2024.instances import cut_structure
 from provexp.featuresets.ember2024.instances import ent_instances
 from provexp.featuresets.ember2024.instances import fill_instances
@@ -85,6 +96,7 @@ from provexp.featuresets.ember2024.instances import missing_table_fills
 from provexp.featuresets.ember2024.instances import observed_signs
 from provexp.featuresets.ember2024.instances import parse_pe
 from provexp.featuresets.ember2024.instances import random_bytes
+from provexp.featuresets.ember2024.instances import unused_instances
 from provexp.featuresets.ember2024.instances import violations
 from provexp.featuresets.ember2024.sums import extractor_for_table
 
@@ -100,6 +112,11 @@ MAX_ALIGNMENT = 1 << 20
 RANDOM_STEPS = 6
 # The operations of the additions threat model.
 ADDITIONS = ("app", "sec", "imp")
+# The kinds of sequences, and the threat model whose column judges each.
+LEVELS = {"first": "M_full", "pairs": "M_full", "random": "M_full", "additions": "M_add", "chunks": "M_full",
+          "shifts": "M_shift", "content": "M_unused", "content_pairs": "M_unused"}
+DEFAULT_KINDS = ("pairs", "random", "additions", "chunks")
+CONTENT = UNUSED + CODE
 REPEATS = 2
 CHUNKS = 5
 # Strings the pattern counts look for, so that a cut falls inside one and the completion changes what it reads as.
@@ -140,7 +157,7 @@ class Step:
     @property
     def ops(self) -> frozenset[str]:
         """The operations of the step."""
-        return frozenset(self.op.split("+"))
+        return frozenset(self.op.split("+")) if self.op else frozenset()
 
 
 def missing_data(pe: pefile.PE, n: int) -> int:
@@ -241,7 +258,7 @@ def fills(z: bytes, pe: pefile.PE, rng: np.random.Generator) -> tuple[list[Step]
 _STATE: dict[str, Any] = {}
 
 
-def _init_worker(store: Path, directions: Path, image: bool = False) -> None:
+def _init_worker(store: Path, directions: Path, image: bool = False, kinds: tuple[str, ...] = DEFAULT_KINDS) -> None:
     warnings.filterwarnings("ignore")
     d = pl.read_csv(directions, infer_schema=False).sort(pl.col("index").cast(pl.Int64))
     sums = extractor_for_table(d["group"].to_list())
@@ -249,9 +266,13 @@ def _init_worker(store: Path, directions: Path, image: bool = False) -> None:
         raise RuntimeError(f"{directions} does not list the extractor's features in order.")
     _STATE.update(
         store=FileStore(store), sums=sums, merged=fix_quirks(PEFeatureExtractor()),
-        columns={op: [s or "" for s in d[f"op_{op}_pre"].to_list()] for op in LOOSE_OPS},
-        full=[SIGNS[s] for s in d["M_full_pre"].to_list()], image=image,
+        columns={op: [s or "" for s in d[f"op_{op}_pre"].to_list()] for op in LOOSE_OPS + CONTENT
+                 if f"op_{op}_pre" in d.columns},
+        full=[SIGNS[s] for s in d["M_full_pre"].to_list()], image=image, kinds=kinds,
+        levels={m: [SIGNS[s] for s in d[f"{m}_pre"].to_list()] for m in {LEVELS[k] for k in kinds} | {"M_full"}},
     )
+    if any(LEVELS[k] == "M_unused" for k in kinds) and not set(CONTENT) <= set(_STATE["columns"]):
+        raise RuntimeError(f"{directions} lacks a column for one of {CONTENT}.")
     # The write of SizeOfImage alone is no operation of the table: the detector's constraints must allow it.
     _STATE["columns"]["img"] = _STATE["full"]
 
@@ -290,9 +311,17 @@ class _Recorder:
             "length": len(new), "parses": parse_pe(new) is not None,
             "in_population": passes_precondition(_STATE["merged"], new, fill=True, image=_STATE["image"]), "moved": len(net),
             "net_union": named(net, self._union(ops)), "net_full": named(net, _STATE["full"]),
-            "step_full": named(last, _STATE["full"]),
+            "net_level": named(net, _STATE["levels"][LEVELS[kind]]), "step_full": named(last, _STATE["full"]),
         })
         return x
+
+
+def _content(z: bytes, pe: pefile.PE, rng: np.random.Generator) -> list[tuple[str, str, bytes]]:
+    """Every content overwrite and code edit that applies to `z`; a displacement is a sequence of three operations."""
+    table = _STATE["merged"].item_table(z)
+    every = unused_instances(z, pe, table, rng) + (code_instances(z, pe, table, rng) if pads(pe) else [])
+    return [("cod+rel+sec" if op == "dsp" else op, label, new) for op, label, new, _, _ in every
+            if new is not None and new != z]
 
 
 def _catalogue(z: bytes, pe: pefile.PE, rng: np.random.Generator) -> list[tuple[str, str, bytes]]:
@@ -316,6 +345,8 @@ def _draw(z: bytes, rest: bytes, rng: np.random.Generator, in_place: bool = Fals
     if pe is None:
         return None
     steps = [Step(*s) for s in _catalogue(z, pe, rng)]
+    if only is not None and set(CONTENT) <= set(only):
+        steps += [Step(*s) for s in _content(z, pe, rng)]
     if in_place:
         steps = [s for s in steps if len(s.new) == len(z)]
     else:
@@ -323,7 +354,7 @@ def _draw(z: bytes, rest: bytes, rng: np.random.Generator, in_place: bool = Fals
         if rest:
             steps.append(Step("app", "complete", z + rest))
     if only is not None:
-        steps = [s for s in steps if s.op in only]
+        steps = [s for s in steps if s.ops <= set(only)]
     if not steps:
         return None
     ops = sorted({s.op for s in steps})
@@ -346,7 +377,7 @@ def _pairs(rec: _Recorder, first: Step, x: np.ndarray, rng: np.random.Generator)
 
 
 def _random(rec: _Recorder, first: Step, x: np.ndarray, rng: np.random.Generator, complete: bool,
-            only: Optional[tuple[str, ...]] = None) -> None:
+            only: Optional[tuple[str, ...]] = None, kind: str = "random") -> None:
     """`first`, then random steps (of the operations in `only`); with `complete`, the second completes what it cut."""
     z, rest, ops = first.new, first.rest, first.ops
     for depth in range(2, RANDOM_STEPS + 2):
@@ -354,7 +385,7 @@ def _random(rec: _Recorder, first: Step, x: np.ndarray, rng: np.random.Generator
         if step is None or len(step.new) > MAX_FILE:
             return
         ops |= step.ops
-        x = rec.add("random" if only is None else "additions", first.label, depth, ops, f"{step.op}/{step.label}", x, step.new)
+        x = rec.add(kind, first.label, depth, ops, f"{step.op}/{step.label}", x, step.new)
         # An edit that keeps the length leaves the cut at the end of the file, so it can still be completed.
         rest = step.rest or (rest if len(step.new) == len(z) else b"")
         z = step.new
@@ -409,17 +440,32 @@ def check_file(task: tuple[str, str, int]) -> tuple[dict[str, Any], list[dict[st
         info["supplied"] = [s.label for s in steps if "_past_" in s.label and not _drops(s.new)]
         for k, first in enumerate(steps):
             rng = np.random.default_rng([*key, k])
+            kinds = _STATE["kinds"]
             x = rec.add("first", first.label, 1, first.ops, f"{first.op}/{first.label}", rec.original, first.new)
             if group == "past" and not info["supplied"]:
                 # No section makes this file's table appear: its sequences are those of any other file.
                 continue
-            _pairs(rec, first, x, rng)
+            if "pairs" in kinds:
+                _pairs(rec, first, x, rng)
             for repeat in range(REPEATS):
-                _random(rec, first, x, rng, complete=repeat == 0)
-            if first.ops <= set(ADDITIONS):
-                _random(rec, first, x, rng, complete=False, only=ADDITIONS)
-            if first.whole:
+                if "random" in kinds:
+                    _random(rec, first, x, rng, complete=repeat == 0)
+            if "additions" in kinds and first.ops <= set(ADDITIONS):
+                _random(rec, first, x, rng, complete=False, only=ADDITIONS, kind="additions")
+            if "chunks" in kinds and first.whole:
                 _chunks(rec, z, first, rng)
+            for repeat in range(REPEATS):
+                if "shifts" in kinds:
+                    _random(rec, first, x, rng, complete=repeat == 0, only=THREAT_MODELS["M_shift"], kind="shifts")
+                if "content" in kinds:
+                    _random(rec, first, x, rng, complete=repeat == 0, only=(*THREAT_MODELS["M_unused"], "img"),
+                            kind="content")
+            parsed = parse_pe(first.new) if "content_pairs" in kinds else None
+            for op, label, new in _content(first.new, parsed, rng) if parsed is not None else []:
+                rec.add("content_pairs", first.label, 2, first.ops | set(op.split("+")), f"{op}/{label}", x, new)
+        if "content" in _STATE["kinds"]:
+            _random(rec, Step("", "none", z), rec.original, np.random.default_rng([*key, len(steps)]), complete=False,
+                    only=(*THREAT_MODELS["M_unused"], "img"), kind="content")
     except Exception:  # noqa: BLE001
         info["error"] = traceback.format_exc()[-1500:]
     info["states"], info["seconds"] = len(rows), time.perf_counter() - t0
@@ -430,7 +476,7 @@ def check_file(task: tuple[str, str, int]) -> tuple[dict[str, Any], list[dict[st
 # The report
 ################################################################################
 
-CHECKS = ("net_union", "net_full", "step_full")
+CHECKS = ("net_union", "net_full", "net_level", "step_full")
 
 
 def summarize(files: pl.DataFrame, states: pl.DataFrame) -> dict[str, Any]:
@@ -457,7 +503,9 @@ def summarize(files: pl.DataFrame, states: pl.DataFrame) -> dict[str, Any]:
         report[f"by_{key}"] = {str(v): count(flags.filter(pl.col(key) == v)) for v in flags[key].unique().sort()}
     for c in CHECKS:
         report[f"{c}_features"] = dict(Counter(f for x in states[c] for f in x).most_common(50))
-    net = report["total"]["net_union"]["states"] + report["total"]["net_full"]["states"]
+    # The first two columns judge the kinds of the full threat model and of additions; `net_level` judges every kind.
+    judged = flags.filter(pl.col("kind").is_in(["first", *DEFAULT_KINDS]))
+    net = int(judged["net_union"].sum()) + int(judged["net_full"].sum()) + report["total"]["net_level"]["states"]
     report["control_found_violations"] = report["total"]["step_full"]["states"] > 0
     report["pass"] = net == 0 and report["errors"] == 0 and report["control_found_violations"]
     return report
@@ -474,6 +522,9 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=16)
     parser.add_argument("--image", action="store_true",
                         help="Too large an image admitted; writing SizeOfImage (`img`) joins the operations.")
+    parser.add_argument("--kinds", nargs="+", choices=[k for k in LEVELS if k != "first"], default=list(DEFAULT_KINDS),
+                        help="The kinds of sequences to run (see above); content and content_pairs need a table with "
+                             "the code edits' columns.")
     args = parser.parse_args()
     if args.num_files < 0:
         raise ValueError(f"num_files must not be negative, got {args.num_files}.")
@@ -487,11 +538,11 @@ def main() -> None:
     print(f"{len(tasks)} files, {args.workers} workers, directions {args.directions}", flush=True)
     files: list[dict[str, Any]] = []
     rows: list[dict[str, Any]] = []
-    with get_context("forkserver").Pool(args.workers, _init_worker, (args.store, args.directions, args.image)) as pool:
+    with get_context("forkserver").Pool(args.workers, _init_worker, (args.store, args.directions, args.image, tuple(args.kinds))) as pool:
         for info, r in tqdm(pool.imap_unordered(check_file, tasks), total=len(tasks), mininterval=10, file=sys.stdout):
             files.append(info)
             rows += r
-            found = [x for x in r if x["net_union"] or x["net_full"]]
+            found = [x for x in r if x["net_level"]]
             if found or info["error"]:
                 print(f"{info['name']}: {len(found)} net violations; {info['error'] or found[0]}", flush=True)
 

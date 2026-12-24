@@ -27,6 +27,11 @@
 # reach, against the fill-exports-image table; the results go to check-past/, the sample to past/. It needs
 # 1-audit/population with ALL=1. Cost (workstation, 2026-12-22, all 592 files): 59 min on 16 workers, 14 CPU-h.
 # Every mode also runs the additions-only sequences since 2026-12-22 (about a tenth more): ask for 3 hours and 200 GB.
+# Tiers II and IV (decision 47): KINDS="shifts content content_pairs" runs the sequences of shifts alone, held to the
+# M_shift column, and those with the content overwrites and code edits, held to M_unused. Knobs for it: DIRECTIONS (a
+# directions_sums.csv derived with the code edits; the older tables have no such columns), SAMPLE (a directory with
+# files.parquet and files.sqlite, instead of the sample above), CHECK_OUT. Cost (100 files, 2026-12-24): a mean of 76 s
+# per file, at most 8.5 min, so ~30 CPU-h for 1,366 files.
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh
@@ -36,6 +41,7 @@ DB="${DB:-$EMBER2024_DATA/ts}"
 OUT=$OUT_ROOT/1-audit/fill-sequences
 TABLE=fill-exports
 IMAGE_ARG=()
+SAMPLE_ARG="${SAMPLE:-}"
 SAMPLE=$OUT
 if [[ "${IMAGE:-0}" == "1" ]]; then
   TABLE=fill-exports-image
@@ -50,6 +56,10 @@ if [[ "${PAST:-0}" != "0" ]]; then
   SAMPLE=$OUT/past
 fi
 CHECK_OUT="${CHECK_OUT:-$OUT/check}"
+SAMPLE="${SAMPLE_ARG:-$SAMPLE}"
+DIRECTIONS="${DIRECTIONS:-$OUT_ROOT/3-directions/$TABLE/directions_sums.csv}"
+KINDS_ARG=()
+if [[ -n "${KINDS:-}" ]]; then read -ra KINDS_ARG <<< "--kinds $KINDS"; fi
 mkdir -p "$OUT/logs" "$CHECK_OUT"
 
 if [[ -f $SAMPLE/files.parquet ]]; then
@@ -87,10 +97,11 @@ echo "Sequences of edits. Log: $CHECK_OUT/fill-sequences.log"
 python pipeline/1-audit/fill-sequences/fill_sequences.py \
   --files "$SAMPLE/files.parquet" \
   --store "$SAMPLE/files.sqlite" \
-  --directions "$OUT_ROOT/3-directions/$TABLE/directions_sums.csv" \
+  --directions "$DIRECTIONS" \
   --outdir "$CHECK_OUT" \
   --num_files "${NUM_FILES:-0}" \
   "${IMAGE_ARG[@]}" \
+  "${KINDS_ARG[@]}" \
   --workers "$NUM_WORKERS" \
   &> "$CHECK_OUT/fill-sequences.log"
 echo "Done. Report: $CHECK_OUT/report.json"
