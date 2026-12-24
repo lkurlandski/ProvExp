@@ -149,9 +149,13 @@ pefile's 8,192-import cap. List them from `invalid.parquet` and decide with the 
 scale-up uses seed 0 only; compute went to more files instead of seeds 0-2. The final submission
 reruns everything, which is when seeds would be added.
 
-**5.1 The adaptive search's soundness flag ignores the threat model.** *Next round.* It flagged
-additions-only, whose 901 evasions all use overwrites outside M_add. Count a violation only for
-edits inside the detector's threat model.
+**5.1 The adaptive search's soundness flag ignores the threat model.** *Done, 2026-12-24.* It
+flagged additions-only, whose 901 evasions all use overwrites outside M_add. It also flagged that
+detector under additions alone, in 17 of 20 shards, for 26 files that are all outside the
+population. A violation now needs a start file in the population and only edits of the detector's
+own tier, where a section or import that grew the headers first counts as a shift. Each detector's
+tier is in `registry.GUARANTEES`; the Tier IV detector must be added there. *For the rerun:* set
+`POPULATION=fill-image` in `adaptive/run.sh` for detectors trained on `fill-exports-image`.
 
 **5.2 gamma_api's "no room" failures.** *Next round.* 20 runs fail with "no room for the import
 section, although the start file was checked": the room computation disagrees with the check.

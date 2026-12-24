@@ -7,6 +7,8 @@ The tests need executables in tests/data/ (see pipeline/setup/make_fixtures.py) 
 
 from pathlib import Path
 import struct
+from types import SimpleNamespace
+from typing import Any
 import warnings
 
 import numpy as np
@@ -24,13 +26,18 @@ from provexp.attacks.adaptive import Donors  # noqa: E402
 from provexp.attacks.adaptive import THREAT  # noqa: E402
 from provexp.attacks.adaptive import UNUSED  # noqa: E402
 from provexp.attacks.adaptive import RealEngine  # noqa: E402
+from provexp.attacks.adaptive import beam_search  # noqa: E402
 from provexp.attacks.adaptive import chk_candidate  # noqa: E402
 from provexp.attacks.adaptive import complete_candidate  # noqa: E402
 from provexp.attacks.adaptive import fill_candidate  # noqa: E402
+from provexp.attacks.adaptive import greedy_search  # noqa: E402
+from provexp.attacks.adaptive import guarantee  # noqa: E402
 from provexp.attacks.adaptive import headers_grew  # noqa: E402
 from provexp.attacks.adaptive import hgr_candidate  # noqa: E402
 from provexp.attacks.adaptive import imp_bulk_candidate  # noqa: E402
 from provexp.attacks.adaptive import image_candidate  # noqa: E402
+from provexp.attacks.adaptive import in_level  # noqa: E402
+from provexp.attacks.adaptive import parse_levels  # noqa: E402
 from provexp.attacks.adaptive import sec_candidate  # noqa: E402
 from provexp.attacks.adaptive import section_fill_candidate  # noqa: E402
 from provexp.attacks.adaptive import tie_order  # noqa: E402
@@ -481,3 +488,89 @@ class TestPrepareFiles:
     def test_rejects_unknown_escape(self) -> None:
         with pytest.raises(ValueError, match="Unknown escape"):
             prepare_files([], "predicted", "nope", 1)
+
+
+################################################################################
+# The soundness probe: only what a detector's guarantee covers
+################################################################################
+
+
+def _probe(search: str, menu_: list[tuple[str, bytes, float]], level: str) -> dict[str, Any]:
+    """
+    Search from b"start" (score 0.9) over a menu of (operation, output, score), for a detector built for `level`.
+
+    An output is appended to the file; a file's score is that of its last output.
+    """
+    scores = {b"start": 0.9} | {out: p for _, out, p in menu_}
+    engine: Any = SimpleNamespace(score=lambda z: np.array([scores[z.split(b"|")[-1]]]))
+    booster: Any = SimpleNamespace(predict=lambda x: x[:, 0])
+
+    def make_menu(rng: np.random.Generator) -> list[Any]:
+        return [(op, 0, (lambda o: lambda z: (engine.score(o), z + b"|" + o, 0))(out)) for op, out, _ in menu_]
+
+    run: Any = beam_search if search == "beam" else greedy_search
+    result: dict[str, Any] = run(booster, engine, b"start", 0.1, make_menu, 40, 0, 1 << 20,
+                                 covered=guarantee(b"start", level))
+    return result
+
+
+class TestSoundnessProbe:
+
+    @pytest.mark.parametrize("names,level,expected", [
+        (("app", "sec", "imp"), "M_add", True),
+        (("app", "hgr"), "M_add", False),
+        (("app", "hgr"), "M_shift", True),
+        (("chk",), "M_shift", False),
+        (("chk", "ent"), "M_full", True),
+        (("chk", "dbg"), "M_full", False),
+        (("cod", "dbg", "app"), "M_unused", True),
+        (("app_fill", "app_fill_cut", "app_rest", "sec_fill"), "M_add", True),
+        (("img",), "M_shift", False),
+        (("img",), "M_full", True),
+    ])
+    def test_in_level(self, names: tuple[str, ...], level: str, expected: bool) -> None:
+        assert in_level(names, level) == expected
+
+    @pytest.mark.parametrize("search", ["beam", "greedy"])
+    def test_planted_violation_is_found(self, search: str) -> None:
+        r = _probe(search, [("app", b"a", 0.5)], "M_add")
+        assert r["covered_delta"] < -1 and r["covered_net"] < -1
+
+    @pytest.mark.parametrize("search", ["beam", "greedy"])
+    def test_edits_beyond_the_level_are_not_violations(self, search: str) -> None:
+        r = _probe(search, [("chk", b"c", 0.5)], "M_add")
+        assert r["min_delta_logit"] < -1
+        assert r["covered_delta"] == r["covered_net"] == 0
+        assert _probe(search, [("chk", b"c", 0.5)], "M_full")["covered_delta"] < -1
+
+    @pytest.mark.parametrize("search", ["beam", "greedy"])
+    def test_a_path_counts_only_if_every_step_is_covered(self, search: str) -> None:
+        # `app` raises the original's score, and lowers it only after the overwrite.
+        engine: Any = SimpleNamespace(score=lambda z: np.array([{b"": 0.9, b"a": 0.95, b"c": 0.6, b"ca": 0.3}.get(z, 0.95)]))
+        booster: Any = SimpleNamespace(predict=lambda x: x[:, 0])
+
+        def step(out: bytes) -> Any:
+            return lambda z: (engine.score(z + out), z + out, 0)
+
+        run: Any = beam_search if search == "beam" else greedy_search
+        r = run(booster, engine, b"", 0.4, lambda rng: [("app", 0, step(b"a")), ("chk", 0, step(b"c"))], 40, 0, 99,
+                covered=guarantee(b"", "M_add"))
+        assert "chk" in r["ops"] and r["ops"].endswith("app") and r["evaded"]
+        assert r["covered_delta"] == r["covered_net"] == 0
+
+    def test_hidden_header_growth_is_not_an_addition(self, sample: bytes) -> None:
+        engine = RealEngine(EXTRACTOR, EXTRACTOR)
+        plain = sec_candidate(engine, ".abc", b"\x01" * 512)
+        try:
+            written = with_room(engine, plain)[2](sample)[1]
+        except RuntimeError:
+            pytest.skip("The section does not apply to this file.")
+        full = catalogue.section_slots(sample, 1) < 1
+        assert guarantee(sample, "M_add")(("sec",), written) != full
+        assert guarantee(sample, "M_shift")(("sec",), written)
+
+    def test_parse_levels(self) -> None:
+        assert parse_levels(["a=M_add"], ["a", "b"]) == {"a": "M_add"}
+        for bad in ("a", "c=M_add", "a=M_nothing"):
+            with pytest.raises(ValueError):
+                parse_levels([bad], ["a", "b"])

@@ -38,8 +38,11 @@ from provexp.attacks.adaptive.engine import SmoothedBooster
 from provexp.attacks.adaptive.engine import SmoothedEngine
 from provexp.attacks.adaptive.levels import FILLS
 from provexp.attacks.adaptive.levels import POPULATIONS
+from provexp.attacks.adaptive.levels import THREAT
+from provexp.attacks.adaptive.levels import in_level
 from provexp.attacks.adaptive.menu import bucket_names
 from provexp.attacks.adaptive.menu import full_menu
+from provexp.attacks.adaptive.search import Covered
 from provexp.attacks.adaptive.search import beam_search
 from provexp.attacks.adaptive.search import greedy_search
 
@@ -189,6 +192,8 @@ def attack_file(task: tuple[str, str, float, list[tuple[int, int]], str, bytes, 
                          boundaries=boundaries)
 
     engine.pending.clear()
+    level = cfg.get("sound", {}).get(defense)
+    covered = guarantee(data, level) if level is not None and start_in_pop else None
 
     p_clean = float(booster.predict(engine.score(data).reshape(1, -1))[0])
     try:
@@ -199,9 +204,10 @@ def attack_file(task: tuple[str, str, float, list[tuple[int, int]], str, bytes, 
     t0 = time.time()
     if cfg["search"] == "beam":
         r = beam_search(booster, engine, data, tau, make_menu, cfg["queries"], cfg["seed"], cap, beam=cfg["beam"],
-                        draws=cfg["draws"], patience=cfg["patience"], checkpoints=cfg["checkpoints"])
+                        draws=cfg["draws"], patience=cfg["patience"], checkpoints=cfg["checkpoints"],
+                        covered=covered)
     else:
-        r = greedy_search(booster, engine, data, tau, make_menu, cfg["queries"], cfg["seed"], cap)
+        r = greedy_search(booster, engine, data, tau, make_menu, cfg["queries"], cfg["seed"], cap, covered=covered)
     best_file, scored, lowest = r.pop("_best"), r.pop("_scored", {}), r.pop("_lowest", {})
     if set(FILLS) & set(cfg["ops"]):
         # Per operation: the candidates scored (whether the fills applied at all), and how far below the start's the
@@ -230,6 +236,20 @@ def attack_file(task: tuple[str, str, float, list[tuple[int, int]], str, bytes, 
     return r
 
 
+def guarantee(start: bytes, level: str) -> Covered:
+    """
+    Which candidates of a search from `start`, a file of the population, a detector built for `level` must hold on.
+
+    Every step that led to the candidate must lie in the level. A section or import that grew the headers first counts
+    as a header growth, whatever its name says (`menu.with_room`).
+    """
+
+    def covered(names: Sequence[str], written: bytes) -> bool:
+        return in_level(names, level) and ("hgr" in THREAT[level] or not headers_grew(start, written))
+
+    return covered
+
+
 def headers_grew(start: bytes, end: bytes) -> bool:
     """Whether the end file's SizeOfHeaders exceeds the start file's (a header growth, `hgr`, took place)."""
     if end == start:
@@ -240,6 +260,18 @@ def headers_grew(start: bytes, end: bytes) -> bool:
     except Exception:
         return False
     return bool(b > a)
+
+
+def parse_levels(specs: Sequence[str], defenses: Sequence[str]) -> dict[str, str]:
+    """The level each detector's guarantee covers, from `name=level` arguments."""
+    out: dict[str, str] = {}
+    for spec in specs:
+        name, _, level = spec.partition("=")
+        if name not in defenses or level not in THREAT:
+            raise ValueError(f"Expected name=level with a name of {sorted(defenses)} and a level of {sorted(THREAT)}, "
+                             f"got {spec!r}.")
+        out[name] = level
+    return out
 
 
 def parse_defenses(specs: list[str]) -> dict[str, Path]:

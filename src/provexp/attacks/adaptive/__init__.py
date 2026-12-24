@@ -37,6 +37,7 @@ from provexp.attacks.adaptive.levels import POPULATIONS
 from provexp.attacks.adaptive.levels import SECURITY_ENTRY
 from provexp.attacks.adaptive.levels import THREAT
 from provexp.attacks.adaptive.levels import UNUSED
+from provexp.attacks.adaptive.levels import in_level
 from provexp.attacks.adaptive.menu import bucket_names
 from provexp.attacks.adaptive.menu import chk_candidate
 from provexp.attacks.adaptive.menu import cod_candidate
@@ -72,10 +73,12 @@ from provexp.attacks.adaptive.search import tie_order
 from provexp.attacks.adaptive.workers import Prepared
 from provexp.attacks.adaptive.workers import W
 from provexp.attacks.adaptive.workers import attack_file
+from provexp.attacks.adaptive.workers import guarantee
 from provexp.attacks.adaptive.workers import headers_grew
 from provexp.attacks.adaptive.workers import init_worker
 from provexp.attacks.adaptive.workers import lost
 from provexp.attacks.adaptive.workers import parse_defenses
+from provexp.attacks.adaptive.workers import parse_levels
 from provexp.attacks.adaptive.workers import prepare_files
 
 __all__ = [
@@ -85,9 +88,9 @@ __all__ = [
     "beam_search", "bucket_names", "chk_candidate", "cod_candidate", "complete_candidate", "dos_candidate",
     "engine_predictors",
     "ent_clone_candidate", "ent_past_end_candidate", "ent_zero_candidate", "fill_candidate", "full_menu",
-    "gap_candidate", "greedy_search", "hdr_candidate", "headers_grew", "hgr_candidate", "image_candidate",
-    "imp_bulk_candidate", "imp_candidate", "init_worker", "lief_preserves", "logit", "lost", "menu",
-    "overwrite_dos_stub", "pack_field", "parse_defenses", "prepare_files", "ren_candidate", "rename_section",
+    "gap_candidate", "greedy_search", "guarantee", "hdr_candidate", "headers_grew", "hgr_candidate", "image_candidate",
+    "imp_bulk_candidate", "imp_candidate", "in_level", "init_worker", "lief_preserves", "logit", "lost", "menu",
+    "overwrite_dos_stub", "pack_field", "parse_defenses", "parse_levels", "prepare_files", "ren_candidate", "rename_section",
     "rm_candidate", "sec_candidate", "section_bucket", "section_fill_candidate", "set_checksum", "set_header_fields",
     "slk_candidate", "target_buckets", "tie_order", "unused_candidate", "unused_fills", "with_room",
     "zero_directory_entry",

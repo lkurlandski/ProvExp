@@ -56,6 +56,10 @@ TAG="${TAG:-}"
 # three adding operations only), or M_unused for Tier IV (the content overwrites and the functional
 # code edit `cod`; set DISASM_DIR too). Outputs go under adaptive/<THREAT_MODEL>/, same layout.
 THREAT_MODEL="${THREAT_MODEL:-M_full}"
+# POPULATION: the files the soundness check holds a detector to. loose (the default), the complete
+# files, fits detectors trained on the loose table; those trained on fill-exports-image also cover
+# the incomplete files, so set fill-image for them, or the check leaves those files out.
+POPULATION="${POPULATION:-loose}"
 # A budget other than 5,000 candidates (QUERIES; the doubled budget of the evaluation plan) writes
 # under adaptive/queries-<QUERIES>/ with the same layout, which 6-results does not read with the rest.
 OUT=$OUT_ROOT/5-attacks/adaptive
@@ -129,6 +133,7 @@ for t in $(tasks "${#JOBS[@]}"); do
     --patience 3 \
     --seed 0 \
     --threat_model "$THREAT_MODEL" \
+    --population "$POPULATION" \
     --features "$(python -m provexp.registry features --set "$MODELS" $detectors)" \
     "${DEFENSES[@]}" \
     --sound "${SOUND[@]}" \

@@ -22,7 +22,7 @@ from typing import NamedTuple
 from provexp.attacks.toolkit import ATTACKS as TOOLKIT_ATTACKS
 from provexp.featuresets.ember2024.escapes import WRITES
 
-__all__ = ["DESCRIPTIONS", "ESCAPES", "MODEL_SETS", "SOUND", "TOOLKIT_ATTACKS", "Detector", "defense_args", "detector",
+__all__ = ["DESCRIPTIONS", "ESCAPES", "MODEL_SETS", "GUARANTEES", "TOOLKIT_ATTACKS", "Detector", "defense_args", "detector",
            "scaleup_models"]
 
 
@@ -60,9 +60,10 @@ DESCRIPTIONS: dict[str, str] = {
     **{f"erdalt-loo-{a}": f"ERDALT trained without {a} (leave-one-out, Table 10)" for a in TOOLKIT_ATTACKS},
 }
 
-# The detectors that carry the guarantee (monotone in directions derived from the extractor): a score below the clean
-# score under an edit in the threat model is a bug, reported as a soundness violation by the adaptive search.
-SOUND = ("monotone-features", "monotone-sums", "additions-only")
+# The detectors that carry the guarantee (monotone in directions derived from the extractor), each with the threat
+# model it covers: a lower score under edits of that model, on a file of the population, is a bug, reported as a
+# soundness violation by the adaptive search. Edits outside the model may lower it.
+GUARANTEES: dict[str, str] = {"monotone-features": "M_full", "monotone-sums": "M_full", "additions-only": "M_add"}
 
 _M = "artifacts/models"
 _S10 = "artifacts/features/ember2024-sums-10-v2"
@@ -120,7 +121,7 @@ def main() -> None:
     sub = parser.add_subparsers(dest="command", required=True)
     d = sub.add_parser("defenses", help="--defense name=model_dir arguments")
     f = sub.add_parser("features", help="the feature store the detectors read")
-    s = sub.add_parser("sound", help="those of the names that carry the guarantee")
+    s = sub.add_parser("sound", help="name=threat model, for those of the names that carry the guarantee")
     for p in (d, f, s):
         p.add_argument("--set", default="pilot", choices=sorted(MODEL_SETS))
         p.add_argument("names", nargs="+")
@@ -131,7 +132,7 @@ def main() -> None:
         defense_args(args.names, args.set)  # the same-store check
         print(detector(args.names[0], args.set).features)
     else:
-        print(" ".join(n for n in args.names if n in SOUND))
+        print(" ".join(f"{n}={GUARANTEES[n]}" for n in args.names if n in GUARANTEES))
 
 
 if __name__ == "__main__":

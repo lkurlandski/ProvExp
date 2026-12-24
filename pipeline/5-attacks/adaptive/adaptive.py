@@ -28,7 +28,8 @@ Outputs, in `{outdir}/`:
     adaptive.parquet   one row per (defense, file): the C1-declared result (evaded, queries, best op sequence,
                        min_delta_logit = the most negative score change any candidate's declared effect produced)
     adaptive.json      per defense: detected, evaded (C1-declared), rate by truncation, min_delta_logit, and any
-                       C4-row soundness violation (min_delta_logit < -1e-6: an A1-A4 bug, debug via Table A0)
+                       soundness violation (a detector's score lowered by more than 1e-6 on a file of the population
+                       by edits of the threat model it covers: an A1-A4 bug, debug via Table A0)
 
 Usage (smoke):
     PYTHONHASHSEED=0 python pipeline/5-attacks/adaptive/adaptive.py --outdir /tmp/a1a --num_malware 2 --queries 30 \
@@ -55,6 +56,7 @@ from provexp.attacks.adaptive import attack_file
 from provexp.attacks.adaptive import init_worker
 from provexp.attacks.adaptive import lost
 from provexp.attacks.adaptive import parse_defenses
+from provexp.attacks.adaptive import parse_levels
 from provexp.attacks.adaptive import prepare_files
 from provexp.attacks.adaptive import target_buckets
 from provexp.attacks.validity import unreadable
@@ -151,8 +153,9 @@ def main() -> None:
     parser = ArgumentParser(description=__doc__.split("\n\n")[1])
     parser.add_argument("--outdir", type=Path, required=True)
     parser.add_argument("--defense", action="append", required=True, help="name=model_dir (repeatable).")
-    parser.add_argument("--sound", nargs="*", default=[], help="Defense names that carry the C4 guarantee (a negative "
-                        "min_delta_logit on one is an A1-A4 bug; on any other defense it is just the search working).")
+    parser.add_argument("--sound", nargs="*", default=[], help="name=threat model, for the defenses that carry the "
+                        "C4 guarantee: a score lowered within that model is an A1-A4 bug; beyond it, or on any other "
+                        "defense, it is just the search working.")
     parser.add_argument("--features", type=Path, required=True, help="The feature store the defenses were trained on.")
     parser.add_argument("--pilot_files", type=Path, default=ROOT / "artifacts/experiments/e1/seed-0/zeros/files.parquet")
     parser.add_argument("--db", type=Path, default=EMBER2024_DATA / "ts",
@@ -210,6 +213,7 @@ def main() -> None:
     lief.logging.disable()
     args.outdir.mkdir(parents=True, exist_ok=True)
     defenses = parse_defenses(args.defense)
+    sound = parse_levels(args.sound, list(defenses))
 
     manifest = load_manifest(args.features)
     extractor = fix_quirks(PEFeatureExtractor())
@@ -261,7 +265,7 @@ def main() -> None:
               "beam": args.beam, "draws": args.draws, "patience": args.patience,
               "checkpoints": tuple(args.checkpoints), "score": args.score, "save_rows": args.save_rows,
               "protocol": args.protocol, "donors": args.donors, "smooth_copies": args.smooth_copies,
-              "groups": groups, "disasm_dir": str(args.disasm_dir) if args.disasm_dir else None}
+              "groups": groups, "sound": sound, "disasm_dir": str(args.disasm_dir) if args.disasm_dir else None}
     tasks: list[tuple[str, str, float, list[tuple[int, int]], str, bytes, float, bool, bool]] = []
     # The rows a neural defense's features are ranked on.
     Xp = np.stack([a[4] for a in attacks]) if attacks else None
@@ -341,15 +345,20 @@ def main() -> None:
         net = None
         if set(FILLS) & set(ops) and detected and "lowest" in r.columns:
             net = min((v for row in r["lowest"] for v in json.loads(row).values()), default=0.0)
-        broken = (worst if net is None else net) < -1e-6
+        # The soundness probe counts only what the guarantee covers: a start file in the population, and edits of the
+        # detector's own threat model on it (0 on every other row). On complete files no step may lower the score; a
+        # population with incomplete files is held to the net change alone (above).
+        probe = "covered_delta" if args.population == "loose" else "covered_net"
+        covered = float(r[probe].min() or 0.0) if detected else 0.0  # type: ignore[arg-type]
         report["defenses"][d] = {
             "detected": detected, "lost": sum(x["defense"] == d for x in lost_rows),
             "not_applicable": not_applicable[d], "invalid": int((~r["valid"]).sum()) if detected else 0,
             "evaded": evaded, "rate": (evaded / detected) if detected else None,
             "min_delta_logit": worst,
             "evaded_real": int(r["evaded_real"].sum()) if detected else 0,
-            "carries_guarantee": d in args.sound,
-            "soundness_violation": (d in args.sound) and broken,
+            "carries_guarantee": d in sound, "guarantee": sound.get(d),
+            "files_covered": int(r["start_in_population"].sum()) if d in sound and detected else 0,
+            "lowest_covered_logit": covered, "soundness_violation": covered < -1e-6,
             **({} if net is None else {"lowest_net_logit": net}),
             "rate_truncated": _rate(r.filter(pl.col("truncated"))),
             "rate_untruncated": _rate(r.filter(~pl.col("truncated"))),

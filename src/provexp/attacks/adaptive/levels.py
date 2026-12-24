@@ -11,6 +11,8 @@ repeats them.
 
 from __future__ import annotations
 
+from typing import Sequence
+
 from provexp.featuresets.ember2024.directions import THREAT_MODELS
 
 
@@ -50,6 +52,24 @@ def _level(name: str) -> tuple[str, ...]:
 # with the functional code edit `cod` but still without `rel` (decision 42).
 THREAT: dict[str, tuple[str, ...]] = {name: _level(name) for name in ("M_add", "M_shift", "M_full", "M_unused")}
 THREAT["M_full_fill"] = THREAT["M_full"] + FILLS
+
+
+# The operation behind each menu entry that is not named after its own: a fill is an append or an added section, byte
+# for byte (docs/evidence/mab-actions.md).
+FILL_OPERATIONS = {"app_fill": "app", "app_fill_cut": "app", "app_rest": "app", "sec_fill": "sec"}
+
+
+def in_level(names: Sequence[str], level: str) -> bool:
+    """
+    Whether a detector built for `level` covers a sequence of menu entries.
+
+    The raised image size (`img`) is a header overwrite (decision 20), so every level with the overwrites covers it.
+
+    NOTE: an added section or import may grow the headers first without saying so in its name (`menu.with_room`), so
+    for a level without `hgr` the caller must also check the file (`workers.headers_grew`).
+    """
+    covered = set(THREAT[level]) | ({"img"} if "hdr" in THREAT[level] else set())
+    return all(FILL_OPERATIONS.get(name, name) in covered for name in names)
 
 
 # The populations a search can be counted against (`catalogue.passes_precondition`'s arguments): the complete files,

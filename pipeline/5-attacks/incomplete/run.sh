@@ -23,6 +23,7 @@
 # Output: $OUT_ROOT/5-attacks/incomplete/<detector>/ (files.parquet, files.sqlite, then <attacked
 # detector>/adaptive.{parquet,json}).
 # Knobs: DETECTOR (a directory under 4-detectors), FEATURES (its store, under 2-features),
+# LEVEL (the threat model DETECTOR covers; M_add for an additions detector),
 # POPULATION (fill-image, or fill for a table without option B), CONTROL (a detector of the sums
 # store; "none" leaves it out), NUM_FILES (added to the audit set's), QUERIES, NUM_MALWARE (smoke
 # tests).
@@ -35,6 +36,7 @@ source pipeline/common.sh
 DETECTOR="${DETECTOR:-seeds/fill-exports-image-seed0}"
 FEATURES="${FEATURES:-sums-exports}"
 POPULATION="${POPULATION:-fill-image}"
+LEVEL="${LEVEL:-M_full}"
 CONTROL="${CONTROL:-monotone-sums}"
 QUERIES="${QUERIES:-5000}"
 DONORS="${DONORS:-$OUT_ROOT/2-features/files/tr-donors-1.parquet}"
@@ -74,7 +76,7 @@ attack() {  # detector, its feature store, its population, whether it carries th
   local name=${1//\//-}
   if [[ -f $OUT/$name/adaptive.json ]]; then echo "$OUT/$name exists; skipping."; return; fi
   local sound=()
-  if [[ $4 == sound ]]; then sound=(--sound "$name"); fi
+  if [[ $4 == sound ]]; then sound=(--sound "$name=$LEVEL"); fi
   echo "Adaptive search against $1. Log: $OUT/logs/$name.log"
   python pipeline/5-attacks/adaptive/adaptive.py \
     --outdir "$OUT/$name" \

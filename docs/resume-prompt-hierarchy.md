@@ -46,9 +46,9 @@ One detector per tier, each named by the deepest tier whose constraints none of 
    Tier IV column. This is a tigris step once the store jobs end (`docs/resume-prompt-tigris.md`).
 2. **Train the Tier IV detector** on the sums against the redone table, and retrain Tiers I and III
    on the new stores. Part of the Table 3 rerun (`docs/resume-prompt-experiments.md`).
-3. **The Tier IV soundness flag.** The adaptive search's soundness check ignores the detector's
-   tier, so it would mislabel edits outside a detector's tier as violations
-   (`docs/evaluation-plan.md`, change 5.1). Fix before the Tier IV detector is evaluated.
+3. **The soundness flag: done** (2026-12-24; `docs/evaluation-plan.md`, change 5.1). When the Tier
+   IV detector is trained, add it to `registry.GUARANTEES` with `M_unused`, and run the attacks on
+   the new detectors with `POPULATION=fill-image`.
 4. **The code-transformation attack at scale.** The functional edit is built and exported for the
    evaluation set; `rel` is left unbuilt and documented as a scope limit (decision 45a). The
    coverage figure (a per-file capability, not universal) is reported honestly (decision 45c). The
