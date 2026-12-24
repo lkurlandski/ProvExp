@@ -45,18 +45,9 @@ One detector per tier, each named by the deepest tier whose constraints none of 
 and what decision 47 settled about Table 3. Where the redesign above differs, decision 47 holds.
 Built: the single attack for every file; the combined detector (`4-detectors/either`,
 `NAME=combined`); retraining on the Tier IV operations but `cod`, its rounds also given to ERDALT.
-Left, and not waiting for tigris:
-- **The full sequence test for Tiers II and IV** on incomplete files. The pilot (100 files) found no
-  violation; the full sample is ~30 CPU-hours, and the user has to approve it. Without it those two
-  detectors may claim complete files only. The command, whose sample and table are local:
-
-      IMAGE=1 NUM_WORKERS=16 KINDS="shifts content content_pairs" \
-        SAMPLE=artifacts/experiments/tier-sequences-2026-12-24 \
-        DIRECTIONS=artifacts/experiments/code-edits-2026-12-23/derive/directions_sums.csv \
-        CHECK_OUT=artifacts/experiments/tier-sequences-2026-12-24/full \
-        bash pipeline/1-audit/fill-sequences/run.sh
-
-- **10,000 more training malware** for retraining's 20 rounds, in the list and the file store.
+The full sequence test for Tiers II and IV is done and clean, after a fix to our relocation writer
+(same document, "The gap this exposed"). The 10,000 more training malware for retraining's 20 rounds
+are drawn (`2-features/files/tr-rounds.parquet`) but not yet in the file store.
 
 ## Open tasks, in order
 

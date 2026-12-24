@@ -39,8 +39,8 @@ files have code sites. `docs/evidence/code-attack-functional.md`.
 The core experiment was redesigned on 2026-12-24 (decisions 44, 46, 47): one detector per tier, a
 combined one (unconstrained + II + IV) in place of Either flags, each attacked at its own tier and
 above, 1% FPR only. First detection rates: 95.0, 94.8, 88.5, 85.3 for Tiers I-IV; combined 96.5.
-All built and smoke-tested. Whether Tiers II and IV may also claim incomplete
-files waits for the full sequence test (pilot clean).
+All built and smoke-tested. The full sequence test is clean, so Tiers II and IV may
+also claim incomplete files if the full Tier IV table agrees with the pilot's (running on tigris).
 
 1. The detector redesign: `docs/resume-prompt-hierarchy.md`.
 2. On tigris, after the store jobs end: the Tier IV direction table and catalogue check (the jobs of
@@ -49,7 +49,6 @@ files waits for the full sequence test (pilot clean).
 
 ## Waiting on the user
 
-- The full sequence test for Tiers II and IV: ~30 CPU-hours, about two hours on 16 cores.
 - What theory enters the manuscript (`docs/resume-prompt-theory.md`; size bounds are ready).
 - A full read of the manuscript, when the user chooses. Do not send it in snippets.
 

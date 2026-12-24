@@ -134,13 +134,21 @@ The population list is the stored one, from before decisions 27 and 34 to 38, wh
 points from complete to incomplete. These detectors were trained on the table for complete files, so
 the incomplete column shows what the rerun's table would cover, not what these models guarantee.
 
-**The gap this exposes.** The evidence for incomplete files is the sequence test
-(`1-audit/fill-sequences`). It had run with every Tier III operation and with additions alone, never
-with shifts alone or with the Tier IV edits. It now can (`KINDS`), and a pilot found nothing: 100
-incomplete files, 23,472 edited files, no net change against the Tier II or Tier IV column, while
-the control (one step against the one before) found 6,474. All five new edits occurred, `crt` on 8
-files only. The full sample (1,366 of the 1,431 files are still in the population) is ~30 CPU-hours.
-Until it has run, the Tier II and Tier IV detectors may claim complete files only.
+**The gap this exposed, and its test (2026-12-24).** The evidence for incomplete files is the
+sequence test (`1-audit/fill-sequences`). It had never run with shifts alone or with the Tier IV
+edits. It now has, on the 1,366 of its 1,431 files that are still in the population. Of 296,377
+edited files in the population, none has a net change against the Tier II or Tier IV column, while
+the control (one step against the one before) finds 69,451, on 1,359 files. Every edit occurred:
+`crt` on 50 files, `dbg` on 214, the others on 644 or more.
+- *The first run failed on one file.* Six of its edited files (`rel/split` with an append or a new
+  section) broke the Tier IV column. The cause was our writer, not the table: a longer relocation
+  table was written over the zeros that begin the import table next to it. The writer now refuses
+  that. It gives another result on 10 of about 3,400 files; the six in this sample ran again, clean,
+  and are counted above in place of their first run. Three quarters of the rest ran with the old
+  writer, which gives the same result on them.
+- *What it allows.* The Tier II and Tier IV detectors may claim incomplete files, on the same
+  evidence as Tier III, once the full Tier IV table is found to agree with the pilot table that the
+  test used.
 
 **Attacks one tier above the detector** (first round's detectors, 60 audit malware, 1,000
 candidates). Tier I detector: Tier II edits evade 1 of 58, Tier III edits all 58. Tier III detector:
