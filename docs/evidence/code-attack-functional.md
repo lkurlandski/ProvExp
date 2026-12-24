@@ -61,13 +61,13 @@ the attacked set, not per candidate.
   data (we do not). This is the larger build and the one most likely to break outputs.
 
 **What it buys is small.** The pilot already bounds the feature effect: IPR, Disp and a random
-overwrite of all code bytes move *only* the 683 body sums the content level frees, break nothing the
-content table rules out, and take no file out of the population; and they evade almost nothing
-(substitution and displacement evade 0 on both the unconstrained and the content detector; the
-random overwrite 12 of 446 on the content detector). A functional attack would produce *runnable*
-outputs but would not change any feature-space or evasion conclusion — the content detector already
-treats the 683 sums as adversarial, so it is no weaker against code edits than the unconstrained
-detector is.
+overwrite of all code bytes move *only* the 683 body sums the content level frees (rewriting the
+relocation table adds its size and address, decision 41), break nothing the content table rules out,
+and take no file out of the population. They also evade almost nothing: substitution and
+displacement evade 0 on both the unconstrained detector and Derived-Sums, the random overwrite 12 of
+446 on Derived-Sums. A functional attack would produce *runnable* outputs but would not change the
+feature-space conclusion. (Corrected 2026-12-24: this paragraph called Derived-Sums "the content
+detector". It is built for Tier III and has no guarantee against code edits.)
 
 ## Built: functional IPR (2026-12-23)
 

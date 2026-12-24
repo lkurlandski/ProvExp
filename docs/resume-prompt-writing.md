@@ -89,11 +89,15 @@ settles. Rephrase §2/§5's exclusions and §7 once that is known.
   - Smoothing is not retrained "as in Bostani et al.'s experiments".
 
 **Settled:**
-- The detectors are to be renamed to **Tier-N detectors** (user, 2026-12-24), aligning them with
-  the Tier I-IV levels; Derived-Sums/Derived-Features/Derived-Additions are the current names.
-  A manuscript-wide rename: first pin down which Tier each detector provably resists, then change
-  every table, caption and definition together. Never "the derived detector". The defense is still
-  called certified (decision 16a).
+- The detectors are renamed to **Tier-N detectors** (decisions 43, 44). The mapping is now settled:
+  Derived-Additions is the **Tier I** detector, Derived-Sums the **Tier III** detector, and a new
+  **Tier IV** detector (sums, built against the redone Tier IV table) joins; Derived-Features (the
+  second Tier III) leaves the main table for the price discussion or an appendix (decision 44b).
+  A manuscript-wide rename: change every table, caption and definition together. Table 3 becomes
+  four detector rows (Tiers I, III, IV) plus rivals, each attacked at all four tiers (decision 44c).
+  Never "the derived detector". The defense is still called certified (decision 16a). Code edits are
+  no longer future work (§5); §7's limitation becomes packing. This is gated on the redesign being
+  built (`docs/resume-prompt-hierarchy.md`).
 - The same 1,000 audit malware are used for every detector, with results out of 1,000. The body
   reports counts at one operating point, 1% FPR. Table 3 also gives TPR at 0.1%.
 - The attack columns are threat models. A new defense is a row, and a new attack joins the column it

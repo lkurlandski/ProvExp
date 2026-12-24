@@ -52,6 +52,11 @@ Detected malware only. "Falls" = score strictly lower; "evaded" = crosses the th
 `unc` is an unconstrained detector (`sweep/unconstrained-allfeatures-trees10000`), `content` is
 Derived-Sums (`seeds/fill-exports-image-seed0`).
 
+**Correction (2026-12-24).** The column name `content` is wrong. That detector is trained on the
+`M_full` table (Tier III), and 305 of the features it uses (10.3% of its gain) are body sums that
+Tier IV frees. It has no guarantee against any edit in this table, so its falls and its 12 evasions
+are expected, and its zeros are measurements, not consequences of the bound.
+
 | Edit | unc: detected / falls / evaded | content: detected / falls / evaded |
 |---|---|---|
 | `equiv` | 480 / 187 / 0 | 443 / 18 / 0 |
@@ -61,8 +66,8 @@ Derived-Sums (`seeds/fill-exports-image-seed0`).
 | `chain` | 300 / 16 / 0 | 272 / 1 / 0 |
 
 Substitution and displacement evade nothing, on either detector. Only the random overwrite evades,
-and few. EMBER sees code only through body totals, and the content detector already treats those as
-adversarial, so it is no weaker against code edits than the unconstrained detector is.
+and few. EMBER sees code only through body totals, and these edits move them little. No detector
+here is built for Tier IV, so the table says nothing about a detector that is.
 
 ## The relocation table: what the pilot missed (2026-12-23)
 

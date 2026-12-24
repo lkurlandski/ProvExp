@@ -780,6 +780,46 @@ are in git (`docs/README.md`).
     Tier each detector resists). Packing is set aside for now (user, 2026-12-23): a stated
     limitation, not a task.
 
+44. **One detector per tier; the main experiment is redesigned around that (user, 2026-12-24).**
+    Supersedes decision 43's "pin down the mapping", by resolving it. The detectors were named and
+    built before the Tier I-IV levels (decision 42a), so the set does not line up with the levels:
+    we have two Tier III detectors and none for Tier IV. The verification of 2026-12-24 (each
+    model's used features against each tier's directions) found: Derived-Additions resists only Tier
+    I (it uses 35 features Tier II frees); Derived-Sums and Derived-Features both resist Tier III
+    and break at Tier IV (Derived-Sums on 199 features, 17% of its gain: 197 body sums plus the
+    relocation size and address; Derived-Features on the two relocation features alone, 9%).
+    (a) *The design is one detector per tier, each named by the deepest tier whose directions none
+    of its used features breaks:* **Tier I**, **Tier III**, **Tier IV** detectors. Tier II has no
+    detector, which is allowed; a Tier II detector is an optional run (`docs/evaluation-plan.md`,
+    2.3). The code keeps `M_add`/`M_full`/`M_unused`; the Tier IV detector is `M_unused` trained on
+    the sums, new.
+    (b) *The two Tier III detectors are not both kept.* Derived-Features (on EMBER's features) and
+    Derived-Sums (on the sums behind them) cover the same threat model and differ only in the
+    feature representation -- a representation comparison, not a threat-model one. The main table
+    keeps the sums detector as the Tier III row; the features/sums comparison moves to where the
+    representation is the point (the price discussion or an appendix), not the main table.
+    (c) *Table 3 becomes four detector rows (Tiers I, III, IV) plus the rivals, each attacked at all
+    four tiers.* At or below its own tier the guarantee holds (no covered file evaded); above it, we
+    measure the failure. Detection down the rows shows what each deeper tier costs. This replaces
+    the attack-named columns.
+    (d) *This is a redesign of the core experiment, not a polish* (user: "we still need to make
+    significant improvements to the core experimental procedure"). It gates the Table 3 rerun.
+
+45. **The code-transformation edits and the equivalence check (user, 2026-12-24).** Settles the
+    scope left open in decision 42(b) and the equivalence question (item 6 of the 2026-12-24
+    triage). (a) *Two edits, both functionality-preserving by construction:* `cod`, in-place
+    replacement -- an instruction swapped for an equal-length equivalent encoding, nothing moved
+    (Lucas et al., AsiaCCS 2021; Song et al., AsiaCCS 2022, MAB-Malware's code randomization); and
+    `rel`, the relocation-table rewrite that displacement forces, which moves the table's size and
+    location (Lucas et al., AsiaCCS 2021 and S&P 2023, Disp; Ling et al., USENIX Security 2024,
+    MalGuise). `cod` is built; `rel` is covered by the Tier IV detector but not exercised by the
+    attack, and the paper says so. (b) *Equivalence is by construction and trusted, with no dynamic
+    check* (user: "we'll apply a functionality-preserving transformation and trust that it works").
+    The two stated assumptions are that the disassembler's instruction boundaries are correct and
+    that the program does not read its own code; a sandbox trace is not run. (c) *The edit is a
+    per-file capability:* it applies only where an eligible site exists, which the paper reports
+    rather than claiming universal coverage.
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as

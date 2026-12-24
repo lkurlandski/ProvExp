@@ -1,75 +1,76 @@
-# Resume: holistic review of the hierarchy track
+# Resume: the hierarchy track (detector redesign)
 
-**Goal.** Step back from the hierarchy track and review it as a whole before building more. The
-track defines a nested set of threat models (Tier I-IV) and the monotone detectors with a provable
-evasion bound against each, and stress-tests those detectors with an equivalence-preserving code
-rewrite (the functional IPR attack). Several pieces were added quickly and have loose ends. This
-session enumerates the loose ends and the methodology wobbles, triages them with the user, decides
-the fix for each, and updates the docs to match. Fix the small ones here; give the larger ones their
-own unit.
+**Where to work.** Continue this track on the workstation (`gcis-mkwics-rl.gccis.rit.edu`), which
+has its own checkout. Do **not** pull on the tigris checkout: two feature-store jobs are still
+pending there (see `docs/resume-prompt-tigris.md`), and its code is frozen until they finish.
 
-**This is defensive security research:** the deliverable is a detector with a guarantee and an
-honest account of what the guarantee does and does not cover. Keep that framing in the writing.
+**This is defensive security research.** The deliverable is a family of certified detectors, one per
+threat-model tier, with an honest account of what each guarantee covers and what it does not. Keep
+that framing throughout.
 
-Read first: `docs/decisions.md` (40-43); `docs/evidence/code-attack-functional.md`;
-`docs/evidence/code-edits-feasibility.md`; `docs/resume-prompt-writing.md` (the manuscript changes).
+## What this track is
 
-## Environment
+We define four nested threat models, Tier I-IV (decision 42a). A detector is built to be provably
+robust against one tier: no input it covers can be pushed below its threshold by any edit in that
+tier. The track builds one detector per tier and measures, for each, how detection falls as the tier
+deepens -- the cost of a stronger guarantee.
 
-Interactive session on the cluster: **36 CPUs and 1 GPU** (express permission, above the usual
-16-CPU default; `NUM_WORKERS=36` here). The Ghidra 12.2 + JDK 25 toolchain is on scratch (the
-`ghidra-toolchain` memory note). Build and smoke-test here; submit batch jobs to tigris.
+The session of 2026-12-24 found the detector set had drifted out of step with the tiers and
+**redesigned the core experiment** (decision 44). This is the work in progress: it is not a polish,
+and it gates the Table 3 rerun. Read decisions 40-45 and `docs/evaluation-plan.md` (A3) first.
 
-## State (2026-12-24)
+## The redesign (decision 44)
 
-The levels are **Tier I-IV** (decision 42a): additions, shifts, header overwrites, content
-overwrites, code edits; nested. Code names `M_add`/`M_shift`/`M_full`/`M_unused`. The attack package
-`src/provexp/attacks/adaptive/` carries `cod` (functional IPR) in Tier IV: `disasm.py` +
-`ExportInstructions.java` export per-file instruction boundaries as RVAs; `swap_edits` does the
-same-length register swap (a provable x86 identity); `menu.cod_candidate` offers it given
-`--disasm_dir`. The batch export of the 1,000 evaluation malware is done
-(`artifacts/scaleup/setup/disasm/`, this machine's scratch): 976 disassembled, 714 with swap sites.
-Equivalence check is static, by construction (decision, user). Recent commits: `14a8b2b`, `1425169`
-(end-of-file guard), `0ee6507`.
+One detector per tier, each named by the deepest tier whose constraints none of its features break:
 
-## Loose ends to triage (the point of this session)
+| Detector | Built for | Was | State |
+|---|---|---|---|
+| Tier I | additions | Derived-Additions | retrain on the new feature stores |
+| Tier II | + shifts | none | optional (`docs/evaluation-plan.md`, 2.3) |
+| Tier III | + header overwrites | Derived-Sums | retrain on the new feature stores |
+| Tier IV | + content and code edits | none at scale | **new**; needs its table redone first |
 
-Work through these with the user; decide fix vs. own-unit vs. accept-and-document for each.
+- **Verified 2026-12-24** (`/tmp` scratch, re-run any time): for each model, which of its used
+  features break each tier's directions, weighted by training gain. Tier III detectors break at Tier
+  IV on the body sums and on the relocation size/location; the Tier I detector breaks at Tier II.
+- **The second Tier III detector is dropped from the main table** (decision 44b). Derived-Features
+  and Derived-Sums cover the same tier and differ only in feature representation; that comparison
+  belongs in the price discussion or an appendix, not the main table.
+- **Table 3 becomes** four detector rows (Tiers I, III, IV) plus the rival defenses, each attacked
+  at all four tiers (decision 44c). Below/at the tier: guarantee holds. Above: measured failure.
 
-1. **Detector-to-Tier labels (decision 43).** The rule is simple -- the tiers are nested, so a
-   detector's guarantee is prefix-closed; name each detector by the deepest tier it provably
-   resists. Two things are not automatic: (a) there are three detectors
-   (Derived-Additions/Features/Sums) and four tiers, so the assignment is not one-per-tier --
-   Derived-Features' tier needs deciding, and a tier may end up with no detector or two; (b) in
-   Table 3 a detector is a row evaluated against every tier, so "Tier-N detector" must be defined as
-   the deepest tier whose guarantee *holds*, not merely those it is tested against.
-2. **Does Tier IV's guarantee still hold now that code edits are in it?** Tier IV was content
-   overwrites; `cod` was folded in (decision 42b). The bound says `cod` only moves body sums within
-   the same content bound, so Derived-Sums should still resist it -- but that is the claim the
-   `M_unused` run confirms. So labeling Derived-Sums a "Tier IV detector" presumes the result of a
-   run not yet done. Run it before the manuscript asserts it.
-3. **The `M_unused` protocol run (prepared, not submitted).** `adaptive/run.sh` has an additive,
-   default-off `DISASM_DIR` knob. To run on tigris: `rsync` `artifacts/scaleup/setup/disasm/` to
-   tigris and point `DISASM_DIR` there (the exports are name-keyed and RVA-invariant), then submit
-   with `THREAT_MODEL=M_unused DISASM_DIR=<path>`, mirroring the `M_full` protocol unless the user
-   narrows the scope. Gate: not until the seven store jobs end (`docs/resume-prompt-tigris.md`).
-   This confirms the catalogue/direction movement for `cod` at scale (the table has an `M_unused`
-   column).
-4. **`rel` (displacement) is unrealized.** Tier IV's code edits are IPR only; `rel` needs the CFG
-   and x64 unwind data. Decide whether that is an accepted scope limit of the functional attack (the
-   feature-level bound still covers displacement) or a unit to build. Say which in the paper.
-5. **Code-edit coverage is uneven.** Of 1,000 malware, 714 carry swap sites; 25 do not load, 42
-   decode to no instructions (likely packed), the rest have no eligible site. The attack's "code
-   edits" claim should report this honestly -- it is a per-file capability, not universal.
-6. **Equivalence evidence at scale.** The static-by-construction argument is spot-checked by
-   re-disassembling one output. Decide whether to re-disassemble a sample of the `M_unused` outputs
-   as a scaled check, or rely on the per-instruction identity plus the unit tests.
-7. **Packing** is set aside as a stated limitation (decision 43). Confirm the paper says so plainly.
+## Open tasks, in order
+
+1. **Redo Tier IV's direction table and catalogue check.** The code edits (`cod`, `rel`) are in the
+   signature now, but the tigris jobs of 2026-12-23 predate them, so their table has no faithful
+   Tier IV column. This is a tigris step once the store jobs end (`docs/resume-prompt-tigris.md`).
+2. **Train the Tier IV detector** on the sums against the redone table, and retrain Tiers I and III
+   on the new stores. Part of the Table 3 rerun (`docs/resume-prompt-experiments.md`).
+3. **The Tier IV soundness flag.** The adaptive search's soundness check ignores the detector's
+   tier, so it would mislabel edits outside a detector's tier as violations
+   (`docs/evaluation-plan.md`, change 5.1). Fix before the Tier IV detector is evaluated.
+4. **The code-transformation attack at scale.** The functional edit is built and exported for the
+   evaluation set; `rel` is left unbuilt and documented as a scope limit (decision 45a). The
+   coverage figure (a per-file capability, not universal) is reported honestly (decision 45c). The
+   instruction-level detail of this work lives in `docs/evidence/code-attack-functional.md` and
+   `code-edits-feasibility.md`; **delegate the build/measurement steps to a sub-agent** pointed at
+   those docs, rather than carrying the specifics here.
+5. **Equivalence** is by construction and trusted; no sandbox (decision 45b). State the two
+   assumptions (correct instruction boundaries; the program does not read its own code) in the
+   paper. No further work.
 
 ## Carried to other tracks
 
-- **Manuscript (writing track).** Tier I-IV naming throughout; the Tier-N detector rename (decision
-  43, gated on item 1); §5.2's table gains Tier IV's content overwrites; §6.1's "fourteen
-  operations" becomes seventeen (`dbg`, `crt`, `gap`). All in `docs/resume-prompt-writing.md`.
-- **tigris.** The appendix reruns and the code-edit direction table/catalogue, after the store jobs
-  (`docs/resume-prompt-tigris.md`).
+- **Writing** (`docs/resume-prompt-writing.md`): the Tier I-IV detector rename throughout, now that
+  the mapping is settled (decision 44); the four-row Table 3; §5's code-edit text (no longer "future
+  work"); §7's limitation is packing, set aside until this track is done (decision 44, user).
+- **tigris** (`docs/resume-prompt-tigris.md`): the Tier IV table and catalogue check, after the
+  store jobs.
+- **Experiments** (`docs/resume-prompt-experiments.md`): the Table 3 rerun, around the four-detector
+  design.
+
+## Note for whoever resumes
+
+The 2026-12-24 session began assuming this track was near done; the user corrected that. The core
+experimental procedure still needs real improvement, not light editing. Treat the redesign above as
+the current state, and expect further changes to the procedure as it is built out.

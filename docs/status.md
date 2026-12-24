@@ -45,11 +45,16 @@ reads the scale-up's file store; `adaptive/run.sh` plumbs `DISASM_DIR`.
 
 ## Next
 
-1. A holistic review of the hierarchy track: triage its loose ends (detector labels, the Tier IV
-   guarantee under `cod`, the prepared `M_unused` run, `rel`, coverage) and fix them.
-   `docs/resume-prompt-hierarchy.md`.
-2. On tigris, after the jobs end: the appendix reruns and the code-edit direction table/catalogue.
-3. The Table 3 rerun: `docs/resume-prompt-experiments.md`.
+The 2026-12-24 review redesigned the core experiment (decision 44): the detector set had drifted out
+of step with the Tier I-IV levels (two Tier III detectors, none for Tier IV). The new design is one
+detector per tier (Tier I, III, IV; II optional), each attacked at every tier -- Table 3 becomes
+four detector rows plus rivals. This is not a polish; it gates the rerun, and the procedure still
+needs real work. Continue on the workstation (mkwics), not tigris (frozen).
+
+1. The hierarchy/detector redesign: `docs/resume-prompt-hierarchy.md` (decisions 44, 45).
+2. On tigris, after the store jobs end: the Tier IV direction table and catalogue check (the jobs of
+   2026-12-23 predate the code edits), then the appendix reruns. `docs/resume-prompt-tigris.md`.
+3. The Table 3 rerun, around the four-detector design: `docs/resume-prompt-experiments.md`.
 
 ## Waiting on the user
 
