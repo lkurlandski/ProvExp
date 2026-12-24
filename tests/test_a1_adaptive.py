@@ -215,12 +215,13 @@ class TestHeaderGrowth:
 
     @pytest.mark.parametrize("model", ["M_add", "M_shift", "M_full"])
     def test_threat_models_match_directions(self, model: str) -> None:
-        assert set(THREAT[model]) == set(THREAT_MODELS[model])
+        extra = {"fil", "img"} if model == "M_full" else {"fil"}
+        assert set(THREAT[model]) == set(THREAT_MODELS[model]) | extra
 
     def test_unused_threat_model_is_the_content_level_with_cod_but_not_rel(self) -> None:
         # The attack's M_unused (Tier IV) is the directions' content level with the functional code edit `cod`
         # (decision 42(b), disasm) but still without `rel`, whose relocation rewrite has no running writer yet.
-        assert set(THREAT["M_unused"]) == set(THREAT_MODELS["M_unused"]) - {"rel"}
+        assert set(THREAT["M_unused"]) == set(THREAT_MODELS["M_unused"]) - {"rel"} | {"fil", "img"}
         assert "cod" in THREAT["M_unused"] and "rel" not in THREAT["M_unused"]
 
     @pytest.mark.parametrize("with_hgr", [True, False])
@@ -305,14 +306,16 @@ class TestFills:
 
     FUNCTIONS = ["PvOne", "PvTwo"]
 
-    def test_menu_offers_fills_only_in_their_threat_model(self) -> None:
+    def test_menu_offers_fills_at_every_level_and_the_image_with_the_overwrites(self) -> None:
         needs_files()
         engine = RealEngine(EXTRACTOR, EXTRACTOR)
         donors = Donors([(f.name, f.read_bytes()) for f in FILES])
         names = bucket_names()
         kinds = {m: {c[0] for c in full_menu(engine, donors, np.random.default_rng(0), list(names)[:8], names, THREAT[m])}
-                 for m in ("M_full", "M_full_fill")}
-        assert kinds["M_full_fill"] - kinds["M_full"] == {"app_fill", "app_fill_cut", "app_rest", "sec_fill", "img"}
+                 for m in ("M_add", "M_shift", "M_full")}
+        fills = {"app_fill", "app_fill_cut", "app_rest", "sec_fill"}
+        assert all(fills <= k for k in kinds.values())
+        assert [m for m, k in kinds.items() if "img" in k] == ["M_full"]
 
     @pytest.mark.parametrize("cut", [0.0, 0.3, 0.7, 0.99])
     @pytest.mark.parametrize("entry", [0, 1])

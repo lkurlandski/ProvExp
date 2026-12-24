@@ -36,12 +36,13 @@ from provexp.attacks.adaptive.engine import Engine
 from provexp.attacks.adaptive.engine import RealEngine
 from provexp.attacks.adaptive.engine import SmoothedBooster
 from provexp.attacks.adaptive.engine import SmoothedEngine
-from provexp.attacks.adaptive.levels import FILLS
+from provexp.attacks.adaptive.levels import FILL
 from provexp.attacks.adaptive.levels import POPULATIONS
 from provexp.attacks.adaptive.levels import THREAT
 from provexp.attacks.adaptive.levels import in_level
 from provexp.attacks.adaptive.menu import bucket_names
 from provexp.attacks.adaptive.menu import full_menu
+from provexp.attacks.adaptive.menu import tables_past_end
 from provexp.attacks.adaptive.search import Covered
 from provexp.attacks.adaptive.search import beam_search
 from provexp.attacks.adaptive.search import greedy_search
@@ -187,8 +188,13 @@ def attack_file(task: tuple[str, str, float, list[tuple[int, int]], str, bytes, 
         if path.exists():
             boundaries = disasm.load(path)
 
+    # A complete file has no table to fill, so its search does not spend candidates on fills.
+    ops = cfg["ops"]
+    if FILL in ops and not tables_past_end(data, pefile.PE(data=data, fast_load=True)):
+        ops = tuple(op for op in ops if op != FILL)
+
     def make_menu(rng: np.random.Generator) -> list[Candidate]:
-        return full_menu(engine, W["donors"], rng, targets, W["names"], cfg["ops"], max_size=cfg["max_size"],
+        return full_menu(engine, W["donors"], rng, targets, W["names"], ops, max_size=cfg["max_size"],
                          boundaries=boundaries)
 
     engine.pending.clear()
@@ -209,10 +215,9 @@ def attack_file(task: tuple[str, str, float, list[tuple[int, int]], str, bytes, 
     else:
         r = greedy_search(booster, engine, data, tau, make_menu, cfg["queries"], cfg["seed"], cap, covered=covered)
     best_file, scored, lowest = r.pop("_best"), r.pop("_scored", {}), r.pop("_lowest", {})
-    if set(FILLS) & set(cfg["ops"]):
-        # Per operation: the candidates scored (whether the fills applied at all), and how far below the start's the
-        # lowest score of one fell, in logit.
-        r.update(scored=json.dumps(scored), lowest=json.dumps(lowest))
+    # Per operation: the candidates scored (whether the fills applied at all), and how far below the start's the lowest
+    # score of one fell, in logit.
+    r.update(scored=json.dumps(scored), lowest=json.dumps(lowest))
     # The paper's validity rule (provexp.attacks.validity): the end file counts only if both parsers read it and lose
     # nothing the start file had (start files the parsers do not read were left out before the search).
     invalid = ""

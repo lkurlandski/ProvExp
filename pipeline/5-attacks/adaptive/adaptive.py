@@ -49,7 +49,6 @@ from typing import Any
 import numpy as np
 import pefile
 
-from provexp.attacks.adaptive import FILLS
 from provexp.attacks.adaptive import POPULATIONS
 from provexp.attacks.adaptive import THREAT
 from provexp.attacks.adaptive import attack_file
@@ -165,7 +164,7 @@ def main() -> None:
                              "thresholds on vl (provexp.data.files.PROTOCOLS).")
     parser.add_argument("--donors", type=Path, default=None, help="Scale-up: the donor list (training goodware).")
     parser.add_argument("--threat_model", choices=sorted(THREAT), default="M_full",
-                        help="M_full_fill: M_full with the edits of incomplete files (provexp.attacks.adaptive.FILLS).")
+                        help="The operations the search may use (provexp.attacks.adaptive.levels).")
     parser.add_argument("--population", choices=sorted(POPULATIONS), default="loose", help="The population "
                         "`in_population` refers to: loose, the complete files; fill, also the incomplete ones; "
                         "fill-image, also those with too large an image size.")
@@ -340,14 +339,10 @@ def main() -> None:
         # An evasion counts only if its end file passes the validity rule.
         evaded = int((r["evaded"] & r["valid"]).sum()) if detected else 0
         worst = float(r["min_delta_logit"].min() or 0.0) if detected else 0.0  # type: ignore[arg-type]
-        # On an incomplete file a step may lower the score (completing a cut table); the guarantee is on the net change
-        # from the original (Proposition 3), so there every candidate is compared with the start file.
-        net = None
-        if set(FILLS) & set(ops) and detected and "lowest" in r.columns:
-            net = min((v for row in r["lowest"] for v in json.loads(row).values()), default=0.0)
         # The soundness probe counts only what the guarantee covers: a start file in the population, and edits of the
         # detector's own threat model on it (0 on every other row). On complete files no step may lower the score; a
-        # population with incomplete files is held to the net change alone (above).
+        # population with incomplete files is held to the net change from the original alone, since there a step may
+        # lower it (completing a cut table; Proposition 3).
         probe = "covered_delta" if args.population == "loose" else "covered_net"
         covered = float(r[probe].min() or 0.0) if detected else 0.0  # type: ignore[arg-type]
         report["defenses"][d] = {
@@ -359,7 +354,6 @@ def main() -> None:
             "carries_guarantee": d in sound, "guarantee": sound.get(d),
             "files_covered": int(r["start_in_population"].sum()) if d in sound and detected else 0,
             "lowest_covered_logit": covered, "soundness_violation": covered < -1e-6,
-            **({} if net is None else {"lowest_net_logit": net}),
             "rate_truncated": _rate(r.filter(pl.col("truncated"))),
             "rate_untruncated": _rate(r.filter(~pl.col("truncated"))),
         }

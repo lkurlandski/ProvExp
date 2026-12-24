@@ -428,7 +428,7 @@ def _append_candidates(donors: Donors, rng: np.random.Generator, engine: Engine)
     return [("app", len(blob), (lambda b: lambda z: engine.append(z, b))(blob)) for blob in blobs]
 
 
-def _tables_past_end(z: bytes, pe: pefile.PE) -> list[Slot]:
+def tables_past_end(z: bytes, pe: pefile.PE) -> list[Slot]:
     """The import and export directories that lie wholly past the end of `z`, with room for a table."""
     return past_end_slots(pe, len(z), (EXPORT_ENTRY, IMPORT_ENTRY), outside_sections=True)
 
@@ -461,7 +461,7 @@ def fill_candidate(engine: Engine, library: str, functions: list[str], which: fl
 
     def thunk(z: bytes) -> tuple[np.ndarray, bytes, int]:
         pe = pefile.PE(data=z, fast_load=True)
-        slots = _tables_past_end(z, pe)
+        slots = tables_past_end(z, pe)
         if not slots:
             raise RuntimeError("no table lies past the end")
         slot = slots[int(which * len(slots))]
@@ -495,7 +495,7 @@ def section_fill_candidate(engine: Engine, which: float, max_size: int) -> Candi
 
     def thunk(z: bytes) -> tuple[np.ndarray, bytes, int]:
         pe = pefile.PE(data=z, fast_load=True)
-        slots = [s for s in _tables_past_end(z, pe) if s.offset < max_size and pe.get_section_by_rva(s.rva)]
+        slots = [s for s in tables_past_end(z, pe) if s.offset < max_size and pe.get_section_by_rva(s.rva)]
         choices = [(s.offset, new, rest) for s in slots for _, new, rest in section_fills(z, pe, s) or []
                    if new is not None]
         choices += [(start, new + rest, b"") for start, new, rest in choices if rest]

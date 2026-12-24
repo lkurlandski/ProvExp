@@ -84,7 +84,7 @@ The order (each step's inputs are the outputs above it):
 | `4-detectors/monotone-check` | `check_monotone.py` | no (reads the finished models; one core, minutes; confirms the Setup's (§6.1) comment that no monotone tree violates its constraints) | none (checked by hand on the pilot's models) |
 | `5-attacks/toolkit` | `toolkit.py` (with `--escape`), `pv_attacks.py` (pilot only) | yes (array: detectors, escapes, folds, R19's donor control) | runs 81, 100, 123-124, 131, 133, 135 |
 | `5-attacks/adaptive` | `adaptive.py`, `expert_adaptive.py` | yes (array: escapes x shards, the expert set) | runs 127, 120, 143, 144 |
-| `5-attacks/incomplete` | `incomplete_sample.py` (then `adaptive.py` with `--threat_model M_full_fill`) | yes | 2026-12-18 (`seeds/fill-exports-image-seed0`; not yet the paper's detector) |
+| `5-attacks/incomplete` | `incomplete_sample.py` (then `adaptive.py` with `--threat_model M_full`) | yes | 2026-12-18 (`seeds/fill-exports-image-seed0`; not yet the paper's detector) |
 | `5-attacks/mab-malware` | `mab.py` | yes (ours, the expert set, Zainab et al.'s setting) | runs 139, 144 |
 | `6-results` | `scaleup_tables.py`, `coverage.py`, `erdalt_hole.py` (`pv_hole.py` runs in `learned`; `toolkit_split.py` pilot only) | yes | runs 131-135, 144 |
 | `6-results/trial-audit` | `trial_audit.py --rows` (a sample of adaptive evasions searched again with saved rows) and `--mab_rows` (MAB's minimal files) | yes (session 114, job 1340983) | run 144 |

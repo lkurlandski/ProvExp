@@ -36,26 +36,24 @@ IMPLEMENTED = (("app", "sec", "imp", "ext", "shf", "hgr", "slk", "dos", "hdr", "
                + UNUSED + ("cod",))
 
 
-# What else a search on incomplete files may do, as menu entries of their own so that M_full's searches stay as they
-# were run: a valid table appended or added where the headers locate one past the end (`fil`), and SizeOfImage raised
-# (`img`, decision 20).
-FILLS = ("fil", "img")
+# Two edits that the directions do not list as operations of their own. `fil`: a valid table appended, or held by an
+# added section, where the headers locate one past the end; it is an append or an added section byte for byte, so every
+# level has it, and only an incomplete file admits it. `img`: SizeOfImage raised (decision 20), a header overwrite.
+FILL, IMAGE = "fil", "img"
 
 
 def _level(name: str) -> tuple[str, ...]:
-    """The directions' level `name`, restricted to the operations the search can realize."""
-    return tuple(op for op in THREAT_MODELS[name] if op in IMPLEMENTED)
+    """The directions' level `name`, restricted to the operations the search can realize, with `fil` and `img`."""
+    ops = tuple(op for op in THREAT_MODELS[name] if op in IMPLEMENTED)
+    return ops + (FILL,) + ((IMAGE,) if "hdr" in ops else ())
 
 
-# The threat models the search accepts. M_full_fill is M_full with the incomplete-file edits (`FILLS`); every other
-# level is a directions level restricted to the implemented operations, so M_unused (Tier IV) is the content level
-# with the functional code edit `cod` but still without `rel` (decision 42).
+# The threat models the search accepts: the directions' levels restricted to the implemented operations, so M_unused
+# (Tier IV) is the content level with the functional code edit `cod` but still without `rel` (decision 42).
 THREAT: dict[str, tuple[str, ...]] = {name: _level(name) for name in ("M_add", "M_shift", "M_full", "M_unused")}
-THREAT["M_full_fill"] = THREAT["M_full"] + FILLS
 
 
-# The operation behind each menu entry that is not named after its own: a fill is an append or an added section, byte
-# for byte (docs/evidence/mab-actions.md).
+# The operation behind each menu entry of a fill (docs/evidence/mab-actions.md).
 FILL_OPERATIONS = {"app_fill": "app", "app_fill_cut": "app", "app_rest": "app", "sec_fill": "sec"}
 
 
@@ -63,13 +61,10 @@ def in_level(names: Sequence[str], level: str) -> bool:
     """
     Whether a detector built for `level` covers a sequence of menu entries.
 
-    The raised image size (`img`) is a header overwrite (decision 20), so every level with the overwrites covers it.
-
     NOTE: an added section or import may grow the headers first without saying so in its name (`menu.with_room`), so
     for a level without `hgr` the caller must also check the file (`workers.headers_grew`).
     """
-    covered = set(THREAT[level]) | ({"img"} if "hdr" in THREAT[level] else set())
-    return all(FILL_OPERATIONS.get(name, name) in covered for name in names)
+    return all(FILL_OPERATIONS.get(name, name) in THREAT[level] for name in names)
 
 
 # The populations a search can be counted against (`catalogue.passes_precondition`'s arguments): the complete files,

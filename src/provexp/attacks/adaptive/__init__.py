@@ -31,8 +31,9 @@ from provexp.attacks.adaptive.engine import SmoothedBooster
 from provexp.attacks.adaptive.engine import SmoothedEngine
 from provexp.attacks.adaptive.engine import engine_predictors
 from provexp.attacks.adaptive.levels import DEBUG_ENTRY
-from provexp.attacks.adaptive.levels import FILLS
+from provexp.attacks.adaptive.levels import FILL
 from provexp.attacks.adaptive.levels import HDR_FIELDS
+from provexp.attacks.adaptive.levels import IMAGE
 from provexp.attacks.adaptive.levels import POPULATIONS
 from provexp.attacks.adaptive.levels import SECURITY_ENTRY
 from provexp.attacks.adaptive.levels import THREAT
@@ -82,8 +83,8 @@ from provexp.attacks.adaptive.workers import parse_levels
 from provexp.attacks.adaptive.workers import prepare_files
 
 __all__ = [
-    "BeamState", "Candidate", "DATA_CHARACTERISTICS", "DATA_PROPS", "DEBUG_ENTRY", "Donors", "Engine", "FILLS",
-    "HDR_FIELDS", "Operation", "POPULATIONS", "PredictorSet", "Prepared", "RealEngine", "SECURITY_ENTRY",
+    "BeamState", "Candidate", "DATA_CHARACTERISTICS", "DATA_PROPS", "DEBUG_ENTRY", "Donors", "Engine", "FILL",
+    "HDR_FIELDS", "IMAGE", "Operation", "POPULATIONS", "PredictorSet", "Prepared", "RealEngine", "SECURITY_ENTRY",
     "SmoothedBooster", "SmoothedEngine", "THREAT", "UNUSED", "W", "add_imports", "add_section", "attack_file",
     "beam_search", "bucket_names", "chk_candidate", "cod_candidate", "complete_candidate", "dos_candidate",
     "engine_predictors",

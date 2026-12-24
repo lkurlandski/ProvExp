@@ -91,7 +91,7 @@ attack() {  # detector, its feature store, its population, whether it carries th
     --draws 2 \
     --patience 3 \
     --seed 0 \
-    --threat_model M_full_fill \
+    --threat_model M_full \
     --population "$3" \
     --features "$OUT_ROOT/2-features/$2" \
     --defense "$name=$OUT_ROOT/4-detectors/$1" \
