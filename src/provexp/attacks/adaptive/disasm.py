@@ -144,6 +144,8 @@ def swap_edits(z: bytes, pe: pefile.PE, boundaries: Boundaries, rng: np.random.G
             off = int(pe.get_offset_from_rva(int(rva)))
         except pefile.PEFormatError:  # an RVA in no section (should not happen for code); skip it
             continue
+        if off < 0 or off + length > len(z):  # bytes not backed by the file (a section's virtual tail); skip
+            continue
         if length == 2:
             op, m = z[off], z[off + 1]
             if op in SWAPS and m >= 0xC0 and rng.random() < p:

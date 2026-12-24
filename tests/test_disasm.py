@@ -90,6 +90,16 @@ class TestSwapEdits:
         z, b = self._buffer()
         assert disasm.swap_edits(z, _StubHeader(), b, np.random.default_rng(0), p=0.0) == []
 
+    def test_boundaries_past_end_of_file_are_skipped(self) -> None:
+        # A boundary whose bytes run past the file's end -- a section's virtual tail, or an
+        # executable block Ghidra decoded that the file does not back -- must be skipped, not read
+        # out of range (over real malware ~a fifth of the exports hit this).
+        z = bytes([0x89, 0xD8])  # one real register-to-register site, at rva 0
+        rvas = np.array([0, 1, 2], dtype=np.int64)  # rva 1: off + 2 > len; rva 2: off == len
+        lengths = np.array([2, 2, 3], dtype=np.int64)
+        edits = disasm.swap_edits(z, _StubHeader(), Boundaries(0, rvas, lengths), np.random.default_rng(0), p=1.0)
+        assert [e.lo for e in edits] == [0]  # only the in-bounds site, no IndexError
+
 
 @pytest.mark.skipif(not os.environ.get("GHIDRA_HOME"), reason="GHIDRA_HOME unset; needs the Ghidra 12.2 toolchain")
 class TestGhidraRoundTrip:
