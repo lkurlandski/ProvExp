@@ -78,14 +78,19 @@ attacks are paid for.
   0.1% columns (decision 47); the doubled budget (280 CPU-hours), PV, trial and the leave-one-out
   folds, which are appendix material and depend on nothing here but step 2.
 
-**To build first** (no approval needed):
-- one submission script for the steps above, with a new output root that links to the new stores;
-- `6-results`: it reads Tier I and Tier III runs only, and has no guaranteed-next-to-attacked table;
-- on tigris: the file store with `tr-rounds.parquet`, and the code-edit exports
-  (`artifacts/scaleup/setup/disasm`, 229 MB, on the workstation only), without which Tier IV offers
-  no code edit and says nothing about it;
-- PAD and density boosting have no job header: they ran on the workstation, and need the rounds'
-  rows copied there or a header.
+**Built** (2026-12-24):
+- `pipeline/submit-table3.sh`, one script for the steps above, by stage: `own` (step 1), `rivals`
+  (2-6), `attacks` (7, then Table 3), `published` (8). It writes to a root of its own,
+  `artifacts/table3`, checks every input first, and submits all of a call's jobs or none. Tested
+  with a stand-in for SLURM: 62 jobs, 38 of them attack runs. `DRY=1` prints the chain.
+- `6-results/tier_table.py` (`PARTS=tiers`): Table 3, guaranteed next to attacked per tier. On the
+  first round's outputs it gives the stored counts at Tier I and breaks no guarantee. Counting a
+  file evaded at Tier I as evaded at Tier III lowers retraining there from 397 to 387 of 954.
+- Job headers for PAD and density boosting (a GPU node). Their memory and time are estimates.
+
+**Still to do on tigris**, once the store jobs end: the file store rebuilt with
+`tr-rounds.parquet`, and the code-edit exports copied from the workstation
+(`artifacts/scaleup/setup/disasm`, 229 MB). The script refuses to submit without them.
 
 **Blocks everything:** the new stores and population list (decision 48). The full Tier IV table is
 done and checked (below, "The gap this exposed").

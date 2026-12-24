@@ -44,7 +44,8 @@ equals the pilot's, so Tiers II and IV may also claim incomplete files.
 
 1. After the store jobs: put the new stores in place, then train the five detectors (approved,
    decision 49). `docs/resume-prompt-tigris.md`, `docs/resume-prompt-hierarchy.md`.
-2. Before the rerun: its submission script, `6-results` per tier (`docs/evaluation-plan.md`, A3).
+2. The rerun's script (`pipeline/submit-table3.sh`) and Table 3 per tier are built; its inputs
+   still have to reach tigris (`docs/evaluation-plan.md`, A3).
 3. The Table 3 rerun itself: `docs/resume-prompt-experiments.md`.
 
 ## Waiting on the user

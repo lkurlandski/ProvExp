@@ -54,9 +54,8 @@ are drawn (`2-features/files/tr-rounds.parquet`) but not yet in the file store.
 1. **Tier IV's direction table and catalogue check: done** (2026-12-24). Equal to the pilot table;
    `artifacts/experiments/tier4-2026-12-24/`. The jobs of 2026-12-23 predate the code edits, so use
    this table, not theirs, when the new stores are put in place.
-2. **Train the Tier II and IV detectors** (`4-detectors/train`, `DETECTORS="shifts-only content"`)
-   on the sums against the redone table, and retrain Tiers I and III
-   on the new stores. Part of the Table 3 rerun (`docs/resume-prompt-experiments.md`).
+2. **Train the five detectors and the combined one** on the new stores, once they are in place:
+   `bash pipeline/submit-table3.sh own` on tigris (approved, decision 49). Part of the Table 3 rerun (`docs/resume-prompt-experiments.md`).
 3. **The soundness flag: done** (2026-12-24; `docs/evaluation-plan.md`, change 5.1). The
    Tier II and IV detectors are in `registry.GUARANTEES`. Run the attacks on the new detectors with
    `POPULATION=fill-image`.
