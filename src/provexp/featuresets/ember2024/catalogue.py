@@ -427,6 +427,8 @@ def regions(pe: pefile.PE, z: bytes, table: ItemTable) -> dict[str, tuple[Range,
     gaps = [(lo, hi) for lo, hi in cut([(0, n)], claimed) if hi < n]
     code = clipped(n, [(section_data_range(s)[0], int(s.PointerToRawData + s.SizeOfRawData)) for s in pe.sections
                        if s.SizeOfRawData and s.Characteristics & EXECUTABLE])
+    # Merged once: each `cut` below merges its holes again, and a file can have 10,000s of them.
+    read, tables = merged(read), merged(tables)
     slack: list[Range] = []
     for s in pe.sections:
         lo = s.PointerToRawData + _mapped(s)
@@ -449,19 +451,25 @@ def regions(pe: pefile.PE, z: bytes, table: ItemTable) -> dict[str, tuple[Range,
     }
 
 
+def merged(ranges: Sequence[Range]) -> list[Range]:
+    """The same elements as sorted ranges that neither overlap nor touch."""
+    out: list[Range] = []
+    for a, b in sorted(r for r in ranges if r[1] > r[0]):
+        if out and a <= out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], b))
+        else:
+            out.append((a, b))
+    return out
+
+
 def cut(ranges: Sequence[Range], holes: Sequence[Range]) -> list[Range]:
     """The ranges without the elements of the holes, each range's pieces in order (a file can have 10,000s of holes)."""
-    merged: list[Range] = []
-    for a, b in sorted(h for h in holes if h[1] > h[0]):
-        if merged and a <= merged[-1][1]:
-            merged[-1] = (merged[-1][0], max(merged[-1][1], b))
-        else:
-            merged.append((a, b))
-    ends = [b for _, b in merged]
+    holes = merged(holes)
+    ends = [b for _, b in holes]
     out: list[Range] = []
     for lo, hi in ranges:
-        for k in range(bisect_right(ends, lo), len(merged)):
-            a, b = merged[k]
+        for k in range(bisect_right(ends, lo), len(holes)):
+            a, b = holes[k]
             if a >= hi:
                 break
             if a > lo:
