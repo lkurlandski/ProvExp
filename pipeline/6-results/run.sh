@@ -51,10 +51,10 @@ for part in $PARTS; do
         &> "$OUT/logs/tables.log"
       grep -E "^\S+ +AUC" "$OUT/logs/tables.log" || tail -3 "$OUT/logs/tables.log" ;;
     tiers)
-      echo "Table 3, per threat model. Log: $OUT/logs/$TIERS.log"
       ROWS=()
       TIERS=tiers
       if [[ -n "${VARIANT:-}" ]]; then TIERS=tiers-$VARIANT; ROWS+=(--variant "$VARIANT"); fi
+      echo "Table 3, per threat model. Log: $OUT/logs/$TIERS.log"
       if [[ -n "${DETECTORS:-}" ]]; then read -ra NAMES <<< "$DETECTORS"; ROWS+=(--detectors "${NAMES[@]}"); fi
       python pipeline/6-results/tier_table.py \
         --root "$OUT_ROOT" \
