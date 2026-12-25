@@ -857,6 +857,12 @@ are in git (`docs/README.md`).
     were. (c) An output that loses an export is no longer valid. (d) Training the rivals is *not yet
     approved*: a few details are to be settled first.
 
+51. **Adversarial training gets one detector per tier (user, 2026-12-25),** each trained on our
+    attack with that tier's edits. This replaces decision 47(b) for that defense. Tiers are *not*
+    applied to every defense: only where they make sense for the method. Whether they do for ERDALT
+    and PAD is open. The plan is reviewed critically in a session of its own before anything else is
+    built or run (`docs/resume-prompt-experiments.md`).
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as

@@ -21,8 +21,8 @@ Sorted with the user on 2026-12-23 (decision 39). A track's details are in the f
 | Track | State | Where | What moves it |
 |---|---|---|---|
 | The stores' update | **Active** | `docs/resume-prompt-tigris.md` | the seven jobs of 2026-12-23 end |
-| The hierarchy and code edits | **Active, 1** | `docs/resume-prompt-hierarchy.md` | levels settled (decision 40); units planned for sub-agents |
-| The Table 3 rerun | **Next, 2** | `docs/resume-prompt-experiments.md` | the two above |
+| The Table 3 rerun | **Active, 1** | `docs/resume-prompt-experiments.md` | a critical review of its plan (2026-12-25) |
+| The hierarchy and code edits | Built | `docs/resume-prompt-hierarchy.md` | its detectors are trained in the rerun |
 | Writing | **Next, 3** | `docs/resume-prompt-writing.md` | some items can be done now, most after the rerun |
 | Theory | On hold | `docs/resume-prompt-theory.md` | the user decides what enters the paper |
 | A second domain | On hold | `docs/domain-selection-brainstorming.md` | revisit while the rerun runs |

@@ -1,45 +1,65 @@
-# Resume: experiments (the Table 3 rerun)
+# Resume: a critical review of the evaluation plan (before the Table 3 rerun)
 
-**Goal.** Run the Table 3 rerun once (decisions 26 and 29). The plan, with measured costs and what
-to build first: `docs/evaluation-plan.md`, A3 (rewritten 2026-12-24).
+**The task (user, 2026-12-25).** Analyze the current plan carefully, assess critically whether it is
+valid, and find where its quality can improve. This is a review session: the output is an assessment
+and proposed changes to discuss with the user. No training or attack at scale starts from it.
 
-**Waits for:** the new stores and population list (`docs/resume-prompt-tigris.md`), and the full
-Tier IV table (`docs/resume-prompt-hierarchy.md`).
+**This is defensive security research**: certified malware detectors, one per threat model, with an
+honest account of what each guarantee covers and does not.
 
-## Then, in order
+## How to work
 
-1. Train the five detectors (approved, decision 49), with the settings of `4-detectors/gbdt.sh`.
-2. Get the inputs tigris lacks in place (A3, "Still to do on tigris"); the rest of A3 is built.
-3. Get the user's approval for training the rivals, then, once those are read, for the attacks.
-4. Go through "Changes to consider for the rerun" for what is still open.
-5. Decide which of the 48 seed and breakdown models to train again on the new stores. They were
-   trained before decisions 31 to 38 changed the body sums and the parse of some files.
+- The user expects the reasoning about each detail to be done before it reaches them. For every
+  design choice, ask what it is for, whether it fits *this* method, and what a skeptical reviewer
+  would say. Do not apply one pattern to all defenses.
+- Read the paper behind each rival (`papers/`) before judging how it is set up. Say what is
+  measured, what the paper states, and what is judgment. Give the case against each recommendation.
+- Form your own view of the plan first. Only then read "Raised, not settled" in
+  `docs/evaluation-plan.md`, which holds the last session's open questions.
+- The review covers the whole experiment: the question it answers, the detectors, how each rival is
+  trained, the attack and its budget, the evaluation files, the metrics, what would count against
+  us, and whether code and settings do what the plan says. Not only the rivals.
+- Settled decisions are the user's to reopen. If one looks wrong, bring evidence.
 
-Explain each item from the start: what it is, why it matters, an example. Test a claim before
-recommending anything that rests on it.
+## Read, in this order
+
+1. `docs/status.md`, then the paper's evaluation: `manuscript/`, section 6 and the threat model.
+2. `docs/evaluation-plan.md`, A3 and "The evaluation reviewed as a whole".
+3. `docs/decisions.md`, 40-51.
+4. As needed: `docs/literature-defenses.md`; `pipeline/README.md`; `pipeline/submit-table3.sh` and
+   the step scripts it calls, whose defaults are what would actually run.
+
+## State
+
+- **Nothing of the rerun has started.** Approved: training our five detectors (decision 49).
+  Not approved: training the rivals, the attacks.
+- **Built:** the submission script, by stage; the per-tier results table; the rivals' chain,
+  slice-tested on the old store. The script still trains *one* adversarially trained detector;
+  decision 51 asks for one per tier, which is not built.
+- **The new stores** wait for two jobs on tigris (1471086, 1471088). Their state was last seen on
+  2026-12-24, both pending; on 2026-12-25 the connection hung after the login banner (perhaps Duo).
+  Change no code in tigris's checkout until they end. Reading them: `docs/resume-prompt-tigris.md`.
+- `main` has commits that are not pushed. Push only when the user asks.
+
+## After the review
+
+1. Agree the changes with the user, record them in `docs/decisions.md`, rewrite A3 with new costs.
+2. Build and slice-test them. Repeat the slice test on tigris, on the new store, with smoothing.
+3. A bug-hunting session on the attack and results code, and on each rival's settings against what
+   was decided (user, 2026-12-25: at our discretion). Not the parsers (decision 38).
+4. Then, in order: our five detectors; the rivals; the attacks; each approved by the user.
+5. Decide which of the 48 seed and breakdown models to train again on the new stores.
 
 ## What the rerun replaces
 
-Every number of Table 3, and everything trained or attacked on the old stores: the results of the
-faulty format exploit (`docs/upstream-issues.md` §16, patched 2026-12-21), the leave-one-out table
-(`_j3_attacks.tex`), and the material of PV, ERDALT and adversarial retraining. The attack on
-incomplete files (`5-attacks/incomplete`) runs again on the retrained detector; it needs the new
-`1-audit/population/all/files.parquet`.
-
-## Settled
-
-- 64 leaves per tree, up to 10,000 trees, feature fractions 1, and the intermediate method where
-  there are constraints (A1, A2). 20 rounds of retraining. 5,000 candidates per file.
-- No finer constraints to lower the cost (decision 18).
-- After the rerun, not before: whether to add defenses (`docs/literature-defenses.md`), and whether
-  the 0.1% FPR columns stay (a writing session).
+Every number of Table 3, and everything trained or attacked on the old stores. PV, trial and the
+leave-one-out table (appendix) still need the toolkit's outputs on training malware, made again.
 
 ## Running things
 
-- Toolkit results compare only within one machine: GAMMA's donor order depends on it. PAD's adaptive
-  results are on the workstation only.
-- The user pushes. GitHub is unreachable from compute nodes; the workstation's checkout is separate
-  from tigris's, and only the workstation has TeX and `papers/`.
+- Toolkit results compare only within one machine: GAMMA's donor order depends on it.
+- GitHub is unreachable from compute nodes; the workstation's checkout is separate from tigris's,
+  and only the workstation has TeX and `papers/`. Its four GPUs are shared with other users.
 - `source pipeline/common.sh` sets the hash seed and one thread per process. The head node is for
   light work only. With an interactive job: `srun -M tigris --jobid=<id> --overlap --cpu-bind=none
   -n1 -c<cores> bash -c "cd $PWD && ..."`.
@@ -52,7 +72,6 @@ incomplete files (`5-attacks/incomplete`) runs again on the retrained detector; 
 
 - `pipeline/setup/identity_check.sh` compares with the pilot's baseline, which later changes break.
   With a new `OUT_ROOT` it hangs at the catalogue step, which finds no file store.
-- The adaptive search logs ~7,500 harmless pefile warnings per run (`parse_debug_directory failed`).
-- 129 of 127,184 toolkit runs carry an error (0.1%).
+- `adaptive.py --save_rows` crashes when a detector has no valid row at all.
 - Still serial: extraction in `toolkit.py` and `mab.py`, `6-results`, `expert_adaptive.py`.
 - `trial_audit.py`'s replay was not run with the shared loader.

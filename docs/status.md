@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-24. At most 500 words. The tracks and their order are in `PLAN.md`.
+Updated 2026-12-25. At most 500 words. The tracks and their order are in `PLAN.md`.
 
 ## Where things stand
 
@@ -23,8 +23,8 @@ closes that; the detectors predate the fix. The search for parser bugs met its s
 
 ## Running
 
-Seven jobs on tigris, submitted 2026-12-23, write new feature stores, the direction table, the
-population list and the catalogue check to `artifacts/stores-2026-12-23`: 1471084 to 1471090.
+Two of the store jobs of 2026-12-23 were still pending on tigris when last seen (2026-12-24):
+1471086 (expert) and 1471088 (population). They write to `artifacts/stores-2026-12-23`.
 **Until they end, change no code in tigris's checkout.** Reading them:
 `docs/resume-prompt-tigris.md`.
 
@@ -39,21 +39,22 @@ files have code sites. `docs/evidence/code-attack-functional.md`.
 The core experiment was redesigned on 2026-12-24 (decisions 44, 46, 47): one detector per tier, a
 combined one (unconstrained + II + IV) in place of Either flags, each attacked at its own tier and
 above, 1% FPR only. First detection rates: 95.0, 94.8, 88.5, 85.3 for Tiers I-IV; combined 96.5.
-All built and smoke-tested. The full sequence test is clean and the full Tier IV table
+Built and smoke-tested. The full sequence test is clean and the full Tier IV table
 equals the pilot's, so Tiers II and IV may also claim incomplete files.
+
+**First, a session that reviews this plan critically** (user, 2026-12-25; decision 51):
+`docs/resume-prompt-experiments.md`. Then:
 
 1. After the store jobs: put the new stores in place, then train the five detectors (approved,
    decision 49). `docs/resume-prompt-tigris.md`, `docs/resume-prompt-hierarchy.md`.
 2. The rerun's script (`pipeline/submit-table3.sh`) and Table 3 per tier are built; its inputs
    still have to reach tigris (`docs/evaluation-plan.md`, A3).
-3. The Table 3 rerun itself: `docs/resume-prompt-experiments.md`.
 
 ## Waiting on the user
 
-- Training the rivals (1,600-2,050 CPU-hours): details to settle first.
-  They now learn only from our attack (decision 50). `docs/evaluation-plan.md`, A3.
+- The rivals' training, after the review. They now learn only from our attack (decision 50).
 - What theory enters the manuscript (`docs/resume-prompt-theory.md`; size bounds are ready).
-- A full read of the manuscript, when the user chooses. Do not send it in snippets.
+- A full read of the manuscript, when the user chooses; not in snippets.
 
 ## Open elsewhere
 

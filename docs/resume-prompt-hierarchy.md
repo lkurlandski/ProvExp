@@ -1,5 +1,8 @@
 # Resume: the hierarchy track (detector redesign)
 
+**Next is not this track:** the plan it led to is reviewed first, in
+`docs/resume-prompt-experiments.md` (user, 2026-12-25). This file keeps the redesign's background.
+
 **Where to work.** Continue this track on the workstation (`gcis-mkwics-rl.gccis.rit.edu`), which
 has its own checkout. Do **not** pull on the tigris checkout: two feature-store jobs are still
 pending there (see `docs/resume-prompt-tigris.md`), and its code is frozen until they finish.

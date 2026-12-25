@@ -14,6 +14,10 @@ session 105). Lessons for planning a run are at the end.
 
 ## A3: the Table 3 rerun (plan of 2026-12-24; only the five detectors are approved)
 
+**Under review (user, 2026-12-25).** The plan is assessed critically before anything runs
+(`docs/resume-prompt-experiments.md`). Decision 51 already changes it: adversarial training gets one
+detector per tier. The rows, costs and scripts below still have one.
+
 **The question.** What does each guarantee cost in detection, and what does it buy, next to defenses
 that promise less? Table 3 has eleven detectors and one attack, ours, at four depths.
 
@@ -73,8 +77,8 @@ attacks are paid for.
   attack's. That removes two steps and about 870 CPU-hours.
 - *Not in this rerun:* the escape runs, the separate attack on incomplete files, `fill` runs and the
   0.1% columns (decision 47); the doubled budget (280 CPU-hours), PV, trial and the leave-one-out
-  folds, which are appendix material. All but the doubled budget need the toolkit's outputs on training malware
-  (860 CPU-hours), which this rerun no longer makes.
+  folds, which are appendix material. All but the doubled budget need the toolkit's outputs on
+  training malware (860 CPU-hours), which this rerun no longer makes.
 
 **Built** (2026-12-24):
 - `pipeline/submit-table3.sh`, one script for the steps above, by stage: `own` (step 1), `rivals`
@@ -90,6 +94,31 @@ attacks are paid for.
 ERDALT, PAD and density boosting run end to end, ERDALT and PAD on the rounds' outputs only. It
 showed that PAD's default was the version its pilot had rejected (the box rule); now the chosen one.
 Not covered: the new store, the cluster's GPU nodes, smoothing, and memory and time at full size.
+
+**Raised, not settled** (2026-12-25; for the review, after its own reading of the plan):
+- *Do tiers apply to a rival?* What each method takes as input:
+
+  | Defense | Where a threat model enters | First round: evaded, of those detected, additions only / Tier III edits |
+  |---|---|---|
+  | Adversarial training | the attack it trains on (Tong et al.) | 113 of 953 / 557 of 954 (trained on Tier III) |
+  | ERDALT | the perturbation vectors; its Proposition 3 is stated for a threat model M whose vectors are finite and all known in training | 569 of 598 / 592 of 598 |
+  | PAD | the box of Eq. (8b): in our port every feature may rise, and a flag per feature says whether it may fall | 649 of 906 / 893 of 906 |
+  | Smoothing | the region whose bytes are deleted, fixed by the method | 388 of 863 / 821 of 867 |
+  | Density boosting | nowhere | 495 of 956 / 936 of 956 |
+
+  Known for ERDALT and PAD: they had learned from the toolkit's outputs, not from ours. In
+  principle, constraints for a deep tier also cover a shallower one, so a shallow version would gain
+  detection rather than robustness. Not measured: whether PAD's flags differ between tiers, and what
+  ERDALT detects when trained on each tier's vectors.
+- *Cost if adversarial training has four tiers:* very roughly 6,700-8,800 CPU-hours of training
+  against 1,600-2,050 with one. An estimate: rounds at Tiers I and II were never run, and a search
+  that fails uses its full budget. A rule for stopping early could lower it, or weaken the rival.
+- *Smoothing* deletes bytes of the overlay and the last section's slack only. Keep it as published,
+  or put it on an adversarially trained detector?
+- *Code edits* (`cod`) are in the Tier IV attack but not in the training rounds: 20,000 training
+  malware would have to be disassembled. They evaded nothing in the pilot.
+- *The attack without signature cloning* (1.4, decided by the user) is missing from the steps below
+  and needs an option in the attack.
 
 **Still to do on tigris**, once the store jobs end: the file store rebuilt with
 `tr-rounds.parquet`, and the code-edit exports copied from the workstation
