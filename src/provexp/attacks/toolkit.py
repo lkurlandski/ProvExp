@@ -261,6 +261,15 @@ def gamma_start(attack: str, z: bytes, donors: int) -> tuple[Optional[bytes], st
 
     if attack not in GAMMA_ATTACKS:
         raise ValueError(f"gamma_start: {attack!r} is not one of {GAMMA_ATTACKS}.")
+    if attack == "gamma_api":
+        import pefile
+
+        try:
+            entries = len(pefile.PE(data=z, fast_load=True).OPTIONAL_HEADER.DATA_DIRECTORY)
+        except (pefile.PEFormatError, AttributeError) as e:
+            return None, f"pefile does not parse ({str(e)[:80]})"
+        if entries <= pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_IMPORT"]:
+            return None, "the optional header has no import directory entry to point at a new import table"
     need = donors if attack == "gamma_sections" else 1
     if need < 1:
         raise ValueError(f"gamma_start: {attack} needs at least one donor, got {donors}.")

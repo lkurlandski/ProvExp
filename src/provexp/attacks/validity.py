@@ -4,11 +4,12 @@ Whether an attack's output counts: one rule for the whole evaluation (user, sess
 An output counts (as an evasion, as a defense's training example, as evidence that a feature can be lowered) only if it
 is still a working file as far as two independent parsers can tell: LIEF (a stand-in for the loader) and pefile (the
 parser of our feature extractor) both read it, and neither has lost a structure the original had (its sections, its
-imported DLLs and functions). The attacks only add, rename or shift; none removes a section or an import, so a loss is
-breakage (session 85: secml-malware's shift writing in front of the MZ header, edits that overwrite the import data).
+imported DLLs and functions, its exports). The attacks only add, rename or shift; none removes a section, an import or
+an export, so a loss is breakage (session 85: secml-malware's shift writing in front of the MZ header, edits that overwrite the import data).
 
 Losses are found by sets, not counts (user, session 101), so that an added DLL cannot hide a lost one: DLLs by
-lowercase name, functions by (lowercase DLL, name or "#ordinal"), sections by virtual address as a multiset (user,
+lowercase name, functions by (lowercase DLL, name or "#ordinal"), exports by name or "#ordinal" (2026-12-25: 4 of the
+first round's 73,502 training outputs had lost their export table and counted), sections by virtual address as a multiset (user,
 session 104). A section is identified by its address because that is the one property no attack changes: renames
 (the adaptive search's `ren`, MAB-Malware's SR) change its name, shifts and header growth its file offset, `ext` its
 sizes, slack writes its content; added sections sit at new addresses. A section moved in memory counts as lost, which
@@ -46,18 +47,20 @@ lief.logging.disable()  # its parse warnings would flood every log that judges o
 @dataclass(frozen=True)
 class Structure:
     """What each parser reads of a file: section addresses (sorted, a multiset), imported DLLs (lowercase) and
-    imported functions ((lowercase DLL, name or "#ordinal")). Small and picklable: computed in the main process and
+    imported functions ((lowercase DLL, name or "#ordinal")), exports (name or "#ordinal"). Small and picklable: computed in the main process and
     sent to workers."""
 
     pefile_sections: tuple[int, ...]
     pefile_dlls: frozenset[str]
     pefile_functions: frozenset[tuple[str, str]]
+    pefile_exports: frozenset[str]
     lief_sections: tuple[int, ...]
     lief_dlls: frozenset[str]
     lief_functions: frozenset[tuple[str, str]]
+    lief_exports: frozenset[str]
 
 
-_Parsed = tuple[tuple[int, ...], frozenset[str], frozenset[tuple[str, str]]]
+_Parsed = tuple[tuple[int, ...], frozenset[str], frozenset[tuple[str, str]], frozenset[str]]
 
 
 def _text(b: Optional[str | bytes]) -> str:
@@ -74,7 +77,9 @@ def _read_pefile(data: bytes) -> tuple[Optional[_Parsed], str]:
     dlls = frozenset(_text(e.dll).lower() for e in entries)
     functions = frozenset((_text(e.dll).lower(), _text(i.name) if i.name else f"#{i.ordinal}")
                           for e in entries for i in e.imports)
-    return (tuple(sorted(s.VirtualAddress for s in pe.sections)), dlls, functions), ""
+    table = getattr(pe, "DIRECTORY_ENTRY_EXPORT", None)
+    exports = frozenset(_text(x.name) if x.name else f"#{x.ordinal}" for x in (table.symbols if table else []))
+    return (tuple(sorted(s.VirtualAddress for s in pe.sections)), dlls, functions, exports), ""
 
 
 def _read_lief(data: bytes) -> tuple[Optional[_Parsed], str]:
@@ -85,7 +90,9 @@ def _read_lief(data: bytes) -> tuple[Optional[_Parsed], str]:
     dlls = frozenset(_text(i.name).lower() for i in imports)
     functions = frozenset((_text(i.name).lower(), f"#{f.ordinal}" if f.is_ordinal else _text(f.name))
                           for i in imports for f in i.entries)
-    return (tuple(sorted(s.virtual_address for s in binary.sections)), dlls, functions), ""
+    table = binary.get_export() if binary.has_exports else None
+    exports = frozenset(_text(x.name) if x.name else f"#{x.ordinal}" for x in (table.entries if table else []))
+    return (tuple(sorted(s.virtual_address for s in binary.sections)), dlls, functions, exports), ""
 
 
 def _who(pefile_fails: bool, lief_fails: bool) -> str:
@@ -133,6 +140,7 @@ def _lost(original: Structure, output: Structure, parser: str) -> list[str]:
         "dlls": sorted(getattr(original, f"{parser}_dlls") - getattr(output, f"{parser}_dlls")),
         "functions": sorted(f"{d}!{f}" for d, f in getattr(original, f"{parser}_functions")
                             - getattr(output, f"{parser}_functions")),
+        "exports": sorted(getattr(original, f"{parser}_exports") - getattr(output, f"{parser}_exports")),
     }
     return [f"{len(v)} {k} ({', '.join(v[:_EXAMPLES])}{', ...' if len(v) > _EXAMPLES else ''})"
             for k, v in lost.items() if v]
@@ -147,8 +155,8 @@ def output_invalid(original: Structure, output: bytes) -> Optional[str]:
         output: The attack's output.
 
     Returns:
-        None if both parsers read the output and neither lost a section (by address), an imported DLL or an imported
-        function the original had; else the reason, starting with which parser failed ("both", "pefile only", "lief
+        None if both parsers read the output and neither lost a section (by address), an imported DLL, an imported
+        function or an export the original had; else the reason, starting with which parser failed ("both", "pefile only", "lief
         only"): the "pefile only" cases are the extractor's to fix.
     """
     s, why = structure(output)

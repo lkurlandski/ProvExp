@@ -143,6 +143,15 @@ class TestOutputInvalid:
         why = output_invalid(original, FILES[0])
         assert why == f"both: lost 1 sections (0x{ghost:x})"
 
+    @pytest.mark.parametrize("parser", ["pefile", "lief"])
+    def test_lost_export_is_invalid(self, parser: str) -> None:
+        # The original as read, with one more export that the file does not have.
+        s, _ = structure(FILES[0])
+        assert s is not None
+        exports = getattr(s, f"{parser}_exports") | {"Gone"}
+        why = output_invalid(replace(s, **{f"{parser}_exports": exports}), FILES[0])
+        assert why == f"{parser} only: lost 1 exports (Gone)"
+
     def test_structure_pickles(self) -> None:
         s, _ = structure(FILES[0])
         assert s is not None and pickle.loads(pickle.dumps(s)) == s

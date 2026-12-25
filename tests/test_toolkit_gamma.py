@@ -127,3 +127,11 @@ class TestApi:
         _start(problem, "gamma_api", sample)
         out = _as_bytes(problem.apply_feasible_manipulations(np.array([0.0, 0.0]), None))
         assert out == problem.start_
+
+    def test_no_import_entry_is_not_applicable(self, sample: bytes) -> None:
+        # NumberOfRvaAndSizes = 0: no directory entry can point at the new import table.
+        pe = pefile.PE(data=sample, fast_load=True)
+        at = pe.OPTIONAL_HEADER.get_field_absolute_offset("NumberOfRvaAndSizes")
+        out = sample[:at] + bytes(4) + sample[at + 4:]
+        start, why = gamma_start("gamma_api", out, 1)
+        assert start is None and "import directory entry" in why
