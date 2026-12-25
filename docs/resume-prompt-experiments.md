@@ -1,19 +1,51 @@
-# Resume: start the Table 3 rerun
+# Resume: submit the first stage of the Table 3 rerun on tigris
 
-**The task.** The rerun's code is checked and ready (2026-12-25). Next is the rerun itself, stage by
-stage, once the new stores are in place on tigris. If the store jobs there have ended, the stores
-come first (`docs/resume-prompt-tigris.md`).
+**The task.** Connect to tigris, make a separate clone for the rerun, point it at the new store and
+table, and submit `own` (our five detectors, approved). Then prepare `rivals`. The code is checked
+and pushed (2026-12-25). Tigris could not be reached that day, by the user either.
 
 **The project.** ProvExp (`/home/lk3591/Documents/code/ProvExp`, on the workstation) is defensive
 security research for a dissertation. From an instrumented feature extractor we compute how an
 attacker's edits change the features, and from that build monotone malware detectors that no edit in
 a stated threat model can evade. The instance is Windows PE malware with EMBER 2024's features.
 
+## First: `own` on tigris (plan agreed with the user, 2026-12-25)
+
+1. *Connect.* If it hangs after the login banner, ask the user (perhaps Duo, perhaps still down).
+2. *Look at the queue once:* 1471086 (expert) and 1471088 (population), last seen pending on
+   2026-12-24. If they have ended, read them (`docs/resume-prompt-tigris.md`). **If not, go on:** no
+   step of the rerun reads either output (checked in the scripts; Table 3 computes its own
+   population). Leave the main checkout there alone until they end, since they load its code when
+   they start.
+3. *Clone the repository into a directory of its own.* The rerun's jobs load the code when they
+   start, over 5 to 8 days, so this checkout stays frozen until they end. Fixes go in only between
+   stages. It needs `env` and `artifacts` as links, as `ProvExp-sequences` has them. Check that
+   `import provexp` finds the clone's `src`, not the main checkout's.
+4. *Point the rerun at the new store without replacing the old one:* `submit-table3.sh` links its
+   inputs from `BASE`. The new `sums-exports` and directions are under
+   `artifacts/stores-2026-12-23`, the lists and the file store under `artifacts/scaleup`. So use a
+   `BASE` that holds links to both. Check that the table has the `op_cod_pre` column (the script
+   refuses it otherwise). Replacing the old stores (decision 48) waits for the two jobs.
+5. `DRY=1 bash pipeline/submit-table3.sh own`, read it, then submit without `DRY`. Two jobs, a few
+   hours at most.
+6. *Read the detectors before anything else.* Expected at 1% FPR, from the first measurement on the
+   old store: 97.4 unconstrained; 95.0, 94.8, 88.5, 85.3 for Tiers I-IV; 96.5 combined. Longer
+   training should raise them a little. Something far off is a bug until explained.
+
+## Before `rivals`
+
+- Copy `tr-rounds.parquet` and `tr-donors-2` to `-21` from the workstation, and rebuild the file
+  store (`2-features/file-store`; it replaces the old one, so not while a job reads it).
+- Run a small slice on tigris with the new store: one retraining round and smoothing, a few files
+  each. On each file, the original's row plus its single edits must give the output's row. This is
+  the main part that the check did not cover.
+- Ask for approval: 1,600-2,050 CPU-hours and about 20 GPU-hours.
+
+Before `attacks`: copy the disassembly exports (`artifacts/scaleup/setup/disasm`, 229 MB).
+
 ## Waits for the user
 
 - *Training the rivals, and the attacks.* Only our five detectors are approved (decision 49).
-- *Connecting to tigris:* on 2026-12-25 it hung after the login banner (perhaps Duo). Ask first.
-- *Pushing `main`:* tigris needs the fixes of 2026-12-25 before any stage is submitted.
 
 ## Read, in this order
 
@@ -25,8 +57,7 @@ a stated threat model can evade. The instance is Windows PE malware with EMBER 2
 
 ## State
 
-- **Nothing of the rerun has started.** The new stores wait for two jobs on tigris (1471086,
-  1471088), last seen pending on 2026-12-24. **Change no code in tigris's checkout until they end.**
+- **Nothing of the rerun has started.**
 - **The donor comparison is done.** The first round's retrained detector had learned its 100 donors:
   new ones evade 48 of 64 files, its own 36, and the difference is all in the entry write. That
   supports new donors every round. It does not say whether our lead over retraining rests on
@@ -38,14 +69,11 @@ a stated threat model can evade. The instance is Windows PE malware with EMBER 2
 
 ## Then, in order
 
-1. Stores in place on tigris, lists copied, file store rebuilt; the slice test there, with
-   smoothing, and the check that a file's row plus its single edits gives the output's row.
-2. `own`: our five detectors.
-3. `rivals`: retraining for Tier IV, ERDALT (about 17 h on one GPU), PAD, density boosting,
-   smoothing. Read the evasions per round before `retraining` (Tiers I-III, the most expensive
-   step).
-4. `attacks` and `controls`, then `published`. Each stage is approved by the user.
-5. Decide which of the 48 seed and breakdown models to train again on the new stores.
+1. `rivals`: retraining for Tier IV (50-60 h), ERDALT (about 17 h on one GPU), PAD, density
+   boosting, smoothing. Read the evasions per round before `retraining` (Tiers I-III, the most
+   expensive step).
+2. `attacks` and `controls`, then `published`. Each stage is approved by the user.
+3. Decide which of the 48 seed and breakdown models to train again on the new stores.
 
 ## How to work
 

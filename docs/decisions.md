@@ -839,7 +839,9 @@ are in git (`docs/README.md`).
     set. The paper reports 1% only; the 0.1% columns go.
 
 48. **The new feature stores replace the old (user, 2026-12-24),** once the last two jobs of
-    2026-12-23 have ended and been read (`docs/resume-prompt-tigris.md`).
+    2026-12-23 have ended and been read (`docs/resume-prompt-tigris.md`). *2026-12-25:* the rerun
+    does not wait for them, since no step of it reads their output. It takes the new store and table
+    by links, from a clone of its own, and the old stores stay until the two jobs are read.
 
 49. **Training the new detectors is approved (user, 2026-12-24):** the unconstrained detector and
     Tiers I-IV, on tigris, 40 to 95 CPU-hours in all, once the new stores are in place and the full

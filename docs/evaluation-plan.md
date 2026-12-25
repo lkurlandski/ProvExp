@@ -174,7 +174,8 @@ evaluation malware. The rivals' settings match decisions 50 to 52.
 copied from the workstation and the file store rebuilt with them, and the code-edit exports copied
 too (`artifacts/scaleup/setup/disasm`, 229 MB). The script refuses to submit without them.
 
-**Blocks everything:** the new stores and population list (decision 48). The full Tier IV table is
+**Needed first:** the new `sums-exports` store and table, which are finished and read. The two
+pending store jobs do not block the rerun: no step reads their output. The full Tier IV table is
 done and checked (below, "The gap this exposed").
 
 **Known before the rerun:**

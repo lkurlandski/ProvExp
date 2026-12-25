@@ -45,9 +45,10 @@ lead. A rehearsal up to Table 3 then checked the code; its bugs are fixed (A3).
 **The donor comparison** (2026-12-25): new donors evade the first round's retrained detector on 48
 of 64 files, its own training donors on 36, all through the entry write.
 
-1. Start the rerun, stage by stage: `docs/resume-prompt-experiments.md`.
-2. After the store jobs: put the new stores in place, copy the lists and the disassembly exports
-   (`docs/resume-prompt-tigris.md`), then train the five detectors (approved, decision 49).
+1. Submit our five detectors (approved, decision 49) from a separate clone on tigris, without
+   waiting for the store jobs, which it does not read:
+   `docs/resume-prompt-experiments.md`. Tigris was unreachable on 2026-12-25.
+2. After the store jobs: `docs/resume-prompt-tigris.md`.
 3. The rivals and the attacks, stage by stage (`docs/evaluation-plan.md`, A3): roughly 9,600-13,300
    CPU-hours in all.
 
