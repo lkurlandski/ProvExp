@@ -16,7 +16,8 @@
 # the material step read each training file once per attack. The scale-up's loaders (provexp.data.files) read only
 # from the store, which FILE_STORE names (pipeline/common.sh), and stop if it or a file is missing: the step is
 # required. Same bytes as the SimpleDB; each row's SHA-256 is checked on every read.
-# Holds: the evaluation set (ts.parquet, 2,000 files), both donor sets, and the training files (tr.parquet, 20,000: the
+# Holds: the evaluation set (ts.parquet, 2,000 files), every donor set (tr-donors-*.parquet),
+# and the training files (tr.parquet, 20,000: the
 # malware the defenses' material attacks, and all of them for the direction tables, 3-directions/derived; session 102:
 # the SimpleDB is fast to iterate, slow to read by name). TRAINING=malware keeps only the malware, TRAINING=none
 # none. Each shard is decompressed once.
@@ -34,7 +35,8 @@ source pipeline/common.sh
 
 FILES=$OUT_ROOT/2-features/files
 mkdir -p "$FILES/logs"
-LISTS=(--list "$FILES/ts.parquet=ts" --list "$FILES/tr-donors-0.parquet=tr" --list "$FILES/tr-donors-1.parquet=tr")
+LISTS=(--list "$FILES/ts.parquet=ts")
+for list in "$FILES"/tr-donors-*.parquet; do LISTS+=(--list "$list=tr"); done
 case "${TRAINING:-all}" in
   all) LISTS+=(--list "$FILES/tr.parquet=tr") ;;
   malware) LISTS+=(--list "$FILES/tr.parquet=tr:malware") ;;

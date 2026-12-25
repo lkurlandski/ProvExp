@@ -109,7 +109,7 @@ C=$(DETECTOR=monotone-sums submit certified 1-audit/population "" \
 
 # Retraining and its attacks.
 # NOTE: ten rounds, as this batch was run; the step's default is now 20 (docs/evaluation-plan.md, A3).
-RT=$(ROUNDS=10 submit retraining 4-detectors/iterated "" --mem=192G --time=2-00:00:00)
+RT=$(NAME=retraining ROUNDS=10 submit retraining 4-detectors/iterated "" --mem=192G --time=2-00:00:00)
 D=retraining-10
 A_RT=$(EXPERT=0 DETECTORS=$D ESCAPE_DETECTORS=$D ESCAPES="none image_size" SHARDS=10 TAG=$D \
   submit adaptive-$D 5-attacks/adaptive "$RT" --array=0-19 "${ONE[@]}")

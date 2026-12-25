@@ -53,7 +53,10 @@ DESCRIPTIONS: dict[str, str] = {
     "combined": "flags when unconstrained, shifts-only or content does, equal shares of FPR",
     "pad": "Li et al.'s PAD: f and an input-convex g trained against their feature-space attack, equal shares of FPR",
     "density": "Tian et al.'s density boosting: a network on compressed features, trained with sparse values drawn in",
-    # Tong et al.'s adversarial retraining (4-detectors/iterated with its defaults; the evaluation plan).
+    # Tong et al.'s adversarial retraining (4-detectors/iterated): one detector per tier N, retraining-tN-<round>,
+    # trained on our search with that tier's edits (decision 51), and the first round's single one, retraining-<round>.
+    **{f"retraining-t{t}-{k}": f"GBDT retrained on the adaptive search's outputs with Tier {t}'s edits, round {k}"
+       for t in range(1, 5) for k in range(1, 21)},
     **{f"retraining-{k}": f"GBDT retrained on the adaptive search's outputs, the"
        f" operations of 4-detectors/iterated, round {k}" for k in range(1, 21)},
     "hand-overlay": "monotone-sums with the hand table's overlay rule (the overlay size nondecreasing; §5.2)",
