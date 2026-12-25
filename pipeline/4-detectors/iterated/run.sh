@@ -145,7 +145,8 @@ pl.read_parquet(sys.argv[1]).filter(pl.col('label') == 1).sort('name')[(k - 1) *
   fi
   for ((j = 0; j < REPEAT; j++)); do augment+=("$R/rows/$previous"); done
   name=$NAME-$k
-  if [[ -f $OUT/$name/model.txt ]]; then
+  # vl_predictions.parquet is written last: a model alone is a training that was cut off.
+  if [[ -f $OUT/$name/vl_predictions.parquet ]]; then
     echo "$name exists; skipping."
   else
     echo "Training $name (rounds 1-$k appended, each $REPEAT times)." \

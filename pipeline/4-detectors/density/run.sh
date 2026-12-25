@@ -17,7 +17,7 @@
 # 1.76M files for 102 epochs at the same batch (87,924). Nothing else changes.
 # The compression takes ~6 min (one process for most of it) and ~35 GB of memory.
 # Input: 2-features/$SUMS_STORE.
-# Output: $OUT_ROOT/4-detectors/density/ (the registry's `density`).
+# Output: $OUT_ROOT/4-detectors/density/ (the registry's `density`). A finished one is skipped.
 # Knobs: EPOCHS (102), H (0.08), LOOP (gpu, or theirs), ROWS (0: all), SEED (0), OUT_NAME (density).
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
@@ -29,6 +29,8 @@ LOOP="${LOOP:-gpu}"
 IFS=, read -r -a GPUS <<< "${CUDA_VISIBLE_DEVICES:-0}"
 OUT=$OUT_ROOT/4-detectors/${OUT_NAME:-density}
 mkdir -p "$OUT"
+# report.json is written last.
+if [[ -f $OUT/report.json ]]; then echo "$OUT exists; skipping."; exit 0; fi
 
 echo "Training density boosting (H = $H, $LOOP loop, $EPOCHS epochs) on GPU ${GPUS[0]}." \
   "Log: $OUT/train.log"

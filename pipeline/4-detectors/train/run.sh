@@ -58,7 +58,8 @@ if [[ -n "${LIMIT:-}" ]]; then EXTRA+=(--limit "$LIMIT"); fi
 train() {  # name, store, then train_classic's constraint arguments
   local name=$1 store=$2; shift 2
   local log=$OUT/logs/train-$name.log
-  if [[ -f $OUT/$name/model.txt ]]; then
+  # vl_predictions.parquet is written last: a model alone is a training that was cut off.
+  if [[ -f $OUT/$name/vl_predictions.parquet ]]; then
     echo "$name exists ($OUT/$name); skipping."
     return
   fi

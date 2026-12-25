@@ -59,7 +59,9 @@
 #                   <dir>/cancel (one "<cluster> <job id>" per line; scontrol/scancel -M), which would only skip.
 #   ERDALT_SCRIPT   the trainer (default pipeline/4-detectors/train/train_erdalt.py; a stand-in for smoke tests)
 # A model that fails makes the job exit 1 (after the rest has run), so a failure shows in sacct. Cost (scale-up, sessions 78 and 94): ERDALT ~10 min loading and
-# ~5.7 min per epoch on a GH200, ~6.7 h per model at 68 epochs, nine of them in parallel; the ten GBDTs ~25 min in all.
+# ~5.7 min per epoch on a GH200, ~6.7 h per model at 68 epochs, nine of them in parallel, with 73,502 vectors. The time
+# grows with the vectors (the penalty reads all of them every step): the ~198,000 single edits of 20 rounds, estimated
+# from the first run's ten, take ~17 h; the ten GBDTs ~25 min in all.
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh
@@ -151,7 +153,7 @@ erdalt_lane() {  # lane index; trains every lane-th job on its GPU; fails if one
   for ((i = lane; i < ${#ERDALT_JOBS[@]}; i += ${#GPU_IDS[@]})); do
     job=${ERDALT_JOBS[$i]}; name=${job%%:*}; attacks=${job#*:}
     log=$OUT/logs/train-$name.log
-    if [[ -f $OUT/$name/ts_predictions.parquet ]]; then echo "  $name exists; skipping."; continue; fi
+    if [[ -f $OUT/$name/vl_predictions.parquet ]]; then echo "  $name exists; skipping."; continue; fi
     adv=(--adv_dir "$MAT/$SUMS_STORE")
     if [[ $name == erdalt && -n $RETRAINING ]]; then
       dirs=$(round_dirs) || { failed=1; continue; }
@@ -195,7 +197,8 @@ fi
 gbdt() {  # name, then train_classic's arguments
   local name=$1; shift
   local log=$OUT/logs/train-$name.log
-  if [[ -f $OUT/$name/model.txt ]]; then echo "  $name exists; skipping."; return; fi
+  # vl_predictions.parquet is written last (as in erdalt_lane).
+  if [[ -f $OUT/$name/vl_predictions.parquet ]]; then echo "  $name exists; skipping."; return; fi
   local params=$GBDT_PARAMS
   if [[ " $* " == *" --monotone "* ]]; then params=$MONOTONE_PARAMS; fi
   echo "  Training $name with $params. Log: $log"

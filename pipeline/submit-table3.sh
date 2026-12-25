@@ -12,7 +12,7 @@
 #   own        step 1: the unconstrained detector, Tiers I-IV, and combined (40-95 CPU-h)
 #   rivals     step 2: adversarial retraining for Tier IV (20 rounds of our attack), ERDALT and PAD
 #              (which learn from those rounds' edits), density boosting, smoothing (1,600-2,050
-#              CPU-h and about 10 GPU-h)
+#              CPU-h and about 20 GPU-h)
 #   retraining step 3: adversarial retraining for Tiers I-III (roughly 5,000-7,000 CPU-h). Read the
 #              Tier IV run's curve first
 #   attacks    step 4: our attack, 44 runs, one array per detector and tier, and six short ones on
@@ -105,13 +105,14 @@ after() {  # job name, the file it writes last; the ID to wait for, or nothing i
 }
 
 trained() {  # detector; the ID to wait for, or nothing
-  local job
+  local job last=vl_predictions.parquet  # the file its step writes last
+  case $1 in pad | density | smoothing | combined) last=report.json ;; esac
   case $1 in
     unconstrained | additions-only | shifts-only | monotone-sums | content) job=t3-train ;;
     retraining-*) job=t3-${1%-*} ;;
     *) job=t3-$1 ;;
   esac
-  after "$job" "$DET/$1/ts_predictions.parquet"
+  after "$job" "$DET/$1/$last"
 }
 
 ################################################################################
@@ -207,8 +208,9 @@ rivals() {
   retrain M_unused 4
   u=$(trained unconstrained)
   r=$(trained "$DEEPEST")
+  # ~17 h: the time grows with the edits, ~198,000 against the 73,502 of its 6.2 h run.
   submit t3-erdalt 4-detectors/learned "$r" PART=erdalt DEFENSES=erdalt "ROUNDS=$ROUNDS" \
-    -- "${GPU[@]}" --cpus-per-task=2 --mem=160G --time=0-16:00:00
+    -- "${GPU[@]}" --cpus-per-task=2 --mem=160G --time=1-12:00:00
   submit t3-pad 4-detectors/pad "$r" --
   submit t3-density 4-detectors/density "" --
   submit t3-smoothing 4-detectors/smoothing "$u" --

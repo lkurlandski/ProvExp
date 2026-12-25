@@ -20,7 +20,7 @@
 # smoke test). One process on the first GPU of CUDA_VISIBLE_DEVICES (~5.5 min per epoch on an
 # L40S, ~2 h; the smoke test of 2026-12-17: ~0.75 s per batch of 4,096, against ~2.1 s in double).
 # Input: 2-features/$SUMS_STORE, 4-detectors/pad-moves/moves.json (pilot.sh or moves.py).
-# Output: $OUT_ROOT/4-detectors/pad/ (the registry's `pad`).
+# Output: $OUT_ROOT/4-detectors/pad/ (the registry's `pad`). A finished one is skipped.
 # Knobs: SCALE (rank), MOVE_RULE (binary, the version chosen on 2026-12-17; until 2026-12-25 the
 # default was box, which the pilot had rejected), ROUNDING (0), EPOCHS (20), BATCH (4096), ROWS (0:
 # all; a draw for smoke tests), PRECISION (float32), OUT_NAME (pad), RETRAINING (retraining-t4: the
@@ -40,6 +40,8 @@ IFS=, read -r -a GPUS <<< "${CUDA_VISIBLE_DEVICES:-0}"
 OUT=$OUT_ROOT/4-detectors/$OUT_NAME
 MOVES=$OUT_ROOT/4-detectors/pad-moves/moves.json
 mkdir -p "$OUT"
+# report.json is written last.
+if [[ -f $OUT/report.json ]]; then echo "$OUT exists; skipping."; exit 0; fi
 if [[ ! -f $MOVES ]]; then
   mkdir -p "$(dirname "$MOVES")"
   echo "Finding the features observed edits lowered. Log: $(dirname "$MOVES")/moves.log"
