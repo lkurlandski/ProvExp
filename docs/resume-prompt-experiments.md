@@ -4,8 +4,31 @@
 valid, and find where its quality can improve. This is a review session: the output is an assessment
 and proposed changes to discuss with the user. No training or attack at scale starts from it.
 
-**This is defensive security research**: certified malware detectors, one per threat model, with an
-honest account of what each guarantee covers and does not.
+Finish with an assessment and a prioritized list of proposed changes.
+
+**The project.** ProvExp (`/home/lk3591/Documents/code/ProvExp`, on the workstation) is defensive
+security research for a dissertation. From an instrumented feature extractor we compute how an
+attacker's edits change the features, and from that build monotone malware detectors that no edit in
+a stated threat model can evade. The instance is Windows PE malware with EMBER 2024's features.
+
+## The plan in brief
+
+Table 3 asks what each guarantee costs in detection, and what it buys next to defenses that promise
+less.
+- *Four nested threat models:* Tier I additions; II + shifts; III + header overwrites; IV + content
+  overwrites and code edits.
+- *Our detectors:* one per tier, attacked at its own tier and every deeper one, and a combined one
+  (flags a file if the unconstrained, the Tier II or the Tier IV detector does).
+- *Compared with:* the unconstrained detector, adversarial training, ERDALT, PAD, density boosting
+  and smoothing.
+- *One attack,* our own adaptive search: 5,000 candidates per file, 1,000 evaluation malware, 1%
+  false-positive rate. Each cell gives the malware still detected next to the number guaranteed.
+  The published attacks are an appendix check.
+
+**Decided** (reopen only with evidence, and with the user): rivals that learn from attacks learn
+from ours, not from the published toolkit's (decision 50). Adversarial training gets one detector
+per tier; tiers go to other defenses only where they make sense for the method, which is open for
+ERDALT and PAD (decision 51). This is probably not the final run, but is done with the same care.
 
 ## How to work
 
@@ -19,7 +42,9 @@ honest account of what each guarantee covers and does not.
 - The review covers the whole experiment: the question it answers, the detectors, how each rival is
   trained, the attack and its budget, the evaluation files, the metrics, what would count against
   us, and whether code and settings do what the plan says. Not only the rivals.
-- Settled decisions are the user's to reopen. If one looks wrong, bring evidence.
+- Bring reasoned answers, or say exactly what is unknown and how to find out. Explain plainly.
+- Checks of a few minutes are fine; ask before anything longer. At most 16 CPUs and one or two GPUs
+  on the workstation.
 
 ## Read, in this order
 
@@ -37,7 +62,8 @@ honest account of what each guarantee covers and does not.
   slice-tested on the old store. The script still trains *one* adversarially trained detector;
   decision 51 asks for one per tier, which is not built.
 - **The new stores** wait for two jobs on tigris (1471086, 1471088). Their state was last seen on
-  2026-12-24, both pending; on 2026-12-25 the connection hung after the login banner (perhaps Duo).
+  2026-12-24, both pending; on 2026-12-25 the connection hung after the login banner (perhaps Duo), so
+  ask the user before trying again.
   Change no code in tigris's checkout until they end. Reading them: `docs/resume-prompt-tigris.md`.
 - `main` has commits that are not pushed. Push only when the user asks.
 
