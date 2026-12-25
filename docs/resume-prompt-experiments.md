@@ -1,25 +1,51 @@
-# Resume: check the code of the Table 3 rerun, then run it
+# Resume: one comparison, then a check of the Table 3 rerun's code
 
 **The task.** The evaluation plan was reviewed on 2026-12-25 and its changes are built (decision
 52). Before anything runs at scale, look for bugs in the attack and results code, and check each
 rival's settings against what was decided (user, 2026-12-25: at our discretion). Not the parsers
 (decision 38). If the store jobs on tigris have ended, the stores come first
-(`docs/resume-prompt-tigris.md`).
+(`docs/resume-prompt-tigris.md`). Start the approved comparison below at once, so that it runs beside
+the check.
 
-Finish with the bugs found and fixed, and what is ready to run.
+Finish with the comparison's result, the bugs found and fixed, and what is ready to run.
 
 **The project.** ProvExp (`/home/lk3591/Documents/code/ProvExp`, on the workstation) is defensive
 security research for a dissertation. From an instrumented feature extractor we compute how an
 attacker's edits change the features, and from that build monotone malware detectors that no edit in
 a stated threat model can evade. The instance is Windows PE malware with EMBER 2024's features.
 
+## First: one comparison on the workstation (approved by the user, 2026-12-25)
+
+*Question.* The first round's adversarially trained detector let 309 of 964 training malware through
+in its last round, but 557 of 954 on the evaluation set. How much of that comes from training on the
+same 100 donors every round, and how much rests on the entry write (certificate cloning)?
+
+*Run.* Our attack on `retraining-10`, Tier III (`M_full`), beam search, the same evaluation malware
+and seed in all four arms:
+
+| | All Tier III edits | Without the entry write (`ent`) |
+|---|---|---|
+| Training donors (`tr-donors-0`) | arm 1 | arm 2 |
+| Evaluation donors (`tr-donors-1`) | arm 3 | arm 4 |
+
+- `pipeline/5-attacks/adaptive/adaptive.py` with `--donors`, and `--operations` listing Tier III's
+  edits without `ent` for arms 2 and 4. Old store: `artifacts/scaleup/2-features/sums`. Source
+  `pipeline/common.sh` first, or the file store is not found.
+- Approved: roughly an hour, 16 cores, nothing trained. An earlier try with 64 detected files and
+  1,000 candidates finished 50 files of its first arm in 625 s, so four arms take most of an hour.
+  Time one arm, then set the number of files. Ask again if it needs much longer.
+- Write to `artifacts/experiments/donors-entry-<date>/`. Run it in the background, beside the check
+  of the code below, and keep the total at 16 cores.
+
+*Expected.* More evasions with the evaluation's donors than with the training ones, and far fewer
+without the entry write. If the donor sets give the same count, the repeated donors do not explain
+the gap, and decision 52(a) rests on the one-edit test alone: say so. If few files are evaded
+without the entry write, our lead over adversarial training depends on that edit; tell the user
+before the rerun. Compare file by file (the arms share files), with intervals. Exploratory, on old detectors:
+not for the paper. Record the result in `docs/evaluation-plan.md`, A3, "Not measured".
+
 ## Waits for the user
 
-- *One comparison on the workstation,* about an hour on 16 cores, nothing trained: `retraining-10`
-  attacked with donor set 0 and with set 1, with and without the entry write. It tells how much the
-  repeated donors and the certificate trick account for. Asked on 2026-12-25, not answered. A first
-  attempt was stopped because it ran past a few minutes; it left no result. The estimate is rough:
-  64 files at 1,000 candidates took over 10 minutes per arm.
 - *Training the rivals, and the attacks.* Only our five detectors are approved (decision 49).
 - *Connecting to tigris:* on 2026-12-25 it hung after the login banner (perhaps Duo). Ask first.
 

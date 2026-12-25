@@ -129,7 +129,8 @@ deepest tier; smoothing stays as published; `cod` stays out of the training roun
 - How much of retraining's gap between training and evaluation (309 of 964 evaded in its last round,
   557 of 954 on the evaluation set) comes from the repeated donors, and what it keeps without the
   entry write. One comparison answers both: `retraining-10` attacked with donor set 0 and with set
-  1, with and without `ent`. About an hour on 16 cores; waits for the user.
+  1, with and without `ent`. About an hour on 16 cores; approved, to run
+  next session (`docs/resume-prompt-experiments.md`).
 - Whether an ERDALT or PAD trained for a shallow tier would detect more. Look again if either holds
   at Tier I after the rerun.
 

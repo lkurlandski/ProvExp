@@ -43,7 +43,8 @@ first round's had partly learned its 100 donors. ERDALT and PAD learn from singl
 also runs without signature cloning, which may narrow our lead. Built and slice-tested; nothing has
 run.
 
-1. A bug-hunting session on that code: `docs/resume-prompt-experiments.md`.
+1. An approved hour's comparison (donors, entry write), then a bug hunt on that code:
+   `docs/resume-prompt-experiments.md`.
 2. After the store jobs: put the new stores in place, copy the lists and the disassembly exports
    (`docs/resume-prompt-tigris.md`), then train the five detectors (approved, decision 49).
 3. The rivals and the attacks, stage by stage (`docs/evaluation-plan.md`, A3): roughly 9,600-13,300
@@ -51,7 +52,6 @@ run.
 
 ## Waiting on the user
 
-- An hour's comparison on the workstation (donors, entry write; the experiments prompt).
 - The rivals' training and the attacks, one stage at a time.
 - What theory enters the manuscript (`docs/resume-prompt-theory.md`; size bounds are ready).
 - A full read of the manuscript, when the user chooses.
