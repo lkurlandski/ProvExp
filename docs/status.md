@@ -46,7 +46,7 @@ lead. A rehearsal up to Table 3 then checked the code; its bugs are fixed (A3).
 of 64 files, its own training donors on 36, all through the entry write.
 
 1. Submit our five detectors (approved, decision 49) from a separate clone on tigris, without
-   waiting for the store jobs, which it does not read:
+   waiting for the store jobs (not needed):
    `docs/resume-prompt-experiments.md`. Tigris was unreachable on 2026-12-25.
 2. After the store jobs: `docs/resume-prompt-tigris.md`.
 3. The rivals and the attacks, stage by stage (`docs/evaluation-plan.md`, A3): roughly 9,600-13,300
