@@ -27,8 +27,10 @@
 #                          feature, since their std, fitted on 24,000 files, lets a few of our 1.76M heavy-tailed
 #                          files dominate the monotone network (still linear per feature: Proposition 3 holds).
 #   pv-loo-<a>, erdalt-loo-<a>   the leave-one-out folds: PV and ERDALT learned without attack <a>'s outputs (Table 10)
-# `erdalt` learns from the outputs of the retraining rounds, i.e. of the attack that evaluates it, and not from the
-# toolkit's (since 2026-12-25), so it runs after 4-detectors/iterated and needs no material. RETRAINING= (empty) gives
+# `erdalt` learns from the retraining rounds' searches, i.e. from the attack that evaluates it, and not from the
+# toolkit's (since 2026-12-25), so it runs after 4-detectors/iterated and needs no material. It reads what each single
+# edit changed (round-<k>/steps/), not an output's total: its Proposition 3 covers a chain of edits because the vector
+# of each edit is known, and most outputs combine several (decision 52). RETRAINING= (empty) gives
 # the first round's version, learned from the toolkit's outputs. The leave-one-out folds hold out one toolkit attack, so
 # they learn from the toolkit's outputs only.
 # PV's selection (pv_hole.py) also reports its hole against the derived table (M_full, features), weighted by the
@@ -44,7 +46,7 @@
 # 2-features/$SUMS_STORE, 3-directions/$TABLE.
 # Output: $OUT_ROOT/4-detectors/<name>/ (the registry's names); PV's selections in 4-detectors/pv-selection/.
 # Knobs: PART (gbdt, erdalt, or all; default all), DEFENSES (default "adversarial-training pv erdalt loo"), SHARDS (the material's, default 10), EPOCHS (ERDALT,
-# default 68), RETRAINING (the retraining run whose rounds `erdalt` learns from, default retraining; empty: the material instead),
+# default 68), RETRAINING (the retraining run whose rounds `erdalt` learns from, default retraining-t4; empty: the material instead),
 # ROUNDS (how many, default 20; a missing one stops the model), LIMIT (files per split; smoke tests).
 # Two clusters training the same ERDALT models (session 111; tigris forward, sporc reverse, the first to start a model
 # trains it), knobs for the erdalt part:
@@ -74,7 +76,7 @@ DIR=$OUT_ROOT/3-directions/$TABLE
 OUT=$OUT_ROOT/4-detectors
 MAT=$OUT/material
 SEL=$OUT/pv-selection
-RETRAINING="${RETRAINING-retraining}"
+RETRAINING="${RETRAINING-retraining-t4}"
 ROUNDS="${ROUNDS:-20}"
 mkdir -p "$OUT/logs" "$SEL"
 LIMIT_ARG=()
@@ -133,14 +135,14 @@ claim() {  # model name; succeeds if this job now owns the model (always, withou
   echo "  $1 claimed by $(cat "$CLAIMS/$1/owner" 2> /dev/null || echo "an unknown job"); skipping."
   return 1
 }
-round_dirs() {  # one rows directory per retraining round; fails if a round is missing
+round_dirs() {  # one directory of single edits per retraining round; fails if a round is missing
   local k d found
   for ((k = 1; k <= ROUNDS; k++)); do
     found=0
-    for d in "$OUT/$RETRAINING/round-$k"/rows/*/; do
-      if [[ -f $d/X.npy ]]; then echo "${d%/}"; found=1; fi
+    for d in "$OUT/$RETRAINING/round-$k"/steps/*/; do
+      if [[ -f $d/deltas.npy ]]; then echo "${d%/}"; found=1; fi
     done
-    if [[ $found == 0 ]]; then echo "No rows of round $k in $OUT/$RETRAINING (4-detectors/iterated)." >&2; return 1; fi
+    if [[ $found == 0 ]]; then echo "No edits of round $k in $OUT/$RETRAINING (4-detectors/iterated)." >&2; return 1; fi
   done
 }
 erdalt_lane() {  # lane index; trains every lane-th job on its GPU; fails if one of them failed
@@ -150,10 +152,11 @@ erdalt_lane() {  # lane index; trains every lane-th job on its GPU; fails if one
     job=${ERDALT_JOBS[$i]}; name=${job%%:*}; attacks=${job#*:}
     log=$OUT/logs/train-$name.log
     if [[ -f $OUT/$name/ts_predictions.parquet ]]; then echo "  $name exists; skipping."; continue; fi
-    adv=("$MAT/$SUMS_STORE")
+    adv=(--adv_dir "$MAT/$SUMS_STORE")
     if [[ $name == erdalt && -n $RETRAINING ]]; then
       dirs=$(round_dirs) || { failed=1; continue; }
       mapfile -t adv <<< "$dirs"
+      adv=(--step_dir "${adv[@]}")
     fi
     claim "$name" || continue
     echo "  $name on GPU ${GPU_IDS[$lane]}. Log: $log"
@@ -161,7 +164,7 @@ erdalt_lane() {  # lane index; trains every lane-th job on its GPU; fails if one
     CUDA_VISIBLE_DEVICES=${GPU_IDS[$lane]} python "$ERDALT_SCRIPT" \
       --features "$SUMS" \
       --neutralize "$DIR/reencoded.neutralize.txt" \
-      --adv_dir "${adv[@]}" \
+      "${adv[@]}" \
       --adv_features "$SUMS" \
       --attacks $attacks \
       --model_dir "$OUT/$name" \

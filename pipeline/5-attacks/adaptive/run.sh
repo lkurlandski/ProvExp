@@ -64,6 +64,8 @@ POPULATION="${POPULATION:-loose}"
 # under adaptive/queries-<QUERIES>/ with the same layout, which 6-results does not read with the rest.
 OUT=$OUT_ROOT/5-attacks/adaptive
 if [[ $QUERIES != 5000 ]]; then OUT=$OUT/queries-$QUERIES; fi
+# CLONE=0: the search without signature cloning, under adaptive/no-clone/, same layout.
+if [[ "${CLONE:-1}" == 0 ]]; then OUT=$OUT/no-clone; fi
 if [[ $THREAT_MODEL != M_full ]]; then OUT=$OUT/$THREAT_MODEL; fi
 mkdir -p "$OUT/logs"
 PROTO=()  # the files, donors and thresholds (both searches)
@@ -80,6 +82,11 @@ if [[ -n "${DB:-}" ]]; then PROTO+=(--db "$DB"); fi
 EXTRA=("${PROTO[@]}")
 if [[ -n "${NUM_MALWARE:-}" ]]; then EXTRA+=(--num_malware "$NUM_MALWARE"); fi
 if [[ "${SAVE_ROWS:-0}" == 1 ]]; then EXTRA+=(--save_rows); fi
+if [[ "${CLONE:-1}" == 0 ]]; then EXTRA+=(--no_clone); fi
+# UNCOVERED_ONLY=1: our detectors below their own tier, where only the detected files outside the
+# population can be evaded. It gives them the same number of searches as a rival attacked at every
+# tier (6-results/tier_table.py counts those evasions at the deeper tiers).
+if [[ "${UNCOVERED_ONLY:-0}" == 1 ]]; then EXTRA+=(--uncovered_only); fi
 # DISASM_DIR: the per-file instruction-boundary exports (pipeline/setup/disassemble.py) for the
 # functional code edit `cod` (Tier IV / M_unused). Without it the search offers no code candidate,
 # so a run is unchanged. Must be on a filesystem the job sees; the exports are keyed by file name.

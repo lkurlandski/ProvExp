@@ -23,7 +23,8 @@
 # Output: $OUT_ROOT/4-detectors/pad/ (the registry's `pad`).
 # Knobs: SCALE (rank), MOVE_RULE (binary, the version chosen on 2026-12-17; until 2026-12-25 the
 # default was box, which the pilot had rejected), ROUNDING (0), EPOCHS (20), BATCH (4096), ROWS (0:
-# all; a draw for smoke tests), PRECISION (float32), OUT_NAME (pad).
+# all; a draw for smoke tests), PRECISION (float32), OUT_NAME (pad), RETRAINING (retraining-t4: the
+# retraining run whose rounds' single edits say which features may fall).
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh
@@ -45,6 +46,7 @@ if [[ ! -f $MOVES ]]; then
   python pipeline/4-detectors/pad/moves.py \
     --features "$OUT_ROOT/2-features/$SUMS_STORE" \
     --detectors "$OUT_ROOT/4-detectors" \
+    --retraining "${RETRAINING:-retraining-t4}" \
     --out "$(dirname "$MOVES")" \
     &> "$(dirname "$MOVES")/moves.log"
 fi

@@ -195,7 +195,7 @@ def attack_file(task: tuple[str, str, float, list[tuple[int, int]], str, bytes, 
 
     def make_menu(rng: np.random.Generator) -> list[Candidate]:
         return full_menu(engine, W["donors"], rng, targets, W["names"], ops, max_size=cfg["max_size"],
-                         boundaries=boundaries)
+                         boundaries=boundaries, clone=cfg.get("clone", True))
 
     engine.pending.clear()
     level = cfg.get("sound", {}).get(defense)
@@ -215,6 +215,7 @@ def attack_file(task: tuple[str, str, float, list[tuple[int, int]], str, bytes, 
     else:
         r = greedy_search(booster, engine, data, tau, make_menu, cfg["queries"], cfg["seed"], cap, covered=covered)
     best_file, scored, lowest = r.pop("_best"), r.pop("_scored", {}), r.pop("_lowest", {})
+    path = r.pop("_path", ())
     # Per operation: the candidates scored (whether the fills applied at all), and how far below the start's the lowest
     # score of one fell, in logit.
     r.update(scored=json.dumps(scored), lowest=json.dumps(lowest))
@@ -235,6 +236,8 @@ def attack_file(task: tuple[str, str, float, list[tuple[int, int]], str, bytes, 
     if cfg.get("save_rows"):
         # The best file's re-extracted feature row, in the store's layout (`--score real`), for adversarial training.
         r["phi"] = engine.score(best_file).astype(np.float32).tolist()
+        # What each edit on the way to it changed, for the defenses that learn single edits' vectors (ERDALT, PAD).
+        r["steps"] = np.diff(np.asarray(path, dtype=np.float32), axis=0) if len(path) > 1 else None
     r.update(defense=defense, name=name, tau=tau, p_clean=p_clean, p_orig=p_orig, in_population=in_pop,
              start_in_population=start_in_pop, evaded_by_escape=bool(p_clean <= tau), truncated=len(data) >= MAX_LENGTH,
              overrun_section=overrun, seconds=time.time() - t0)

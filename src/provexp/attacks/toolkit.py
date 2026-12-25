@@ -24,7 +24,8 @@ from provexp.data.tabular import load_manifest
 from provexp.featuresets.ember2024.features import PEFeatureExtractor
 
 __all__ = ["ATTACKS", "BUDGETS", "GAMMA_ATTACKS", "NotApplicable", "adv_deltas", "build_attack", "build_donor_pools",
-           "calibrated", "file_seed", "gamma_room", "gamma_start", "make_wrapper", "pv_deltas", "run_attack"]
+           "calibrated", "file_seed", "gamma_room", "gamma_start", "make_wrapper", "pv_deltas", "run_attack",
+           "step_deltas"]
 
 
 # The eight attacks Gimenez et al. derive PV selection from (their attack_experiment.py), at the low-budget setting
@@ -479,6 +480,33 @@ def pv_deltas(path: Path, attacks: list[str], names: list[str]) -> npt.NDArray[n
     if missing:
         raise ValueError(f"{path.as_posix()} lacks {len(missing)} of the model's features: {missing[:5]}")
     return df.select(names).to_numpy().astype(np.float32)
+
+
+def step_deltas(step_dir: Path, adv_features: Path, names: list[str]) -> npt.NDArray[np.float32]:
+    """
+    What each single edit of the adaptive search changed: phi after the edit minus phi before it, for every edit on the
+    way from a file to the search's best one. Their sum over a file is that file's `adv_deltas` row.
+
+    Args:
+        step_dir: deltas.npy and files.parquet, one row per edit (adaptive.py --save_rows, `steps/<detector>/`).
+        adv_features: The store whose layout the rows have.
+        names: The features to return, in order.
+
+    Returns:
+        The differences, one row per edit.
+    """
+    layout = load_manifest(adv_features)["feature_names"]
+    index = {n: j for j, n in enumerate(layout)}
+    missing = [n for n in names if n not in index]
+    if missing:
+        raise ValueError(f"{adv_features.as_posix()} lacks {len(missing)} of the model's features: {missing[:5]}")
+    D = np.load(step_dir / "deltas.npy", mmap_mode="r")
+    files = pl.read_parquet(step_dir / "files.parquet")
+    if files.height != D.shape[0] or D.shape[1] != len(layout):
+        raise RuntimeError(f"{step_dir.as_posix()}: deltas.npy {D.shape} vs {files.height} rows, "
+                           f"{len(layout)} features.")
+    out: npt.NDArray[np.float32] = np.asarray(D[:, [index[n] for n in names]], dtype=np.float32)
+    return out
 
 
 def adv_deltas(adv_dir: Path, adv_features: Path, attacks: list[str], names: list[str]) -> npt.NDArray[np.float32]:

@@ -203,10 +203,19 @@ def main() -> None:
                         "candidate on; an evasion counts only if the detector's own copies agree.")
     parser.add_argument("--save_rows", action="store_true", help="Save the best file's feature row per (defense, file) "
                         "as {outdir}/rows/{defense}/X.npy + files.parquet, the layout train_classic.py --augment "
-                        "reads (iterated adversarial training; R18). Needs --score real.")
+                        "reads (iterated adversarial training; R18), and what each edit on the way to it changed as "
+                        "{outdir}/steps/{defense}/deltas.npy + files.parquet (provexp.attacks.toolkit.step_deltas). "
+                        "Needs --score real and --search beam.")
+    parser.add_argument("--no_clone", action="store_true", help="Leave out signature cloning (a donor's certificate "
+                        "appended, the security entry pointed at it); the entry write's other candidates stay.")
+    parser.add_argument("--uncovered_only", action="store_true", help="Attack only the detected files outside "
+                        "--population. For detectors whose guarantee (--sound) covers every operation of the run: the "
+                        "others cannot be evaded.")
     args = parser.parse_args()
     if args.save_rows and args.score != "real":
         raise ValueError("--save_rows needs --score real (the rows must be in the store's layout).")
+    if args.save_rows and args.search != "beam":
+        raise ValueError("--save_rows needs --search beam (the greedy search does not keep its steps).")
 
     import lief
     lief.logging.disable()
@@ -220,6 +229,10 @@ def main() -> None:
         raise RuntimeError(f"The store {args.features.as_posix()} ({manifest['feature_set']}) does not start with the "
                            "thrember features: the C1 engine has no recognizers for other layouts.")
     ops = tuple(args.operations) if args.operations else THREAT[args.threat_model]
+    if args.uncovered_only:
+        open_ = [d for d in defenses if d not in sound or not set(ops) <= set(THREAT[sound[d]])]
+        if open_:
+            raise ValueError(f"--uncovered_only: no guarantee of {open_} covers every operation of the run.")
     if args.score == "real":
         groups = sorted({n.split(":", 1)[0] for n in manifest["feature_names"]})
         vector: PEFeatureExtractor = extractor_for_table(groups)
@@ -264,7 +277,7 @@ def main() -> None:
               "beam": args.beam, "draws": args.draws, "patience": args.patience,
               "checkpoints": tuple(args.checkpoints), "score": args.score, "save_rows": args.save_rows,
               "protocol": args.protocol, "donors": args.donors, "smooth_copies": args.smooth_copies,
-              "groups": groups, "sound": sound, "disasm_dir": str(args.disasm_dir) if args.disasm_dir else None}
+              "clone": not args.no_clone, "groups": groups, "sound": sound, "disasm_dir": str(args.disasm_dir) if args.disasm_dir else None}
     tasks: list[tuple[str, str, float, list[tuple[int, int]], str, bytes, float, bool, bool]] = []
     # The rows a neural defense's features are ranked on.
     Xp = np.stack([a[4] for a in attacks]) if attacks else None
@@ -284,6 +297,8 @@ def main() -> None:
         for name, start, original, v_orig, _, in_pop, start_in_pop in attacks:
             p_orig = (smoothed[name] if smoothed
                       else float(booster.predict(v_orig.reshape(1, -1))[0]))
+            if args.uncovered_only and start_in_pop:
+                continue
             if p_orig > tau and name in unread:
                 not_applicable[d] += 1
             elif p_orig > tau:  # attack only what this defense detects on the unescaped original
@@ -315,11 +330,20 @@ def main() -> None:
             mine = [r for r in rows if r["defense"] == d and r["valid"]]  # only end files that count train a defense
             out = args.outdir / "rows" / d
             out.mkdir(parents=True, exist_ok=True)
-            np.save(out / "X.npy", np.asarray([r["phi"] for r in mine], dtype=np.float32).reshape(len(mine), -1))
+            np.save(out / "X.npy", np.asarray([r["phi"] for r in mine], dtype=np.float32).reshape(len(mine), vector.dim))
             pl.DataFrame([{"name": r["name"], "label": 1, "p_clean": r["p_clean"], "p_adv": r["p_adv_real"],
                            "ops": r["ops"], "evaded": r["evaded"]} for r in mine]).write_parquet(out / "files.parquet")
+            out = args.outdir / "steps" / d
+            out.mkdir(parents=True, exist_ok=True)
+            steps = [r["steps"] for r in mine if r["steps"] is not None]
+            np.save(out / "deltas.npy", np.concatenate([np.empty((0, vector.dim), dtype=np.float32), *steps]))
+            pl.DataFrame([(r["name"], i, op) for r in mine if r["steps"] is not None
+                          for i, op in enumerate(r["ops"].split(","))],
+                         schema={"name": pl.Utf8, "step": pl.Int64, "op": pl.Utf8}, orient="row"
+                         ).write_parquet(out / "files.parquet")
         for r in rows:
             r.pop("phi")
+            r.pop("steps")
     print(f"Searched {len(tasks)} (defense, file) pairs in {time.time() - t0:.0f}s.", flush=True)
 
     # Every row decides the types: `queries_to_evade` is null on each file not evaded, often the first hundred.
@@ -331,7 +355,8 @@ def main() -> None:
                               "max_size": args.max_size, "seed": args.seed, "population": args.population,
                               "search": args.search, "beam": args.beam, "draws": args.draws,
                               "patience": args.patience, "checkpoints": args.checkpoints,
-                              "score": args.score, "escape": args.escape,
+                              "score": args.score, "escape": args.escape, "clone": not args.no_clone,
+                              "uncovered_only": args.uncovered_only, "donors": str(args.donors),
                               "defenses": {}}
     for d in defenses:
         r = results.filter(pl.col("defense") == d)
@@ -354,8 +379,8 @@ def main() -> None:
             "carries_guarantee": d in sound, "guarantee": sound.get(d),
             "files_covered": int(r["start_in_population"].sum()) if d in sound and detected else 0,
             "lowest_covered_logit": covered, "soundness_violation": covered < -1e-6,
-            "rate_truncated": _rate(r.filter(pl.col("truncated"))),
-            "rate_untruncated": _rate(r.filter(~pl.col("truncated"))),
+            "rate_truncated": _rate(r.filter(pl.col("truncated"))) if detected else None,
+            "rate_untruncated": _rate(r.filter(~pl.col("truncated"))) if detected else None,
         }
         if args.escape != "none" and detected:
             # Detection and evasion count from the unescaped original (R7, run 143): how many detected originals the

@@ -86,8 +86,9 @@ def greedy_search(booster: Detector, engine: Engine, z: bytes, tau: float,
             "covered_net": covered_net, "tau_logit": tau_logit, "_best": state}
 
 
-# A file the beam keeps: its real logit, its bytes, the bytes added so far, and the operations that produced it.
-BeamState = tuple[float, bytes, int, tuple[str, ...]]
+# A file the beam keeps: its real logit, its bytes, the bytes added so far, the operations that produced it, and the
+# feature vectors along the way (the start's, then one per operation).
+BeamState = tuple[float, bytes, int, tuple[str, ...], tuple[np.ndarray, ...]]
 
 
 def tie_order(logits: Sequence[float], rng: np.random.Generator, rtol: float = 1e-9) -> list[int]:
@@ -137,7 +138,8 @@ def beam_search(booster: Detector, engine: Engine, z: bytes, tau: float,
 
     Returns:
         A summary row (`_scored` and `_lowest`: per operation, the candidates scored and the lowest logit of one
-        minus the start's), with the columns of `greedy_search` plus `queries_to_evade`, `restarts`, `steps`,
+        minus the start's; `_path`: the feature vectors from the start to the best file, one per edit), with the columns of
+        `greedy_search` plus `queries_to_evade`, `restarts`, `steps`,
         `mismatches` (kept children whose re-extracted score differs from the prediction by more than 1e-6 in logit),
         and `evaded_at_{q}` for each checkpoint.
     """
@@ -146,10 +148,12 @@ def beam_search(booster: Detector, engine: Engine, z: bytes, tau: float,
     tau_logit = logit(tau)
     rng = np.random.default_rng(seed)
 
-    def real(x: bytes) -> float:
-        return logit(float(booster.predict(engine.score(x).reshape(1, -1))[0]))
+    def real(x: bytes) -> tuple[float, np.ndarray]:
+        phi = engine.score(x)
+        return logit(float(booster.predict(phi.reshape(1, -1))[0])), phi
 
-    start: BeamState = (real(z), z, 0, ())
+    p_start, phi_start = real(z)
+    start: BeamState = (p_start, z, 0, (), (phi_start,))
     kept: list[BeamState] = [start]
     best = start
     used = steps = restarts = stalled = mismatches = 0
@@ -159,7 +163,8 @@ def beam_search(booster: Detector, engine: Engine, z: bytes, tau: float,
     evade_at: Optional[int] = None
     while used < queries and best[0] > tau_logit:
         steps += 1
-        children: list[tuple[float, bytes, int, tuple[str, ...]]] = []
+        # A child's vectors are its parent's until it is kept.
+        children: list[BeamState] = []
         for parent in kept:
             for _ in range(draws):
                 for name, maxbytes, thunk in make_menu(rng):
@@ -182,7 +187,7 @@ def beam_search(booster: Detector, engine: Engine, z: bytes, tau: float,
                         covered_net = min(covered_net, pred - start[0])
                     scored[name] = scored.get(name, 0) + 1
                     lowest[name] = min(lowest.get(name, np.inf), pred - start[0])
-                    children.append((pred, written, parent[2] + nbytes, parent[3] + (name,)))
+                    children.append((pred, written, parent[2] + nbytes, parent[3] + (name,), parent[4]))
         pool = kept + children
         order = tie_order([s[0] for s in pool], rng)
         seen: set[bytes] = set()
@@ -193,9 +198,9 @@ def beam_search(booster: Detector, engine: Engine, z: bytes, tau: float,
                 continue
             seen.add(s[1])
             if i >= len(kept):  # a child: replace its predicted score with the re-extracted one
-                r = real(s[1])
+                r, phi = real(s[1])
                 mismatches += int(abs(r - s[0]) > 1e-6)
-                s = (r, s[1], s[2], s[3])
+                s = (r, s[1], s[2], s[3], s[4] + (phi,))
             nxt.append(s)
             if len(nxt) == beam:
                 break
@@ -215,7 +220,8 @@ def beam_search(booster: Detector, engine: Engine, z: bytes, tau: float,
         "ops": ",".join(best[3]), "num_ops": len(best[3]), "bytes_added": best[2], "min_delta_logit": min_delta,
         "covered_delta": covered_delta, "covered_net": covered_net,
         "tau_logit": tau_logit, "queries_to_evade": evade_at, "restarts": restarts, "steps": steps,
-        "mismatches": mismatches, "_best": best[1], "_scored": scored, "_lowest": lowest}
+        "mismatches": mismatches, "_best": best[1], "_scored": scored, "_lowest": lowest,
+        "_path": best[4]}
     for q in checkpoints:
         row[f"evaded_at_{q}"] = evade_at is not None and evade_at <= q
     return row

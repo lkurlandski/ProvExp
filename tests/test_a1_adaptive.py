@@ -561,6 +561,18 @@ class TestSoundnessProbe:
         assert "chk" in r["ops"] and r["ops"].endswith("app") and r["evaded"]
         assert r["covered_delta"] == r["covered_net"] == 0
 
+    def test_the_path_holds_one_vector_per_edit(self) -> None:
+        engine: Any = SimpleNamespace(score=lambda z: np.array([0.9 - 0.1 * len(z), len(z)]))
+        booster: Any = SimpleNamespace(predict=lambda x: x[:, 0])
+
+        def step(z: bytes) -> tuple[np.ndarray, bytes, int]:
+            return engine.score(z + b"x"), z + b"x", 1
+
+        r = beam_search(booster, engine, b"", 0.55, lambda rng: [("app", 1, step)], 40, 0, 99)
+        assert r["ops"] == "app,app,app,app" and r["evaded"]
+        assert [p[1] for p in r["_path"]] == [0, 1, 2, 3, 4]
+        assert r["_path"][-1].tolist() == engine.score(r["_best"]).tolist()
+
     def test_hidden_header_growth_is_not_an_addition(self, sample: bytes) -> None:
         engine = RealEngine(EXTRACTOR, EXTRACTOR)
         plain = sec_candidate(engine, ".abc", b"\x01" * 512)

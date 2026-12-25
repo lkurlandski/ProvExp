@@ -546,7 +546,8 @@ def _fill_candidates(engine: Engine, donors: Donors, rng: np.random.Generator, m
 
 def full_menu(engine: Engine, donors: Donors, rng: np.random.Generator, targets: list[tuple[int, int]],
               names: dict[tuple[int, int], str], ops: Sequence[str], sec_targeted: int = 8,
-              max_size: int = MAX_LENGTH, boundaries: Optional[disasm.Boundaries] = None) -> list[Candidate]:
+              max_size: int = MAX_LENGTH, boundaries: Optional[disasm.Boundaries] = None,
+              clone: bool = True) -> list[Candidate]:
     """
     A candidate set spanning every operation of the threat model (`ops`), each scored by the exact prediction of our
     own writer and materialized by that writer. Targeted section names and renames aim at the defense's most-used
@@ -560,6 +561,7 @@ def full_menu(engine: Engine, donors: Donors, rng: np.random.Generator, targets:
     `max_size` bounds the files the fills write (`fil`); the beam search checks the other operations' bytes itself.
     `boundaries` is the file's Ghidra instruction boundaries (`disasm.load`); the functional code edit (`cod`) is
     offered only when it is given, so a search without a disassembly export simply has no code candidate.
+    `clone` False leaves out signature cloning, and keeps the entry write's other candidates.
     """
     out: list[Candidate] = []
     room: Callable[[Candidate], Candidate] = (lambda c: with_room(engine, c)) if "hgr" in ops else (lambda c: c)
@@ -612,7 +614,7 @@ def full_menu(engine: Engine, donors: Donors, rng: np.random.Generator, targets:
         out.append(ent_zero_candidate(engine))
         for index in (SECURITY_ENTRY, DEBUG_ENTRY):
             out.append(ent_past_end_candidate(engine, index))
-        if donors.certificates:
+        if clone and donors.certificates:
             out.append(ent_clone_candidate(engine, donors.certificates[int(rng.integers(len(donors.certificates)))]))
     if "fil" in ops:
         out += _fill_candidates(engine, donors, rng, max_size)

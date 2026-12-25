@@ -2,13 +2,16 @@
 Train an ERDALT detector (Gimenez et al.'s empirically robust architecture; `provexp.models.erdalt`) for Table 7.
 
 The model reads the store's features minus the neutralized ones (for the 10% sums store: thrember's 2,568, as the
-reference and PV-seen rows read them). Its perturbation vectors come from two sources, both restricted to `--attacks`:
+reference and PV-seen rows read them). Its perturbation vectors come from three sources, the first two restricted to `--attacks`:
 
     --deltas        a parquet of perturbation vectors with named feature columns (pipeline/5-attacks/toolkit/pv_attacks.py: the pilot
                     malware, the same vectors PV-seen is selected from)
     --adv_dir       one or more directories of attacked training malware (pipeline/4-detectors/adversarial-training/attack_training.py: X.npy +
                     files.parquet), in the layout of `--adv_features`, whose training rows of the same names are the
                     clean vectors
+    --step_dir      one or more directories of the adaptive search's single edits (adaptive.py --save_rows, steps/): one
+                    vector per edit, from the file before it to the file after it. Gimenez et al.'s Proposition 3 asks
+                    for these: it covers a chain of edits because it knows the vector of each
 
 Outputs, in `{outdir}/erdalt/seed-{seed}{suffix}/` (or `--model_dir`): model.pt and erdalt.json (provexp.models.erdalt.save_erdalt),
 metrics.json (as train_classic.py, plus the ERDALT training summary and history), ts_predictions.parquet and
@@ -34,6 +37,7 @@ import torch
 
 from provexp.attacks.toolkit import adv_deltas
 from provexp.attacks.toolkit import pv_deltas
+from provexp.attacks.toolkit import step_deltas
 from provexp.data.paths import ROOT
 from provexp.data.tabular import load_features
 from provexp.data.tabular import load_manifest
@@ -63,6 +67,8 @@ def main() -> None:
     parser.add_argument("--deltas", type=Path, default=None, help="Named-column perturbation vectors (a_pv_attacks).")
     parser.add_argument("--adv_dir", type=Path, nargs="+", default=None,
                         help="Directories of attacked training malware (a_advtrain).")
+    parser.add_argument("--step_dir", type=Path, nargs="+", default=None,
+                        help="Directories of the adaptive search's single edits (adaptive.py --save_rows).")
     parser.add_argument("--adv_features", type=Path, default=ROOT / "artifacts" / "features" / "ember2024")
     parser.add_argument("--attacks", nargs="+", required=True, help="The seen attacks whose vectors ERDALT learns.")
     parser.add_argument("--outdir", type=Path, default=ROOT / "artifacts" / "models")
@@ -104,8 +110,8 @@ def main() -> None:
     parser.add_argument("--lr_patience", type=int, default=20,
                         help="Epochs without a better validation ROC-AUC before the learning rate halves (theirs: 20).")
     args = parser.parse_args()
-    if args.deltas is None and args.adv_dir is None:
-        raise ValueError("Give --deltas, --adv_dir, or both.")
+    if args.deltas is None and args.adv_dir is None and args.step_dir is None:
+        raise ValueError("Give at least one of --deltas, --adv_dir and --step_dir.")
 
     if (args.suffix is None) == (args.model_dir is None):
         raise ValueError("Give exactly one of --suffix and --model_dir.")
@@ -131,6 +137,9 @@ def main() -> None:
         for adv_dir in args.adv_dir:
             parts.append(adv_deltas(adv_dir, args.adv_features, args.attacks, names))
             sources[adv_dir.name] = int(parts[-1].shape[0])
+    for step_dir in args.step_dir or []:
+        parts.append(step_deltas(step_dir, args.adv_features, names))
+        sources[f"steps/{step_dir.name}"] = int(parts[-1].shape[0])
     D = np.concatenate(parts)
     print(f"Perturbation vectors: {sources} ({D.shape[0]} in all).", flush=True)
     n_seen = D.shape[0] if args.deltas_subsample is None else min(args.deltas_subsample, D.shape[0])
