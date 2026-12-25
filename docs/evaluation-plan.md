@@ -65,7 +65,7 @@ figures are CPU time; a job also holds idle cores while its longest search ends 
 |---|---|---|---|
 | 1. Five LightGBM detectors, combined (`own`; **approved**) | new stores | 40-95 | 20-30 min each |
 | 2. Retraining for Tier IV (`rivals`) | 1 | 1,560-1,980 | 50-60 h, one job |
-| 2. ERDALT, PAD, density boosting (`rivals`) | retraining IV (density: none) | GPU: 7 h, 2.5 h, 0.5 h | in parallel |
+| 2. ERDALT, PAD, density boosting (`rivals`) | retraining IV (density: none) | GPU: ~17 h (estimate), 2.5 h, 0.5 h | in parallel |
 | 2. Smoothing (`rivals`) | 1 | 54 | 70 min |
 | 3. Retraining for Tiers I-III (`retraining`) | 1 | roughly 5,000-7,000 | 2-4 days, in parallel |
 | 4. Our attack, 44 runs and 6 short ones (`attacks`) | 1-3 | roughly 2,100-3,200 | about a day |
@@ -125,12 +125,48 @@ GPU nodes, smoothing, and memory and time at full size.
 **Settled by the review** (decision 52 has the reasons): ERDALT and PAD get one version, for the
 deepest tier; smoothing stays as published; `cod` stays out of the training rounds.
 
+**Donors and the entry write, measured** (2026-12-25; exploratory, not for the paper). Our current
+attack at Tier III on the first round's `retraining-10`: 64 detected evaluation malware, the same in
+every arm, 1,000 candidates, one seed. Evaded:
+
+| Donors | All Tier III edits | Without the entry write (`ent`) |
+|---|---|---|
+| Training's (set 0) | 36 (44-68%) | 37 (46-69%) |
+| Evaluation's (set 1) | 48 (63-84%) | 37 (46-69%) |
+
+- *The repeated donors matter, through the entry write alone.* New donors add 12 evaded files and
+  lose none (+19 points, 95% interval 9 to 28; p = 0.0005). Without `ent` they add nothing (one file
+  each way). With the training donors `ent` adds nothing either. So the detector had learned the
+  entry write with its 100 donors' material, not the edit. This supports decision 52(a).
+- *Evasion does not rest on the entry write here, against what we expected.* 37 of 64 files are
+  evaded without it, 35 of them with added imports (with the evaluation's donors).
+- *But that says little about the rerun.* The attack got imports of many libraries at once on
+  2026-12-23, after this detector was trained, so it never saw them. On the same 64 files the first
+  round's attack evaded 22 at 1,000 candidates, the current one 48; imports were in 4 of its 557
+  evasions, the entry write in 535. The rerun's rounds train on these imports. Whether our lead then
+  rests on signature cloning is for the control without it (step 5).
+- *Still open:* how much of the first round's own gap (310 of 964 evaded in its last round, 557 of
+  954 on the evaluation set) the donors explain. The attack has changed since, and that last round
+  attacked `retraining-9`. The scores do not explain it: the training malware starts closer to the
+  threshold (median margin 5.2 in logit against 6.1).
+- *Limits:* one donor set of each kind, one detector. `artifacts/experiments/`
+  `donors-entry-2026-12-25/` (`run.sh`, `compare.py`); 14.5 CPU-hours.
+
+**The code checked** (2026-12-25), by running `submit-table3.sh` against a stand-in for `sbatch`:
+all 54 attack runs on 6 files with 30 candidates and the first round's detectors, then Table 3 and
+its two controls. Found and fixed:
+- `6-results/run.sh` read a variable before setting it, so no Table 3 could be made.
+- ERDALT would have run out of time. Its time grows with the edits it learns from: about 198,000
+  single edits, against the 73,502 vectors of its 6.2 h run. Its job now asks for 36 h.
+- A training cut off after writing its model counted as finished, and the next step failed on its
+  missing scores. PAD and density boosting trained again at every submission.
+
+Also run: two retraining rounds, the first with nothing to attack; a training cut off and resumed;
+the published attacks on two files. The attack and the table agree on the population of all 1,000
+evaluation malware. The rivals' settings match decisions 50 to 52.
+*Not covered:* the cluster itself, GPU trainings, full size, and the new stores.
+
 **Not measured:**
-- How much of retraining's gap between training and evaluation (309 of 964 evaded in its last round,
-  557 of 954 on the evaluation set) comes from the repeated donors, and what it keeps without the
-  entry write. One comparison answers both: `retraining-10` attacked with donor set 0 and with set
-  1, with and without `ent`. About an hour on 16 cores; approved, to run
-  next session (`docs/resume-prompt-experiments.md`).
 - Whether an ERDALT or PAD trained for a shallow tier would detect more. Look again if either holds
   at Tier I after the rerun.
 

@@ -18,7 +18,7 @@ costs 1.2. Details: `docs/evaluation-plan.md`, A2.
 **The guarantee.** It covers complete files (78% of the test malware) and incomplete ones (about 9%,
 weaker evidence), for Derived-Sums and Derived-Additions (decisions 27, 34, 35). In the first round
 no certified file was evaded. A review later found one that can be, and the parser fix (decision 34)
-closes that; the detectors predate the fix. The search for parser bugs is over (decision 38).
+closes that; the detectors predate the fix.
 
 ## Running
 
@@ -38,17 +38,18 @@ combined one (unconstrained + II + IV) in place of Either flags, each attacked a
 above, 1% FPR only. First detection rates: 95.0, 94.8, 88.5, 85.3 for Tiers I-IV; combined 96.5.
 
 **The plan was reviewed on 2026-12-25 (decision 52).** The design stands; the rivals became
-stronger. Adversarial retraining gets one detector per tier and new donors every round, since the
-first round's had partly learned its 100 donors. ERDALT and PAD learn from single edits. The attack
-also runs without signature cloning, which may narrow our lead. Built and slice-tested; nothing has
-run.
+stronger. Adversarial retraining gets one detector per tier and new donors every round. ERDALT and
+PAD learn from single edits. The attack also runs without signature cloning, which may narrow our
+lead. A rehearsal up to Table 3 then checked the code; its bugs are fixed (A3).
 
-1. An approved hour's comparison (donors, entry write), then a bug hunt on that code:
-   `docs/resume-prompt-experiments.md`.
+**The donor comparison** (2026-12-25): new donors evade the first round's retrained detector on 48
+of 64 files, its own training donors on 36, all through the entry write.
+
+1. Start the rerun, stage by stage: `docs/resume-prompt-experiments.md`.
 2. After the store jobs: put the new stores in place, copy the lists and the disassembly exports
    (`docs/resume-prompt-tigris.md`), then train the five detectors (approved, decision 49).
 3. The rivals and the attacks, stage by stage (`docs/evaluation-plan.md`, A3): roughly 9,600-13,300
-   CPU-hours in all, most of it adversarial retraining.
+   CPU-hours in all.
 
 ## Waiting on the user
 
