@@ -46,8 +46,8 @@ A difference that these lines do not explain goes to the user before the stores 
 ## After that
 
 - Put the new stores, table and population list in place, on both machines,
-  with `2-features/files/tr-rounds.parquet` (2026-12-24, on the workstation only), and rebuild the
-  file store, which must hold that list.
+  with `2-features/files/tr-rounds.parquet` and `tr-donors-2` to `-21` (on the workstation only),
+  and rebuild the file store, which must hold them (`2-features/file-store` finds the lists).
 - Do not rescore detectors trained on the old stores with the new ones.
 - Write the results into `docs/evidence/mab-actions.md` and the costs into the scripts' headers.
 - `artifacts/smoke-stores`, `smoke-pad`, `smoke-density` and `smoke-erdalt` can be deleted, once the

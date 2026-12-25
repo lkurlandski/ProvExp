@@ -1,80 +1,68 @@
-# Resume: a critical review of the evaluation plan (before the Table 3 rerun)
+# Resume: check the code of the Table 3 rerun, then run it
 
-**The task (user, 2026-12-25).** Analyze the current plan carefully, assess critically whether it is
-valid, and find where its quality can improve. This is a review session: the output is an assessment
-and proposed changes to discuss with the user. No training or attack at scale starts from it.
+**The task.** The evaluation plan was reviewed on 2026-12-25 and its changes are built (decision
+52). Before anything runs at scale, look for bugs in the attack and results code, and check each
+rival's settings against what was decided (user, 2026-12-25: at our discretion). Not the parsers
+(decision 38). If the store jobs on tigris have ended, the stores come first
+(`docs/resume-prompt-tigris.md`).
 
-Finish with an assessment and a prioritized list of proposed changes.
+Finish with the bugs found and fixed, and what is ready to run.
 
 **The project.** ProvExp (`/home/lk3591/Documents/code/ProvExp`, on the workstation) is defensive
 security research for a dissertation. From an instrumented feature extractor we compute how an
 attacker's edits change the features, and from that build monotone malware detectors that no edit in
 a stated threat model can evade. The instance is Windows PE malware with EMBER 2024's features.
 
-## The plan in brief
+## Waits for the user
 
-Table 3 asks what each guarantee costs in detection, and what it buys next to defenses that promise
-less.
-- *Four nested threat models:* Tier I additions; II + shifts; III + header overwrites; IV + content
-  overwrites and code edits.
-- *Our detectors:* one per tier, attacked at its own tier and every deeper one, and a combined one
-  (flags a file if the unconstrained, the Tier II or the Tier IV detector does).
-- *Compared with:* the unconstrained detector, adversarial training, ERDALT, PAD, density boosting
-  and smoothing.
-- *One attack,* our own adaptive search: 5,000 candidates per file, 1,000 evaluation malware, 1%
-  false-positive rate. Each cell gives the malware still detected next to the number guaranteed.
-  The published attacks are an appendix check.
-
-**Decided** (reopen only with evidence, and with the user): rivals that learn from attacks learn
-from ours, not from the published toolkit's (decision 50). Adversarial training gets one detector
-per tier; tiers go to other defenses only where they make sense for the method, which is open for
-ERDALT and PAD (decision 51). This is probably not the final run, but is done with the same care.
-
-## How to work
-
-- The user expects the reasoning about each detail to be done before it reaches them. For every
-  design choice, ask what it is for, whether it fits *this* method, and what a skeptical reviewer
-  would say. Do not apply one pattern to all defenses.
-- Read the paper behind each rival (`papers/`) before judging how it is set up. Say what is
-  measured, what the paper states, and what is judgment. Give the case against each recommendation.
-- Form your own view of the plan first. Only then read "Raised, not settled" in
-  `docs/evaluation-plan.md`, which holds the last session's open questions.
-- The review covers the whole experiment: the question it answers, the detectors, how each rival is
-  trained, the attack and its budget, the evaluation files, the metrics, what would count against
-  us, and whether code and settings do what the plan says. Not only the rivals.
-- Bring reasoned answers, or say exactly what is unknown and how to find out. Explain plainly.
-- Checks of a few minutes are fine; ask before anything longer. At most 16 CPUs and one or two GPUs
-  on the workstation.
+- *One comparison on the workstation,* about an hour on 16 cores, nothing trained: `retraining-10`
+  attacked with donor set 0 and with set 1, with and without the entry write. It tells how much the
+  repeated donors and the certificate trick account for. Asked on 2026-12-25, not answered. A first
+  attempt was stopped because it ran past a few minutes; it left no result. The estimate is rough:
+  64 files at 1,000 candidates took over 10 minutes per arm.
+- *Training the rivals, and the attacks.* Only our five detectors are approved (decision 49).
+- *Connecting to tigris:* on 2026-12-25 it hung after the login banner (perhaps Duo). Ask first.
 
 ## Read, in this order
 
-1. `docs/status.md`, then the paper's evaluation: `manuscript/`, section 6 and the threat model.
-2. `docs/evaluation-plan.md`, A3 and "The evaluation reviewed as a whole".
-3. `docs/decisions.md`, 40-51.
-4. As needed: `docs/literature-defenses.md`; `pipeline/README.md`; `pipeline/submit-table3.sh` and
-   the step scripts it calls, whose defaults are what would actually run.
+1. `docs/status.md`.
+2. `docs/evaluation-plan.md`, A3: rows, how each rival learns, what counts against us, costs.
+3. `docs/decisions.md`, 47 to 52.
+4. `pipeline/submit-table3.sh` and the step scripts it calls: their defaults are what would run.
+5. For a rival's settings: `docs/literature-defenses.md` and its paper in `papers/`.
 
 ## State
 
-- **Nothing of the rerun has started.** Approved: training our five detectors (decision 49).
-  Not approved: training the rivals, the attacks.
-- **Built:** the submission script, by stage; the per-tier results table; the rivals' chain,
-  slice-tested on the old store. The script still trains *one* adversarially trained detector;
-  decision 51 asks for one per tier, which is not built.
-- **The new stores** wait for two jobs on tigris (1471086, 1471088). Their state was last seen on
-  2026-12-24, both pending; on 2026-12-25 the connection hung after the login banner (perhaps Duo), so
-  ask the user before trying again.
-  Change no code in tigris's checkout until they end. Reading them: `docs/resume-prompt-tigris.md`.
+- **Nothing of the rerun has started.** The new stores wait for two jobs on tigris (1471086,
+  1471088), last seen pending on 2026-12-24. **Change no code in tigris's checkout until they end.**
+- **Built on 2026-12-25,** slice-tested on the old store on the workstation: adversarial retraining
+  per tier (`retraining-t<tier>-<round>`) with new donors and a new seed every round; ERDALT and PAD
+  from single edits (`steps/`); the attack without signature cloning; the search of our detectors'
+  uncovered files; Table 3's reading of all of them.
+- *Worth a look in the check:* no complete Table 3 has been made from the new run layout, only unit
+  tests; a retraining round in which no search gives a valid file is handled in `adaptive.py` but
+  was never run, nor was `train_classic.py` on its empty rows.
+- The donor lists `tr-donors-2` to `-21` exist on the workstation only.
 - `main` has commits that are not pushed. Push only when the user asks.
 
-## After the review
+## Then, in order
 
-1. Agree the changes with the user, record them in `docs/decisions.md`, rewrite A3 with new costs.
-2. Build and slice-test them. Repeat the slice test on tigris, on the new store, with smoothing.
-3. A bug-hunting session on the attack and results code, and on each rival's settings against what
-   was decided (user, 2026-12-25: at our discretion). Not the parsers (decision 38).
-4. Then, in order: our five detectors; the rivals; the attacks; each approved by the user.
+1. Stores in place on tigris, lists copied, file store rebuilt; the slice test there, with
+   smoothing.
+2. `own`: our five detectors.
+3. `rivals`: retraining for Tier IV, ERDALT, PAD, density boosting, smoothing. Read the evasions per
+   round before `retraining` (Tiers I-III, the most expensive step).
+4. `attacks` and `controls`, then `published`. Each stage is approved by the user.
 5. Decide which of the 48 seed and breakdown models to train again on the new stores.
+
+## How to work
+
+- Bring reasoned answers, or say exactly what is unknown and how to find out. Say what is measured,
+  what a paper states and what is judgment, and give the case against each recommendation.
+- Do not apply one pattern to all defenses: check that a design fits the method, from its paper.
+- Settled decisions are reopened only with evidence, and with the user.
+- Checks of a few minutes are fine; ask before anything longer. At most 16 CPUs and one or two GPUs
+  on the workstation.
 
 ## What the rerun replaces
 
@@ -98,6 +86,6 @@ leave-one-out table (appendix) still need the toolkit's outputs on training malw
 
 - `pipeline/setup/identity_check.sh` compares with the pilot's baseline, which later changes break.
   With a new `OUT_ROOT` it hangs at the catalogue step, which finds no file store.
-- `adaptive.py --save_rows` crashes when a detector has no valid row at all.
+- `mypy` reports one unused `type: ignore` in `src/provexp/attacks/mab.py:161`.
 - Still serial: extraction in `toolkit.py` and `mab.py`, `6-results`, `expert_adaptive.py`.
 - `trial_audit.py`'s replay was not run with the shared loader.

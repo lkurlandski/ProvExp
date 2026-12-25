@@ -863,6 +863,29 @@ are in git (`docs/README.md`).
     and PAD is open. The plan is reviewed critically in a session of its own before anything else is
     built or run (`docs/resume-prompt-experiments.md`).
 
+52. **The review of the evaluation plan, and what it changed (user, 2026-12-25: go ahead with the
+    changes Claude is confident about).** The design stands. Its rivals were not as strong as they
+    should be. (a) *Adversarial retraining gets new donors and a new seed every round,* none shared
+    with the evaluation. Evidence, first round's detectors: one certificate cloned onto about 92
+    detected malware, mean change in logit with the training donors / the evaluation's:
+    unconstrained -2.93 / -2.48, round 1 -2.28 / -1.97, round 5 -1.11 / -1.31, round 10 -0.38 /
+    -1.12. The detector had partly learned its 100 donors. *Against:* it makes the strongest rival
+    stronger, which is the point. (b) *ERDALT and PAD learn from single edits,* not from an output's
+    total. Gimenez et al.'s Proposition 3 covers a chain because every edit's vector is known, and
+    97% of round 10's outputs combine several. A total also hides a feature that one edit lowers and
+    a later one raises. This corrects decision 50's "from those rounds' outputs". (c) *One version
+    each of ERDALT and PAD,* for the deepest tier: additions alone evaded 569 of ERDALT's 598
+    detected malware and 649 of PAD's 906, so a tier of their own is not what they lack. *Against:*
+    those had learned from the toolkit, and a shallow version might detect more. (d) *The attack
+    without signature cloning is part of the rerun,* at Tier IV on the unconstrained, the retrained
+    and the combined detector: 535 of 557 evasions of retraining use the entry write. It may narrow
+    our lead. The doubled budget comes back for the retrained detector only. (e) *Equal searches:*
+    our detectors are also searched below their tier, on the files outside the guarantee. (f) *What
+    counts against us* is per tier (`docs/evaluation-plan.md`, A3). (g) *Unchanged:* smoothing as
+    published; `cod` out of the rounds; 1% only. The combined detector's members were chosen from
+    test numbers; all 30 combinations give the same picture on validation. Running any of it is
+    still *not approved*, except our five detectors (decision 49).
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as

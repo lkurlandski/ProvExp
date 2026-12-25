@@ -12,60 +12,85 @@ session 105). Lessons for planning a run are at the end.
 | A2, A1 | results: training settings, seeds, where the cost lies |
 | The first round | the plan of 2026-12-11, run and written up as section 6 |
 
-## A3: the Table 3 rerun (plan of 2026-12-24; only the five detectors are approved)
+## A3: the Table 3 rerun (reviewed 2026-12-25; only the five detectors are approved)
 
-**Under review (user, 2026-12-25).** The plan is assessed critically before anything runs
-(`docs/resume-prompt-experiments.md`). Decision 51 already changes it: adversarial training gets one
-detector per tier. The rows, costs and scripts below still have one.
+**Reviewed on 2026-12-25** (decision 52, with the evidence). The changes below are built and
+slice-tested on the old store. What runs still needs the user's approval, stage by stage.
 
 **The question.** What does each guarantee cost in detection, and what does it buy, next to defenses
-that promise less? Table 3 has eleven detectors and one attack, ours, at four depths.
+that promise less? Table 3 has fourteen detectors and one attack, ours, at four depths.
 
 | Rows | Attacked at |
 |---|---|
-| Unconstrained; adversarial retraining (20 rounds); smoothing; PAD; density boosting; ERDALT | Tiers I-IV |
-| Tier I, Tier II, Tier III, Tier IV | their own tier and every deeper one |
+| Unconstrained; smoothing; PAD; density boosting; ERDALT | Tiers I-IV |
+| Adversarial retraining for Tier I, II, III, IV (20 rounds each) | their own tier and every deeper one |
+| Ours for Tier I, II, III, IV | their own tier and every deeper one |
 | Combined (unconstrained + II + IV) | Tiers I-IV |
 
 Columns: false-positive rate on the test set, malware detected, and for each tier the malware still
 detected after the attack, next to the number guaranteed (complete and incomplete files apart). All
 at 1% FPR, on the evaluation set's 1,000 malware, 5,000 candidates per file. A file evaded at one
-tier counts as evaded at every deeper one, since the deeper attacker may make the same edits.
+tier counts as evaded at every deeper one, since the deeper attacker may make the same edits. A
+rival thus gets up to four searches by Tier IV. Ours get theirs too, on the detected files outside
+the guarantee, the only ones that can be evaded.
 
-**What I expect.** No covered file of a Tier N detector is evaded at Tier N. Retraining keeps more
-than the first round's 397 of 954 at Tier III, and less at Tier IV. The combined detector keeps at
-least what its guaranteed members flag. **Against us:** retraining keeps more malware than the
-combined detector at Tiers III and IV. The guarantee would then buy certainty, not detection, and
-the paper would have to say so.
+**How the rivals learn.**
+- *Adversarial retraining:* one detector per tier, trained on our attack with that tier's edits
+  (without `cod`). Every round has donors of its own (sets 2 to 21) and its own seed. No donor is
+  shared with the evaluation's attack (set 1).
+- *ERDALT and PAD:* one each, from the Tier IV run. They read what every single edit changed
+  (`steps/`), not an output's total.
+- *Smoothing and density boosting:* as published. They use no knowledge of edits.
+
+**What I expect.** No covered file of a Tier N detector is evaded at Tier N. Retraining for Tier III
+keeps more than the first round's 397 of 954. The combined detector keeps at least what its
+guaranteed members flag.
+
+**Against us.** Either would mean that the guarantee buys certainty, not detection, and the paper
+would have to say so:
+- at some tier N, retraining for Tier N keeps as many malware under attack as our Tier N detector;
+- retraining for Tier IV keeps more than the combined detector at Tier IV.
+
+And if retraining comes close once the attack may not clone signatures, our lead rests on one trick,
+which the paper would have to say too.
+
+**What an attacked count means.** For a rival it is an upper bound: a stronger search could evade
+more. For our covered files it is guaranteed. Retraining is also tested by the search that trained
+it, which favors it. Give the sampling error with the counts: 387 of 1,000 is 35.7-41.8% (95%).
 
 **Costs.** Measured in the first round unless marked. A search records its own time, so the attack
 figures are CPU time; a job also holds idle cores while its longest search ends (a third more).
 
-| Step | After | CPU-hours | Time |
+| Step (stage of `submit-table3.sh`) | After | CPU-hours | Time |
 |---|---|---|---|
-| 1. Five LightGBM detectors, combined (**approved**) | new stores | 40-95 | 20-30 min each |
-| 2. Retraining, 20 rounds of our attack | 1 | 1,560-1,980 | 50-60 h, one job |
-| 3. ERDALT, PAD (from step 2's outputs), density boosting | 2 (density: none) | GPU: 7 h, 2.5 h, 0.5 h | in parallel |
-| 4. Smoothing | 1 | 54 | 70 min |
-| 5. Our attack, 38 runs | 1-4 | 1,800-2,600 | about a day |
-| 6. Published attacks, for the appendix | 1, 2 | 470 | 3 h |
-| **Total** | | **3,900-5,200** | **4-5 days, queue aside** |
+| 1. Five LightGBM detectors, combined (`own`; **approved**) | new stores | 40-95 | 20-30 min each |
+| 2. Retraining for Tier IV (`rivals`) | 1 | 1,560-1,980 | 50-60 h, one job |
+| 2. ERDALT, PAD, density boosting (`rivals`) | retraining IV (density: none) | GPU: 7 h, 2.5 h, 0.5 h | in parallel |
+| 2. Smoothing (`rivals`) | 1 | 54 | 70 min |
+| 3. Retraining for Tiers I-III (`retraining`) | 1 | roughly 5,000-7,000 | 2-4 days, in parallel |
+| 4. Our attack, 44 runs and 6 short ones (`attacks`) | 1-3 | roughly 2,100-3,200 | about a day |
+| 5. Without cloning; doubled budget (`controls`) | 1, 2 | roughly 380-480 | half a day |
+| 6. Published attacks, for the appendix (`published`) | 1, 2 | 470 | 3 h |
+| **Total** | | **roughly 9,600-13,300** | **5-8 days, queue aside** |
 
 - *Step 2* is ten measured rounds (600 CPU-hours; the last ones 73 to 82 each), ten more at 80 to
-  100, and 20 trainings at 8 to 19. The last two figures are estimates. Its job must ask for more
-  than today's two days, or be submitted again (it resumes).
-- *Step 5.* A search that never succeeds uses its full budget: 330 to 400 s per file, so 75 to 90
-  CPU-hours for a detector that holds, and 5 to 20 for one that breaks. The old draft's "350-400 per
-  detector" was wrong. Our four detectors, ten runs: 550-830. Combined, four runs: 340-480. The six
-  others, 24 runs: 920-1,310. Tier II has never been run at scale against them, and Tier IV costs
-  more per candidate in the pilot (104 ms against 74), so those are ranges.
+  100, and 20 trainings at 8 to 19. The last two figures are estimates. Its job asks for four days
+  and resumes when submitted again.
+- *Step 3* is the least certain: rounds at Tiers I and II were never run, and a search that fails
+  uses its full budget. Read the Tier IV run's evasions per round before starting it.
+- *Step 4.* A search that never succeeds uses its full budget: 330 to 400 s per file, so 75 to 90
+  CPU-hours for a detector that holds, and 5 to 20 for one that breaks. Ours, ten runs: 550-830.
+  Combined, four: 340-480. Retraining, ten: an estimate of 600-900. The five others, 20 runs:
+  620-950. The six short ones: about 10 in all, on a dozen files each.
+- *Step 5,* all at Tier IV: the attack without signature cloning on the unconstrained detector, the
+  retrained one and the combined one (user's decision, 1.4 below), and 10,000 candidates on the
+  retrained one, whose evasions were still rising at 5,000 in the first round.
 - *Step 6* runs the toolkit (61 per detector) and MAB-Malware (6) on seven detectors: unconstrained,
-  retraining, Tiers I-IV and combined. Its purpose is to show that our attack is at least as strong
-  as the published ones (decision 40d), which the other rivals add nothing to.
+  retraining for Tier IV, ours, and combined. Its purpose is to show that our attack is at least as
+  strong as the published ones (decision 40d), which the other rivals add nothing to.
 
-**Two approvals, not one.** Steps 2 to 4 train the rivals (1,600-2,050 CPU-hours); 5 and 6 attack
-(2,300-3,100). Reading the trained detectors first costs nothing and catches a bad model before the
-attacks are paid for.
+**Approve the stages apart.** Reading the trained detectors costs nothing and catches a bad model
+before the attacks are paid for.
 
 **Decided while planning, unless the user objects:**
 - *The rivals get our training.* The settled settings (10,000 trees; decision 29) reached only the
@@ -76,53 +101,41 @@ attacks are paid for.
 - *The rivals no longer learn from the toolkit's outputs* (user, decision 50), only from our
   attack's. That removes two steps and about 870 CPU-hours.
 - *Not in this rerun:* the escape runs, the separate attack on incomplete files, `fill` runs and the
-  0.1% columns (decision 47); the doubled budget (280 CPU-hours), PV, trial and the leave-one-out
-  folds, which are appendix material. All but the doubled budget need the toolkit's outputs on
-  training malware (860 CPU-hours), which this rerun no longer makes.
+  0.1% columns (decision 47); PV, trial and the leave-one-out folds, which are appendix material and
+  need the toolkit's outputs on training malware (860 CPU-hours), which this rerun no longer makes.
 
-**Built** (2026-12-24):
-- `pipeline/submit-table3.sh`, one script for the steps above, by stage: `own` (step 1), `rivals`
-  (2-4), `attacks` (5, then Table 3), `published` (6). It writes to a root of its own,
-  `artifacts/table3`, checks every input first, and submits all of a call's jobs or none. Tested
-  with a stand-in for SLURM: 60 jobs, 38 of them attack runs. `DRY=1` prints the chain.
-- `6-results/tier_table.py` (`PARTS=tiers`): Table 3, guaranteed next to attacked per tier. On the
-  first round's outputs it gives the stored counts at Tier I and breaks no guarantee. Counting a
-  file evaded at Tier I as evaded at Tier III lowers retraining there from 397 to 387 of 954.
-- Job headers for PAD and density boosting (a GPU node). Their memory and time are estimates.
+**Built** (2026-12-25):
+- `pipeline/submit-table3.sh`, by stage (table above). It writes to a root of its own,
+  `artifacts/table3`, checks every input first, and submits all of a call's jobs or none. `DRY=1`
+  prints the chain: 81 jobs, 54 of them attack runs.
+- `6-results/tier_table.py` (`PARTS=tiers`): Table 3, guaranteed next to attacked per tier.
+  `VARIANT=no-clone` and `VARIANT=queries-10000` read the controls.
+- `4-detectors/iterated`: `THREAT_MODEL`, donors and seed per round. `adaptive.py`: `--save_rows`
+  also saves the single edits; `--no_clone`; `--uncovered_only`.
 
-**Slice test of the rivals' chain** (2026-12-25; old store, 28 files, two rounds): retraining,
-ERDALT, PAD and density boosting run end to end, ERDALT and PAD on the rounds' outputs only. It
-showed that PAD's default was the version its pilot had rejected (the box rule); now the chosen one.
-Not covered: the new store, the cluster's GPU nodes, smoothing, and memory and time at full size.
+**Slice tests** (old store): one round at Tiers I and IV on 6 files each, then PAD's list of
+features and ERDALT from its edits, and the attack without cloning and on uncovered files only. The
+main attack gives the same results as before the changes (7 files). An earlier test (2026-12-25, 28
+files, two rounds) ran PAD and density boosting to the end, and found PAD's default to be the
+version that its pilot had rejected (the box rule). Not covered: the new store, the cluster's
+GPU nodes, smoothing, and memory and time at full size.
+- *Check on the new store:* on each file, the original's row plus its single edits must give the
+  output's row. On the old one, all but pefile's warnings do (the store predates the parser fixes).
 
-**Raised, not settled** (2026-12-25; for the review, after its own reading of the plan):
-- *Do tiers apply to a rival?* What each method takes as input:
+**Settled by the review** (decision 52 has the reasons): ERDALT and PAD get one version, for the
+deepest tier; smoothing stays as published; `cod` stays out of the training rounds.
 
-  | Defense | Where a threat model enters | First round: evaded, of those detected, additions only / Tier III edits |
-  |---|---|---|
-  | Adversarial training | the attack it trains on (Tong et al.) | 113 of 953 / 557 of 954 (trained on Tier III) |
-  | ERDALT | the perturbation vectors; its Proposition 3 is stated for a threat model M whose vectors are finite and all known in training | 569 of 598 / 592 of 598 |
-  | PAD | the box of Eq. (8b): in our port every feature may rise, and a flag per feature says whether it may fall | 649 of 906 / 893 of 906 |
-  | Smoothing | the region whose bytes are deleted, fixed by the method | 388 of 863 / 821 of 867 |
-  | Density boosting | nowhere | 495 of 956 / 936 of 956 |
+**Not measured:**
+- How much of retraining's gap between training and evaluation (309 of 964 evaded in its last round,
+  557 of 954 on the evaluation set) comes from the repeated donors, and what it keeps without the
+  entry write. One comparison answers both: `retraining-10` attacked with donor set 0 and with set
+  1, with and without `ent`. About an hour on 16 cores; waits for the user.
+- Whether an ERDALT or PAD trained for a shallow tier would detect more. Look again if either holds
+  at Tier I after the rerun.
 
-  Known for ERDALT and PAD: they had learned from the toolkit's outputs, not from ours. In
-  principle, constraints for a deep tier also cover a shallower one, so a shallow version would gain
-  detection rather than robustness. Not measured: whether PAD's flags differ between tiers, and what
-  ERDALT detects when trained on each tier's vectors.
-- *Cost if adversarial training has four tiers:* very roughly 6,700-8,800 CPU-hours of training
-  against 1,600-2,050 with one. An estimate: rounds at Tiers I and II were never run, and a search
-  that fails uses its full budget. A rule for stopping early could lower it, or weaken the rival.
-- *Smoothing* deletes bytes of the overlay and the last section's slack only. Keep it as published,
-  or put it on an adversarially trained detector?
-- *Code edits* (`cod`) are in the Tier IV attack but not in the training rounds: 20,000 training
-  malware would have to be disassembled. They evaded nothing in the pilot.
-- *The attack without signature cloning* (1.4, decided by the user) is missing from the steps below
-  and needs an option in the attack.
-
-**Still to do on tigris**, once the store jobs end: the file store rebuilt with
-`tr-rounds.parquet`, and the code-edit exports copied from the workstation
-(`artifacts/scaleup/setup/disasm`, 229 MB). The script refuses to submit without them.
+**Still to do on tigris**, once the store jobs end: `tr-rounds.parquet` and `tr-donors-2` to `-21`
+copied from the workstation and the file store rebuilt with them, and the code-edit exports copied
+too (`artifacts/scaleup/setup/disasm`, 229 MB). The script refuses to submit without them.
 
 **Blocks everything:** the new stores and population list (decision 48). The full Tier IV table is
 done and checked (below, "The gap this exposed").
@@ -221,7 +234,8 @@ unconstrained detector and of retraining, 82% of the Tier I detector's.
    `4-detectors/either` with `NAME=combined`; in the registry `combined`, `shifts-only` (Tier II)
    and `content` (Tier IV). Smoke test with Tier IV edits, 12 files, 100 candidates: the 9 files
    that the Tier IV member flags at its share all held, the 3 that it does not were all evaded.
-3. *The rivals.* One detector per defense, not one per tier. Those that learn from edits all learn
+3. *The rivals* (replaced in part by decisions 51 and 52; A3 is current). One detector per defense,
+   not one per tier. Those that learn from edits all learn
    from the same material: our attack's Tier IV outputs on training malware (decision 50; until
    then, the toolkit's outputs too).
    - Built and smoke-tested: the steps' defaults follow the points below.
@@ -247,9 +261,6 @@ Scripts, models and the two attacks: `artifacts/experiments/tiers-2026-12-24/`.
 Merged on 2026-12-23 from the "next round" list of `docs/scaleup-protocol.md` and the open entries
 of `experiments-to-reconsider.md`, which keep their numbers. "Next round" means that it was to be
 applied in the next full rerun.
-
-To settle in 1.4: the register speaks of a run without the certificate-clone candidate, the
-protocol's list of one without the whole entry write (`ent`).
 
 **1.1 The GAMMA section attack skips a quarter of the files at the literature budget.** *Open;
 accepted for this round (user, session 110).* GAMMA's section attack writes one new section header
@@ -283,12 +294,13 @@ and adversarial training must be retrained. Related: these attacks stop early on
 stagnates, so the larger budget barely changes them (smoke: same run time); one sentence where the
 paper states the budget.
 
-**1.4 The adaptive search without signature cloning.** *Decided, next round (user, session 114): run
-it, and argue the entry write's legitimacy in the paper meanwhile.* At scale nearly all evasions of
-the unconstrained detector use the entry write and 192 need nothing else. 888 of its 932 evasions of
-the unconstrained detector clone a signature (`ent`'s clone candidate). Expected (decisions.md,
-around line 208), but it makes the result look like one trick. A run without the clone candidate
-would show what the search achieves otherwise.
+**1.4 The adaptive search without signature cloning.** *Built, 2026-12-25 (A3, step 5; the clone
+candidate alone is left out). Decided, next round (user, session 114): run it, and argue the entry
+write's legitimacy in the paper meanwhile.* At scale nearly all evasions of the unconstrained
+detector use the entry write and 192 need nothing else. 888 of its 932 evasions of the unconstrained
+detector clone a signature (`ent`'s clone candidate). Expected (decisions.md, around line 208), but
+it makes the result look like one trick. A run without the clone candidate would show what the
+search achieves otherwise.
 
 **3.1 Extractor quirks the validity rule exposes.** *Open.* Outputs
 rejected by pefile alone ("pefile only": 21 in this round's material) point at parser quirks, e.g.

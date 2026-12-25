@@ -61,10 +61,22 @@ it strong. Its numbers are the first round's and are replaced by the rerun, so d
 - 6.3's `\synthetic` cells, from `5-attacks/incomplete` on the retrained detector. "Never below its
   threshold" may stop being true, since MAB-Malware's debug removal evades the newer Derived-Sums on
   one file.
+- 6.1 says that our attack "uses the detector's trees [...] to choose its edits". In the code the
+  trees only choose which section names to try; the other candidates are drawn at random from benign
+  files, and the score ranks them. Say that. Say also that adversarial retraining is trained by the
+  search that tests it, so its count is an upper bound.
+- 6.1, for the rerun (decision 52): one adversarially trained detector per tier, with new donors
+  every round; ERDALT and PAD learn from single edits; code edits are not in the training rounds.
+- Smoothing protects only the slack of the last section and the overlay, so most of our edits fall
+  outside its certificate. Say it where its row is discussed.
+- The combined detector's members: say that they were chosen on validation (all 30 combinations
+  agree there; decision 52).
 - The Beyond column: attacks that first raise the image size are now inside the threat model.
 
 ## Decisions that wait on the user
 
+- One sentence on 0.1% FPR (Claude's suggestion). Decision 47 drops the columns. The first round's
+  gap was 20.8 points there against 8.8 at 1%, and a reviewer may ask.
 - 5.1's overlay paragraph is a candidate for Appendix D (user).
 - When polishing, the user reviews the population text for too much detail. Candidates to cut: the
   1,024-byte sentence (5.4), the evidence on incomplete files (6.3), the layout rules (D.3).
