@@ -40,28 +40,26 @@ figures are CPU time; a job also holds idle cores while its longest search ends 
 | Step | After | CPU-hours | Time |
 |---|---|---|---|
 | 1. Five LightGBM detectors, combined (**approved**) | new stores | 40-95 | 20-30 min each |
-| 2. Toolkit attacks on 10,000 training malware | 1 | 860 | 2.5 h on ten jobs |
-| 3. Adversarial training (one model) | 2 | 8-19 | 30 min |
-| 4. Retraining, 20 rounds | 3 | 1,560-1,980 | 50-60 h, one job |
-| 5. ERDALT, PAD, density boosting | 4 (density: 1) | GPU: 7 h, 2.5 h, 0.5 h | in parallel |
-| 6. Smoothing | 1 | 54 | 70 min |
-| 7. Our attack, 38 runs | 1, 4-6 | 1,800-2,600 | about a day |
-| 8. Published attacks, for the appendix | 1, 4 | 470 | 3 h |
-| **Total** | | **4,800-6,100** | **4-5 days, queue aside** |
+| 2. Retraining, 20 rounds of our attack | 1 | 1,560-1,980 | 50-60 h, one job |
+| 3. ERDALT, PAD (from step 2's outputs), density boosting | 2 (density: none) | GPU: 7 h, 2.5 h, 0.5 h | in parallel |
+| 4. Smoothing | 1 | 54 | 70 min |
+| 5. Our attack, 38 runs | 1-4 | 1,800-2,600 | about a day |
+| 6. Published attacks, for the appendix | 1, 2 | 470 | 3 h |
+| **Total** | | **3,900-5,200** | **4-5 days, queue aside** |
 
-- *Step 4* is ten measured rounds (600 CPU-hours; the last ones 73 to 82 each), ten more at 80 to
+- *Step 2* is ten measured rounds (600 CPU-hours; the last ones 73 to 82 each), ten more at 80 to
   100, and 20 trainings at 8 to 19. The last two figures are estimates. Its job must ask for more
   than today's two days, or be submitted again (it resumes).
-- *Step 7.* A search that never succeeds uses its full budget: 330 to 400 s per file, so 75 to 90
+- *Step 5.* A search that never succeeds uses its full budget: 330 to 400 s per file, so 75 to 90
   CPU-hours for a detector that holds, and 5 to 20 for one that breaks. The old draft's "350-400 per
   detector" was wrong. Our four detectors, ten runs: 550-830. Combined, four runs: 340-480. The six
   others, 24 runs: 920-1,310. Tier II has never been run at scale against them, and Tier IV costs
   more per candidate in the pilot (104 ms against 74), so those are ranges.
-- *Step 8* runs the toolkit (61 per detector) and MAB-Malware (6) on seven detectors: unconstrained,
+- *Step 6* runs the toolkit (61 per detector) and MAB-Malware (6) on seven detectors: unconstrained,
   retraining, Tiers I-IV and combined. Its purpose is to show that our attack is at least as strong
   as the published ones (decision 40d), which the other rivals add nothing to.
 
-**Two approvals, not one.** Steps 2 to 6 train the rivals (2,500-2,900 CPU-hours); 7 and 8 attack
+**Two approvals, not one.** Steps 2 to 4 train the rivals (1,600-2,050 CPU-hours); 5 and 6 attack
 (2,300-3,100). Reading the trained detectors first costs nothing and catches a bad model before the
 attacks are paid for.
 
@@ -71,22 +69,27 @@ attacks are paid for.
   and table, so the approved training would have repeated the first round's models. All now read
   `4-detectors/gbdt.sh`, `SUMS_STORE` and `TABLE`. For retraining this adds 160 to 380 CPU-hours;
   without it, part of the difference between the rows would be training length.
-- *The training material is attacked again,* not featurized again from the stored files. Reuse would
-  save about 850 CPU-hours, but those attacks aimed at the old unconstrained detector and include
-  the faulty format exploit (`docs/upstream-issues.md` §16).
+- *The rivals no longer learn from the toolkit's outputs* (user, decision 50), only from our
+  attack's. That removes two steps and about 870 CPU-hours.
 - *Not in this rerun:* the escape runs, the separate attack on incomplete files, `fill` runs and the
   0.1% columns (decision 47); the doubled budget (280 CPU-hours), PV, trial and the leave-one-out
-  folds, which are appendix material and depend on nothing here but step 2.
+  folds, which are appendix material. All but the doubled budget need the toolkit's outputs on training malware
+  (860 CPU-hours), which this rerun no longer makes.
 
 **Built** (2026-12-24):
 - `pipeline/submit-table3.sh`, one script for the steps above, by stage: `own` (step 1), `rivals`
-  (2-6), `attacks` (7, then Table 3), `published` (8). It writes to a root of its own,
+  (2-4), `attacks` (5, then Table 3), `published` (6). It writes to a root of its own,
   `artifacts/table3`, checks every input first, and submits all of a call's jobs or none. Tested
-  with a stand-in for SLURM: 62 jobs, 38 of them attack runs. `DRY=1` prints the chain.
+  with a stand-in for SLURM: 60 jobs, 38 of them attack runs. `DRY=1` prints the chain.
 - `6-results/tier_table.py` (`PARTS=tiers`): Table 3, guaranteed next to attacked per tier. On the
   first round's outputs it gives the stored counts at Tier I and breaks no guarantee. Counting a
   file evaded at Tier I as evaded at Tier III lowers retraining there from 397 to 387 of 954.
 - Job headers for PAD and density boosting (a GPU node). Their memory and time are estimates.
+
+**Slice test of the rivals' chain** (2026-12-25; old store, 28 files, two rounds): retraining,
+ERDALT, PAD and density boosting run end to end, ERDALT and PAD on the rounds' outputs only. It
+showed that PAD's default was the version its pilot had rejected (the box rule); now the chosen one.
+Not covered: the new store, the cluster's GPU nodes, smoothing, and memory and time at full size.
 
 **Still to do on tigris**, once the store jobs end: the file store rebuilt with
 `tr-rounds.parquet`, and the code-edit exports copied from the workstation
@@ -190,12 +193,12 @@ unconstrained detector and of retraining, 82% of the Tier I detector's.
    and `content` (Tier IV). Smoke test with Tier IV edits, 12 files, 100 candidates: the 9 files
    that the Tier IV member flags at its share all held, the 3 that it does not were all evaded.
 3. *The rivals.* One detector per defense, not one per tier. Those that learn from edits all learn
-   from the same material: the toolkit's outputs and our attack's Tier IV outputs, on training
-   malware.
+   from the same material: our attack's Tier IV outputs on training malware (decision 50; until
+   then, the toolkit's outputs too).
    - Built and smoke-tested: the steps' defaults follow the points below.
    - Adversarial retraining: its rounds use the Tier IV operations. `cod` is left out: it needs
      10,000 or more training files disassembled, and code edits evaded nothing in the pilot.
-   - ERDALT learned from the toolkit's outputs only; it also gets the rounds' outputs. Its
+   - ERDALT learned from the toolkit's outputs only; it now gets the rounds' outputs instead. Its
      leave-one-out folds do not, since they test an attack that was held out.
    - PAD's inner attack may lower the features that observed edits lowered, the rounds' included, so
      it follows once it is trained after them.
@@ -275,8 +278,9 @@ own tier, where a section or import that grew the headers first counts as a shif
 tier is in `registry.GUARANTEES`; the Tier IV detector must be added there. *For the rerun:* set
 `POPULATION=fill-image` in `adaptive/run.sh` for detectors trained on `fill-exports-image`.
 
-**5.2 gamma_api's "no room" failures.** *Next round.* 20 runs fail with "no room for the import
-section, although the start file was checked": the room computation disagrees with the check.
+**5.2 gamma_api's "no room" failures.** *Fixed, 2026-12-25.* Not a lack of room: the two evaluation
+files behind the 20 failed runs have no import directory entry (NumberOfRvaAndSizes is 0), so
+nothing can point at a new import table. The attack now counts as not applicable to them.
 
 **5.3 MAB-Malware's actions outside the threat model.** *Open, record only.* RD and RC zero data; SP
 writes up to the next section's start (past SizeOfRawData, or from offset 0 when it is 0). They
@@ -288,9 +292,10 @@ warning features (a monotone detector must drop features that are not sums; deci
 the 11 its edits moved and leaves 77 free. Faithful to trial's rule, but asymmetric; warnings lead 6
 of MAB's 276 evasions of trial.
 
-**5.8 Lost exports in the validity rule.** *Next round, minor.* The rule rejects outputs that lose a
-section, DLL or imported function, not an export; 4 of the material's 73,502 outputs lose the export
-table (diag/s115/exports_*). Add exports for consistency.
+**5.8 Lost exports in the validity rule.** *Fixed, 2026-12-25* (exports by name or ordinal, both
+parsers; appending to 336 training malware with exports loses none). The rule rejects outputs that lose a
+section, DLL or imported function, not an export; 4 of the material's 73,502 outputs lost the export
+table (diag/s115/exports_*).
 
 *Since 4.1 was written:* the LightGBM detectors have five seeds each (A2). The attacks run on seed
 0.

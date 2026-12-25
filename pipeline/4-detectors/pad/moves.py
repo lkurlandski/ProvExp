@@ -1,10 +1,11 @@
 """
 The features PAD's inner attack may lower: those that some edit we observed on training malware
-lowered (provexp.models.pad.observed_moves). The edits are the toolkit attacks' outputs on the
-unconstrained detector (4-detectors/material/<store>, from which PV and ERDALT also learn) and the
-adaptive search's outputs of the retraining rounds (4-detectors/retraining/round-*/rows/*),
-each compared with its file's row in the training split. Only EMBER's features (the first 2,568
-columns of the sums store, as ERDALT) are kept.
+lowered (provexp.models.pad.observed_moves). The edits are the adaptive search's outputs of the
+retraining rounds (4-detectors/retraining/round-*/rows/*), i.e. of the attack that evaluates PAD,
+and, with --toolkit (the first round's version, until 2026-12-25), the toolkit attacks' outputs on
+the unconstrained detector (4-detectors/material/<store>); each compared with its file's row in the
+training split. Only EMBER's features (the first 2,568 columns of the sums store, as ERDALT) are
+kept.
 
 Outputs, in `--out`:
     moves.json   the features raised and lowered, their counts, and the rows compared per source
@@ -48,14 +49,16 @@ def main() -> None:
     parser.add_argument("--features", type=Path, required=True, help="2-features/sums.")
     parser.add_argument("--detectors", type=Path, required=True, help="4-detectors/.")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--toolkit", action="store_true", help="Also the toolkit's outputs.")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 
     X_tr, meta = load_features(args.features, "tr")
     tr_index = {n: i for i, n in enumerate(meta["name"].to_list())}
     names = json.loads((args.features / "manifest.json").read_text())["feature_names"][:EMBER]
-    sources = {"toolkit": [args.detectors / "material" / args.features.name],
-               "adaptive": sorted(args.detectors.glob("retraining/round-*/rows/*"))}
+    sources = {"adaptive": sorted(args.detectors.glob("retraining/round-*/rows/*"))}
+    if args.toolkit:
+        sources["toolkit"] = [args.detectors / "material" / args.features.name]
     raised = np.zeros(EMBER, dtype=bool)
     lowered = np.zeros(EMBER, dtype=bool)
     counts: dict[str, dict[str, int]] = {}

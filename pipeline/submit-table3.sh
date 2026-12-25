@@ -10,15 +10,15 @@
 # approves them apart. A stage finds its inputs finished on disk or still in the queue, and stops
 # otherwise.
 #   own        step 1: the unconstrained detector, Tiers I-IV, and combined (40-95 CPU-h)
-#   rivals     steps 2-6: the toolkit's attacks on training malware, adversarial training,
-#              retraining (20 rounds), ERDALT, PAD, density boosting, smoothing (2,500-2,900 CPU-h
-#              and about 10 GPU-h)
-#   attacks    step 7: our attack, 38 runs, one array per detector and tier (1,800-2,600 CPU-h),
+#   rivals     steps 2-4: adversarial retraining (20 rounds of our attack), ERDALT and PAD (which
+#              learn from those rounds' outputs), density boosting, smoothing (1,600-2,050 CPU-h and
+#              about 10 GPU-h)
+#   attacks    step 5: our attack, 38 runs, one array per detector and tier (1,800-2,600 CPU-h),
 #              then Table 3 (6-results, PARTS=tiers)
-#   published  step 8: the toolkit's attacks and MAB-Malware on seven detectors (470 CPU-h)
+#   published  step 6: the toolkit's attacks and MAB-Malware on seven detectors (470 CPU-h)
 # Output: OUT_ROOT (default artifacts/table3), a root of its own, so that the first round's
-# detectors and results stay as they are. It links to the lists, the store, the table and the code exports of
-# BASE (default artifacts/scaleup); this script makes the links.
+# detectors and results stay as they are. This script links it to the lists, the store, the table
+# and the code exports of BASE (default artifacts/scaleup).
 # Every step skips what is done, so after a failure: fix it, then run the same stage again. A job
 # still queued under the same name is reused.
 # Knobs: OUT_ROOT, BASE, SUMS_STORE, TABLE, DRY=1. The job IDs go to logs/submit-table3-<date>.txt.
@@ -149,7 +149,7 @@ own() {
 }
 
 rivals() {
-  local u a t r
+  local u r
   env/bin/python - "$LISTS" "$ROUNDS" <<'PY' || exit 1
 import sqlite3
 import sys
@@ -166,15 +166,8 @@ if len(names) < need or missing:
              f"and {missing} are not in the file store (2-features/file-store).")
 PY
   u=$(trained unconstrained)
-  # The expert set is not in the rerun: rows for our store only.
-  submit t3-material 4-detectors/adversarial-training "$u" "ROWS=$OUT_ROOT/2-features/$SUMS_STORE" \
-    -- --array=0-9 --time=0-08:00:00
-  a=$(after t3-material "$DET/material/$SUMS_STORE/X.npy")
-  submit t3-adversarial-training 4-detectors/learned "$a" PART=gbdt DEFENSES=adversarial-training \
-    -- --cpus-per-task=72 --time=0-03:00:00
-  t=$(trained adversarial-training)
   # 50-60 h by A3's estimate; a round of the first run peaked at 141 GiB.
-  submit t3-retraining 4-detectors/iterated "$t" "ROUNDS=$ROUNDS" -- --time=4-00:00:00
+  submit t3-retraining 4-detectors/iterated "$u" "ROUNDS=$ROUNDS" -- --time=4-00:00:00
   r=$(trained "retraining-$ROUNDS")
   submit t3-erdalt 4-detectors/learned "$r" PART=erdalt DEFENSES=erdalt "ROUNDS=$ROUNDS" \
     -- "${GPU[@]}" --cpus-per-task=2 --mem=160G --time=0-16:00:00

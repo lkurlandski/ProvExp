@@ -11,25 +11,28 @@
 #SBATCH --mem=192G
 #
 # Adversarial retraining (Tong et al., USENIX Security 2019; docs/evaluation-plan.md): the
-# adversarially trained detector (4-detectors/adversarial-training, the toolkit's material
-# appended) retrained, round after round, on what our adaptive search makes of training malware it
-# has not seen. FOR ACADEMIC SECURITY RESEARCH ONLY: our own search against our own detectors, on
+# unconstrained detector retrained, round after round, on what our adaptive search makes of
+# training malware it has not seen: the attack it is then evaluated against. FOR ACADEMIC SECURITY RESEARCH ONLY: our own search against our own detectors, on
 # training malware, to build a defense.
 #   round k (1..ROUNDS): the beam (QUERIES extraction-scored candidates, the operations OPERATIONS)
-#   against the previous round's detector (round 1: adversarial-training) on PER_ROUND training
+#   against the previous round's detector (round 1: START) on PER_ROUND training
 #   malware of 2-features/files/tr-rounds.parquet (round k takes the list's malware (k-1)*PER_ROUND to
 #   k*PER_ROUND by name order, so the rounds are disjoint), donors from donor set 0; each attacked
 #   file's best candidate saved as a feature row (--save_rows: every valid end file, evasive or
 #   not, as Tong et al. add every attack output); then NAME-k: the unconstrained detector's setup
-#   trained with the material and the rows of rounds 1..k appended, each round's rows REPEAT times.
+#   trained with the rows of rounds 1..k appended, each round's rows REPEAT times.
 # The defaults are the plan's: the operations of Tier IV but `cod` (it needs each training file
 # disassembled; decision 47b), the fills of incomplete files and the image size included, as the
 # attack that tests it has them; 20 rounds; and REPEAT=6, so that a round
 # adds about 0.7% of the 877,832 training malware (~965 rows x 6), as Tong et al.'s 40 of 5,586 do.
+# Until 2026-12-25 it started from the detector trained on the toolkit's outputs, kept in every
+# round (START=adversarial-training, MATERIAL=its rows). Those outputs did not help against our
+# search: that detector kept 12 of 1,000 malware, the unconstrained one 21.
 # Until 2026-12-24: ten rounds, OPERATIONS="app sec imp ext shf hgr slk dos hdr chk ren rdb rsg ent".
 # Session 85's iterated detector (the paper's former iterated-2) is NAME=iterated ROUNDS=2 REPEAT=1
-# OPERATIONS="app sec imp ext shf hgr slk dos hdr chk ren rdb rsg" (`ent` held out of the loop).
-# Inputs: 4-detectors/{adversarial-training,material} (4-detectors/learned), 2-features/$SUMS_STORE,
+# OPERATIONS="app sec imp ext shf hgr slk dos hdr chk ren rdb rsg" (`ent` held out of the loop),
+# with the START and MATERIAL above.
+# Inputs: 4-detectors/<START> (4-detectors/train), 2-features/$SUMS_STORE,
 # 3-directions/$TABLE, and the file store (FILE_STORE, which holds the training malware and donor
 # set 0; 2-features/file-store).
 # Output: $OUT_ROOT/4-detectors/<NAME>/round-<k>/ (the search: adaptive.{parquet,json},
@@ -37,7 +40,8 @@
 # is skipped, so resubmitting resumes.
 # The rounds' outputs are also material for ERDALT (4-detectors/learned) and PAD (4-detectors/pad),
 # which therefore train after this step.
-# Knobs: NAME (default retraining), ROUNDS (20), PER_ROUND (1000), REPEAT (6), QUERIES (5000),
+# Knobs: NAME (default retraining), START (the first round's detector, default unconstrained),
+# MATERIAL (a directory of rows appended in every round, default none), ROUNDS (20), PER_ROUND (1000), REPEAT (6), QUERIES (5000),
 # OPERATIONS (above), FILES (the training malware, default 2-features/files/tr-rounds.parquet; it must hold
 # ROUNDS x PER_ROUND malware, or the step stops before the first round), LIMIT (training rows per split; smoke tests).
 # Cost: session 85's two rounds (13 operations, against weaker detectors) took 42 and 61 CPU-h; a
@@ -55,6 +59,8 @@ PER_ROUND="${PER_ROUND:-1000}"
 QUERIES="${QUERIES:-5000}"
 REPEAT="${REPEAT:-6}"
 OPERATIONS="${OPERATIONS:-app sec imp ext shf hgr slk dos hdr chk ren rdb rsg ent dbg crt gap fil img}"
+START="${START:-unconstrained}"
+MATERIAL="${MATERIAL:-}"
 LISTS=$OUT_ROOT/2-features/files
 FILES="${FILES:-$LISTS/tr-rounds.parquet}"
 SUMS=$OUT_ROOT/2-features/$SUMS_STORE
@@ -70,8 +76,9 @@ have = pl.read_parquet(sys.argv[1]).filter(pl.col('label') == 1).height; \
 sys.exit(f'{sys.argv[1]} has {have} malware; {need} are needed (ROUNDS x PER_ROUND).' if have < need else 0)" \
   "$FILES" "$ROUNDS" "$PER_ROUND"
 
-previous=adversarial-training
-augment=("$OUT/material/$SUMS_STORE")
+previous=$START
+augment=()
+if [[ -n $MATERIAL ]]; then augment=("$MATERIAL"); fi
 for ((k = 1; k <= ROUNDS; k++)); do
   R=$IT/round-$k
   mkdir -p "$R"
@@ -111,7 +118,7 @@ pl.read_parquet(sys.argv[1]).filter(pl.col('label') == 1).sort('name')[(k - 1) *
   if [[ -f $OUT/$name/model.txt ]]; then
     echo "$name exists; skipping."
   else
-    echo "Training $name (the material and rounds 1-$k appended, each $REPEAT times)." \
+    echo "Training $name (rounds 1-$k appended, each $REPEAT times)." \
       "Log: $IT/logs/train-$name.log"
     python pipeline/4-detectors/train/train_classic.py \
       --learner gbdt \

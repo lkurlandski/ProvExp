@@ -846,6 +846,17 @@ are in git (`docs/README.md`).
     Tier IV table has passed its check. The rest of the Table 3 rerun is not approved: its plan and
     costs are to be rewritten first (`docs/evaluation-plan.md`, A3).
 
+50. **The rivals learn from the attack that evaluates them (user, 2026-12-25).** "We need to ensure
+    that the defenses are configured properly against our attack"; training on the toolkit's outputs
+    and testing on our attack "feels silly". (a) Adversarial retraining starts from the unconstrained
+    detector; its 20 rounds are our attack only. ERDALT and PAD learn from those rounds' outputs only.
+    The toolkit's outputs stay in the appendix experiments (PV, trial, leave-one-out). Evidence, first
+    round: the detector trained on them kept 12 of 1,000 malware against our attack, the unconstrained
+    one 21; of the 1,039 features they lower, our rounds miss 140, each lowered by at most 17 of the
+    73,502 outputs. (b) This rerun is probably not the final one, and is done as carefully as if it
+    were. (c) An output that loses an export is no longer valid. (d) Training the rivals is *not yet
+    approved*: a few details are to be settled first.
+
 ## Settled decisions (carried over)
 
 - The domain is adversarial examples in practical security tasks; the framework is as agnostic as

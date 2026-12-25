@@ -54,7 +54,7 @@ DESCRIPTIONS: dict[str, str] = {
     "pad": "Li et al.'s PAD: f and an input-convex g trained against their feature-space attack, equal shares of FPR",
     "density": "Tian et al.'s density boosting: a network on compressed features, trained with sparse values drawn in",
     # Tong et al.'s adversarial retraining (4-detectors/iterated with its defaults; the evaluation plan).
-    **{f"retraining-{k}": f"adversarial-training retrained on the adaptive search's outputs, the"
+    **{f"retraining-{k}": f"GBDT retrained on the adaptive search's outputs, the"
        f" operations of 4-detectors/iterated, round {k}" for k in range(1, 21)},
     "hand-overlay": "monotone-sums with the hand table's overlay rule (the overlay size nondecreasing; §5.2)",
     "pv-free": "PV with the features no toolkit attack moved left free (§5.3)",

@@ -34,6 +34,7 @@ if [[ ! -f $MOVES/moves.json ]]; then
     --features "$SUMS" \
     --detectors "$OUT_ROOT/4-detectors" \
     --out "$MOVES" \
+    --toolkit \
     &> "$MOVES/moves.log"
 fi
 

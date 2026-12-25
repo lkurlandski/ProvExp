@@ -10,12 +10,14 @@ Plain names in `src/provexp/registry.py`: `unconstrained`, `monotone-features`, 
 - `adversarial-training/`: the learned defenses' material, once: the eight toolkit attacks on the
   10,000 training malware (`attack_training.py`, a job array), saved as feature rows per store and
   as compressed binaries.
-- `learned/`: PV, ERDALT, adversarial training and the leave-one-out folds, all from that material.
+- `learned/`: PV, ERDALT, adversarial training and the leave-one-out folds, all from that material but
+  Table 3's ERDALT.
   Paper: §5.3, Table 4; Appendix D, Table 10.
 - `density/`: density boosting (Tian et al., NDSS 2025; decision 28). `pilot.sh` checks our GPU loop
   against the authors' trainer at their size; `run.sh` trains on the full split. Paper: Table 3.
-- `iterated/`: iterated adversarial training, two rounds of the adaptive search (`ent` held out) on
-  training malware (`adaptive.py --save_rows`), each followed by retraining. Paper: Table 4.
+- `iterated/`: adversarial retraining from the unconstrained detector, 20 rounds of the adaptive
+  search on training malware (`adaptive.py --save_rows`), each followed by retraining. ERDALT
+  (`learned/`) and `pad/` learn from its rounds' outputs. Paper: Table 3.
 - `sweep/`: model selection for the LightGBM detectors (unconstrained, Derived-Sums,
   Derived-Additions): tree budget with early stopping, and LightGBM's monotone methods; one
   configuration per detector chosen on validation (decision 18).

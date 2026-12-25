@@ -50,8 +50,8 @@ equals the pilot's, so Tiers II and IV may also claim incomplete files.
 
 ## Waiting on the user
 
-- The rerun's plan, rewritten with measured costs: 4,800-6,100 CPU-hours, in two approvals
-  (training the rivals; the attacks). `docs/evaluation-plan.md`, A3.
+- Training the rivals (1,600-2,050 CPU-hours): details to settle first.
+  They now learn only from our attack (decision 50). `docs/evaluation-plan.md`, A3.
 - What theory enters the manuscript (`docs/resume-prompt-theory.md`; size bounds are ready).
 - A full read of the manuscript, when the user chooses. Do not send it in snippets.
 

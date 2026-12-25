@@ -21,14 +21,15 @@
 # L40S, ~2 h; the smoke test of 2026-12-17: ~0.75 s per batch of 4,096, against ~2.1 s in double).
 # Input: 2-features/$SUMS_STORE, 4-detectors/pad-moves/moves.json (pilot.sh or moves.py).
 # Output: $OUT_ROOT/4-detectors/pad/ (the registry's `pad`).
-# Knobs: SCALE (rank), MOVE_RULE (box), ROUNDING (0), EPOCHS (20), BATCH (4096), ROWS (0: all;
-# a draw for smoke tests), PRECISION (float32), OUT_NAME (pad).
+# Knobs: SCALE (rank), MOVE_RULE (binary, the version chosen on 2026-12-17; until 2026-12-25 the
+# default was box, which the pilot had rejected), ROUNDING (0), EPOCHS (20), BATCH (4096), ROWS (0:
+# all; a draw for smoke tests), PRECISION (float32), OUT_NAME (pad).
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-$(dirname "$0")/../../..}"
 source pipeline/common.sh
 
 SCALE="${SCALE:-rank}"
-MOVE_RULE="${MOVE_RULE:-box}"
+MOVE_RULE="${MOVE_RULE:-binary}"
 ROUNDING="${ROUNDING:-0}"
 EPOCHS="${EPOCHS:-20}"
 BATCH="${BATCH:-4096}"

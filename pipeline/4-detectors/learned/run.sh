@@ -27,8 +27,9 @@
 #                          feature, since their std, fitted on 24,000 files, lets a few of our 1.76M heavy-tailed
 #                          files dominate the monotone network (still linear per feature: Proposition 3 holds).
 #   pv-loo-<a>, erdalt-loo-<a>   the leave-one-out folds: PV and ERDALT learned without attack <a>'s outputs (Table 10)
-# `erdalt` also learns from the outputs of the retraining rounds (decision 47b), so it runs after 4-detectors/iterated,
-# which itself starts from this step's adversarial-training. The leave-one-out folds hold out one toolkit attack, so
+# `erdalt` learns from the outputs of the retraining rounds, i.e. of the attack that evaluates it, and not from the
+# toolkit's (since 2026-12-25), so it runs after 4-detectors/iterated and needs no material. RETRAINING= (empty) gives
+# the first round's version, learned from the toolkit's outputs. The leave-one-out folds hold out one toolkit attack, so
 # they learn from the toolkit's outputs only.
 # PV's selection (pv_hole.py) also reports its hole against the derived table (M_full, features), weighted by the
 # unconstrained detector's gain; 6-results reads it for §5.3.
@@ -43,7 +44,7 @@
 # 2-features/$SUMS_STORE, 3-directions/$TABLE.
 # Output: $OUT_ROOT/4-detectors/<name>/ (the registry's names); PV's selections in 4-detectors/pv-selection/.
 # Knobs: PART (gbdt, erdalt, or all; default all), DEFENSES (default "adversarial-training pv erdalt loo"), SHARDS (the material's, default 10), EPOCHS (ERDALT,
-# default 68), RETRAINING (the retraining run whose rounds `erdalt` learns from, default retraining; empty: none),
+# default 68), RETRAINING (the retraining run whose rounds `erdalt` learns from, default retraining; empty: the material instead),
 # ROUNDS (how many, default 20; a missing one stops the model), LIMIT (files per split; smoke tests).
 # Two clusters training the same ERDALT models (session 111; tigris forward, sporc reverse, the first to start a model
 # trains it), knobs for the erdalt part:
@@ -90,7 +91,9 @@ ERDALT_SCRIPT="${ERDALT_SCRIPT:-pipeline/4-detectors/train/train_erdalt.py}"
 mkdir -p "$MAT"
 exec 9> "$MAT/.merge.lock"
 flock 9  # array tasks: one merges, the others wait for it and then find the merge done
-if [[ ! -f $MAT/$SUMS_STORE/X.npy ]]; then
+NEEDS_MATERIAL=1
+if [[ $DEFENSES == erdalt && -n $RETRAINING ]]; then NEEDS_MATERIAL=0; fi
+if [[ $NEEDS_MATERIAL == 1 && ! -f $MAT/$SUMS_STORE/X.npy ]]; then
   echo "Merging the material's $SHARDS shards. Log: $OUT/logs/material-merge.log"
   python pipeline/4-detectors/adversarial-training/attack_training.py \
     --outdir "$MAT" \
@@ -150,7 +153,7 @@ erdalt_lane() {  # lane index; trains every lane-th job on its GPU; fails if one
     adv=("$MAT/$SUMS_STORE")
     if [[ $name == erdalt && -n $RETRAINING ]]; then
       dirs=$(round_dirs) || { failed=1; continue; }
-      mapfile -t -O 1 adv <<< "$dirs"
+      mapfile -t adv <<< "$dirs"
     fi
     claim "$name" || continue
     echo "  $name on GPU ${GPU_IDS[$lane]}. Log: $log"
