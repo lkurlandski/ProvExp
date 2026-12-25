@@ -18,7 +18,8 @@
 #              detected malware within the hand table's 0.56-logit maximum drop (R3); the monotone detectors' split-gain
 #              share on features no edit moves (R15)
 #   tiers      (tier_table.py) Table 3 of the rerun: per detector and threat model, the malware guaranteed to stay
-#              detected next to the malware still detected after our attack, at 1% FPR; DETECTORS names other rows
+#              detected next to the malware still detected after our attack, at 1% FPR; DETECTORS names other rows,
+#              VARIANT another run of the search (no-clone, queries-10000; output in tiers-<VARIANT>/)
 #   coverage   (coverage.py) the lowerable features the toolkit's outputs on the training malware lowered, by class,
 #              `modeled` without pefile's warnings (§5.3; R12); PV's hole by class and witnessed by our edits
 #   erdalt     (erdalt_hole.py) ERDALT's first layer against the derived table, with the share without the warnings (R12)
@@ -50,16 +51,18 @@ for part in $PARTS; do
         &> "$OUT/logs/tables.log"
       grep -E "^\S+ +AUC" "$OUT/logs/tables.log" || tail -3 "$OUT/logs/tables.log" ;;
     tiers)
-      echo "Table 3, per threat model. Log: $OUT/logs/tiers.log"
+      echo "Table 3, per threat model. Log: $OUT/logs/$TIERS.log"
       ROWS=()
-      if [[ -n "${DETECTORS:-}" ]]; then read -ra ROWS <<< "--detectors $DETECTORS"; fi
+      TIERS=tiers
+      if [[ -n "${VARIANT:-}" ]]; then TIERS=tiers-$VARIANT; ROWS+=(--variant "$VARIANT"); fi
+      if [[ -n "${DETECTORS:-}" ]]; then read -ra NAMES <<< "$DETECTORS"; ROWS+=(--detectors "${NAMES[@]}"); fi
       python pipeline/6-results/tier_table.py \
         --root "$OUT_ROOT" \
-        --outdir "$OUT/tiers" \
+        --outdir "$OUT/$TIERS" \
         --num_workers "$NUM_WORKERS" \
         "${ROWS[@]}" \
-        &> "$OUT/logs/tiers.log" || { tail -5 "$OUT/logs/tiers.log" >&2; exit 1; }
-      grep " detected " "$OUT/logs/tiers.log" ;;
+        &> "$OUT/logs/$TIERS.log" || { tail -5 "$OUT/logs/$TIERS.log" >&2; exit 1; }
+      grep " detected " "$OUT/logs/$TIERS.log" ;;
     coverage)
       echo "Coverage of the lowerable features by the toolkit's outputs. Log: $OUT/logs/coverage.log"
       python pipeline/6-results/coverage.py \

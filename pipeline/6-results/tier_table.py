@@ -11,7 +11,12 @@ FOR ACADEMIC SECURITY RESEARCH ONLY. Reads stored outputs of our attack against 
                  are counted apart: the evidence for the second is weaker (tested, not derived).
     attacked     the detected malware that our attack evaded at no tier up to this one, since the deeper attacker may
                  make the shallower one's edits. A tier that was not run against the detector is left empty (our own
-                 detectors are attacked at their own tier and deeper).
+                 detectors and the retrained ones are attacked at their own tier and deeper). Below their own tier,
+                 ours are searched only on the files outside the population (adaptive.py --uncovered_only): such a
+                 tier is left empty too, and its evasions count at the deeper ones.
+
+`--variant` reads another run of the search, kept in its own directory (no-clone: without signature cloning; queries-N:
+another budget), for the detectors it was run against.
 
 A file the parsers do not read, or whose search was given up without evading at any tier so far, leaves the attacked
 count and its denominator, as in scaleup_tables.py. A detected file with no result at all stops the script: a shard is
@@ -53,8 +58,8 @@ __all__ = ["TIERS", "attack_results", "flagged", "guaranteed", "tier_rows"]
 TIERS = {"M_add": "M_add/none", "M_shift": "M_shift/none", "M_full": "none", "M_unused": "M_unused/none"}
 
 # The paper's rows, in its order; a detector without a trained model is left out.
-DETECTORS = ("unconstrained", "retraining-20", "smoothing", "pad", "density", "erdalt", "additions-only", "shifts-only",
-             "monotone-sums", "content", "combined")
+DETECTORS = ("unconstrained", *(f"retraining-t{t}-20" for t in range(1, 5)), "smoothing", "pad", "density",
+             "erdalt", "additions-only", "shifts-only", "monotone-sums", "content", "combined")
 
 
 ################################################################################
@@ -113,45 +118,53 @@ def guaranteed(detector: str, flags: dict[str, set[str]], tier: str) -> set[str]
     return held & flags[""]
 
 
-def attack_results(root: Path, detector: str, tier: str) -> Optional[dict[str, set[str]]]:
+def attack_results(root: Path, detector: str, tier: str, variant: str = "") -> Optional[dict[str, set[str]]]:
     """What the search's plain run at `tier` found for a detector, or None if it was not run.
 
     Args:
         root: The output root.
         detector: The detector's name.
         tier: The threat model.
+        variant: The run's directory under 5-attacks/adaptive ("": the main run).
 
     Returns:
         done (files with a result), evaded (a valid output at or below the threshold), lost (searches given up) and
-        unreadable (files the parsers do not read).
+        unreadable (files the parsers do not read). `partial` is there, empty, if only the files outside the
+        population were searched.
     """
-    base = root / "5-attacks" / "adaptive" / TIERS[tier]
+    base = root / "5-attacks" / "adaptive" / variant / TIERS[tier]
     done: list[str] = []
     out: dict[str, set[str]] = {"evaded": set(), "lost": set(), "unreadable": set()}
-    ran = False
+    partial: set[bool] = set()
     for d in [base, *sorted(base.glob("shard-*"))]:
         if not (d / "adaptive.json").exists():
             continue
         report = json.loads((d / "adaptive.json").read_text())
         if detector not in report["defenses"]:
             continue
-        ran = True
+        partial.add(bool(report.get("uncovered_only", False)))
         if report["threat_model"] != tier:
             raise RuntimeError(f"{d.as_posix()} holds {report['threat_model']}, not {tier}.")
         rows = pl.read_parquet(d / "adaptive.parquet").filter(pl.col("defense") == detector)
+        if (d / "lost.parquet").exists():
+            lost = pl.read_parquet(d / "lost.parquet")
+            out["lost"] |= set(lost.filter(pl.col("defense") == detector)["name"].to_list()) if lost.height else set()
+        if (d / "unreadable.parquet").exists():
+            out["unreadable"] |= set(pl.read_parquet(d / "unreadable.parquet")["name"].to_list())
+        if not rows.height:  # nothing to attack in this shard; the frame has no other column
+            continue
         done += rows["name"].to_list()
         # Against a smoothed detector the search scores its own few copies; the end file's score is the detector's.
         score = pl.col("p_adv_real")
         if "p_smoothed" in rows.columns:
             score = pl.coalesce(pl.col("p_smoothed"), score)
         out["evaded"] |= set(rows.filter(pl.col("valid") & (score <= pl.col("tau")))["name"].to_list())
-        if (d / "lost.parquet").exists():
-            lost = pl.read_parquet(d / "lost.parquet")
-            out["lost"] |= set(lost.filter(pl.col("defense") == detector)["name"].to_list()) if lost.height else set()
-        if (d / "unreadable.parquet").exists():
-            out["unreadable"] |= set(pl.read_parquet(d / "unreadable.parquet")["name"].to_list())
-    if not ran:
+    if not partial:
         return None
+    if len(partial) > 1:
+        raise RuntimeError(f"{detector}, {tier}: some shards searched every file, others only the uncovered ones.")
+    if partial == {True}:
+        out["partial"] = set()
     if len(done) != len(set(done)):
         raise RuntimeError(f"{detector}, {tier}: {len(done) - len(set(done))} files have two results.")
     out["done"] = set(done)
@@ -185,11 +198,14 @@ def tier_rows(detector: str, flags: dict[str, set[str]], results: dict[str, Opti
     for tier in TIERS:
         held = guaranteed(detector, flags, tier)
         r = results.get(tier)
+        ran = r is not None and "partial" not in r
         row: dict[str, Any] = {"detector": detector, "tier": tier, "malware": num_malware, "detected": len(detected),
                                "guaranteed_complete": len(held & complete),
-                               "guaranteed_incomplete": len(held & incomplete), "ran": r is not None}
+                               "guaranteed_incomplete": len(held & incomplete), "ran": ran}
         if r is not None:
             missing = detected - r["done"] - r["lost"] - r["unreadable"]
+            if not ran:
+                missing -= held & (complete | incomplete)
             if missing:
                 raise RuntimeError(f"{detector}, {tier}: {len(missing)} detected files have no result, e.g. "
                                    f"{sorted(missing)[0]}; is a shard missing?")
@@ -227,6 +243,7 @@ def main() -> None:
     parser.add_argument("--outdir", type=Path, required=True)
     parser.add_argument("--files", type=Path, default=None, help="The evaluation set (default: the root's).")
     parser.add_argument("--detectors", nargs="+", default=list(DETECTORS))
+    parser.add_argument("--variant", default="", help="Another run of the search: no-clone, or queries-<N>.")
     parser.add_argument("--fpr", type=float, default=0.01)
     parser.add_argument("--num_workers", type=int, default=4)
     args = parser.parse_args()
@@ -253,7 +270,9 @@ def main() -> None:
             print(f"{detector}: not trained; left out.", flush=True)
             continue
         fpr_ts = detection_at(mdir, args.fpr, "vl")["fpr_ts"]
-        results = {t: attack_results(args.root, detector, t) for t in TIERS}
+        results = {t: attack_results(args.root, detector, t, args.variant) for t in TIERS}
+        if args.variant and not any(results.values()):
+            continue
         mine = tier_rows(detector, flagged(mdir, malware, args.fpr), results, complete, incomplete, len(malware))
         rows += [{"test_fpr": fpr_ts, **row} for row in mine]
         cells = "  ".join(f"{r['guaranteed_complete']}+{r['guaranteed_incomplete']}/"
@@ -268,7 +287,8 @@ def main() -> None:
         print(f"GUARANTEE BROKEN: {r['detector']}, {r['tier']}: {r['broken']}", flush=True)
     pl.DataFrame([r | {"broken": len(r["broken"])} for r in rows]).write_csv(args.outdir / "tiers.csv")
     (args.outdir / "report.json").write_text(json.dumps(
-        {"files": files.as_posix(), "malware": len(malware), "fpr": args.fpr, "complete": len(complete),
+        {"files": files.as_posix(), "variant": args.variant, "malware": len(malware), "fpr": args.fpr,
+         "complete": len(complete),
          "incomplete": len(incomplete), "rows": rows}, indent=2))
     print(f"Wrote {args.outdir.as_posix()}/{{tiers.csv,population.parquet,report.json}}", flush=True)
     if broken:

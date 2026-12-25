@@ -10,11 +10,17 @@
 # approves them apart. A stage finds its inputs finished on disk or still in the queue, and stops
 # otherwise.
 #   own        step 1: the unconstrained detector, Tiers I-IV, and combined (40-95 CPU-h)
-#   rivals     steps 2-4: adversarial retraining (20 rounds of our attack), ERDALT and PAD (which
-#              learn from those rounds' outputs), density boosting, smoothing (1,600-2,050 CPU-h and
-#              about 10 GPU-h)
-#   attacks    step 5: our attack, 38 runs, one array per detector and tier (1,800-2,600 CPU-h),
+#   rivals     step 2: adversarial retraining for Tier IV (20 rounds of our attack), ERDALT and PAD
+#              (which learn from those rounds' edits), density boosting, smoothing (1,600-2,050
+#              CPU-h and about 10 GPU-h)
+#   retraining step 3: adversarial retraining for Tiers I-III (roughly 5,000-7,000 CPU-h). Read the
+#              Tier IV run's curve first
+#   attacks    step 4: our attack, 44 runs, one array per detector and tier, and six short ones on
+#              the files our detectors do not cover below their tier (roughly 2,100-3,200 CPU-h),
 #              then Table 3 (6-results, PARTS=tiers)
+#   controls   step 5: at Tier IV, the attack without signature cloning on the unconstrained, the
+#              retrained and the combined detector, and 10,000 candidates on the retrained one
+#              (roughly 380-480 CPU-h)
 #   published  step 6: the toolkit's attacks and MAB-Malware on seven detectors (470 CPU-h)
 # Output: OUT_ROOT (default artifacts/table3), a root of its own, so that the first round's
 # detectors and results stay as they are. This script links it to the lists, the store, the table
@@ -32,16 +38,17 @@ export TABLE="${TABLE:-fill-exports-image}"
 ROUNDS=20
 DET=$OUT_ROOT/4-detectors
 OWN="unconstrained additions-only shifts-only monotone-sums content"
-RIVALS="retraining-$ROUNDS smoothing pad density erdalt"
+RIVALS="smoothing pad density erdalt"
+DEEPEST=retraining-t4-$ROUNDS
 RECORD=logs/submit-table3-$(date +%Y%m%d-%H%M%S).txt
 if [[ $DRY == 1 ]]; then RECORD=/dev/null; fi
 
 stop() { echo "$*" >&2; exit 1; }
-if (( $# == 0 )); then stop "Name the stages to submit: own rivals attacks published."; fi
+if (( $# == 0 )); then stop "Name the stages to submit: own rivals retraining attacks controls published."; fi
 for stage in "$@"; do
   case $stage in
-    own | rivals | attacks | published) ;;
-    *) stop "Unknown stage $stage (own rivals attacks published)." ;;
+    own | rivals | retraining | attacks | controls | published) ;;
+    *) stop "Unknown stage $stage (own rivals retraining attacks controls published)." ;;
   esac
 done
 if [[ $DRY != 1 ]] && ! command -v sbatch &> /dev/null; then
@@ -101,7 +108,7 @@ trained() {  # detector; the ID to wait for, or nothing
   local job
   case $1 in
     unconstrained | additions-only | shifts-only | monotone-sums | content) job=t3-train ;;
-    retraining-*) job=t3-retraining ;;
+    retraining-*) job=t3-${1%-*} ;;
     *) job=t3-$1 ;;
   esac
   after "$job" "$DET/$1/ts_predictions.parquet"
@@ -148,8 +155,7 @@ own() {
   submit t3-combined 4-detectors/either "$t" NAME=combined --
 }
 
-rivals() {
-  local u r
+inputs() {  # the malware and the donors of the retraining rounds, listed and in the file store
   env/bin/python - "$LISTS" "$ROUNDS" <<'PY' || exit 1
 import sqlite3
 import sys
@@ -164,11 +170,43 @@ missing = sum(n not in stored for n in names)
 if len(names) < need or missing:
     sys.exit(f"The retraining rounds need {need} malware: tr-rounds.parquet lists {len(names)}, "
              f"and {missing} are not in the file store (2-features/file-store).")
+evaluation = set(pl.read_parquet(f"{lists}/tr-donors-1.parquet")["name"].to_list())
+seen: set[str] = set()
+for k in range(2, int(sys.argv[2]) + 2):  # round k-1's donors (4-detectors/iterated)
+    path = f"{lists}/tr-donors-{k}.parquet"
+    try:
+        donors = set(pl.read_parquet(path)["name"].to_list())
+    except FileNotFoundError:
+        sys.exit(f"{path} is missing (2-features/files).")
+    if donors & (seen | evaluation):
+        sys.exit(f"{path} shares donors with another round or with the evaluation's set.")
+    if donors - stored:
+        sys.exit(f"{len(donors - stored)} files of {path} are not in the file store.")
+    seen |= donors
 PY
+}
+
+retrain() {  # threat model, its number: one adversarially retrained detector
+  local u
   u=$(trained unconstrained)
   # 50-60 h by A3's estimate; a round of the first run peaked at 141 GiB.
-  submit t3-retraining 4-detectors/iterated "$u" "ROUNDS=$ROUNDS" -- --time=4-00:00:00
-  r=$(trained "retraining-$ROUNDS")
+  submit "t3-retraining-t$2" 4-detectors/iterated "$u" "THREAT_MODEL=$1" "ROUNDS=$ROUNDS" \
+    -- --time=4-00:00:00
+}
+
+retraining() {
+  inputs
+  retrain M_add 1
+  retrain M_shift 2
+  retrain M_full 3
+}
+
+rivals() {
+  local u r
+  inputs
+  retrain M_unused 4
+  u=$(trained unconstrained)
+  r=$(trained "$DEEPEST")
   submit t3-erdalt 4-detectors/learned "$r" PART=erdalt DEFENSES=erdalt "ROUNDS=$ROUNDS" \
     -- "${GPU[@]}" --cpus-per-task=2 --mem=160G --time=0-16:00:00
   submit t3-pad 4-detectors/pad "$r" --
@@ -176,6 +214,8 @@ PY
   submit t3-smoothing 4-detectors/smoothing "$u" --
 }
 
+VARIANT=""  # part of the job names of a run other than the main one
+MORE=()     # its knobs
 attack() {  # detector, tiers: our attack, one array of shards per tier
   local d=$1 tier t size shards knobs; shift
   t=$(trained "$d")
@@ -183,33 +223,65 @@ attack() {  # detector, tiers: our attack, one array of shards per tier
   if [[ $d == smoothing ]]; then
     shards=20; size=(--cpus-per-task=16 --mem=48G --time=0-10:00:00)
   fi
+  if [[ $VARIANT == uncovered- ]]; then shards=2; fi  # a dozen files or so
   for tier in "$@"; do
-    knobs=("DETECTORS=$d" "TAG=$d" "THREAT_MODEL=$tier" "SHARDS=$shards" POPULATION=fill-image
-      ESCAPES=none EXPERT=0)
+    knobs=("${MORE[@]}" "DETECTORS=$d" "TAG=$d" "THREAT_MODEL=$tier" "SHARDS=$shards"
+      POPULATION=fill-image ESCAPES=none EXPERT=0)
     if [[ $tier == M_unused ]]; then knobs+=("DISASM_DIR=$OUT_ROOT/setup/disasm"); fi
-    submit "t3-$tier-$d" 5-attacks/adaptive "$t" "${knobs[@]}" \
+    submit "t3-$VARIANT$tier-$d" 5-attacks/adaptive "$t" "${knobs[@]}" \
       -- "--array=0-$((shards - 1))" "${size[@]}"
   done
 }
 
-attacks() {
-  local d n ids
+exports() {  # the code edit's disassembly
+  local n
   link setup/disasm
   n=$(find -L "$OUT_ROOT/setup/disasm" -name "*.txt" | wc -l)
   # 978 of the 1,000 evaluation malware were exported; without its export a file gets no code edit.
   if (( n < 978 )); then stop "$OUT_ROOT/setup/disasm has $n exports; 978 are expected."; fi
+}
+
+attacks() {
+  local d ids
+  exports
   for d in unconstrained $RIVALS combined; do attack "$d" M_add M_shift M_full M_unused; done
+  attack "retraining-t1-$ROUNDS" M_add M_shift M_full M_unused
+  attack "retraining-t2-$ROUNDS" M_shift M_full M_unused
+  attack "retraining-t3-$ROUNDS" M_full M_unused
+  attack "$DEEPEST" M_unused
   attack additions-only M_add M_shift M_full M_unused
   attack shifts-only M_shift M_full M_unused
   attack monotone-sums M_full M_unused
   attack content M_unused
-  ids=$(awk '$1 ~ /^t3-M_/ {print $2}' "$JOBS" | xargs)
+  # A file evaded at one tier counts as evaded at the deeper ones, so a rival attacked at every tier
+  # gets four searches by Tier IV. Ours get them too, where they can matter: on the files outside
+  # their guarantee.
+  VARIANT=uncovered- MORE=(UNCOVERED_ONLY=1)
+  attack shifts-only M_add
+  attack monotone-sums M_add M_shift
+  attack content M_add M_shift M_full
+  VARIANT="" MORE=()
+  ids=$(awk '$1 ~ /^t3-(uncovered-)?M_/ {print $2}' "$JOBS" | xargs)
   submit t3-results 6-results "$ids" PARTS=tiers --
+}
+
+controls() {
+  local d ids
+  exports
+  VARIANT=no-clone- MORE=(CLONE=0)
+  for d in unconstrained "$DEEPEST" combined; do attack "$d" M_unused; done
+  VARIANT=doubled- MORE=(QUERIES=10000 "CHECKPOINTS=200 1000 2000 5000 10000")
+  attack "$DEEPEST" M_unused
+  VARIANT="" MORE=()
+  ids=$(awk '$1 ~ /^t3-no-clone-/ {print $2}' "$JOBS" | xargs)
+  submit t3-results-no-clone 6-results "$ids" PARTS=tiers VARIANT=no-clone --
+  ids=$(awk '$1 ~ /^t3-doubled-/ {print $2}' "$JOBS" | xargs)
+  submit t3-results-doubled 6-results "$ids" PARTS=tiers VARIANT=queries-10000 --
 }
 
 published() {
   local d t
-  for d in $OWN "retraining-$ROUNDS" combined; do
+  for d in $OWN "$DEEPEST" combined; do
     t=$(trained "$d")
     submit "t3-toolkit-$d" 5-attacks/toolkit "$t" PARTS=main "DETECTORS=$d" -- --array=0
     submit "t3-mab-$d" 5-attacks/mab-malware "$t" SETTINGS=ours "DETECTORS=$d" "TAG=$d" \

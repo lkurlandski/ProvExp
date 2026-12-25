@@ -65,6 +65,15 @@ class TestTierRows:
         with pytest.raises(RuntimeError, match="no result"):
             _rows("unconstrained", {"": set("ab")}, {"M_add": _result("a")})
 
+    def test_a_search_of_the_uncovered_files_counts_deeper_only(self) -> None:
+        # `a` to `d` are covered at Tier I and need no result there; `e` was searched and evaded.
+        rows = _rows("content", {"": set("abcde")},
+                     {"M_add": _result("e", evaded="e") | {"partial": set()}, "M_unused": _result("abcde")})
+        assert rows["M_add"]["ran"] is False and rows["M_add"]["still_detected"] is None
+        assert rows["M_unused"]["still_detected"] == 4 and rows["M_unused"]["broken"] == []
+        with pytest.raises(RuntimeError, match="no result"):
+            _rows("content", {"": set("ae")}, {"M_add": _result("") | {"partial": set()}})
+
     def test_broken_guarantee_is_reported(self) -> None:
         rows = _rows("content", {"": set("abe")}, {"M_unused": _result("abe", evaded="ae")})
         # `e` carries no guarantee, so its evasion breaks none.
@@ -107,6 +116,7 @@ class TestStored:
         assert found["done"] == {"a", "b"} and found["evaded"] == {"a"}
         assert T.attack_results(tmp_path, "content", "M_full") is None
         assert T.attack_results(tmp_path, "unconstrained", "M_unused") is None
+        assert T.attack_results(tmp_path, "content", "M_unused", "no-clone") is None
         pl.DataFrame({"defense": ["content"], "name": ["a"], "tau": [0.5], "p_adv_real": [0.4], "valid": [True]}
                      ).write_parquet(d / "adaptive.parquet")
         with pytest.raises(RuntimeError, match="two results"):
