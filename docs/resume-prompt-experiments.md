@@ -4,8 +4,8 @@
 52). Before anything runs at scale, look for bugs in the attack and results code, and check each
 rival's settings against what was decided (user, 2026-12-25: at our discretion). Not the parsers
 (decision 38). If the store jobs on tigris have ended, the stores come first
-(`docs/resume-prompt-tigris.md`). Start the approved comparison below at once, so that it runs beside
-the check.
+(`docs/resume-prompt-tigris.md`). Start the approved comparison below at once, so that it runs
+beside the check.
 
 Finish with the comparison's result, the bugs found and fixed, and what is ready to run.
 
@@ -41,8 +41,9 @@ and seed in all four arms:
 without the entry write. If the donor sets give the same count, the repeated donors do not explain
 the gap, and decision 52(a) rests on the one-edit test alone: say so. If few files are evaded
 without the entry write, our lead over adversarial training depends on that edit; tell the user
-before the rerun. Compare file by file (the arms share files), with intervals. Exploratory, on old detectors:
-not for the paper. Record the result in `docs/evaluation-plan.md`, A3, "Not measured".
+before the rerun. Compare file by file (the arms share files), with intervals.
+Exploratory, on old detectors: not for the paper. Record the result in `docs/evaluation-plan.md`, A3,
+"Not measured".
 
 ## Waits for the user
 
